@@ -2089,3 +2089,70 @@ button.diff-chip { pointer-events: auto; cursor: pointer; height: 32px; font-siz
 @media (prefers-reduced-motion: reduce) {
   .diff-chip.d-ultra, .ultra-badge, .ultra-badge .ub-drum, .diff-card.d-ultra, .diff-card.d-ultra .dc-ico, .up-pips i.on.fo, .btn-follia, .fury-fx.on, .ctl-fury.ready { animation: none; }
 }
+
+/* ================================================================== Phase A */
+/* negative scrap (debt): red with a real minus sign */
+.scrap-chip.neg, .scrap-chip.neg b, .scrap-val.neg { color: var(--red) !important; }
+.scrap-chip.neg { border-color: rgba(255, 68, 51, .7); box-shadow: 0 0 10px rgba(255, 50, 30, .35); }
+.scrap-chip.debt { font-size: .9em; }
+
+/* wrong answer: red screen flash with the HP lost */
+#ui .penalty-fx { position: absolute; inset: 0; z-index: 11; pointer-events: none; opacity: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(255, 20, 0, .18) 30%, rgba(200, 0, 0, .55) 100%); }
+#ui .penalty-fx.on { animation: penFlash .7s ease-out forwards; }
+#ui .penalty-fx.kill { animation: penKill 1.4s ease-out forwards; background: radial-gradient(ellipse at center, rgba(255, 0, 0, .4) 20%, rgba(120, 0, 0, .85) 100%); }
+#ui .penalty-fx .pf-n { font-family: var(--f-title); font-size: clamp(42px, 12vw, 96px); color: #fff; text-shadow: 0 0 18px #ff2010, 0 4px 0 #000; transform: translateY(-12vh); }
+@keyframes penFlash { 0% { opacity: 1; } 60% { opacity: .75; } 100% { opacity: 0; } }
+@keyframes penKill { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.pen-shake { animation: penShake .4s linear; }
+@keyframes penShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+
+/* Ultra: Tung Tung's drum warning */
+.sahur-warn { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -10px); z-index: 4; pointer-events: none; opacity: 0;
+  display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 12px; background: rgba(40, 0, 40, .85);
+  border: 2px solid #c04bff; box-shadow: 0 0 22px rgba(192, 75, 255, .6); color: #fff; text-align: center; transition: opacity .2s, transform .2s; }
+.sahur-warn.on { opacity: 1; transform: translate(-50%, 0); animation: sahurPulse .45s ease-in-out infinite alternate; }
+.sahur-warn small { display: block; font-family: var(--f-title); letter-spacing: .12em; color: #ff9cf6; }
+.sahur-warn b { font-family: var(--f-ui); font-size: 17px; }
+.sahur-warn .sw-drum { font-size: 26px; animation: drumHit .25s ease-in-out infinite alternate; }
+@keyframes sahurPulse { from { box-shadow: 0 0 10px rgba(192, 75, 255, .4); } to { box-shadow: 0 0 30px rgba(255, 60, 200, .9); } }
+@keyframes drumHit { from { transform: scale(1); } to { transform: scale(1.25) rotate(-8deg); } }
+
+/* language briefing */
+.lang-brief { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(67, 243, 255, .3); }
+.lang-brief .lb-head b { font-family: var(--f-ui); color: var(--cyan); }
+.lang-brief .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.lang-brief .lb-words { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; }
+.lang-brief .lb-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; padding: 3px 0; border-bottom: 1px dashed rgba(255, 255, 255, .12); }
+.lang-brief .lb-word b { color: var(--gold); }
+.lang-brief .lb-tr { width: 100%; font-size: 12px; color: var(--de); }
+.lang-brief .lb-rules { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--muted); margin: 6px 0; }
+.lang-brief .lb-rules .ico { flex: none; margin-top: 2px; }
+.lang-brief .lb-review { margin-top: 4px; }
+.tag.tag-scale { background: rgba(255, 68, 51, .2); border-color: rgba(255, 68, 51, .6); color: #ffb3a8; }
+
+/* locked content: "???" */
+.lvl-row.mystery .lvl-name { letter-spacing: .2em; }
+.pcard.mystery { opacity: .75; filter: grayscale(1) brightness(.45); background: #0d0907; }
+.pcard.mystery .pc-name { letter-spacing: .25em; }
+.pcard.mystery .pc-sil .ico { width: 22px; height: 22px; opacity: .6; }
+.pcard.mystery .pc-foot { filter: brightness(2.2); }
+.brief-main.mystery .brief-name, .brief-main.mystery .brief-place { letter-spacing: .3em; opacity: .7; }
+
+/* emergency patch */
+.emerg-btn { margin-top: 6px; }
+.rcard.emerg { border-color: rgba(124, 255, 107, .5); }
+
+/* the punishment summary */
+.punish-modal .modal { border-color: #ff2a1a; box-shadow: 0 0 40px rgba(255, 30, 10, .6); }
+.punish-modal .h-stencil { color: #ff3a2a; text-shadow: 0 0 12px rgba(255, 30, 10, .8); }
+.punish-sum .pu-head { font-family: var(--f-title); color: #ff9c8f; letter-spacing: .08em; margin-bottom: 8px; }
+.punish-sum .pu-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.punish-sum .pu-row > .ico { flex: none; margin-top: 3px; color: #ff6a5a; }
+.punish-sum .pu-main { display: block; font-weight: 600; }
+.punish-sum .pu-num { display: block; font-family: var(--f-ui); font-size: 18px; }
+.punish-sum .pu-list { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.punish-sum .pu-foot { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* Phase A: wrong-answer toast */
+.toast.t-warn { border-color: #ff4d4d; background: linear-gradient(180deg, rgba(120, 10, 14, .94), rgba(60, 4, 8, .94)); color: #ffe3e3; box-shadow: 0 0 18px rgba(255, 60, 60, .45); }

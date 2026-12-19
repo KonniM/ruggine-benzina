@@ -24,6 +24,9 @@
 
   // ------------------------------------------------------------------ tuning
   var G = 9.81;
+  // Phase A anti-flight rules (relative to the level gravity: gRel = level gravity / 9.81, 1 in worlds 1-2).
+  // Designed jumps in worlds 1-2 reach at most ~15.6 m over the take-off point and ~3.9 s in the air.
+  var AIR_THRUST = 0.35, AIR_GRACE = 0.3, CAP_T = 11, CAP_J = 17, AIR_T0 = 3;
   var MAX_H = 1 / 240;        // max substep
   var ITER = 8;               // solver iterations per substep
   var K_TORQUE = 4.5;         // stats.power (N·m) -> effective wheel torque (arcade gearing)
@@ -284,7 +287,10 @@
     var hpMaxStat = Math.max(1, num(stats.hpMax, 70));
     var hpMax = hpMaxStat;
     var airControl = Math.max(0, num(stats.airControl, 25));
-    var armorReduce = clamp(num(stats.armorReduce, 0), 0, 0.75);
+    // Phase A: every mode caps what armour can soak (Facile/Normale 75 %, Difficile 55 %, Estremo 40 %, Ultra 25 %)
+    var armorCap = clamp(num(dprof && dprof.armorCap, 0.75), 0, 0.75);
+    var armorReduce = clamp(num(stats.armorReduce, 0), 0, armorCap);
+    var gRel = clamp(num(opts.gravity, num(level && level.gravity, 1)), 0.2, 2), capHits = 0;
     // flips: a deliberate "pull" (fresh gas / brake press around or after take-off) spins the whole bike towards
     // a target rate. Stock 25 -> 14.5 rad/s^2 up to 5.3 rad/s, mid 65 -> 31 / 8.3, top 140 -> 62 / 12.5.
     // v3: quicker flips (stock 25 -> 33 rad/s^2 up to 10 rad/s): a 0.8 s jump fits a full backflip
@@ -832,12 +838,13 @@
       var gas = active ? inGas : 0, brk = active ? inBrake : (finished ? 0.7 : 0);
 
       // ----- external forces
-      var gScale = (exWings && airborne && gas > 0.1 && active) ? 0.6 : 1;
+      // Phase A: the wings only slow a fall (no lift while climbing)
+      var gScale = (exWings && airborne && gas > 0.1 && active && C.vy < 0) ? 0.6 : 1;
       var sp = Math.sqrt(C.vx * C.vx + C.vy * C.vy);
       // aero drag relative to the moving air: strong in the air (the rider is a sail), modest on the ground
       var wax = windX * (airborne ? (exWings ? 2.1 : WIND_AIR) : WIND_GROUND);
       if (sailK > 0 && windX * C.vx < 0) wax *= Math.max(0.2, 1 - 0.35 * sailK);   // the sail feathers into a headwind
-      var way = windY * (airborne ? (exWings ? 2.6 : 1.4) : 0.25);
+      var way = windY * (airborne ? ((exWings && windY < 0) ? 2.6 : 1.4) : 0.25);   // Phase A: wings never catch an updraft
       var rvx = wax - C.vx, rvy = way - C.vy, rsp = Math.sqrt(rvx * rvx + rvy * rvy);
       var dragF = Math.min(0.2, DRAG * rsp / totalMass * h);
       if (airborne && (wax !== 0 || way !== 0)) {
@@ -848,7 +855,24 @@
       var bax = 0, bay = 0;
       if (boosting) {
         var bf = boostForce * clamp((1.5 * topSpeed + 3 - (C.vx * cs + C.vy * sn)) / (0.35 * topSpeed + 3), 0.1, 1) / totalMass * h;
+        // Phase A: a rocket in the air pushes at 35 % only (after a short grace, so the launch off a lip is unchanged)
+        if (airborne) bf *= 1 - (1 - AIR_THRUST) * clamp((airTime - AIR_GRACE) / 0.3, 0, 1);
         bax = cs * bf; bay = sn * bf;
+      }
+      // Phase A "no flying over levels": above the ceiling (CAP_T over the terrain below, CAP_J over the take-off
+      // point, whichever is higher) a smooth, strong down-force; after AIR_T0 s in the air extra gravity
+      var gExtra = 0;
+      if (airborne && !finished) {
+        var gUnder = world.groundAt(C.x), ceil = takeoffY + CAP_J * gRel;
+        if (gUnder !== null && gUnder + CAP_T * gRel > ceil) ceil = gUnder + CAP_T * gRel;
+        var over = C.y - ceil;
+        if (over > 0) {
+          gExtra += G * (0.6 + 2.2 * clamp(over / 2.5, 0, 1));
+          if (C.vy > 0) gExtra += C.vy * 6;
+          capHits++;
+        }
+        // (a natural, unpowered descent is left alone: designed long flights stay exactly as they were)
+        if (airTime > AIR_T0 && (C.vy > 0 || boosting)) gExtra += G * 0.9 * clamp((airTime - AIR_T0) / 0.8, 0, 1);
       }
       if (sailK > 0 && active && !airborne) {
         // "Full Dune Mode": the sail tacks, so wind from any side becomes forward thrust (more with gas)
@@ -857,7 +881,7 @@
       }
       for (i = 0; i < 3; i++) {
         b = bodies[i];
-        b.vy -= G * gScale * h;
+        b.vy -= (G * gScale + gExtra) * h;
         b.vx += (wax - b.vx) * dragF + bax; b.vy += (way - b.vy) * dragF + bay;
         if (skimming && i > 0 && waterY !== null) {              // luzzu hull: the wheels plane on the water
           var dep = waterY - (b.y - R);
@@ -1341,7 +1365,8 @@
           switch (o.type) {
             case 'fuel': case 'scrap': case 'crate': case 'jackfruit': case 'stew':
               if (!active) break;
-              if (distSeg(o.x, o.y, prevRefX, prevRefY, rx, ry) < pr || distSeg(o.x, o.y, rx, ry, chx, chy) < pr) {
+              // Phase A: word crates are collected when the bike passes their x at any height (no flying over them)
+              if (distSeg(o.x, o.y, prevRefX, prevRefY, rx, ry) < pr || distSeg(o.x, o.y, rx, ry, chx, chy) < pr || (o.type === 'crate' && rx >= o.x)) {
                 o.dead = true;
                 if (o.type === 'stew') { heal(num(o.heal, 45), num(o.repair, 0.2)); emit('pickup', { obj: o }); }
                 else if (o.type === 'jackfruit') emit('pickup', { obj: o });
@@ -1608,6 +1633,24 @@
       writeLive();
       return done;
     }
+    // Phase A: a wrong answer costs integrity. No armour, no FURIA, no dodge. Not lethal → never below 1 HP;
+    // lethal → can blow the bike up (crash reason 'quiz'). Returns the hp actually lost.
+    function drain(amount, lethal) {
+      amount = num(+amount, 0);
+      if (crashed || finished || !(amount > 0)) return 0;
+      var before = hp;
+      hp = lethal ? hp - amount : Math.max(Math.min(hp, 1), hp - amount);
+      var lost = Math.max(0, before - Math.max(0, hp));
+      if (lost > 0) emit('damage', { amount: lost, zone: 'rider', source: 'quiz', x: refX(), y: refY(), hp: Math.max(0, hp) });
+      if (hp <= 0) {
+        hp = 0;
+        var x = refX(), y = refY();
+        setCrash('quiz');
+        emit('explode', { obj: { id: 'bike', type: 'bike', x: x, y: y, dead: true, exploded: true }, x: x, y: y, harmless: false, self: true, big: true });
+      }
+      writeLive();
+      return lost;
+    }
     function heal(amount, wearRepair) {
       wearRepair = clamp(num(+wearRepair, 0), 0, 1);
       if (wearRepair > 0) {
@@ -1840,6 +1883,10 @@
       rocks: rocks, wear: wear, finishLocked: false,
       // called from outside a step (enemies, core): their events go out at once
       heal: function (amount, wearRepair) { var r = heal(amount, wearRepair); flush(); return r; },
+      drain: function (amount, lethal) { var r = drain(amount, lethal); flush(); return r; },
+      armorCap: armorCap, armorReduce: armorReduce,
+      airRules: { thrust: AIR_THRUST, capTerrain: CAP_T * gRel, capJump: CAP_J * gRel, airT0: AIR_T0, gRel: gRel },
+      capHits: function () { return capHits; },
       hit: function (x, y, ix, iy, dmg, source) { var r = hit(x, y, ix, iy, dmg, source); flush(); return r; },
       // v4 dodge: start one (false while cooling down) / ask whether an attack passes through it
       dodge: function () { var r = startDodge(); flush(); return r; },

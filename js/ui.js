@@ -80,9 +80,19 @@
     var p = P(it, deTxt), t = mainTag || 'b';
     return '<' + t + '>' + esc(p.main) + '</' + t + '>' + de(p.help, helpCls);
   }
+  // Phase A: the balance can be negative (debt, min −10 000): shown in red with a real minus sign
+  function scrapBal() { var v = +(RB.save && RB.save.scrap); return isFinite(v) ? Math.floor(v) : 0; }
+  function fmtScrap(n) { n = +n; n = isFinite(n) ? Math.floor(n) : 0; return n < 0 ? '\u2212' + Math.abs(n) : String(n); }
+  function scrapSpan(n) { n = +n || 0; return '<span class="scrap-val' + (n < 0 ? ' neg' : '') + '">' + fmtScrap(n) + '</span>'; }
+  function setScrapEl(el, n) {
+    if (!el) return;
+    el.textContent = fmtScrap(n);
+    var c = el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('scrap-chip') ? el.parentNode : el;
+    if (c.classList) c.classList.toggle('neg', (+n || 0) < 0);
+  }
   function scrapChip(extra) {
-    var n = (RB.save && RB.save.scrap) || 0;
-    return '<div class="chip scrap-chip' + (extra ? ' ' + extra : '') + '" title="Rottami">' + ico('gear') + '<b>' + esc(n) + '</b></div>';
+    var n = scrapBal();
+    return '<div class="chip scrap-chip' + (n < 0 ? ' neg' : '') + (extra ? ' ' + extra : '') + '" title="Rottami">' + ico('gear') + '<b>' + esc(fmtScrap(n)) + '</b></div>';
   }
   function starsHTML(n, max, cls) {
     var h = '<span class="stars' + (cls ? ' ' + cls : '') + '">';
@@ -135,6 +145,10 @@
     return null;
   }
   function levelName(def) { return def ? (txt(def.name, 'it') || def.place || def.id) : ''; }
+  // Phase A: locked content stays a mystery ("???": no name, place, picture or description)
+  var MYSTERY = '???';
+  function levelKnown(def) { if (!def) return false; try { return isUnlocked(def.id) || !!levelSave(def.id).done; } catch (e) { return true; } }
+  function shownName(def) { return levelKnown(def) ? levelName(def) : MYSTERY; }
 
   function topicInfo(id) {
     var t = RB.italian && RB.italian.topics && RB.italian.topics[id];
@@ -402,12 +416,12 @@
       desc: { it: 'Meno nemici, più energia. Per imparare in pace.', de: 'Weniger Gegner, mehr Energie. Zum entspannten Lernen.', es: 'Menos enemigos, más energía. Para aprender tranquilo.' } },
     normale: { id: 'normale', name: { it: 'Normale', de: 'Normal', es: 'Normal' }, short: 'Normale', color: '#43f3ff', reward: 1, icon: '🛵',
       desc: { it: 'Il gioco come è pensato.', de: 'Das Spiel, wie es gedacht ist.', es: 'El juego tal como está pensado.' } },
-    difficile: { id: 'difficile', name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: 'Difficile', color: '#ffb02e', reward: 1.3, icon: '🔥',
-      desc: { it: 'Più nemici, colpi più forti. Più rottami.', de: 'Mehr Gegner, härtere Treffer. Mehr Schrott.', es: 'Más enemigos, golpes más fuertes. Más chatarra.' } },
-    estremo: { id: 'estremo', name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: 'Estremo', color: '#ff4a2e', reward: 1.7, icon: '☠️',
+    difficile: { id: 'difficile', name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: 'Difficile', color: '#ffb02e', reward: 1.05, icon: '🔥',
+      desc: { it: 'Più nemici, colpi più forti. Un po\' più di rottami.', de: 'Mehr Gegner, härtere Treffer. Etwas mehr Schrott.', es: 'Más enemigos, golpes más fuertes. Algo más de chatarra.' } },
+    estremo: { id: 'estremo', name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: 'Estremo', color: '#ff4a2e', reward: 1.1, icon: '☠️',
       desc: { it: 'Boss feroci, energia scarsa. Solo per veri piloti.', de: 'Wilde Bosse, knappe Energie. Nur für echte Fahrer.', es: 'Jefes feroces, poca energía. Solo para pilotos de verdad.' } },
-    ultra: { id: 'ultra', name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' }, short: 'ULTRA', color: '#c04bff', reward: 2.5, icon: '🥁',
-      desc: { it: 'Tung tung tung… Sahur ti aspetta in ogni livello. Follia pura!', de: 'Tung tung tung … Sahur wartet in jedem Level. Purer Wahnsinn!', es: 'Tung tung tung… Sahur te espera en cada nivel. ¡Locura total!' } }
+    ultra: { id: 'ultra', name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' }, short: 'ULTRA', color: '#c04bff', reward: 1.15, icon: '🥁',
+      desc: { it: 'Tung tung tung… Sahur ti aspetta in ogni livello. Ogni errore è fatale. Follia pura!', de: 'Tung tung tung … Sahur wartet in jedem Level. Jeder Fehler ist tödlich. Purer Wahnsinn!', es: 'Tung tung tung… Sahur te espera en cada nivel. Cada error es fatal. ¡Locura total!' } }
   };
   function diffIds() {
     var l = RB.difficulty && RB.difficulty.ids;
@@ -622,6 +636,9 @@
       RB.bus.on('furyStart', onFuryStart);
       RB.bus.on('furyEnd', onFuryEnd);
       RB.bus.on('furyMeter', onFuryMeter);
+      // Phase A: wrong answers cost HP (red flash), Tung Tung's drum warning in Ultra
+      RB.bus.on('quizPenalty', onQuizPenalty);
+      RB.bus.on('sahurWarn', onSahurWarn);
     }
     applyRootClasses();
   }
@@ -707,7 +724,7 @@
         '<p class="tw-it">Solo da Ġużè puoi comprare, potenziare e riparare. Ma se cadi per strada, i Corsari della Ruggine ti derubano.</p>' +
         de('Nur bei Ġużè kannst du kaufen, aufrüsten und reparieren. Stürzt du unterwegs, rauben dich die Rost-Korsaren aus.', 'tw-de') +
         '<div class="tw-stake">' +
-          '<div><small>Porti con te' + de('Du hast dabei') + '</small><b>' + ico('gear') + sc + '</b></div>' +
+          '<div><small>Porti con te' + de('Du hast dabei') + '</small><b>' + ico('gear') + scrapSpan(scrapBal()) + '</b></div>' +
           '<div class="risk"><small>A rischio' + de('Auf dem Spiel') + '</small><b>' + (loss ? '−' + loss + ' ' + ico('gear') : (stewRisk ? '' : '–')) + (stewRisk ? (loss ? ' · ' : '') + '−' + stewRisk + ' ' + ico('pot') : '') + '</b></div>' +
         '</div>' +
         (worn ? '<div class="compat">⚠ La bici è già rovinata: guida con prudenza!' + de('Dein Rad ist schon angeschlagen: Fahr vorsichtig!') + '</div>' : '') +
@@ -798,7 +815,7 @@
       if (!isUnlocked(id)) {
         var sq = seqOf(id), bd = sq.i < 0 ? levelById(id) : null;
         var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : sq.list[sq.i - 1]);
-        RB.ui.toast('Livello bloccato', 'Gesperrt – beende zuerst: ' + levelName(prev), { kind: 'info' });
+        RB.ui.toast('Livello bloccato', 'Gesperrt – beende zuerst: ' + shownName(prev), { kind: 'info', es: 'Nivel bloqueado – termina antes: ' + shownName(prev) });
         return;
       }
       go('briefing', { levelId: id });
@@ -808,6 +825,14 @@
       if (!isUnlocked(id)) return;
       try { RB.game.startLevel(id); } catch (e) { log(e); RB.ui.fatal(e); }
     },
+    // Phase A: "Ripassa" = a short flashcard review of exactly the briefing words (no HP at stake)
+    'brief-review': function (a) {
+      var id = a.getAttribute('data-id'), def = levelById(id); if (!def) return;
+      var ids = briefLang(def).words.map(function (w) { return w.id; });
+      if (!ids.length) return;
+      go('vocab', { review: ids, levelId: id, back: { screen: 'briefing', params: { levelId: id } } });
+    },
+    'emergency-patch': function () { doEmergencyPatch(); },
     'brief-garage': function (a) { go('garage', { back: { screen: 'briefing', params: { levelId: a.getAttribute('data-id') } } }); },
     'brief-lesson': function (a) {
       go('lesson', { topic: a.getAttribute('data-topic'), back: { screen: 'briefing', params: { levelId: a.getAttribute('data-id') } } });
@@ -883,10 +908,11 @@
       try { RB.store.save(); code = RB.store.exportCode(); } catch (e) { log(e); }
       if (!code) return;
       try {
-        var blob = new Blob([JSON.stringify(RB.save)], { type: 'application/json' });
+        // Phase A: the file holds the signed code too (a raw JSON file could be edited by hand)
+        var blob = new Blob([code], { type: 'text/plain' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
-        a.href = url; a.download = 'ruggine-benzina-spielstand.json';
+        a.href = url; a.download = 'ruggine-benzina-spielstand.txt';
         document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
         setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 4000);
       } catch (e) { log(e); }
@@ -912,7 +938,13 @@
       function apply(text) {
         var ok = false;
         try { ok = RB.store.importData(text); } catch (e) { log(e); }
-        if (!ok) { RB.ui.toast('Codice non valido', 'Ungültiger Spielstand', { kind: 'info', duration: 2.5 }); return false; }
+        if (!ok) {
+          var ie = (RB.store && RB.store.lastImportError) || null, im = (ie && ie.msg) || null;
+          if (im && (im.it || im.de)) RB.ui.toast(im.it || im.de, im.de || '', { kind: 'info', duration: 3.2, es: im.es });
+          else RB.ui.toast('Codice non valido', 'Ungültiger Spielstand', { kind: 'info', duration: 2.5, es: 'Código no válido' });
+          if (ie && ie.code === 'tampered') { sfx('wrong'); buzz([40, 60, 40]); }
+          return false;
+        }
         applyRootClasses();
         go('title');
         RB.ui.toast('Salvataggio caricato!', 'Spielstand geladen!', { kind: 'info', duration: 2.5 });
@@ -922,7 +954,7 @@
         title: 'Importa salvataggio',
         it: 'Scegli il file del salvataggio oppure incolla il codice. I progressi attuali su questo dispositivo verranno sostituiti.',
         de: 'Spielstand-Datei wählen oder den Code einfügen. Der aktuelle Spielstand auf diesem Gerät wird ersetzt.',
-        html: '<textarea class="save-paste" rows="4" placeholder="RB1:…" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)"></textarea>',
+        html: '<textarea class="save-paste" rows="4" placeholder="RB2:…" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)"></textarea>',
         buttons: [
           { label: 'Scegli file', de: 'Datei wählen', cls: 'btn-metal', close: false, onClick: function (close) {
             var inp = document.querySelector('.save-file');
@@ -1197,6 +1229,7 @@
       '</div>';
     if (!S().learnChosen) { showLangChooser(); return; }
     if (!S().difficultyChosen) { showDiffChooser(); return; }
+    if (maybePunish()) return;
     if (!greeted && doneCount() === 0) {
       greeted = true;
       later(0.9, function () {
@@ -1406,7 +1439,7 @@
         var open = c.levels.some(function (l) { return isUnlocked(l.id); });
         return '<button class="chap-tab' + (open ? '' : ' locked') + '" data-act="chap" data-i="' + i + '">' +
           '<span class="ct-n">' + (open ? esc(ROMAN[i + R0] || (i + R0 + 1)) : ico('lock')) + '</span>' +
-          '<span class="ct-txt"><b>' + esc(txt(c.name, 'it')) + '</b>' + de(txt(c.name, 'de')) + '</span>' +
+          '<span class="ct-txt"><b>' + (open ? esc(txt(c.name, 'it')) + '</b>' + de(txt(c.name, 'de')) : MYSTERY + '</b>') + '</span>' +
           '<span class="ct-meta">' + ico('star') + st + '/' + (c.levels.length * 3) + (boss ? ' ' + ico('crest', bossWon >= boss ? 'on' : '') : '') + '</span></button>';
       }).join('') + '</nav>';
     }
@@ -1423,6 +1456,7 @@
       '</div>';
     renderMapChapter(false);
     fitMap();
+    maybePunish();
   }
   function renderMapChapter(userPick) {
     if (ui.screen !== 'map' || !ui.scr) return;
@@ -1459,17 +1493,18 @@
       if (Math.abs(dp.x - mp.x) + Math.abs(dp.y - mp.y) > 0.9 / z.s) {
         over += '<path class="leader" stroke-width="' + (0.32 / z.s).toFixed(2) + '" d="M' + mp.x + ' ' + mp.y + 'L' + dp.x.toFixed(2) + ' ' + dp.y.toFixed(2) + '"/>';
       }
-      pins += '<button class="pin ' + state + (isNext ? ' next' : '') + (bt ? ' boss' + (bi.big ? ' big' : '') + (beaten ? ' beaten' : '') : '') + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(levelName(l)) + '">' +
+      pins += '<button class="pin ' + state + (isNext ? ' next' : '') + (bt ? ' boss' + (bi.big ? ' big' : '') + (beaten ? ' beaten' : '') : '') + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(open ? levelName(l) : MYSTERY) + '">' +
         '<span class="pin-hex">' + (!open ? ico('lock') : (bt ? ico(beaten ? 'trophy' : 'crest') : '<b>' + esc(n) + '</b>')) + '</span>' +
         (bt && open ? '<span class="pin-n">' + esc(n) + '</span>' : '') +
         (ls.done ? starsHTML(ls.stars || 0, 3, 'pin-stars') : '') + '</button>';
       var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">VAI ▸</small>' : '');
       var badges = (l.chase ? '<small class="lvl-chase">' + ico(l.chase.type === 'raiders' ? 'skull' : 'storm') + '</small>' : '') +
         (ls.trick ? '<small class="lvl-trick">' + ico('up') + esc(Math.round(ls.trick)) + '</small>' : '');
-      rows += '<button class="lvl-row ' + state + (isNext ? ' next' : '') + (bt ? ' boss' + (beaten ? ' beaten' : '') : '') + '" data-act="pin" data-id="' + esc(l.id) + '">' +
+      rows += '<button class="lvl-row ' + state + (isNext ? ' next' : '') + (bt && open ? ' boss' + (beaten ? ' beaten' : '') : '') + (open ? '' : ' mystery') + '" data-act="pin" data-id="' + esc(l.id) + '">' +
         '<span class="lvl-n">' + (open ? (bt ? ico(beaten ? 'trophy' : 'crest') : esc(n)) : ico('lock')) + '</span>' +
-        '<span class="lvl-txt"><span class="lvl-name">' + (bt ? '<em class="lvl-n2">' + esc(n) + '</em> ' : '') + esc(levelName(l)) + '</span>' +
-          (bt ? '<span class="lvl-boss">' + (bi.big ? 'BOSS' : 'MINI-BOSS') + ' · ' + esc(txt(bi.name, 'it')) + '</span>' : de(txt(l.name, 'de'), 'lvl-de')) + '</span>' +
+        (open ? '<span class="lvl-txt"><span class="lvl-name">' + (bt ? '<em class="lvl-n2">' + esc(n) + '</em> ' : '') + esc(levelName(l)) + '</span>' +
+          (bt ? '<span class="lvl-boss">' + (bi.big ? 'BOSS' : 'MINI-BOSS') + ' · ' + esc(txt(bi.name, 'it')) + '</span>' : de(txt(l.name, 'de'), 'lvl-de')) + '</span>'
+          : '<span class="lvl-txt"><span class="lvl-name">' + MYSTERY + '</span><span class="lvl-de de always">' + esc(n) + ' · bloccato · gesperrt</span></span>') +
         '<span class="lvl-meta">' + meta + (badges ? '<span class="lvl-badges">' + badges + '</span>' : '') + '</span>' +
         '</button>';
     });
@@ -1481,13 +1516,13 @@
       if (Math.abs(dp.x - mp.x) + Math.abs(dp.y - mp.y) > 0.9 / z.s) {
         over += '<path class="leader" stroke-width="' + (0.32 / z.s).toFixed(2) + '" d="M' + mp.x + ' ' + mp.y + 'L' + dp.x.toFixed(2) + ' ' + dp.y.toFixed(2) + '"/>';
       }
-      pins += '<button class="pin offroad ' + state + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(levelName(l)) + '">' +
+      pins += '<button class="pin offroad ' + state + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(open ? levelName(l) : MYSTERY) + '">' +
         '<span class="pin-hex">' + (open ? '<b>⛰</b>' : ico('lock')) + '</span>' + (ls.done ? starsHTML(ls.stars || 0, 3, 'pin-stars') : '') + '</button>';
       var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">VAI ▸</small>' : '');
-      var sub = open ? 'FUORISTRADA · bonus' : 'FUORISTRADA · dopo ' + levelName(after);
+      var sub = open ? 'FUORISTRADA · bonus' : 'FUORISTRADA · dopo ' + shownName(after);
       offRows += '<button class="lvl-row offroad ' + state + '" data-act="pin" data-id="' + esc(l.id) + '">' +
         '<span class="lvl-n">' + (open ? '⛰' : ico('lock')) + '</span>' +
-        '<span class="lvl-txt"><span class="lvl-name">' + esc(levelName(l)) + '</span><span class="lvl-off">' + esc(sub) + '</span>' + de(txt(l.name, 'de'), 'lvl-de') + '</span>' +
+        '<span class="lvl-txt"><span class="lvl-name">' + esc(open ? levelName(l) : MYSTERY) + '</span><span class="lvl-off">' + esc(sub) + '</span>' + (open ? de(txt(l.name, 'de'), 'lvl-de') : '') + '</span>' +
         '<span class="lvl-meta">' + meta + '</span></button>';
     });
     if (offPos) {
@@ -1499,6 +1534,7 @@
         over += '<circle class="far-dot off" cx="' + offPos.x + '" cy="' + offPos.y + '" r="' + (1.3 / z.s).toFixed(2) + '"/>';
       }
     }
+    var chOpen = ch.levels.some(function (l) { return isUnlocked(l.id); });
     var zoomEl = q1('.map-zoom'), pinsEl = q1('.pins'), overEl = q1('.map-over'), listEl = q1('.lvl-list');
     if (zoomEl) {
       zoomEl.style.transform = 'translate(' + z.X.toFixed(2) + '%,' + z.Y.toFixed(2) + '%) scale(' + z.s + ')';
@@ -1510,7 +1546,7 @@
       listEl.innerHTML =
         '<div class="map-status">' + statusStrip() + statusLegend() + '</div>' +
         officinaRow() + (RB.story && RB.story.mapRowHTML ? RB.story.mapRowHTML() : '') +
-        '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) + '</div>' +
+        '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + (chOpen ? esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) : MYSTERY + '</b>') + '</div>' +
         rows + (offRows ? '<div class="chap-head off-head"><b>Fuoristrada</b>' + de('Gelände') + '</div>' + offRows : '');
       var nextRow = q1('.lvl-row.next', listEl);
       listEl.scrollTop = (nextRow && !userPick) ? Math.max(0, nextRow.offsetTop - 150) : 0;
@@ -1585,10 +1621,95 @@
   }
   // level briefing as an {it, de, es?} pair object (briefings may be plain strings)
   function briefObj(def) { var b = def && def.briefing; return (b && typeof b === 'object') ? b : { it: txt(b, 'it'), de: '' }; }
+  // ------------------------------------------------------------------ Phase A: language briefing (what this level asks)
+  function briefLang(def) {
+    var br = null;
+    try { if (RB.italian && typeof RB.italian.briefing === 'function') br = RB.italian.briefing(def); } catch (e) { log(e); br = null; }
+    if (!br || typeof br !== 'object') br = {};
+    var out = { topics: [], grammar: [], words: [], rules: br.rules || null };
+    var tps = br.topics && br.topics.length ? br.topics : (def.topic ? [{ id: def.topic }] : []);
+    tps.forEach(function (t) { if (t) out.topics.push({ id: t.id || t, name: t.name || topicInfo(t.id || t) }); });
+    var gps = br.grammar && br.grammar.length ? br.grammar : (def.grammar ? [{ id: def.grammar }] : []);
+    gps.forEach(function (g) {
+      if (!g) return;
+      var gid = g.id || g, nm = g.name || null;
+      if (!nm) { nm = topicInfo(gid); if (learn() !== 'it') { try { var GL = RB.italian.lesson(gid); if (GL && GL.title) nm = GL.title; } catch (e) { /* keep */ } } }
+      out.grammar.push({ id: gid, name: nm });
+    });
+    var ws = br.words && br.words.length ? br.words : null;
+    if (!ws) { try { ws = (RB.italian && RB.italian.words) ? RB.italian.words(def.topic).slice(0, 6) : []; } catch (e) { ws = []; } }
+    out.words = (ws || []).filter(function (w) { return w && w.id && w.it; }).slice(0, 8);
+    if (!out.rules) out.rules = {
+      it: 'Le porte del quiz ti fermano finché non rispondi. Le casse delle parole si prendono passandoci sopra, a qualsiasi altezza. Ogni risposta sbagliata costa integrità!',
+      de: 'Quiz-Tore halten dich fest, bis du antwortest. Wörterkisten sammelst du beim Durchfahren, in jeder Höhe. Jede falsche Antwort kostet Integrität!',
+      es: 'Las puertas del quiz te paran hasta que respondes. Las cajas de palabras se recogen al pasar, a cualquier altura. ¡Cada respuesta errónea cuesta integridad!'
+    };
+    return out;
+  }
+  function langBriefHTML(def) {
+    var lb = briefLang(def);
+    var nm = function (o) { if (!o) return { main: '', help: '' }; if (typeof o === 'string') return { main: o, help: '' }; return P(o); };
+    var chips = lb.topics.map(function (t) { var n = nm(t.name); return '<span class="tag lb-topic">' + ico('book') + esc(n.main) + (n.help ? '<span class="de"> · ' + esc(n.help) + '</span>' : '') + '</span>'; }).join('') +
+      lb.grammar.map(function (g) { var n = nm(g.name); return '<span class="tag lb-gram">' + ico('cog') + esc(n.main) + (n.help ? '<span class="de"> · ' + esc(n.help) + '</span>' : '') + '</span>'; }).join('');
+    var words = lb.words.map(function (w) {
+      var wp = P(w);
+      return '<li class="lb-word"><b>' + esc(wp.main) + '</b>' + sayBtn(wp.main, 'sm', wp.mainLang) + '<span class="lb-tr">' + esc(wp.help) + '</span></li>';
+    }).join('');
+    var rp = P(lb.rules), ttl = P('In questa tappa', 'In dieser Etappe', 'En esta etapa');
+    var rv = P('Ripassa', 'Wiederholen', 'Repasar');
+    return '<div class="lang-brief plate-inset">' +
+      '<div class="lb-head"><b>' + esc(ttl.main) + '</b>' + de(ttl.help) + '</div>' +
+      '<div class="lb-chips">' + chips + '</div>' +
+      (words ? '<ul class="lb-words">' + words + '</ul>' : '') +
+      '<div class="lb-rules">' + ico('flag') + '<span>' + esc(rp.main) + de(rp.help) + '</span></div>' +
+      (lb.words.length ? '<button class="btn btn-cyan btn-sm lb-review" data-act="brief-review" data-id="' + esc(def.id) + '">' + ico('retry') + ' ' + esc(rv.main) + ' (' + lb.words.length + ')' + de(rv.help) + '</button>' : '') +
+      '</div>';
+  }
+  function bikeScaleChip(def, st) {
+    var f = null;
+    try { if (RB.difficulty && typeof RB.difficulty.forRide === 'function') f = RB.difficulty.forRide(st, def); } catch (e) { f = null; }
+    var k = num(f && f.bikeScale, 1);
+    if (!(k > 1.05)) return '';
+    var t = P('Nemici adattati alla tua moto ' + diffMulTxt(k), 'Gegner an dein Motorrad angepasst ' + diffMulTxt(k), 'Enemigos adaptados a tu moto ' + diffMulTxt(k));
+    return '<span class="tag tag-scale" title="' + esc(t.help || '') + '">' + ico('skull') + esc(t.main) + '</span>';
+  }
+  function emergencyPatchBtn() {
+    var ok = false;
+    try { ok = !!(RB.parts && typeof RB.parts.emergencyPatchAvailable === 'function' && RB.parts.emergencyPatchAvailable()); } catch (e) { ok = false; }
+    if (!ok) return '';
+    var t = P("Riparazione d'emergenza (gratis)", 'Notreparatur (gratis)', 'Reparación de emergencia (gratis)');
+    return '<button class="btn btn-green btn-sm emerg-btn" data-act="emergency-patch">' + ico('wrench') + ' ' + esc(t.main) + de(t.help) + '</button>';
+  }
+  function doEmergencyPatch() {
+    var r = null;
+    try { if (RB.parts && typeof RB.parts.emergencyPatch === 'function') r = RB.parts.emergencyPatch(); } catch (e) { log(e); r = null; }
+    if (r && r.ok) {
+      persist(); sfx('repair'); buzz(20);
+      var m = r.msg || { it: 'Rattoppata alla meglio: si riparte!', de: 'Notdürftig geflickt: weiter geht\'s!', es: '¡Parcheada como se pudo: adelante!' };
+      RB.ui.toast(m.it || '', m.de || '', { kind: 'mech', duration: 3.5, es: m.es || null });
+    } else {
+      var f = (r && r.msg) || { it: 'Nessuna riparazione di emergenza ora.', de: 'Gerade keine Notreparatur möglich.', es: 'Ahora no hay reparación de emergencia.' };
+      RB.ui.toast(f.it || '', f.de || '', { kind: 'info', duration: 3, es: f.es || null });
+    }
+    // re-render whatever is on screen
+    if (ui.screen === 'garage' && gar) { renderGarageList(); renderGaragePreview(); refreshScrapChip(); }
+    else if (ui.screen === 'briefing' || ui.screen === 'map' || ui.screen === 'title') go(ui.screen, ui.params || {});
+  }
+  function showLockedBriefing(def) {
+    var n = def.n || (levelIndex(def.id) + 1);
+    var t = P('Tappa bloccata', 'Etappe gesperrt', 'Etapa bloqueada');
+    ui.scr.innerHTML = topBar('Tappa ' + n, 'Etappe ' + n) +
+      '<div class="brief-body scroll"><section class="brief-main plate accent scroll mystery">' +
+        '<div class="brief-place">' + MYSTERY + '</div><h2 class="brief-name">' + MYSTERY + '</h2>' +
+        '<div class="nocp">' + ico('lock') + '<span><b>' + esc(t.main) + '</b>' + de(t.help) + '</span></div>' +
+      '</section><section class="brief-side scroll"><div class="brief-btns">' +
+        '<button class="btn btn-big btn-fire btn-go disabled" data-act="start" data-id="' + esc(def.id) + '" disabled>' + ico('lock') + '</button></div></section></div>';
+  }
   function showBriefing(p) {
     var def = levelById(p.levelId) || levelList()[0];
     if (!def) { renderMissing('Livello non trovato'); return; }
     var ls = levelSave(def.id), open = isUnlocked(def.id);
+    if (!open && !ls.done) { showLockedBriefing(def); return; }
     var seen = ((RB.save && RB.save.lessonsSeen) || []).indexOf(def.grammar) >= 0;
     var gram = topicInfo(def.grammar), top = topicInfo(def.topic), gramLabel = gram;
     if (learn() !== 'it') { try { var GL = RB.italian.lesson(def.grammar); if (GL && GL.title) gramLabel = GL.title; } catch (e) { /* keep */ } }
@@ -1641,7 +1762,7 @@
     if (wearMax(w) >= 0.5) {
       var worst = ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0];
       wearWarn = '<button class="wear-warn" data-act="officina">' + ico(ZONE[worst].ico) + '<span><b>' + esc(ZONE[worst].it) + ' ' + Math.round(w[worst] * 100) + '% rovinato!</b> Vai dal meccanico.' +
-        de(ZONE[worst].de + ' zu ' + Math.round(w[worst] * 100) + ' % kaputt! Fahr zum Mechaniker.') + '</span>' + ico('wrench') + '</button>';
+        de(ZONE[worst].de + ' zu ' + Math.round(w[worst] * 100) + ' % kaputt! Fahr zum Mechaniker.') + '</span>' + ico('wrench') + '</button>' + emergencyPatchBtn();
     }
     var noCp = '<div class="nocp">' + ico('flag') + '<span><b>Niente checkpoint:</b> se cadi, riparti dall\'inizio.' + de('Keine Checkpoints: Wenn du stürzt, geht es von vorne los.') + '</span></div>';
     ui.scr.innerHTML = topBar('Tappa ' + (def.n || levelIndex(def.id) + 1), 'Etappe ' + (def.n || levelIndex(def.id) + 1)) +
@@ -1655,7 +1776,8 @@
           (def.recommended ? '<div class="recommend">' + ico('wrench') + '<div><b>Consiglio:</b> ' + esc(txt(def.recommended, 'it')) + de(txt(def.recommended, 'de')) + '</div></div>' : '') +
           noCp + help +
           '<div class="topics"><span class="tag">' + ico('book') + 'Parole: ' + esc(top.it) + '</span><span class="tag">' + ico('cog') + 'Grammatica: ' + esc(gramLabel.it) + '</span>' + windInfo +
-            '<button class="tag tag-btn" data-act="tricks-help">' + ico('up') + 'Acrobazie</button></div>' +
+            '<button class="tag tag-btn" data-act="tricks-help">' + ico('up') + 'Acrobazie</button>' + bikeScaleChip(def, st) + '</div>' +
+          langBriefHTML(def) +
         '</section>' +
         '<section class="brief-side scroll">' +
           '<div class="plate record">' +
@@ -1838,7 +1960,9 @@
   }
   function renderRepairList() {
     var w = wearOf(), costs = repairCosts(w), sc = scrapNow(), off = gar.off;
-    var html = vetrinaStrip() + '<div class="slot-head"><b>Riparazioni</b>' + de('Reparaturen') + '</div>';
+    var eb = emergencyPatchBtn();
+    var html = vetrinaStrip() + '<div class="slot-head"><b>Riparazioni</b>' + de('Reparaturen') + '</div>' +
+      (eb ? '<div class="rcard emerg"><p class="muted small">' + esc(P('Sei senza rottami e la bici è a pezzi: Ġużè ti fa un rattoppo gratis.', 'Kein Schrott und das Rad ist hinüber: Ġużè flickt es dir gratis.', 'Sin chatarra y la bici destrozada: Ġużè te la parchea gratis.').main) + '</p>' + eb + '</div>' : '');
     ZONES.forEach(function (z) {
       var Z = ZONE[z], v = w[z], lvl = wearLevel(v), word = WEAR_WORD[v < 0.05 ? 0 : Math.max(1, lvl)];
       var fine = v < 0.01, cost = costs[z];
@@ -1878,6 +2002,14 @@
     var lo = loadout(), cur = computeStats(lo);
     var html = vetrinaStrip() + '<div class="slot-head"><b>' + esc(slotName(gar.slot).it) + '</b>' + de(slotName(gar.slot).de) + '</div>';
     partsInSlot(gar.slot).forEach(function (pt) {
+      // Phase A: a locked part is a dark silhouette ("???"); only the unlock hint stays readable
+      if (!partUnlocked(pt) && !isOwned(pt.id)) {
+        html += '<div class="pcard locked mystery' + (pt.unlockBoss ? ' trophy' : '') + '" data-act="gsel" data-id="' + esc(pt.id) + '" data-quiet="1">' +
+          '<div class="pc-head"><span class="pc-sil" aria-hidden="true">' + ico(SLOT_ICON[pt.slot] || 'bolt') + '</span><span class="pc-name">' + MYSTERY + '</span></div>' +
+          '<div class="pc-desc muted">' + esc(P('Pezzo sconosciuto', 'Unbekanntes Teil', 'Pieza desconocida').main) + de(P('Pezzo sconosciuto', 'Unbekanntes Teil', 'Pieza desconocida').help) + '</div>' +
+          '<div class="pc-foot">' + lockLabel(pt) + '</div></div>';
+        return;
+      }
       var test = copyLoadout(lo); test[pt.slot] = pt.id;
       var nb = (lo[pt.slot] === pt.id) ? '' : statDeltas(cur, computeStats(test));
       var tier = '', tmax = Math.max(5, pt.tier || 1); for (var t = 0; t < tmax; t++) tier += '<i class="' + (t < (pt.tier || 1) ? 'on' : '') + (t >= 5 ? ' t6' : '') + '"></i>';
@@ -1903,7 +2035,7 @@
   }
   function previewLoadout() {
     var lo = copyLoadout(loadout());
-    if (gar && gar.sel) { var pt = partById(gar.sel); if (pt) lo[pt.slot] = pt.id; }
+    if (gar && gar.sel) { var pt = partById(gar.sel); if (pt && (isOwned(pt.id) || partUnlocked(pt))) lo[pt.slot] = pt.id; }
     return lo;
   }
   function wearChips() {
@@ -1918,6 +2050,7 @@
     var lo = loadout(), plo = previewLoadout();
     var cur = computeStats(lo), pre = computeStats(plo);
     var pt = gar.sel ? partById(gar.sel) : null;
+    if (pt && !isOwned(pt.id) && !partUnlocked(pt)) pt = null;          // a locked part is never previewed
     var trying = pt && lo[pt.slot] !== pt.id;
     var lbl = q1('.bay-label');
     if (lbl) lbl.innerHTML = trying ? '<span class="try">PROVA</span> ' + esc(txt(pt.name, 'it')) : '<span class="cur">LA TUA BICI</span>';
@@ -1925,7 +2058,7 @@
     var info = q1('.bay-info');
     if (info) info.innerHTML = ratingBars(rating(pre), trying ? rating(cur) : null) + statChips(pre) + wearChips() + warns;
   }
-  function refreshScrapChip() { var chip = q1('.scrap-chip b'); if (chip) chip.textContent = scrapNow(); }
+  function refreshScrapChip() { var chip = q1('.scrap-chip:not(.run) b'); if (chip) setScrapEl(chip, scrapBal()); }
   function equipPart(id) {
     var pt = partById(id); if (!pt || !isOwned(id) || !gar) return;
     RB.save.loadout[pt.slot] = id;
@@ -2100,7 +2233,8 @@
         '</div>' +
         '<div class="hud-right">' +
           '<div class="hud-num"><span class="timer">0:00.0</span><span class="speed"><b>0</b> km/h</span></div>' +
-          '<div class="hud-chips"><div class="chip scrap-chip run">' + ico('gear') + '<b>0</b></div>' + diffChip('in-hud') +
+          '<div class="hud-chips"><div class="chip scrap-chip run">' + ico('gear') + '<b>0</b></div>' +
+            (scrapBal() < 0 ? '<div class="chip scrap-chip debt neg" title="Debito · Schulden">' + ico('skull') + '<b>' + fmtScrap(scrapBal()) + '</b></div>' : '') + diffChip('in-hud') +
             (trip ? '<div class="chip risk-chip" title="A rischio">' + ico('skull') + '<b>' + scrapNow() + '</b></div>' : '') + '</div>' +
           '<button class="pause-btn" data-act="pause" aria-label="Pausa">' + ico('pause') + '</button>' +
         '</div>' +
@@ -2541,6 +2675,96 @@
     hud.dmg.classList.remove('hit'); void hud.dmg.offsetWidth; hud.dmg.classList.add('hit');
     if (hud.hp) { hud.hp.classList.remove('hit'); void hud.hp.offsetWidth; hud.hp.classList.add('hit'); }
   }
+  // ------------------------------------------------------------------ Phase A: quiz penalty flash + Sahur drum warning
+  function onQuizPenalty(e) {
+    if (!HAS_DOM || !ui.rootEl) return;
+    e = e || {};
+    var el = ui.rootEl.querySelector('.penalty-fx');
+    if (!el) { el = document.createElement('div'); el.className = 'penalty-fx'; el.setAttribute('aria-hidden', 'true'); ui.rootEl.appendChild(el); }
+    var dmg = Math.max(0, Math.round(num(e.dmg)));
+    el.innerHTML = dmg > 0 ? '<b class="pf-n">\u2212' + dmg + '</b>' : '';
+    el.classList.remove('on', 'kill'); void el.offsetWidth;
+    el.classList.add('on'); if (e.killed) el.classList.add('kill');
+    if (hud && hud.hp) { hud.hp.classList.remove('hit'); void hud.hp.offsetWidth; hud.hp.classList.add('hit'); }
+    var card = ui.quizLayer && ui.quizLayer.querySelector('.quiz-card, .quiz, .q-card');
+    if (card) { card.classList.remove('pen-shake'); void card.offsetWidth; card.classList.add('pen-shake'); }
+  }
+  function onSahurWarn(e) {
+    if (!HAS_DOM || !hud || !ui.scr || ui.screen !== 'play') return;
+    var el = q1('.sahur-warn');
+    if (!el) { el = document.createElement('div'); el.className = 'sahur-warn'; ui.scr.appendChild(el); }
+    var t = P('arriva Tung Tung Sahur!', 'Tung Tung Sahur kommt!', '¡llega Tung Tung Sahur!');
+    el.innerHTML = '<span class="sw-drum">🥁</span><div><small>TUNG TUNG TUNG…</small><b>' + esc(t.main) + '</b>' + de(t.help) + '</div><span class="sw-drum r">🥁</span>';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    buzz([30, 50, 30, 50, 30]);
+    cancelTag('sahurwarn');
+    later(2.6, function () { var w = q1('.sahur-warn'); if (w) w.classList.remove('on'); }, 'sahurwarn');
+  }
+
+  // ------------------------------------------------------------------ Phase A: the punishment (old-Ultra saves)
+  var punishBusy = false, punishDoneSession = false;
+  function pendingPunishReport() {
+    try { if (RB.store && typeof RB.store.pendingPunish === 'function') return RB.store.pendingPunish() || null; } catch (e) { log(e); }
+    return null;
+  }
+  function maybePunish() {
+    if (!HAS_DOM || punishBusy || punishDoneSession) return false;
+    var rep = pendingPunishReport();
+    if (!rep) return false;
+    punishBusy = true;
+    var after = function () {
+      try { if (RB.store && typeof RB.store.markPunishShown === 'function') RB.store.markPunishShown(); } catch (e) { log(e); }
+      punishDoneSession = true;
+      persist();
+      root.setTimeout(function () { showPunishSummary(rep); }, 60);
+    };
+    var started = false;
+    try { if (RB.story && typeof RB.story.playPunished === 'function') started = !!RB.story.playPunished(rep, after); } catch (e) { log(e); started = false; }
+    if (!started) after();
+    return true;
+  }
+  function partLabel(id) {
+    var pt = partById(id);
+    if (!pt) return { main: String(id), help: '' };
+    return P(pt.name || { it: String(id) });
+  }
+  function punishSummaryHTML(rep) {
+    rep = rep || {};
+    var L = function (it, deT, es) { var p = P(it, deT, es); return '<span class="pu-main">' + esc(p.main) + '</span>' + (p.help ? '<span class="de always">' + esc(p.help) + '</span>' : ''); };
+    var before = Math.round(num(rep.scrapBefore)), afterS = Math.round(num(rep.scrapAfter, -10000));
+    var h = '<div class="punish-sum">' +
+      '<div class="pu-head">YOU ABUSED TUNG TUNG SAHUR</div>' +
+      '<div class="pu-row">' + ico('gear') + '<div>' + L('Rottami', 'Schrott', 'Chatarra') + '<b class="pu-num">' + scrapSpan(before) + ' → ' + scrapSpan(afterS) + '</b></div></div>';
+    var ups = (rep.upgrades || []).filter(function (u) { return u && num(u.from) > num(u.to); });
+    h += '<div class="pu-row">' + ico('up') + '<div>' + L('Potenziamenti −' + (rep.upgradesDown || 3) + ' livelli', 'Aufrüstungen −' + (rep.upgradesDown || 3) + ' Stufen', 'Mejoras −' + (rep.upgradesDown || 3) + ' niveles') +
+      (ups.length ? '<ul class="pu-list">' + ups.map(function (u) { return '<li>' + esc(partLabel(u.id).main) + ' <b>Lv ' + Math.round(num(u.from)) + ' → ' + Math.round(num(u.to)) + '</b></li>'; }).join('') + '</ul>' : '') + '</div></div>';
+    var conf = rep.confiscated || [];
+    var top = conf.filter(function (c) { return c && c.why !== 'world2'; }), w2 = conf.filter(function (c) { return c && c.why === 'world2'; });
+    if (top.length) h += '<div class="pu-row">' + ico('lock') + '<div>' + L('Pezzi confiscati', 'Beschlagnahmte Teile', 'Piezas confiscadas') +
+      '<ul class="pu-list">' + top.map(function (c) { return '<li>' + esc(partLabel(c.id).main) + '</li>'; }).join('') + '</ul></div></div>';
+    if (w2.length) h += '<div class="pu-row">' + ico('flame') + '<div>' + L('Pezzi di Malta di Sotto ripresi', 'Teile aus Malta di Sotto weggenommen', 'Piezas de Malta di Sotto retiradas') +
+      '<ul class="pu-list">' + w2.map(function (c) { return '<li>' + esc(partLabel(c.id).main) + '</li>'; }).join('') + '</ul>' +
+      '<small>' + L('Si riconquistano rigiocando il loro livello.', 'Zurückgewinnen: ihr Level nochmal fahren.', 'Se recuperan repitiendo su nivel.') + '</small></div></div>';
+    h += '<div class="pu-row">' + ico('map') + '<div>' + L('Mondo 2: da riconquistare dal livello 3', 'Welt 2: ab Level 3 neu erobern', 'Mundo 2: reconquistar desde el nivel 3') + '</div></div>';
+    h += '<p class="pu-foot">' + L('Il debito si paga con i rottami che guadagni. Niente acquisti finché sei in rosso.', 'Die Schulden zahlst du mit verdientem Schrott ab. Keine Käufe, solange du im Minus bist.', 'La deuda se paga con la chatarra que ganes. Nada de compras mientras estés en rojo.') + '</p>';
+    return h + '</div>';
+  }
+  function showPunishSummary(rep) {
+    if (!HAS_DOM) { punishBusy = false; return; }
+    sfx('wrong'); buzz([60, 40, 60, 40, 120]);
+    var mm = RB.ui.modal({
+      title: 'YOU HAVE BEEN PUNISHED',
+      html: punishSummaryHTML(rep),
+      cancelable: false,
+      buttons: [{ label: P('Ho capito…', 'Verstanden …', 'Entendido…').main, de: P('Ho capito…', 'Verstanden …', 'Entendido…').help, cls: 'btn-danger' }],
+      onClose: function () {
+        punishBusy = false;
+        if (ui.screen === 'title' || ui.screen === 'map') go(ui.screen, ui.params || {});
+      }
+    });
+    if (mm && mm.el && mm.el.classList) mm.el.classList.add('punish-modal');
+  }
+
   function onFinishEvt() {
     if (!hud || !hud.banner) return;
     releaseAll();
@@ -2773,6 +2997,7 @@
     water: { t: 'SPLASH!', it: 'Sei finito in mare!', de: 'Du bist im Meer gelandet!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.' },
     fall: { t: 'GIÙ!', it: 'Sei precipitato nel vuoto!', de: 'Du bist in die Tiefe gestürzt!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.' },
     hp: { t: 'BOOM!', it: 'La bici è esplosa in mille pezzi!', de: 'Dein Rad ist in tausend Teile zerflogen!', tip: 'Mangia lo stuffat di jackfruit di Nonna quando l\'integrità è bassa. Una corazza ti protegge.', tipDe: 'Iss Nonnas Jackfruit-Eintopf, wenn die Stabilität niedrig ist. Eine Panzerung schützt dich.' },
+    quiz: { t: 'SBAGLIATO!', it: 'Una risposta sbagliata ti è costata la bici!', de: 'Eine falsche Antwort hat dich das Rad gekostet!', tip: 'Prima di partire: «Ripassa» le parole della tappa nel briefing.', tipDe: 'Vor dem Start: Wiederhole im Briefing die Wörter der Etappe.' },
     storm: { t: 'TEMPESTA!', it: 'La tempesta di sabbia ti ha preso!', de: 'Der Sandsturm hat dich erwischt!', tip: 'Non fermarti mai! Un motore più forte aiuta.', tipDe: 'Nie anhalten! Ein stärkerer Motor hilft.' },
     raiders: { t: 'PRESO!', it: 'I Corsari della Ruggine ti hanno preso!', de: 'Die Rost-Korsaren haben dich geschnappt!', tip: 'Non fermarti mai! Usa il boost.', tipDe: 'Nie anhalten! Nutze den Boost.' },
     stuck: { t: 'BLOCCATO!', it: 'Sei rimasto bloccato!', de: 'Du steckst fest!', tip: 'Tieni premuto Freno per andare indietro.', tipDe: 'Halte die Bremse, um zurückzufahren.' },
@@ -3275,12 +3500,29 @@
     var v = Math.floor(res.shown);
     if (v !== res.last) {
       res.last = v; res.el.textContent = v;
-      if (v === res.target) { var chip = q1('.scrap-chip b'); if (chip) chip.textContent = (RB.save && RB.save.scrap) || 0; }
+      if (v === res.target) { var chip = q1('.scrap-chip b'); if (chip) setScrapEl(chip, scrapBal()); }
     }
   }
 
   // =================================================================== vocab ("Il mio quaderno")
-  function showVocab() { voc = { mode: 'stats' }; renderVocab(); }
+  function showVocab(p) {
+    p = p || {};
+    if (p.review && p.review.length) {
+      var deck = [];
+      p.review.forEach(function (id) {
+        var w = null;
+        try { w = RB.italian && RB.italian.word ? RB.italian.word(id) : null; } catch (e) { w = null; }
+        if (!w) { var all = (RB.data && RB.data.words) || []; for (var i = 0; i < all.length; i++) if (all[i].id === id) { w = all[i]; break; } }
+        if (w) deck.push(w);
+      });
+      if (deck.length) {
+        voc = { mode: 'cards', deck: deck, i: 0, flipped: false, ok: 0, ko: 0, topic: deck[0].topic || null, title: P('Ripassa', 'Wiederholen', 'Repasar').main, brief: p.levelId || null, ids: p.review.slice() };
+        renderFlashcard();
+        return;
+      }
+    }
+    voc = { mode: 'stats' }; renderVocab();
+  }
   function renderVocab() {
     if (!voc) voc = { mode: 'stats' };
     if (voc.mode === 'cards') { renderFlashcard(); return; }
@@ -3403,9 +3645,12 @@
         '<h2 class="h-stencil big">' + (pct >= 80 ? 'Bravissimo!' : pct >= 50 ? 'Bene!' : 'Continua così!') + '</h2>' +
         de(pct >= 80 ? 'Super gemacht!' : pct >= 50 ? 'Gut!' : 'Weiter so!') +
         '<div class="big-nums"><div class="gold"><b>' + voc.ok + '</b><small>lo so</small></div><div><b>' + voc.ko + '</b><small>da ripassare</small></div></div>' +
-        '<div class="row-btns"><button class="btn btn-cyan" data-act="voc-review">' + ico('retry') + ' Ancora' + de('Nochmal') + '</button>' +
-        '<button class="btn btn-fire" data-act="voc-drill" data-topic="' + esc(voc.topic || 'mix') + '">' + ico('bolt') + ' Esercizi' + de('Übungen') + '</button>' +
-        '<button class="btn btn-metal" data-act="voc-exit">Quaderno' + de('Heft') + '</button></div>' +
+        (voc.brief
+          ? '<div class="row-btns"><button class="btn btn-cyan" data-act="brief-review" data-id="' + esc(voc.brief) + '">' + ico('retry') + ' Ancora' + de('Nochmal') + '</button>' +
+            '<button class="btn btn-fire" data-act="back">' + ico('flag') + ' Torna alla tappa' + de('Zurück zur Etappe') + '</button></div>'
+          : '<div class="row-btns"><button class="btn btn-cyan" data-act="voc-review">' + ico('retry') + ' Ancora' + de('Nochmal') + '</button>' +
+            '<button class="btn btn-fire" data-act="voc-drill" data-topic="' + esc(voc.topic || 'mix') + '">' + ico('bolt') + ' Esercizi' + de('Übungen') + '</button>' +
+            '<button class="btn btn-metal" data-act="voc-exit">Quaderno' + de('Heft') + '</button></div>') +
       '</div>';
   }
 
@@ -3546,7 +3791,7 @@
     var nw = q1('.les-next-wrap');
     if (nw) nw.innerHTML = '<button class="btn btn-big btn-cyan" data-act="les-next">' + (les.qi + 1 >= les.n ? 'Fine' : 'Avanti') + ' ' + ico('play') + de(les.qi + 1 >= les.n ? 'Fertig' : 'Weiter') + '</button>';
     var sc = q1('.les-scroll'); if (sc && nw) sc.scrollTop = sc.scrollHeight;
-    var chip = q1('.scrap-chip b'); if (chip) chip.textContent = RB.save.scrap || 0;
+    var chip = q1('.scrap-chip b'); if (chip) setScrapEl(chip, scrapBal());
   }
   function finishLessonPractice() { if (!les) return; les.phase = 'done'; if (les.ok >= Math.ceil(les.n * 0.8)) sfx('finish'); renderLesson(); }
 
@@ -3594,7 +3839,7 @@
           '<button class="btn btn-metal" data-act="story">' + ico('book') + ' Rivedi i filmati' + de('Zwischensequenzen nochmal ansehen') + '</button></div></section>' : '') +
         '<section class="plate set-card">' +
           '<div class="set-row col"><span class="set-lbl"><b>Progressi</b><span class="de always">Spielstand</span></span>' +
-            '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' tappe · ' + ico('star') + totalStars() + ' stelle · ' + ico('gear') + ((RB.save && RB.save.scrap) || 0) + ' rottami</div>' +
+            '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' tappe · ' + ico('star') + totalStars() + ' stelle · ' + ico('gear') + scrapSpan(scrapBal()) + ' rottami</div>' +
             (function () { var mc = memeCount(); return '<div class="muted small meme-stats">🤲 67 trovati: <b>' + mc.found + '/' + mc.total + '</b> (' + mc.n + '×)' + (mc.sahur ? ' · Sahur sconfitto ×' + mc.sahur : '') + '</div>'; })() +
             '<div class="save-xfer">' +
               '<button class="btn btn-cyan" data-act="save-export">' + ico('flag') + ' Esporta salvataggio' + de('Spielstand sichern') + '</button>' +

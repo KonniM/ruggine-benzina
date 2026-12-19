@@ -1407,6 +1407,59 @@
     return normLesson({ title: TOPICS[topic], intro: { de: '' }, table: [], examples: [], tip: { de: '' } }, topic);
   }
 
+  // ================================================================================== Phase A: level briefing
+  // What the crates, quiz gates and the boss duel of one level draw from: its vocabulary topic and its grammar
+  // point, 6-8 example words of the topic (in learning order: shaky ones first, then new ones in data order) and
+  // the ride rules. The briefing's "Ripassa" reviews exactly these words (no HP lost outside a ride).
+  var ES_VOCAB_NAME = { saluti: 'Saludos y charla', direzioni: 'Direcciones', veicolo: 'Bici, motor y taller', cibo: 'Comida y mercado',
+    mare: 'Mar y playa', citta: 'Ciudad y edificios', tempo: 'Hora, tiempo y naturaleza', storia: 'Historia y templos',
+    viaggio: 'Viaje y alojamiento', emozioni: 'Emociones y carácter', azione: 'Acción y movimiento', numeri: 'Números y precios' };
+  function topicName(id) {
+    var t = TOPICS[id];
+    if (!t) return { it: id || '', de: id || '', es: id || '' };
+    return { it: t.it, de: t.de, es: t.es || ES_VOCAB_NAME[id] || t.it };
+  }
+  function briefing(def) {
+    def = def || {};
+    var lang = learnLang(), idx = wordsIdx();
+    var topic = def.topic && TOPICS[def.topic] && TOPICS[def.topic].kind === 'vocab' ? def.topic : null;
+    var out = { lang: lang, topics: [], grammar: [], words: [], rules: null };
+    if (topic) out.topics.push({ id: topic, name: topicName(topic) });
+    if (def.grammar) {
+      var gName = topicName(def.grammar);
+      if (lang !== 'it') { try { var L = lesson(def.grammar); if (L && L.title && (L.title.it || L.title.de)) gName = { it: L.title.it || gName.it, de: L.title.de || gName.de, es: L.title.es || L.title.it || gName.es }; } catch (e) { /* keep */ } }
+      out.grammar.push({ id: def.grammar, name: gName });
+    }
+    var list = topic ? (idx.byTopic[topic] || []) : [];
+    var weak = [], fresh = [], rest = [];
+    for (var i = 0; i < list.length; i++) {
+      var e = getEntry(list[i].id);
+      if (!e) fresh.push(list[i]);
+      else if (e.box <= 2) weak.push({ w: list[i], b: e.box });
+      else rest.push({ w: list[i], b: e.box });
+    }
+    weak.sort(function (a, b) { return a.b - b.b; });
+    rest.sort(function (a, b) { return a.b - b.b; });
+    var pick = weak.map(function (o) { return o.w; }).slice(0, 4);
+    fresh.forEach(function (w) { if (pick.length < 8 && (w.lvl !== 'B1' || pick.length < 6)) pick.push(w); });
+    rest.forEach(function (o) { if (pick.length < 6) pick.push(o.w); });
+    weak.slice(4).forEach(function (o) { if (pick.length < 6) pick.push(o.w); });
+    out.words = pick.slice(0, 8);
+    var prof = null;
+    try { prof = RB.difficulty && RB.difficulty.profile ? RB.difficulty.profile() : null; } catch (e2) { prof = null; }
+    var pct = Math.round(((prof && prof.quizPenalty) || 0.08) * 100), fatal = !!(prof && prof.quizInstant);
+    out.penalty = { pct: pct, fatal: fatal, lethal: !!(prof && prof.quizLethal) };
+    out.rules = {
+      it: 'Le porte del quiz ti fermano finché non rispondi, a qualsiasi altezza. Le casse di parole si raccolgono passandoci sopra, anche in volo. ' +
+        (fatal ? 'In ULTRA ogni risposta sbagliata è fatale!' : 'Ogni risposta sbagliata costa il ' + pct + ' % di integrità.'),
+      de: 'Quiz-Tore halten dich an, bis du antwortest – in jeder Höhe. Wörterkisten sammelst du beim Darüberfahren ein, auch im Flug. ' +
+        (fatal ? 'In ULTRA ist jede falsche Antwort tödlich!' : 'Jede falsche Antwort kostet ' + pct + ' % Zustand.'),
+      es: 'Las puertas del quiz te detienen hasta que respondas, a cualquier altura. Las cajas de palabras se recogen al pasar, incluso en vuelo. ' +
+        (fatal ? '¡En ULTRA cada respuesta equivocada es fatal!' : 'Cada respuesta equivocada cuesta un ' + pct + ' % de integridad.')
+    };
+    return out;
+  }
+
   // ================================================================================== phrases
   // v1 kinds + v2 kinds. Specific variants are written '<kind>_<sub>' (enemy_predone, boss_corsaro):
   // phrase('boss_corsaro'), phrase('boss', 'corsaro') and phrase('boss', 'boss_corsaro') all try the
@@ -1734,6 +1787,7 @@
     crateWord: crateWord,
     review: review,
     lesson: lesson,
+    briefing: briefing,
     stats: stats,
     phrase: phrase,
     hasPhrase: hasPhrase,

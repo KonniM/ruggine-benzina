@@ -198,6 +198,8 @@
     });
     on('shot', function (e) { var n = SHOT[String(e.weapon || '')]; if (n) play(n, e); });
     on('rockfall', function () { play('rockfall'); });
+    on('grapple', function () { play('grapple'); });                    // v14: the grappling hook yanks the bike over the void
+    on('enemySpawn', function (e) { var ty = e.enemy && e.enemy.type; if (ty === 'zeppelin' || ty === 'arpionista' || ty === 'boss_gladiatori') play('propeller'); });
     on('bossStart', function (e) { play('bossStart', e); music_.bossHold = 4; musicTick(); });
     on('bossPhase', function (e) { play('bossPhase', e); });
     on('bossDefeated', function (e) { play('bossDefeated', e); music_.bossHold = 0; });
@@ -206,6 +208,7 @@
     on('robbed', function () { play('robbed'); });
     // v11: Tung Tung Tung Sahur drumming his bat on the road, the "six seven" jingle, and the hype clip
     on('tung', function (e) { play('tung', e); });
+    on('sahurWarn', function (e) { play('sahurWarn', e); });            // Phase A: Ultra drum roll before he enters
     on('sixseven', function () { play('sixseven'); hypeWant(2, 'sixseven'); });
     on('trick', function (e) {
       var id = String(e.id || ''), mult = +e.mult || 1;
@@ -221,6 +224,7 @@
     scrap: 'shot_scrap', scrap_cannon: 'shot_scrap', shotgun: 'shot_scrap', sniper: 'shot_scrap', bolt: 'shot_scrap', cecchino: 'shot_scrap',
     harpoon: 'harpoon', arpione: 'harpoon', net: 'harpoon',
     tesla: 'tesla', tesla_coil: 'tesla', lightning: 'tesla',
+    skyharpoon: 'grapple', sky_harpoon: 'grapple', thunder: 'thunder', thunder_cannon: 'thunder', missile: 'missile', rust_missiles: 'missile',
     molotov: 'molotov'
   };
 
@@ -716,6 +720,22 @@
       noise({ t: t, d: 0.04, v: 0.16 * v, type: 'bandpass', f: 900, Q: 2.5 });
       if (o && o.big) noise({ t: t, d: 0.18, v: 0.12, type: 'lowpass', f: 600, f2: 120 });
     },
+    // Phase A (Ultra): a war-drum roll that swells for ~2.4 s, then three huge booms (TUNG … TUNG … TUNG)
+    sahurWarn: function (t) {
+      var tt = t, i, n = 26;
+      for (i = 0; i < n; i++) {
+        var k = i / n, v = 0.05 + 0.2 * k;
+        tone({ type: 'sine', f: 120 + 40 * k, f2: 70, slide: 0.06, t: tt, a: 0.002, d: 0.12, v: v });
+        noise({ t: tt, d: 0.03, v: 0.05 + 0.08 * k, type: 'bandpass', f: 700, Q: 2 });
+        tt += 0.11 - 0.05 * k;
+      }
+      for (i = 0; i < 3; i++) {
+        var tb = tt + 0.12 + i * 0.3;
+        tone({ type: 'sine', f: 190, f2: 55, slide: 0.12, t: tb, a: 0.002, d: 0.45, v: 0.42 });
+        tone({ type: 'triangle', f: 420, f2: 260, slide: 0.05, t: tb, a: 0.001, d: 0.08, v: 0.14 });
+        noise({ t: tb, d: 0.25, v: 0.18, type: 'lowpass', f: 700, f2: 110 });
+      }
+    },
     // v11: "six … seven!" — two bouncy notes, a hand-clap and a sparkle run
     sixseven: function (t) {
       var n = [[79, 0], [84, 0.17], [88, 0.34], [91, 0.42], [96, 0.5]];
@@ -728,6 +748,28 @@
       noise({ t: t + 0.34, d: 0.06, v: 0.14, type: 'bandpass', f: 1700, Q: 0.9 });
       partials(t + 0.5, midiHz(96), [[1, 0.5, 0.6], [2.76, 0.2, 0.3], [5.4, 0.1, 0.15]], 0.1);
     },
+    // ---------------------------------------------------------------- v14 world 3 "Malta nel Cielo"
+    thunder: function (t) {        // a thunderclap: sharp crack, then a low rolling rumble
+      noise({ t: t, d: 0.09, v: 0.4, a: 0.001, type: 'highpass', f: 2500 });
+      tone({ type: 'square', f: 1800, f2: 300, slide: 0.06, t: t, d: 0.08, v: 0.05, filter: { type: 'bandpass', f: 2400, Q: 0.7 } });
+      noise({ t: t + 0.03, d: 1.1, v: 0.34, a: 0.02, type: 'lowpass', f: 900, f2: 120, Q: 0.7 });
+      tone({ type: 'sine', f: 70, f2: 38, slide: 0.9, t: t + 0.02, a: 0.02, d: 0.95, v: 0.3 });
+    },
+    grapple: function (t) {        // a hook fired on a chain: twang + rattling links + clunk
+      tone({ type: 'sawtooth', f: 520, f2: 260, slide: 0.12, t: t, d: 0.16, v: 0.07, filter: { type: 'lowpass', f: 2600 } });
+      noise({ t: t, d: 0.18, v: 0.14, type: 'bandpass', f: 3000, f2: 900, Q: 1.2 });
+      for (var i = 0; i < 6; i++) noise({ t: t + 0.05 + i * 0.035, d: 0.018, v: 0.07 - i * 0.008, type: 'bandpass', f: 3200 + i * 150, Q: 5 });
+      tone({ type: 'sine', f: 150, f2: 70, slide: 0.08, t: t + 0.26, d: 0.12, v: 0.22 });
+    },
+    missile: function (t) {        // a rust rocket leaves the rack: pop + whoosh
+      tone({ type: 'sine', f: 180, f2: 60, slide: 0.1, t: t, d: 0.14, v: 0.24 });
+      noise({ t: t, d: 0.5, v: 0.2, a: 0.01, type: 'bandpass', f: 600, f2: 2600, Q: 0.9 });
+      noise({ t: t + 0.05, d: 0.35, v: 0.08, type: 'highpass', f: 4000 });
+    },
+    propeller: function (t) {      // a sky ship comes into hearing: a short putter of a propeller engine
+      for (var i = 0; i < 7; i++) tone({ type: 'square', f: 64 + (i % 2) * 6, t: t + i * 0.07, a: 0.004, d: 0.05, v: 0.05, filter: { type: 'lowpass', f: 500 } });
+      noise({ t: t, d: 0.5, v: 0.05, a: 0.1, type: 'bandpass', f: 380, Q: 2 });
+    },
     helmetBump: function (t) {   // "bonk!" plus a few cartoon birds
       tone({ type: 'triangle', f: 540, f2: 250, slide: 0.07, t: t, d: 0.13, v: 0.26 });
       tone({ type: 'sine', f: 1080, t: t, d: 0.08, v: 0.06 });
@@ -739,11 +781,12 @@
     scrap: 0.035, click: 0.03, clank: 0.15, softland: 0.15, radio: 0.2, checkpoint: 0.4, finish: 1, quiz: 0.3, crash: 0.4, explode: 0.08,
     shot_flamer: 0.12, shot_cannon: 0.1, shot_scrap: 0.08, harpoon: 0.2, tesla: 0.12, enemyHit: 0.06, enemyKilled: 0.08,
     playerHit: 0.12, molotov: 0.12, rockfall: 0.6, trick: 0.08, combo: 0.3, comboLost: 0.6, bossStart: 2, bossPhase: 0.8,
-    bossDefeated: 3, stew: 0.5, cooked: 1, robbed: 1.5, sputter: 0.25, helmetBump: 0.2, tung: 0.06, sixseven: 0.5
+    bossDefeated: 3, stew: 0.5, cooked: 1, robbed: 1.5, sputter: 0.25, helmetBump: 0.2, tung: 0.06, sahurWarn: 2, sixseven: 0.5,
+    thunder: 0.25, grapple: 0.15, missile: 0.08, propeller: 2.5
   };
   var IMPORTANT = {
     finish: 1, crash: 1, explode: 1, checkpoint: 1, correct: 1, wrong: 1, quiz: 1, splash: 1, empty: 1,
-    bossStart: 1, bossPhase: 1, bossDefeated: 1, combo: 1, comboLost: 1, robbed: 1, stew: 1, cooked: 1, playerHit: 1, enemyKilled: 1, sixseven: 1
+    bossStart: 1, bossPhase: 1, bossDefeated: 1, combo: 1, comboLost: 1, robbed: 1, stew: 1, cooked: 1, playerHit: 1, enemyKilled: 1, sixseven: 1, sahurWarn: 1
   };
 
   // ------------------------------------------------------------------ v11 hype clip ("TIKI TIKI")

@@ -1809,6 +1809,55 @@
       { it: "Figli miei, volate!", de: "Meine Kinder, fliegt!", es: "¡Hijos míos, volad!" },
       { it: "Le mie spore arrivano ovunque!", de: "Meine Sporen kommen überall hin!", es: "¡Mis esporas llegan a todas partes!" }
     ],
+    // v14 world 3 "Malta nel Cielo"
+    enemy_zeppelin: [
+      { it: "Guarda in alto: piovono bombe!", de: "Schau nach oben: Es regnet Bomben!", es: "Mira arriba: ¡llueven bombas!" },
+      { it: "Apro la stiva… sorpresa!", de: "Ich öffne die Bombenklappe … Überraschung!", es: "Abro la bodega… ¡sorpresa!" },
+      { it: "Dal cielo, con affetto!", de: "Vom Himmel, mit Liebe!", es: "¡Desde el cielo, con cariño!" }
+    ],
+    enemy_aquilone: [
+      { it: "Il vento è mio amico, non tuo!", de: "Der Wind ist mein Freund, nicht deiner!", es: "El viento es mi amigo, ¡no el tuyo!" },
+      { it: "Giù in picchiata!", de: "Im Sturzflug runter!", es: "¡Abajo en picado!" },
+      { it: "Tieni la testa bassa!", de: "Halt den Kopf unten!", es: "¡Agacha la cabeza!" }
+    ],
+    enemy_nembo: [
+      { it: "Brontolo, brontolo… ZAC!", de: "Grummel, grummel … ZACK!", es: "Gruño, gruño… ¡ZAS!" },
+      { it: "Un fulmine tutto per te!", de: "Ein Blitz nur für dich!", es: "¡Un rayo solo para ti!" },
+      { it: "Oggi il tempo è brutto. Per te!", de: "Heute ist das Wetter schlecht. Für dich!", es: "Hoy hace mal tiempo. ¡Para ti!" }
+    ],
+    enemy_arpionista: [
+      { it: "Ti aggancio e ti porto a bordo!", de: "Ich hake dich an und hole dich an Bord!", es: "¡Te engancho y te subo a bordo!" },
+      { it: "Frena pure: la mia corda è forte!", de: "Brems ruhig: Mein Seil ist stark!", es: "Frena si quieres: ¡mi cuerda es fuerte!" },
+      { it: "Remate, ragazzi! Remate nel cielo!", de: "Rudert, Jungs! Rudert durch den Himmel!", es: "¡Remad, chicos! ¡Remad por el cielo!" }
+    ],
+    enemy_torretta: [
+      { it: "Pezzo carico! Fuoco!", de: "Geschütz geladen! Feuer!", es: "¡Pieza cargada! ¡Fuego!" },
+      { it: "Nessuno passa sul mio ponte!", de: "Niemand kommt über mein Deck!", es: "¡Nadie pasa por mi cubierta!" },
+      { it: "Ti ho nel mirino!", de: "Ich habe dich im Visier!", es: "¡Te tengo en el punto de mira!" }
+    ],
+    enemy_paracadutista: [
+      { it: "Geronimooo!", de: "Geronimooo!", es: "¡Gerónimooo!" },
+      { it: "Atterro proprio davanti a te!", de: "Ich lande genau vor dir!", es: "¡Aterrizo justo delante de ti!" },
+      { it: "Il paracadute è rattoppato… speriamo bene!", de: "Der Fallschirm ist geflickt … hoffentlich hält er!", es: "El paracaídas está remendado… ¡esperemos que aguante!" }
+    ],
+    boss_gabbiere: [
+      { it: "Dalla mia coffa vedo tutto il cielo!", de: "Von meinem Ausguck sehe ich den ganzen Himmel!", es: "¡Desde mi cofa veo todo el cielo!" },
+      { it: "Il sole nel mio cannocchiale ti brucia!", de: "Die Sonne in meinem Fernrohr verbrennt dich!", es: "¡El sol de mi catalejo te quema!" },
+      { it: "Gabbiani, venite qui! Fiiiu!", de: "Möwen, kommt her! Fiiiu!", es: "¡Gaviotas, venid aquí! ¡Fiiiu!" },
+      { it: "Ancore in arrivo! Attento alla testa!", de: "Anker im Anflug! Pass auf deinen Kopf auf!", es: "¡Anclas en camino! ¡Cuidado con la cabeza!" }
+    ],
+    boss_gladiatori: [
+      { it: "Un tempo difendevamo quest'isola…", de: "Einst haben wir diese Insel verteidigt …", es: "Antes defendíamos esta isla…" },
+      { it: "La ruggine ci comanda. Perdonaci!", de: "Der Rost befiehlt uns. Verzeih uns!", es: "El óxido nos manda. ¡Perdónanos!" },
+      { it: "In formazione! Fede, Speranza, Carità!", de: "In Formation! Glaube, Hoffnung, Liebe!", es: "¡En formación! ¡Fe, Esperanza, Caridad!" },
+      { it: "Liberaci, amico: vinci tu!", de: "Befreie uns, Freund: Gewinne du!", es: "Libéranos, amigo: ¡gana tú!" }
+    ],
+    boss_ammiraglio: [
+      { it: "Benvenuto a bordo della mia Arca!", de: "Willkommen an Bord meiner Arche!", es: "¡Bienvenido a bordo de mi Arca!" },
+      { it: "Malta è mia, pezzo per pezzo!", de: "Malta gehört mir, Stück für Stück!", es: "¡Malta es mía, pedazo a pedazo!" },
+      { it: "Cannoni di bordata… fuoco!", de: "Breitseite … Feuer!", es: "Cañones de banda… ¡fuego!" },
+      { it: "Il Cuore dell'Arca batte per me!", de: "Das Herz der Arche schlägt für mich!", es: "¡El Corazón del Arca late por mí!" }
+    ],
     boss: [
       { it: "Finalmente ci incontriamo!", de: "Endlich treffen wir uns!", es: "¡Por fin nos encontramos!" },
       { it: "Questa è la mia strada. Torna indietro!", de: "Das ist meine Straße. Kehr um!", es: "Esta carretera es mía. ¡Da media vuelta!" },

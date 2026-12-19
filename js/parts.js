@@ -1398,7 +1398,12 @@
   }
   function scrapOf() { var s = saveObj(); return s ? num(s.scrap) : 0; }
   function missingMsg(miss) {
-    return { it: 'Ti mancano ' + miss + ' rottami.', de: 'Dir fehlen ' + miss + ' Schrottteile.' };
+    var have = scrapOf();
+    if (have < 0) {        // Phase A: a debt (Tung Tung's punishment) must be paid off by riding first
+      return { it: 'Sei in debito di ' + (-have) + ' rottami: ripagalo correndo!', de: 'Du hast ' + (-have) + ' Schrott Schulden: fahr sie zuerst ab!',
+               es: 'Debes ' + (-have) + ' de chatarra: ¡págalo corriendo primero!' };
+    }
+    return { it: 'Ti mancano ' + miss + ' rottami.', de: 'Dir fehlen ' + miss + ' Schrottteile.', es: 'Te faltan ' + miss + ' de chatarra.' };
   }
 
   // → {ok, code:'ok'|'unknown'|'owned'|'locked'|'scrap'|'officina', msg:{it,de}, reason, price, affordable}
@@ -1520,6 +1525,29 @@
              msg: { it: 'Riparato! Ġużè dice: «Come nuova!»', de: 'Repariert! Ġużè sagt: „Wie neu!“' } };
   }
 
+  // Phase A: no softlock. A badly worn bike (a zone at 55 % or worse) that its owner cannot afford to repair gets a
+  // free emergency patch from Ġużè (anywhere): every zone back down to 35 % wear.
+  var PATCH_FROM = 0.55, PATCH_TO = 0.35;
+  function emergencyPatchAvailable() {
+    var s = saveObj(); if (!s || !s.wear) return false;
+    var worst = 0;
+    WEAR_ZONES.forEach(function (z) { worst = Math.max(worst, num(s.wear[z])); });
+    if (worst < PATCH_FROM) return false;
+    return scrapOf() < repairCost().all;
+  }
+  function emergencyPatch() {
+    if (!emergencyPatchAvailable()) {
+      return { ok: false, code: 'none', msg: { it: 'Niente rattoppo: la bici regge ancora o puoi pagare la riparazione.', de: 'Kein Notflicken: Das Rad hält noch oder du kannst die Reparatur bezahlen.',
+        es: 'Sin parche: la moto aún aguanta o puedes pagar la reparación.' } };
+    }
+    var s = saveObj();
+    WEAR_ZONES.forEach(function (z) { s.wear[z] = Math.min(num(s.wear[z]), PATCH_TO); });
+    persist();
+    RB.bus && RB.bus.emit && RB.bus.emit('emergencyPatch', { wear: { motor: s.wear.motor, wheels: s.wear.wheels, frame: s.wear.frame } });
+    return { ok: true, code: 'ok', msg: { it: 'Rattoppo d\'emergenza gratis: Ġużè ti rimette in strada!', de: 'Kostenloser Notflicken: Ġużè bringt dich wieder auf die Straße!',
+      es: '¡Parche de emergencia gratis: Ġużè te devuelve a la carretera!' } };
+  }
+
   function repair(zone) {
     var r = canRepair(zone);
     if (!r.ok) return r;
@@ -1606,6 +1634,8 @@
     repairCost: repairCost,
     canRepair: canRepair,
     repair: repair,
+    emergencyPatchAvailable: emergencyPatchAvailable,
+    emergencyPatch: emergencyPatch,
     // helpers
     levelIdAt: levelIdAt,
     withPart: withPart,

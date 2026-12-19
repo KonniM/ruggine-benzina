@@ -105,7 +105,10 @@
     boss_corsaro: { name: 'El Gran Corsario', title: 'Rey de los Corsarios del Óxido', start: '¡Bienvenido al infierno! ¡Dame todo lo que tienes!' },
     boss_treno: { name: 'El Tren Fantasma', title: 'Locomotora del ferrocarril perdido', start: '¡Chuuu-chuuu! ¡Billete, por favor! ¿No tienes? ¡Entonces eres mi carbón!' },
     boss_elefante: { name: 'El Elefante de Hierro de Għar Dalam', title: 'Guardián de los huesos antiguos', start: 'Mis huesos tienen cien mil años. ¡Los tuyos no!' },
-    boss_regina: { name: 'La Reina del Óxido', title: 'Señora del Óxido Madre', start: 'Bienvenido a mi casa. Todo lo que es de hierro, tarde o temprano, es mío.' }
+    boss_regina: { name: 'La Reina del Óxido', title: 'Señora del Óxido Madre', start: 'Bienvenido a mi casa. Todo lo que es de hierro, tarde o temprano, es mío.' },
+    boss_gabbiere: { name: 'El Vigía del Arca', title: 'Vigía de las Islas Voladoras', start: '¡Te veo, ciclista! ¡Desde aquí arriba lo veo todo!' },
+    boss_gladiatori: { name: 'Fe, Esperanza y Caridad', title: 'Los tres biplanos fantasma de 1940', start: 'El óxido nos tiene prisioneros… No podemos parar. ¡Perdónanos!' },
+    boss_ammiraglio: { name: 'El Almirante del Arca', title: 'Señor del Cielo de Óxido', start: 'Malta es mía, trozo a trozo. ¡Y tú serás el último trozo!' }
   };
   var BOSS_FB = {
     boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern' }, start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!' } },
@@ -116,7 +119,10 @@
     boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren' }, start: { it: 'Benvenuto all\'inferno! Dammi tutto quello che hai!', de: 'Willkommen in der Hölle! Gib mir alles, was du hast!' } },
     boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn' }, start: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
     boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen' }, start: { it: 'Le mie ossa hanno centomila anni. Le tue no!', de: 'Meine Knochen sind hunderttausend Jahre alt. Deine nicht!' } },
-    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' }, start: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } }
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' }, start: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } },
+    boss_gabbiere: { name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche' }, title: { it: 'Vedetta delle Isole Volanti', de: 'Späher der schwebenden Inseln' }, start: { it: 'Ti vedo, ciclista! Da quassù vedo tutto!', de: 'Ich sehe dich, Radler! Von hier oben sehe ich alles!' } },
+    boss_gladiatori: { name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe' }, title: { it: 'I tre biplani fantasma del 1940', de: 'Die drei Geister-Doppeldecker von 1940' }, start: { it: 'La ruggine ci tiene prigionieri… Non possiamo fermarci. Perdonaci!', de: 'Der Rost hält uns gefangen … Wir können nicht aufhören. Verzeih uns!' } },
+    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche' }, title: { it: 'Padrone del Cielo di Ruggine', de: 'Herr des Rosthimmels' }, start: { it: 'Malta è mia, pezzo per pezzo. E tu sarai l\'ultimo pezzo!', de: 'Malta gehört mir, Stück für Stück. Und du wirst das letzte Stück!' } }
   };
   // name / title / opening taunt of a boss as {it,de,es} (enemies.js wins, Spanish comes from here)
   function bossText(type) {
@@ -131,9 +137,11 @@
     };
   }
   var BOSS_LEVEL = { boss_pescatore: 'st_pauls_bay', boss_rottame: 'ta_qali', boss_cavaliere: 'birgu', boss_tempesta: 'hal_far', boss_gigante: 'ggantija', boss_corsaro: 'grand_harbour',
-    boss_treno: 'galleria_mdina', boss_elefante: 'ghar_dalam_fondo', boss_regina: 'ruggine_madre' };
-  var BOSS_ORDER = ['boss_pescatore', 'boss_rottame', 'boss_cavaliere', 'boss_tempesta', 'boss_gigante', 'boss_corsaro', 'boss_treno', 'boss_elefante', 'boss_regina'];
-  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1 };
+    boss_treno: 'galleria_mdina', boss_elefante: 'ghar_dalam_fondo', boss_regina: 'ruggine_madre',
+    boss_gabbiere: 'nido_gabbiere', boss_gladiatori: 'cielo_1940', boss_ammiraglio: 'cuore_arca' };
+  var BOSS_ORDER = ['boss_pescatore', 'boss_rottame', 'boss_cavaliere', 'boss_tempesta', 'boss_gigante', 'boss_corsaro', 'boss_treno', 'boss_elefante', 'boss_regina',
+    'boss_gabbiere', 'boss_gladiatori', 'boss_ammiraglio'];
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1 };
   var VICTORY = { it: 'VITTORIA!', de: 'SIEG!', es: '¡VICTORIA!' };
   function L3(it, de, es) { return { it: it, de: de, es: es }; }
 
@@ -312,6 +320,43 @@
         L3('Il ferro… non è mio… Malta… è vostra…', 'Das Eisen … gehört nicht mir … Malta … gehört euch …', 'El hierro… no es mío… Malta… es vuestra…'),
         { who: 'guze', l: L3('Ce l\'hai fatta! Il rosso si spegne! Torna su, campione!', 'Du hast es geschafft! Das Rot erlischt! Komm wieder hoch, Champion!', '¡Lo has conseguido! ¡El rojo se apaga! ¡Vuelve arriba, campeón!') }
       ]
+    },
+    // ---- world 3: Malta nel Cielo
+    boss_gabbiere: {
+      intro: [
+        L3('Sopra le nuvole galleggia Valletta. E sull\'isola più alta cammina una coffa.', 'Über den Wolken schwebt Valletta. Und auf der höchsten Insel läuft ein Mastkorb herum.', 'Sobre las nubes flota La Valeta. Y en la isla más alta camina una cofa.'),
+        L3('È il Gabbiere dell\'Arca: un albero di nave su quattro gambe di gru.', 'Das ist der Ausguck der Arche: ein Schiffsmast auf vier Kranbeinen.', 'Es el Vigía del Arca: un mástil de barco sobre cuatro patas de grúa.'),
+        L3('Con il suo cannocchiale vede tutto. Attento al riflesso del sole!', 'Mit seinem Fernrohr sieht er alles. Pass auf den Sonnenblitz auf!', 'Con su catalejo lo ve todo. ¡Cuidado con el reflejo del sol!')
+      ],
+      defeat: [
+        L3('Le gambe di gru si piegano. La coffa scende piano, come un ascensore stanco.', 'Die Kranbeine knicken ein. Der Mastkorb sinkt langsam herab wie ein müder Aufzug.', 'Las patas de grúa se doblan. La cofa baja despacio, como un ascensor cansado.'),
+        L3('Va bene, hai vinto… Ma l\'Ammiraglio ti ha già visto. Nella tempesta ti aspettano tre ali.', 'Na gut, du hast gewonnen … Aber der Admiral hat dich schon gesehen. Im Sturm warten drei Flügel auf dich.', 'Vale, has ganado… Pero el Almirante ya te ha visto. En la tormenta te esperan tres alas.'),
+        { who: 'guze', l: L3('Bel colpo! Ti sento anche quassù. Avanti, verso il temporale!', 'Toller Treffer! Ich höre dich auch hier oben. Weiter, Richtung Gewitter!', '¡Buen golpe! Te oigo también aquí arriba. ¡Adelante, hacia la tormenta!') }
+      ]
+    },
+    boss_gladiatori: {
+      intro: [
+        L3('Nel 1940 tre piccoli biplani difesero il cielo di Malta. La gente li chiamò Fede, Speranza e Carità.', 'Im Jahr 1940 verteidigten drei kleine Doppeldecker den Himmel über Malta. Die Leute nannten sie Glaube, Hoffnung und Liebe.', 'En 1940 tres pequeños biplanos defendieron el cielo de Malta. La gente los llamó Fe, Esperanza y Caridad.'),
+        L3('L\'Arca ha tirato fuori dal mare tre fantasmi di quei biplani e li ha legati con la ruggine.', 'Die Arche hat drei Geister dieser Doppeldecker aus dem Meer gezogen und mit Rost gefesselt.', 'El Arca sacó del mar tres fantasmas de aquellos biplanos y los ató con óxido.'),
+        L3('Volano ancora insieme, come allora. Ma adesso non sono liberi.', 'Sie fliegen immer noch zusammen, wie damals. Aber jetzt sind sie nicht frei.', 'Siguen volando juntos, como entonces. Pero ahora no son libres.')
+      ],
+      defeat: [
+        L3('La ruggine si stacca dalle ali e cade nelle nuvole come pioggia rossa.', 'Der Rost löst sich von den Flügeln und fällt wie roter Regen in die Wolken.', 'El óxido se suelta de las alas y cae en las nubes como lluvia roja.'),
+        L3('Grazie. Il cielo è di nuovo libero. Adesso vola tu, fino all\'Arca.', 'Danke. Der Himmel ist wieder frei. Jetzt flieg du weiter, bis zur Arche.', 'Gracias. El cielo vuelve a ser libre. Ahora vuela tú, hasta el Arca.'),
+        { who: 'nonna', l: L3('Hanno fatto il saluto e sono volati nel sole. Mio nonno li guardava da Valletta… Grazie, tesoro.', 'Sie haben gegrüßt und sind in die Sonne geflogen. Mein Großvater hat sie von Valletta aus gesehen … Danke, Schatz.', 'Han saludado y han volado hacia el sol. Mi abuelo los miraba desde La Valeta… Gracias, cariño.') }
+      ]
+    },
+    boss_ammiraglio: {
+      intro: [
+        L3('Il Cuore dell\'Arca: un reattore di ruggine che batte come un tamburo.', 'Das Herz der Arche: ein Rostreaktor, der schlägt wie eine Trommel.', 'El Corazón del Arca: un reactor de óxido que late como un tambor.'),
+        L3('Davanti al Cuore cammina una torre di comando con le gambe. Dentro c\'è l\'Ammiraglio.', 'Vor dem Herzen läuft ein Kommandoturm auf Beinen. Darin steht der Admiral.', 'Delante del Corazón camina una torre de mando con patas. Dentro está el Almirante.'),
+        L3('È lui il vero padrone dei Corsari. È lui che ruba Malta, pezzo per pezzo.', 'Er ist der wahre Herr der Korsaren. Er stiehlt Malta, Stück für Stück.', 'Él es el verdadero amo de los Corsarios. Él roba Malta, trozo a trozo.')
+      ],
+      defeat: [
+        L3('La torre crolla sul ponte. Il Cuore dell\'Arca batte piano… sempre più piano.', 'Der Turm stürzt aufs Deck. Das Herz der Arche schlägt leise … immer leiser.', 'La torre cae sobre la cubierta. El Corazón del Arca late despacio… cada vez más despacio.'),
+        L3('Impossibile… Il mio cielo… Volevo solo un\'isola tutta per me.', 'Unmöglich … Mein Himmel … Ich wollte nur eine Insel ganz für mich.', 'Imposible… Mi cielo… Solo quería una isla solo para mí.'),
+        { who: 'guze', l: L3('Ce l\'hai fatta! Adesso tieniti forte: l\'Arca comincia a scendere!', 'Du hast es geschafft! Jetzt halt dich fest: Die Arche beginnt zu sinken!', '¡Lo has conseguido! Ahora agárrate fuerte: ¡el Arca empieza a bajar!') }
+      ]
     }
 
   };
@@ -442,11 +487,120 @@
       card: { t: L3('FINE · MONDO 2', 'ENDE · WELT 2', 'FIN · MUNDO 2'), s: L3('Grazie per aver guidato al buio!', 'Danke, dass du im Dunkeln gefahren bist!', '¡Gracias por conducir a oscuras!'), big: true } }
   ]);
 
-  var CH_FIRST = {};               // first level id of every chapter → chapter scene
+  // =================================================================== v13 WORLD 3: MALTA NEL CIELO
+  // The Ruggine Madre's core erupts and throws the rider up through the island, above the clouds: L'Arca della Ruggine,
+  // a flying rust fortress, has been lifting chunks of Malta into the sky. The Corsairs' real masters live up there.
+  scene('eruzione', 'chapter', L3('L\'Eruzione', 'Der Ausbruch', 'La erupción'), [
+    { d: 3.2, paint: 'eruption', p: { phase: 'core' }, cam: [0, 10, 1.0, 0, 0, 1.08], shake: 0.4, sfx: 'explode',
+      line: L3('Silenzio. Poi, in fondo al lago, il cuore della Ruggine Madre fa un ultimo battito.', 'Stille. Dann schlägt das Herz der Rostmutter am Grund des Sees ein letztes Mal.', 'Silencio. Luego, en el fondo del lago, el corazón del Óxido Madre da un último latido.') },
+    { d: 3.0, paint: 'eruption', p: { phase: 'split' }, cam: [0, 0, 1.08, 0, -20, 1.0], shake: 1.0, flash: 0.6, sfx: 'explode',
+      line: L3('BUM! Una colonna di fuoco rosso sale dritta attraverso l\'isola.', 'BUMM! Eine Säule aus rotem Feuer schießt quer durch die Insel nach oben.', '¡BUM! Una columna de fuego rojo sube recta a través de la isla.') },
+    { d: 3.2, paint: 'eruption', p: { phase: 'launch' }, cam: [0, 20, 1.12, 0, -10, 1.0], shake: 0.6,
+      line: L3('E la bici vola con lei: su, su, su… oltre le case, oltre le nuvole!', 'Und das Rad fliegt mit: hoch, hoch, hoch … über die Häuser, über die Wolken!', 'Y la bici vuela con ella: arriba, arriba, arriba… ¡más allá de las casas, más allá de las nubes!') },
+    { d: 3.4, paint: 'sky', p: { kind: 'isole', fly: true, isles: 3 }, cam: [-30, 0, 1.04, 30, 0, 1.0],
+      line: L3('Sopra le nuvole c\'è silenzio. E pezzi di Malta che galleggiano nel cielo.', 'Über den Wolken ist es still. Und Stücke von Malta schweben am Himmel.', 'Sobre las nubes hay silencio. Y trozos de Malta que flotan en el cielo.') },
+    { d: 3.8, paint: 'sky', p: { kind: 'arca', arca: 1, reveal: true, chains: true, isles: 2 }, cam: [0, 40, 1.2, 0, 0, 1.0], shake: 0.3, flash: 0.2, sfx: 'horn',
+      line: L3('Poi un\'ombra copre il sole. Una fortezza di ruggine, grande come una città, vola sopra l\'isola.', 'Dann verdeckt ein Schatten die Sonne. Eine Rostfestung, groß wie eine Stadt, fliegt über der Insel.', 'Luego una sombra tapa el sol. Una fortaleza de óxido, grande como una ciudad, vuela sobre la isla.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'arca', arca: 0.75, chains: true, lift: true, isles: 3 }, cam: [30, 0, 1.0, -30, 10, 1.06],
+      line: L3('Con le catene tira su pezzi di Malta: un bastione, una chiesa, un porto intero.', 'Mit Ketten zieht sie Stücke von Malta hoch: eine Bastion, eine Kirche, einen ganzen Hafen.', 'Con cadenas sube trozos de Malta: un bastión, una iglesia, un puerto entero.') },
+    { d: 3.6, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Adesso è tutto chiaro! I Corsari non erano i capi. I veri padroni vivono lassù, sull\'Arca della Ruggine.', 'Jetzt ist alles klar! Die Korsaren waren nicht die Chefs. Die wahren Herren leben da oben, auf der Rost-Arche.', '¡Ahora está todo claro! Los Corsarios no eran los jefes. Los verdaderos amos viven allí arriba, en el Arca del Óxido.') },
+    { d: 4.0, paint: 'sky', p: { kind: 'isole', arca: 0.35, fly: true, isles: 3, chains: true }, who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.06], sfx: 'radio',
+      line: L3('Tesoro, ti ho messo lo stuffat nella borsa. Lassù fa freddo!', 'Schatz, ich habe dir Eintopf in die Tasche gesteckt. Da oben ist es kalt!', 'Cariño, te he puesto estofado en la bolsa. ¡Allí arriba hace frío!'),
+      card: { k: L3('MONDO 3', 'WELT 3', 'MUNDO 3'), t: L3('MALTA NEL CIELO', 'MALTA IM HIMMEL', 'MALTA EN EL CIELO'), s: L3('Non guardare giù.', 'Schau nicht nach unten.', 'No mires abajo.'), big: true } }
+  ]);
+  scene('ch7', 'chapter', L3('Capitolo VII: Le Isole Volanti', 'Kapitel VII: Die schwebenden Inseln', 'Capítulo VII: Las Islas Voladoras'), [
+    { d: 3.6, paint: 'map', p: { ch: 6 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo sette. Valletta, Mdina e le pietre della Finestra Azzurra galleggiano tra le nuvole.', 'Kapitel sieben. Valletta, Mdina und die Steine des Azure Window schweben zwischen den Wolken.', 'Capítulo siete. La Valeta, Mdina y las piedras de la Ventana Azul flotan entre las nubes.'),
+      card: { k: L3('CAPITOLO VII', 'KAPITEL VII', 'CAPÍTULO VII'), t: L3('LE ISOLE VOLANTI', 'DIE SCHWEBENDEN INSELN', 'LAS ISLAS VOLADORAS') } },
+    { d: 3.6, paint: 'sky', p: { kind: 'isole', arca: 0.2, chains: true, isles: 2, arch: true, gy: 600, bike: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
+      line: L3('La Finestra Azzurra è crollata nel 2017. Adesso le sue pietre volano, unite da ponti di catene.', 'Das Azure Window ist 2017 eingestürzt. Jetzt fliegen seine Steine, verbunden durch Kettenbrücken.', 'La Ventana Azul se derrumbó en 2017. Ahora sus piedras vuelan, unidas por puentes de cadenas.') },
+    { d: 3.4, paint: 'boss', p: { type: 'boss_gabbiere', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0],
+      line: L3('Sull\'isola più alta cammina il Gabbiere. Il suo cannocchiale non dorme mai.', 'Auf der höchsten Insel läuft der Ausguck herum. Sein Fernrohr schläft nie.', 'En la isla más alta camina el Vigía. Su catalejo nunca duerme.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Quassù il vento soffia forte e i salti sono lunghi. Non frenare sui ponti di catene!', 'Hier oben bläst der Wind stark und die Sprünge sind lang. Bremse nicht auf den Kettenbrücken!', 'Aquí arriba el viento sopla fuerte y los saltos son largos. ¡No frenes en los puentes de cadenas!') }
+  ]);
+  scene('ch8', 'chapter', L3('Capitolo VIII: La Tempesta', 'Kapitel VIII: Der Sturm', 'Capítulo VIII: La Tormenta'), [
+    { d: 3.6, paint: 'map', p: { ch: 7 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo otto. Tra le isole e l\'Arca c\'è un muro di nuvole nere.', 'Kapitel acht. Zwischen den Inseln und der Arche steht eine Wand aus schwarzen Wolken.', 'Capítulo ocho. Entre las islas y el Arca hay un muro de nubes negras.'),
+      card: { k: L3('CAPITOLO VIII', 'KAPITEL VIII', 'CAPÍTULO VIII'), t: L3('LA TEMPESTA', 'DER STURM', 'LA TORMENTA') } },
+    { d: 3.6, paint: 'sky', p: { kind: 'storm', arca: 0.55, isles: 2 }, cam: [30, 0, 1.0, -30, 0, 1.06], flash: 0.3, sfx: 'explode',
+      line: L3('Fulmini, pioggia e vento. L\'Arca si nasconde dentro la tempesta.', 'Blitze, Regen und Wind. Die Arche versteckt sich im Sturm.', 'Rayos, lluvia y viento. El Arca se esconde dentro de la tormenta.') },
+    { d: 3.4, paint: 'boss', p: { type: 'boss_gladiatori', mode: 'pose', sil: true, noHero: true }, cam: [0, -20, 1.1, 0, -10, 1.0],
+      line: L3('Nel temporale si sentono tre motori antichi. Tre ali che volano insieme.', 'Im Gewitter hört man drei alte Motoren. Drei Flügel, die zusammen fliegen.', 'En la tormenta se oyen tres motores antiguos. Tres alas que vuelan juntas.') },
+    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Quei tre biplani… mio nonno mi raccontava di loro. Trattali con rispetto, tesoro.', 'Diese drei Doppeldecker … mein Großvater hat mir von ihnen erzählt. Behandle sie mit Respekt, Schatz.', 'Esos tres biplanos… mi abuelo me hablaba de ellos. Trátalos con respeto, cariño.') }
+  ]);
+  scene('ch9', 'chapter', L3('Capitolo IX: L\'Arca della Ruggine', 'Kapitel IX: Die Rost-Arche', 'Capítulo IX: El Arca del Óxido'), [
+    { d: 3.6, paint: 'map', p: { ch: 8 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo nove. La tempesta si apre. Davanti a te c\'è l\'Arca della Ruggine.', 'Kapitel neun. Der Sturm reißt auf. Vor dir liegt die Rost-Arche.', 'Capítulo nueve. La tormenta se abre. Delante de ti está el Arca del Óxido.'),
+      card: { k: L3('CAPITOLO IX', 'KAPITEL IX', 'CAPÍTULO IX'), t: L3('L\'ARCA DELLA RUGGINE', 'DIE ROST-ARCHE', 'EL ARCA DEL ÓXIDO') } },
+    { d: 3.6, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, bike: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
+      line: L3('Ponte di volo, torrette, motori, hangar. E in fondo batte il Cuore dell\'Arca.', 'Flugdeck, Geschütztürme, Maschinenraum, Hangars. Und ganz hinten schlägt das Herz der Arche.', 'Cubierta de vuelo, torretas, motores, hangares. Y al fondo late el Corazón del Arca.') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_ammiraglio', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0], shake: 0.3,
+      line: L3('L\'Ammiraglio ti aspetta sulla sua torre. Ha rubato il cielo a tutti.', 'Der Admiral wartet auf seinem Turm. Er hat allen den Himmel gestohlen.', 'El Almirante te espera en su torre. Les ha robado el cielo a todos.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Ultima missione. Se il Cuore si ferma, l\'Arca scende e Malta torna a casa.', 'Letzte Mission. Wenn das Herz stehen bleibt, sinkt die Arche und Malta kommt nach Hause.', 'Última misión. Si el Corazón se para, el Arca baja y Malta vuelve a casa.') }
+  ]);
+  // the ending of the whole game
+  scene('finale3', 'ending', L3('Finale: Malta torna a casa', 'Finale: Malta kommt nach Hause', 'Final: Malta vuelve a casa'), [
+    { d: 3.4, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, heart: true }, cam: [0, 0, 1.08, 0, 0, 1.0], flash: 0.9, shake: 0.5, sfx: 'finish',
+      line: L3('Il Cuore dell\'Arca fa un ultimo battito. Poi si spegne, come una vecchia lampadina.', 'Das Herz der Arche schlägt ein letztes Mal. Dann erlischt es wie eine alte Glühbirne.', 'El Corazón del Arca late una última vez. Luego se apaga, como una bombilla vieja.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', arca: 0.6, isles: 3, descend: true, snap: true, fly: true }, cam: [0, -20, 1.0, 0, 20, 1.05],
+      line: L3('Le catene si aprono. I pezzi di Malta scendono piano piano, come foglie.', 'Die Ketten öffnen sich. Die Stücke von Malta sinken ganz langsam, wie Blätter.', 'Las cadenas se abren. Los trozos de Malta bajan poco a poco, como hojas.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, isles: 2, land: true }, cam: [-20, 0, 1.06, 20, 0, 1.0],
+      line: L3('I bastioni tornano a Valletta. Mdina torna sulla sua collina. Ogni pietra al suo posto.', 'Die Bastionen kehren nach Valletta zurück. Mdina kehrt auf ihren Hügel zurück. Jeder Stein an seinem Platz.', 'Los bastiones vuelven a La Valeta. Mdina vuelve a su colina. Cada piedra en su sitio.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, settle: true }, cam: [30, 0, 1.0, 0, 0, 1.08],
+      line: L3('L\'Arca scende nel mare, piano, senza rumore. Domani sarà un\'isola nuova, piena di gabbiani.', 'Die Arche sinkt ins Meer, langsam, ohne Lärm. Morgen ist sie eine neue Insel voller Möwen.', 'El Arca baja al mar, despacio, sin ruido. Mañana será una isla nueva, llena de gaviotas.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Che viaggio! La bici è un disastro, ma la aggiustiamo. Come sempre.', 'Was für eine Reise! Das Rad ist ein Wrack, aber wir reparieren es. Wie immer.', '¡Qué viaje! La bici está hecha un desastre, pero la arreglamos. Como siempre.') },
+    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, cam: [0, 20, 1.08, 0, 0, 1.0],
+      line: L3('Al Nativos il cortado lo offre la casa. Tutta Gżira vuole sentire la storia.', 'Im Nativos geht der Cortado aufs Haus. Ganz Gżira will die Geschichte hören.', 'En Nativos el cortado lo paga la casa. Todo Gżira quiere oír la historia.') },
+    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08],
+      line: L3('Sopra, sotto e perfino in cielo… Adesso siediti. Lo stuffat è pronto da un\'ora!', 'Oben, unten und sogar im Himmel … Jetzt setz dich. Der Eintopf ist seit einer Stunde fertig!', 'Arriba, abajo y hasta en el cielo… Ahora siéntate. ¡El estofado está listo desde hace una hora!') },
+    { d: 4.6, paint: 'fireworks', cam: [0, 0, 1.0, 0, -10, 1.05], sfx: 'finish',
+      line: L3('Quella sera tutta Malta guarda il cielo. E per la prima volta da tanto tempo, il cielo è solo cielo.', 'An diesem Abend schaut ganz Malta in den Himmel. Und zum ersten Mal seit Langem ist der Himmel einfach nur Himmel.', 'Esa noche toda Malta mira al cielo. Y por primera vez en mucho tiempo, el cielo es solo cielo.'),
+      card: { k: L3('MONDO 3 · FINALE', 'WELT 3 · FINALE', 'MUNDO 3 · FINAL'), t: L3('FINE', 'ENDE', 'FIN'), s: L3('Grazie per aver giocato! Malta è salva: sopra, sotto e in cielo.', 'Danke fürs Spielen! Malta ist gerettet: oben, unten und im Himmel.', '¡Gracias por jugar! Malta está a salvo: arriba, abajo y en el cielo.'), big: true } }
+  ]);
+
+  // v14 Phase A: the Ultra nemesis intro (first 'sahurSpawn' {ultra:true} of a ride) and the punishment cutscene
+  // (RB.story.playPunished). Both are listed in the replay list only once seen; 'punished' cannot be skipped.
+  scene('sahur_ultra', 'boss', L3('Tung Tung Tung Sahur: la nemesi', 'Tung Tung Tung Sahur: die Nemesis', 'Tung Tung Tung Sahur: la némesis'), [
+    { d: 3.0, paint: 'sahur_ultra', p: { phase: 0 }, cam: [0, 0, 1.0, 0, 0, 1.06], sfx: 'tung',
+      line: L3('Tum. Tum. Tum. Senti? Qualcuno suona il tamburo.', 'Tum. Tum. Tum. Hörst du? Jemand trommelt.', 'Tum. Tum. Tum. ¿Oyes? Alguien toca el tambor.') },
+    { d: 3.2, paint: 'sahur_ultra', p: { phase: 1 }, cam: [0, 30, 1.18, 0, 0, 1.0], shake: 0.7, flash: 0.45,
+      line: L3('È Tung Tung Sahur. E stanotte non ti sveglia: ti insegue.', 'Es ist Tung Tung Sahur. Heute weckt er dich nicht: Er jagt dich.', 'Es Tung Tung Sahur. Esta noche no te despierta: te persigue.'),
+      card: { k: L3('MODALITÀ ULTRA', 'ULTRA-MODUS', 'MODO ULTRA'), t: 'TUNG TUNG TUNG SAHUR', s: L3('La tua nemesi, in ogni livello.', 'Deine Nemesis, in jedem Level.', 'Tu némesis, en cada nivel.'), cls: 'punish', big: true } },
+    { d: 3.0, paint: 'sahur_ultra', p: { phase: 2 }, cam: [0, 0, 1.0, 0, -12, 1.12], shake: 0.9,
+      line: L3('Tornerà più volte. Colpiscilo con le armi e scappa!', 'Er kommt immer wieder. Triff ihn mit Waffen und hau ab!', 'Volverá varias veces. ¡Dale con las armas y huye!') }
+  ]);
+  scene('punished', 'punish', L3('Punito da Tung Tung Sahur', 'Bestraft von Tung Tung Sahur', 'Castigado por Tung Tung Sahur'), [
+    { d: 2.6, paint: 'punish', p: { rise: true }, cam: [0, 0, 1.12, 0, 0, 1.0], shake: 1, flash: 0.8, sfx: 'explode',
+      line: L3('Tung Tung Sahur ha visto tutto.', 'Tung Tung Sahur hat alles gesehen.', 'Tung Tung Sahur lo ha visto todo.'),
+      card: { t: 'YOU HAVE BEEN PUNISHED', cls: 'punish', big: true } },
+    { d: 2.6, paint: 'punish', p: { bat: true }, cam: [0, 0, 1.0, 0, -10, 1.1], shake: 1, flash: 0.5,
+      line: L3('Hai abusato della modalità Ultra.', 'Du hast den Ultra-Modus ausgenutzt.', 'Abusaste del modo Ultra.'),
+      card: { t: 'YOU ABUSED TUNG TUNG SAHUR', cls: 'punish', big: true } },
+    { d: 3.3, paint: 'punish', p: { roll: 'scrap' }, shake: 0.4,
+      line: L3('Rottami, upgrade e pezzi migliori: confiscati!', 'Schrott, Upgrades, beste Teile: beschlagnahmt!', 'Chatarra, mejoras y piezas: ¡confiscadas!') },
+    { d: 2.8, paint: 'punish', p: { roll: 'world2' }, shake: 0.5, flash: 0.3,
+      line: L3('Il Mondo 2 riparte dal livello 3.', 'Welt 2 beginnt wieder ab Level 3.', 'El Mundo 2 vuelve al nivel 3.') }
+  ]);
+  SCENES.punished.noSkip = true;
+  // world-3 scenes: inert until levels.js ships RB.levels.world3 (Phase A)
+  var W3_SCENES = { eruzione: 1, ch7: 1, ch8: 1, ch9: 1, boss_gabbiere_intro: 1, boss_gabbiere_defeat: 1, boss_gladiatori_intro: 1, boss_gladiatori_defeat: 1,
+    boss_ammiraglio_intro: 1, boss_ammiraglio_defeat: 1, finale3: 1 };
+  function w3On() { var w = RB.levels && RB.levels.world3; return !!(w && w.length > 0); }
+  function sceneOpen(id) { return !!SCENES[id] && (!W3_SCENES[id] || w3On()); }
+
+  var CH_FIRST = {};               // first level id of every chapter → chapter scene (world 1: ch1–3, world 2: ch4–6, world 3: ch7–9)
   function chapterFirsts() {
-    var chs = ((RB.levels && RB.levels.chapters) || []).slice(0, 3).concat(((RB.levels && RB.levels.chapters2) || []).slice(0, 3));
+    var lv = RB.levels || {}, sets = [lv.chapters, lv.chapters2, lv.chapters3];
     CH_FIRST = {};
-    for (var i = 0; i < chs.length; i++) if (chs[i].levels && chs[i].levels.length) CH_FIRST[chs[i].levels[0]] = 'ch' + (i + 1);
+    for (var w = 0; w < sets.length; w++) {
+      var chs = sets[w] || [];
+      for (var i = 0; i < 3 && i < chs.length; i++) if (chs[i] && chs[i].levels && chs[i].levels.length) CH_FIRST[chs[i].levels[0]] = 'ch' + (w * 3 + i + 1);
+    }
     return CH_FIRST;
   }
 
@@ -896,7 +1050,7 @@
     }
   };
   // themed background behind every boss
-  function bossBG(c, W, type, T, dt) {
+  function bossBG(c, W, type, T, dt, mode) {
     var gy = 560;
     if (type === 'boss_pescatore') {
       sky(c, W, '#2f86c8', '#f6d9a8', 470); glow(c, W * 0.78, 150, 220, '#fff1c1', 0.7); disc(c, W * 0.78, 150, 46, '#fff5d8');
@@ -937,6 +1091,11 @@
       for (i = 0; i < 9; i++) { var bw = 90 + hash(i) * 60; block(c, W * 0.05 + i * 120, gy - 120 - hash(i + 2) * 70, bw, 130 + hash(i + 2) * 70, ['#b8914f', '#a8803f', '#c9a46a'][i % 3]); }
       block(c, W * 0.46, gy - 240, 40, 240, '#c9a46a'); block(c, W * 0.46 + 110, gy - 240, 40, 240, '#c9a46a'); block(c, W * 0.46 - 20, gy - 280, 190, 44, '#b8914f');
       ground(c, W, gy, '#9a6a3a', '#c08a52');
+    } else if (type === 'boss_gabbiere' || type === 'boss_gladiatori' || type === 'boss_ammiraglio') {   // world 3: above the clouds
+      var sp = type === 'boss_gabbiere' ? { kind: 'isole', arca: 0.25, ax: 0.3, chains: true, isles: 1, gy: gy }
+        : (type === 'boss_gladiatori' ? { kind: mode === 'down' ? 'dawn' : 'storm', arca: mode === 'down' ? 0 : 0.5, isles: 1, gy: gy, runway: true }
+          : { kind: 'arca', gy: gy, deck: true, haze: true });
+      PAINT.sky(c, { W: W, time: T, dt: dt, t: 0.5, p: sp });
     } else if (type === 'boss_treno' || type === 'boss_elefante' || type === 'boss_regina') {   // world 2: under the island
       PAINT.under(c, { W: W, time: T, dt: dt, t: 0.5, p: { kind: type === 'boss_treno' ? 'rail' : (type === 'boss_elefante' ? 'cave' : 'lake'), gy: gy, bones: true } });
     } else {   // boss_corsaro — Grand Harbour at night, fire on the water
@@ -1095,19 +1254,33 @@
     ['#d8342a', '#2a6fd8', '#f2c230'].forEach(function (col, k) { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(cx - 40 + k * 14, cy + 10); c.bezierCurveTo(cx - 120 + k * 30, cy + 200, cx + 100 - k * 20, cy + 160, cx + 60 + k * 30, H + 20); c.stroke(); });
   };
   PAINT.map = function (c, S) {
-    var W = S.W, ch = S.p.ch || 0, under = ch >= 3;
-    if (under) sky(c, W, '#160e0c', '#07050a'); else sky(c, W, '#0f3a44', '#071a20');
-    var win = [[40, 40, 92, 76], [48, 58, 98, 96], [0, 4, 50, 48], [52, 50, 96, 74], [52, 62, 96, 96], [70, 58, 96, 84]][ch] || [0, 0, 100, 100];
+    var W = S.W, ch = S.p.ch || 0, cloud = ch >= 6, under = ch >= 3 && !cloud;
+    if (cloud) sky(c, W, '#2a5a9a', '#0c1c38'); else if (under) sky(c, W, '#160e0c', '#07050a'); else sky(c, W, '#0f3a44', '#071a20');
+    var win = [[40, 40, 92, 76], [48, 58, 98, 96], [0, 4, 50, 48], [52, 50, 96, 74], [52, 62, 96, 96], [70, 58, 96, 84]][ch] || null;
+    var LV = RB.levels || {}, chs = (cloud ? LV.chapters3 : (under ? LV.chapters2 : LV.chapters)) || [];
+    var cix = cloud ? ch - 6 : (under ? ch - 3 : ch), ids = (chs[cix] && chs[cix].levels) || [];
+    if (!win) {     // world 3: frame the chapter's levels (or the whole archipelago while they are missing)
+      var bb = [100, 100, 0, 0];
+      ids.forEach(function (id) { var d = RB.levels && RB.levels.get && RB.levels.get(id); if (d && d.mapPos && isFinite(d.mapPos.x) && isFinite(d.mapPos.y)) { bb[0] = Math.min(bb[0], d.mapPos.x); bb[1] = Math.min(bb[1], d.mapPos.y); bb[2] = Math.max(bb[2], d.mapPos.x); bb[3] = Math.max(bb[3], d.mapPos.y); } });
+      win = bb[2] > bb[0] ? [Math.max(0, bb[0] - 12), Math.max(0, bb[1] - 12), Math.min(100, bb[2] + 12), Math.min(100, bb[3] + 12)] : [0, 0, 100, 100];
+      if (win[2] - win[0] < 30) { win[0] = Math.max(0, win[0] - 10); win[2] = Math.min(100, win[2] + 10); }
+      if (win[3] - win[1] < 24) { win[1] = Math.max(0, win[1] - 8); win[3] = Math.min(100, win[3] + 8); }
+    }
     var sc = Math.min((W * 0.8) / (win[2] - win[0]), 560 / (win[3] - win[1])), ox = W * 0.5 - (win[0] + win[2]) / 2 * sc, oy = 380 - (win[1] + win[3]) / 2 * sc;
     function P(x, y) { return [ox + x * sc, oy + y * sc]; }
     c.strokeStyle = 'rgba(125,249,255,0.08)'; c.lineWidth = 1;
     for (var g = 0; g <= 100; g += 5) { var a = P(g, 0), b = P(g, 100); line(c, a[0], a[1], b[0], b[1], 'rgba(125,249,255,0.07)', 1); a = P(0, g); b = P(100, g); line(c, a[0], a[1], b[0], b[1], 'rgba(125,249,255,0.07)', 1); }
     [ISLE.malta, ISLE.gozo, ISLE.comino].forEach(function (pts) {
+      if (cloud) {   // the islands float: a soft shadow on the clouds below
+        c.beginPath(); pts.forEach(function (q, i) { var pp = P(q[0], q[1]); if (i) c.lineTo(pp[0], pp[1] + 26); else c.moveTo(pp[0], pp[1] + 26); }); c.closePath();
+        c.fillStyle = 'rgba(0,0,0,0.3)'; c.fill();
+      }
       c.beginPath(); pts.forEach(function (q, i) { var pp = P(q[0], q[1]); if (i) c.lineTo(pp[0], pp[1]); else c.moveTo(pp[0], pp[1]); }); c.closePath();
-      if (under) { c.fillStyle = '#1c1412'; c.fill(); c.strokeStyle = '#6a3a22'; c.lineWidth = 3; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]); }
+      if (cloud) { c.fillStyle = '#e2c48a'; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.stroke(); }
+      else if (under) { c.fillStyle = '#1c1412'; c.fill(); c.strokeStyle = '#6a3a22'; c.lineWidth = 3; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]); }
       else { c.fillStyle = '#d9a55a'; c.fill(); c.strokeStyle = '#f3d08a'; c.lineWidth = 3; c.stroke(); }
     });
-    var chs = under ? ((RB.levels && RB.levels.chapters2) || []) : ((RB.levels && RB.levels.chapters) || []), ids = (chs[under ? ch - 3 : ch] && chs[under ? ch - 3 : ch].levels) || [];
+    if (cloud) cloudBank(c, W, 640, S.time, 'rgba(255,255,255,0.22)', 14, 4);
     var pts = ids.map(function (id) { var d = RB.levels.get(id); return d && d.mapPos ? { p: P(d.mapPos.x, d.mapPos.y), boss: !!(RB.levels.bossAt && RB.levels.bossAt[d.n]) } : null; }).filter(Boolean);
     var prog = ease(S.t * 1.3) * Math.max(1, pts.length - 1);
     c.strokeStyle = '#ff8a1f'; c.lineWidth = 5; c.setLineDash([14, 10]); c.beginPath();
@@ -1179,10 +1352,13 @@
   };
   PAINT.boss = function (c, S) {
     var W = S.W, p = S.p, T = S.time, gy = 560, type = p.type || 'boss_corsaro';
-    bossBG(c, W, type, T, S.dt);
-    var big = type === 'boss_corsaro' || type === 'boss_treno' ? 1 : 0;
+    bossBG(c, W, type, T, S.dt, p.mode);
+    var big = type === 'boss_corsaro' || type === 'boss_treno' || type === 'boss_ammiraglio' ? 1 : 0;
     var s = p.close ? (big ? 30 : 34) : (big ? 22 : 26);
     if (type === 'boss_tempesta') s *= 0.95;
+    if (type === 'boss_gabbiere') s *= 0.72;
+    if (type === 'boss_gladiatori') s *= 1.05;
+    if (type === 'boss_ammiraglio') s *= 0.88;
     var hx = W * 0.2, bx = W * (p.close ? 0.62 : 0.68) + (big ? W * 0.05 : 0);
     if (p.mode === 'bg') { bx = W + 600; }
     if (p.mode === 'enter') bx = lerp(W + 500, bx, easeOut(S.t * 1.3));
@@ -1191,7 +1367,9 @@
       if (p.sil) silhouette(c, draw, '#120a0e', '#ff7a2a'); else draw(c);
     }
     if (p.mode === 'enter') { rateEmit('dust', bx + 60, gy - 6, 40, S.dt, { dir: 0, spread: 0.7, speed: 160, r: 26, life: 1.6 }); }
-    if (p.mode === 'down') {
+    if (p.mode === 'down' && type === 'boss_gladiatori') {      // freed: the rust rains down into the clouds, no smoke, no fire
+      rateEmit('debris', bx, gy - s * 9, 30, S.dt, { dir: PI / 2, spread: 1.2, speed: 120, r: 8, life: 1.8, col: '#8a4b2a', jx: s * 8 });
+    } else if (p.mode === 'down') {
       rateEmit('smoke', bx, gy - s * 4, 14, S.dt, { dir: -PI / 2, speed: 50, r: 30, life: 2.6, jx: s * 6 });
       rateEmit('ember', bx, gy - s * 3, 20, S.dt, { speed: 90, life: 1.4, jx: s * 6 });
       if (S.time < 0.5) rateEmit('debris', bx, gy - s * 4, 60, S.dt, { dir: -PI / 2, spread: 2.4, speed: 420, r: 16, life: 1.6, col: '#4a3a30' });
@@ -1446,6 +1624,355 @@
     c.restore();
   };
 
+  // ------------------------------------------------------------------ v13 world 3 painters (Malta nel Cielo)
+  // a bank of puffy clouds: one path, one fill (cheap)
+  function cloudBank(c, W, y, T, col, speed, seed, solid) {
+    c.fillStyle = col; c.beginPath();
+    for (var i = 0; i < 12; i++) {
+      var cx = (((i * 173 + T * (speed || 12)) % (W + 400)) + W + 400) % (W + 400) - 200, cy = y + hash(seed + i) * 26, r = 60 + hash(seed + i * 2.3) * 60;
+      c.moveTo(cx + r, cy); c.ellipse(cx, cy, r, r * 0.5, 0, 0, TAU);
+    }
+    c.fill();
+    if (solid) c.fillRect(-200, y + 20, W + 400, H - y + 200);
+  }
+  // a floating chunk of Malta: limestone top with a few buildings (houses, a dome, a bastion), rocky underside
+  // (x, y) = centre of the top surface, w = width. o: {chainTo:[x,y], snap, bob}
+  function floatIsle(c, x, y, w, seed, T, o) {
+    o = o || {};
+    y += Math.sin(T * 0.8 + seed) * (o.bob == null ? 6 : o.bob);
+    if (o.chainTo) {
+      c.save(); c.strokeStyle = '#2a1c18'; c.lineWidth = 5; c.setLineDash([9, 5]);
+      c.beginPath(); c.moveTo(x, y - 10); c.lineTo(o.chainTo[0], o.chainTo[1]); c.stroke(); c.setLineDash([]); c.restore();
+    } else if (o.snap) {   // a broken chain swinging above the chunk
+      var sw = Math.sin(T * 2 + seed) * 0.3;
+      c.save(); c.strokeStyle = '#3a2a24'; c.lineWidth = 4; c.setLineDash([8, 5]);
+      c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x + Math.sin(sw) * 70, y - 10 - Math.cos(sw) * 70); c.stroke(); c.setLineDash([]); c.restore();
+    }
+    poly(c, [x - w / 2, y, x + w / 2, y, x + w * 0.3, y + w * 0.28, x + w * 0.06, y + w * 0.55, x - w * 0.16, y + w * 0.36, x - w * 0.36, y + w * 0.2], '#8a6a48');
+    poly(c, [x - w * 0.05, y, x + w / 2, y, x + w * 0.3, y + w * 0.28, x + w * 0.06, y + w * 0.55], '#6e5238');
+    rect(c, x - w / 2, y - 10, w, 12, '#e2c48a');
+    var n = Math.max(1, Math.floor(w / 46)), bx = x - w / 2 + 10;
+    for (var i = 0; i < n; i++) {
+      var k = hash(seed + i * 3.7), bw = 26 + hash(seed + i) * 18, bh = 22 + k * 36;
+      if (bx + bw > x + w / 2 - 6) break;
+      if (k > 0.78 && w > 150) {      // a church dome with its lantern
+        rect(c, bx, y - 10 - 34, 44, 34, '#d8b47a'); c.fillStyle = '#c8a46a'; c.beginPath(); c.arc(bx + 22, y - 44, 18, PI, TAU); c.fill();
+        rect(c, bx + 19, y - 72, 6, 12, '#c8a46a'); bx += 50; continue;
+      }
+      block(c, bx, y - 10 - bh, bw, bh, k > 0.5 ? '#e8d0a0' : '#d6b680');
+      if (k > 0.35) rect(c, bx + bw * 0.3, y - 10 - bh * 0.6, bw * 0.4, 6, '#2f6a3a');   // a green Maltese balcony
+      bx += bw + 6;
+    }
+    if (w > 120) poly(c, [x + w / 2 - 44, y - 10, x + w / 2 - 30, y - 40, x + w / 2, y - 40, x + w / 2, y - 10], '#cdb07a');   // a bastion corner
+  }
+  // L'Arca della Ruggine: a colossal flying rust fortress. (x, y) = centre of the hull, k = scale (1 = fills the sky)
+  function arcaShip(c, x, y, k, T, o) {
+    o = o || {};
+    var col = o.col || '#2e1c1c', a = o.alpha == null ? 1 : o.alpha, heart = o.heart == null ? 1 : o.heart;
+    c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(k, k); c.rotate(o.tilt || 0);
+    if (o.chains) {
+      c.strokeStyle = '#1e1414'; c.lineWidth = 5; c.setLineDash([10, 6]);
+      for (var i = 0; i < 5; i++) { var cx = -360 + i * 180; c.beginPath(); c.moveTo(cx, 70); c.lineTo(cx + Math.sin(T + i) * 20, 70 + 260 + hash(i) * 120); c.stroke(); }
+      c.setLineDash([]);
+    }
+    // hull: long keel with a ram at the front (left)
+    poly(c, [-560, -30, 520, -40, 560, 10, 420, 80, -380, 90, -600, 20], col);
+    poly(c, [-600, 20, -380, 90, 420, 80, 300, 120, -300, 125], shade(col, -0.3));
+    // superstructure: towers, stacks, cranes, a bridge
+    block(c, -300, -120, 160, 90, shade(col, 0.12)); block(c, -100, -190, 120, 160, shade(col, 0.08)); block(c, 80, -140, 200, 110, shade(col, 0.15));
+    block(c, -60, -260, 50, 80, shade(col, 0.05)); block(c, 320, -100, 120, 70, shade(col, 0.1));
+    rect(c, 120, -230, 26, 100, shade(col, -0.1)); rect(c, 180, -250, 26, 120, shade(col, -0.1));
+    line(c, -240, -120, -320, -230, shade(col, 0.1), 8); line(c, -320, -230, -420, -180, shade(col, 0.1), 6);
+    for (i = 0; i < 24; i++) rect(c, -520 + i * 44, -52, 24, 14, col);                                     // crenellations along the rail
+    for (i = 0; i < 9; i++) rect(c, -280 + i * 70, -20, 30, 10, 'rgba(255,170,90,' + (0.35 + 0.25 * Math.sin(T * 2 + i)).toFixed(3) + ')');   // port lights
+    for (i = 0; i < 5; i++) disc(c, -460 + i * 210, 30 + hash(i) * 30, 16 + hash(i * 3) * 14, 'rgba(160,70,30,0.45)');                      // rust patches
+    flag(c, 500, -40, 16, GANGS[2], T, 7);
+    // propellers on outriggers
+    [-420, -120, 200, 440].forEach(function (px, n) {
+      line(c, px, 40, px, 150, shade(col, 0.05), 10);
+      c.fillStyle = 'rgba(200,190,180,0.25)'; c.beginPath(); c.ellipse(px, 160, 70, 14, 0, 0, TAU); c.fill();
+      var ang = T * 14 + n; line(c, px - Math.cos(ang) * 68, 160, px + Math.cos(ang) * 68, 160, shade(col, 0.2), 6);
+    });
+    // the Cuore dell'Arca glowing through the belly
+    if (heart > 0.02) { glow(c, 40, 100, 220, '#ff5a1a', 0.55 * heart * (0.8 + 0.2 * Math.sin(T * 3))); disc(c, 40, 100, 30, rgba('#ff7a2a', 0.9 * heart)); }
+    c.restore();
+  }
+  // the old Valletta–Gozo rider flying, sitting on the bike in mid-air
+  function flyingBike(c, x, y, s, T, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    heroBike(c, 0, 0, s, { spin: T * 6, rider: true });
+    c.restore();
+  }
+  // above the clouds. p.kind: 'isole' (bright, floating islands) | 'storm' (lightning, rain) | 'arca' (rust dusk, ON or near the Arca) | 'dawn' (finale)
+  // p: {arca: 0..1 silhouette size, isles: n, chains, lift, reveal, fly, bike, gy (ground/deck line), deck, core, heart, descend, snap, sea, land, settle, runway}
+  PAINT.sky = function (c, S) {
+    var W = S.W, p = S.p || {}, T = S.time, t = S.t, k = p.kind || 'isole', i;
+    var pal = { isole: ['#2f6fc0', '#cfe8ff', '#ffffff'], storm: ['#11141e', '#4a5262', '#3a404c'], arca: ['#2a1a2a', '#d0683a', '#e8b8a0'], dawn: ['#4a8ad0', '#ffd8a8', '#fff4e4'] }[k] || ['#2f6fc0', '#cfe8ff', '#ffffff'];
+    sky(c, W, pal[0], pal[1], 600);
+    if (k === 'isole' || k === 'dawn') { var sx = k === 'dawn' ? W * 0.3 : W * 0.82, sy = k === 'dawn' ? 330 : 150; glow(c, sx, sy, 260, '#fff1c1', 0.7); disc(c, sx, sy, 44, '#fff8e0'); }
+    if (k === 'arca') glow(c, W * 0.2, 470, 380, '#ffb070', 0.45);
+    // far clouds
+    cloudBank(c, W, 470, T, k === 'storm' ? 'rgba(40,44,56,0.7)' : rgba(pal[2], 0.35), 8, 3);
+    // the Arca far away (or huge, on the reveal)
+    var ak = p.arca || 0;
+    if (ak > 0) {
+      var akk = p.reveal ? 0.78 : 0.2 + ak * 0.55, ay = p.reveal ? lerp(-120, 250, easeOut(t * 1.2)) : 90 + 140 * akk, ax = W * (p.reveal ? 0.55 : (p.ax || 0.66));
+      if (p.descend) ay += t * 50;
+      arcaShip(c, ax, ay, akk, T, { chains: !!p.chains && !p.descend, alpha: k === 'storm' ? 0.55 : 0.9, heart: p.descend ? 0 : 1, col: k === 'dawn' ? '#4a3a3a' : '#2e1c1c' });
+      if (p.reveal && t < 0.6) { c.fillStyle = 'rgba(0,0,0,' + (0.25 * (1 - t)).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400); }
+    }
+    // floating islands (in the finale they sink back behind Valletta's skyline)
+    function isles() {
+      var n = p.isles || 0, ISL = [[0.14, 330, 200, 5], [0.5, 400, 280, 11], [0.86, 300, 170, 19], [0.33, 220, 130, 23]];
+      for (var j = 0; j < n && j < ISL.length; j++) {
+        var q = ISL[j], ix = W * q[0], iy = q[1], up = 0;
+        if (p.lift && j === 1) up = -easeOut(t) * 90;
+        if (p.descend) iy += easeOut(t) * 120 + j * 10;
+        if (p.land) iy = lerp(iy - 120, iy + 170, ease(t));
+        var chain = p.chains && ak > 0 && !p.descend ? [ax + (j - 1) * 200 * akk, ay + 80 * akk] : null;
+        floatIsle(c, ix, iy + up, q[2], q[3], T, { chainTo: chain, snap: !!p.snap, bob: p.land ? 0 : 6 });
+      }
+    }
+    // the sea far below (finale) with Malta at home
+    if (p.sea) {
+      isles();
+      skyline(c, W, 470, 42, '#a8906e', { lights: 0.3, lightCol: '#ffe0a0' });
+      sea(c, W, 466, '#3a9ac0', '#1a5a80', T);
+      if (p.settle) {      // the Arca settles gently into the sea and becomes a new island
+        var sy2 = 470 + easeOut(t) * 30;
+        c.save(); c.beginPath(); c.rect(-200, -200, W + 400, sy2 + 200); c.clip();
+        arcaShip(c, W * 0.72, sy2 - 10, 0.32, T, { heart: 0, col: '#5a4038', tilt: 0.03 });
+        c.restore();
+        rect(c, W * 0.72 - 200, sy2 - 2, 400, 6, 'rgba(255,255,255,0.35)');
+        for (i = 0; i < 4; i++) { var gx = W * 0.6 + ((T * 40 + i * 70) % 260), gyy = 300 + Math.sin(T * 2 + i) * 20 + i * 14; c.strokeStyle = '#f4f0e6'; c.lineWidth = 3; c.beginPath(); c.moveTo(gx - 12, gyy); c.quadraticCurveTo(gx - 6, gyy - 9, gx, gyy); c.quadraticCurveTo(gx + 6, gyy - 9, gx + 12, gyy); c.stroke(); }
+      }
+    }
+    if (!p.sea) isles();
+    // the stones of the Azure Window (Dwejra, collapsed in 2017) floating as a broken arch
+    if (p.arch) {
+      var wx = W * 0.85, wy = 390 + Math.sin(T * 0.7) * 8;
+      poly(c, [wx - 120, wy + 40, wx - 90, wy - 120, wx - 40, wy - 130, wx - 30, wy + 20, wx - 70, wy + 110], '#c9a46a');
+      poly(c, [wx + 30, wy + 30, wx + 40, wy - 110, wx + 110, wy - 100, wx + 120, wy + 50, wx + 70, wy + 120], '#b8914f');
+      c.save(); c.translate(wx, wy - 150 + Math.sin(T * 0.9 + 1) * 6); c.rotate(-0.06);
+      poly(c, [-130, 0, 120, -10, 130, 30, -120, 44], '#d6b27a'); rect(c, -126, 4, 250, 6, 'rgba(90,60,30,0.3)');
+      c.restore();
+    }
+    // storm: dark clouds, rain, lightning
+    if (k === 'storm') {
+      for (i = 0; i < 4; i++) { c.fillStyle = 'rgba(28,30,40,0.6)'; c.beginPath(); c.ellipse(((i * 380 + T * 40) % (W + 600)) - 300, 110 + i * 34, 320, 80, 0, 0, TAU); c.fill(); }
+      c.strokeStyle = 'rgba(180,200,230,0.35)'; c.lineWidth = 2; c.beginPath();
+      for (i = 0; i < 40; i++) { var rx = (hash(i) * (W + 200) + T * 260) % (W + 200) - 100, ry = (hash(i * 3) * H + T * 900) % H; c.moveTo(rx, ry); c.lineTo(rx - 10, ry + 34); }
+      c.stroke();
+      if (Math.sin(T * 2.1 + 1) > 0.94) { bolt(c, W * (0.2 + 0.6 * hash(Math.floor(T * 2.1))), 0, 520, Math.floor(T * 7), 0.95); flashA = Math.max(flashA, 0.22); }
+    }
+    // near cloud sea
+    if (!p.sea) cloudBank(c, W, 610, T, k === 'storm' ? '#2a2e3a' : (k === 'arca' ? '#e0a890' : pal[2]), 20, 9, true);
+    // ground: an island top / the riveted deck of the Arca
+    if (p.gy) {
+      var gy = p.gy;
+      if (p.deck) {
+        // the Arca's superstructure behind the deck: towers, stacks, a crane and a deck turret (hazy behind a boss)
+        if (p.haze) c.globalAlpha = 0.4;
+        for (i = 0; i < 7; i++) { var tw = 70 + hash(i * 4) * 90, th = 90 + hash(i * 7) * 200; block(c, i * 190 - 60, gy - 46 - th, tw, th + 46, i % 2 ? '#3a2420' : '#44291f'); rect(c, i * 190 - 50, gy - 46 - th + 20, tw - 20, 8, 'rgba(255,170,90,0.35)'); }
+        for (i = 0; i < 2; i++) { var stx = W * (0.32 + i * 0.12); rect(c, stx, gy - 330 - i * 30, 34, 300, '#2a1a16'); rateEmit('smoke', stx + 17, gy - 336 - i * 30, 4, S.dt, { speed: 40, r: 24, life: 3, col: '70,50,44' }); }
+        line(c, W * 0.6, gy - 46, W * 0.66, gy - 300, '#2a1a16', 10); line(c, W * 0.66, gy - 300, W * 0.52, gy - 260, '#2a1a16', 8); line(c, W * 0.52, gy - 260, W * 0.52, gy - 180 + Math.sin(T) * 10, '#1a1210', 3);
+        block(c, W * 0.06, gy - 90, 120, 44, '#5a3424'); line(c, W * 0.06 + 20, gy - 74, W * 0.06 - 90, gy - 110, '#2a1a16', 14);
+        c.globalAlpha = 1;
+        ground(c, W, gy, '#4a2e24', '#7a4a32');
+        for (i = 0; i < 40; i++) disc(c, i * 40 - 20, gy + 16, 3, '#2a1a14');
+        for (i = 0; i < 14; i++) { var px2 = i * 110 - 40; line(c, px2, gy, px2, gy - 46, '#2a1a14', 4); }
+        line(c, -200, gy - 46, W + 200, gy - 46, '#2a1a14', 4);
+        if (p.core) {     // the Cuore dell'Arca, far back on the deck
+          var hb = p.heart ? Math.max(0, 1 - t * 1.3) : 1, pul = 0.75 + 0.25 * Math.sin(T * (p.heart ? 9 : 3));
+          block(c, W * 0.74, gy - 220, 160, 220, '#3a2420');
+          glow(c, W * 0.74 + 80, gy - 130, 200, '#ff5a1a', (0.15 + 0.55 * hb) * pul);
+          disc(c, W * 0.74 + 80, gy - 130, 52, hb > 0.05 ? lerpHex('#5a3a30', '#ff6a2a', hb) : '#5a3a30');
+          c.strokeStyle = '#2a1a14'; c.lineWidth = 6; c.beginPath(); c.arc(W * 0.74 + 80, gy - 130, 60, 0, TAU); c.stroke();
+          for (i = 0; i < 5; i++) line(c, W * 0.74 + 20 + i * 30, gy - 190, W * 0.74 + 20 + i * 30, gy - 70, '#2a1a14', 4);
+          if (hb > 0.2) rateEmit('ember', W * 0.74 + 80, gy - 130, 14 * hb, S.dt, { speed: 60, life: 1.4 });
+          else rateEmit('smoke', W * 0.74 + 80, gy - 170, 4, S.dt, { speed: 30, r: 26, life: 3 });
+        }
+      } else {
+        ground(c, W, gy, '#c9a46a', '#e8cc94');
+        rect(c, -200, gy + 40, W + 400, H, '#8a6a48');
+        if (p.runway) for (i = 0; i < 12; i++) rect(c, i * 130 - 40, gy + 14, 70, 6, '#f4ecd8');
+      }
+    }
+    // the rider
+    if (p.fly) flyingBike(c, W * 0.3 + Math.sin(T * 0.9) * 20, (p.descend ? 360 + t * 60 : 380) + Math.sin(T * 1.7) * 14, 20, T, -0.08 + Math.sin(T * 1.3) * 0.05);
+    if (p.bike && p.gy) heroBike(c, W * (0.22 + 0.08 * easeOut(t)), p.gy, 24, { spin: T * 8, rider: true });
+    if (p.fly && k !== 'storm') {     // wind streaks past the flying bike
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.beginPath();
+      for (i = 0; i < 10; i++) { var wx2 = W + 100 - ((T * 700 + i * 173) % (W + 300)), wy2 = 160 + hash(i * 11) * 360; c.moveTo(wx2, wy2); c.lineTo(wx2 + 90, wy2); }
+      c.stroke();
+    }
+  };
+  // the Ruggine Madre erupts: p.phase 'core' (the core swells in the lake) | 'split' (Malta in cross-section splits around a red column) | 'launch' (the bike flies up into the sky)
+  PAINT.eruption = function (c, S) {
+    var W = S.W, p = S.p || {}, T = S.time, t = S.t, ph = p.phase || 'core', i;
+    if (ph === 'core') {
+      PAINT.under(c, { W: W, time: T, dt: S.dt, t: t, p: { kind: 'lake' } });
+      var r = 50 + easeOut(t) * 140, beat = 0.75 + 0.25 * Math.sin(T * (6 + t * 10));
+      glow(c, W * 0.5, 560, r * 3, '#ff3a1a', 0.6 * beat);
+      disc(c, W * 0.5, 560, r * beat, '#ff6a2a'); disc(c, W * 0.5, 560, r * 0.55 * beat, '#ffd27a');
+      for (i = 0; i < 8; i++) { var a = i * TAU / 8 + 0.2; line(c, W * 0.5 + Math.cos(a) * r, 560 + Math.sin(a) * r * 0.4, W * 0.5 + Math.cos(a) * (r + 80 * t), 560 + Math.sin(a) * (r + 80 * t) * 0.4, '#ffb25a', 3); }
+      rateEmit('ember', W * 0.5, 540, 40 + 80 * t, S.dt, { speed: 160, life: 1.4, jx: r });
+      heroBike(c, W * 0.18, 530, 18, { spin: 0, rider: true });
+    } else if (ph === 'split') {
+      sky(c, W, '#0a1030', '#3a2a5a', 300); stars(c, W, 51, 40, 0.6);
+      rect(c, -200, 300, W + 400, H, '#0c2440');
+      var open = easeOut(t * 1.3), gap = 30 + open * 150, mid = W * 0.5, colW = 40 + open * 110;
+      [-1, 1].forEach(function (sd) {
+        c.save(); c.translate(mid + sd * gap / 2, 320); c.rotate(sd * open * 0.06);
+        var w2 = W * 0.42, j;
+        for (j = 0; j < 4; j++) { var hh = 50 + hash(j + sd * 7) * 40; block(c, sd * (30 + j * 56) - (sd < 0 ? 44 : 0), -80 - hh, 44, hh + 40, '#e8d0a0'); }   // houses (feet buried in the rock)
+        poly(c, [0, -80, sd * w2 * 0.3, -96, sd * w2 * 0.7, -60, sd * w2, 0, sd * w2, 500, 0, 500], '#c9a46a');
+        for (j = 0; j < 5; j++) rect(c, sd < 0 ? -w2 : 0, 20 + j * 70, w2, 6, 'rgba(90,60,30,0.35)');
+        c.restore();
+      });
+      c.fillStyle = grad(c, 0, H, [[0, 'rgba(255,230,170,0.95)'], [1, 'rgba(255,60,20,0.95)']]);
+      c.fillRect(mid - colW / 2, -200, colW, H + 400);
+      glow(c, mid, 360, 200 + colW * 2, '#ff5a1a', 0.5);
+      rateEmit('debris', mid, 260, 50, S.dt, { dir: -PI / 2, spread: 1.6, speed: 520, r: 14, life: 1.4, col: '#c9a46a' });
+      flyingBike(c, mid, lerp(H + 40, 120, ease(t)), 14, T * 3, T * 3);
+    } else {      // launch
+      var top = lerpHex('#3a1a2a', '#2f6fc0', t), bot = lerpHex('#ff5a2a', '#cfe8ff', t);
+      sky(c, W, top, bot, H);
+      glow(c, W * 0.5, H + 100, 600, '#ff3a1a', 0.6 * (1 - t));
+      c.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.35 * t).toFixed(3) + ')'; c.beginPath();
+      for (i = 0; i < 9; i++) {      // puffy clouds rushing down past the bike
+        var cy = ((i * 170 + T * 900) % (H + 400)) - 200, cx = hash(i * 5) * W, cr = 40 + hash(i) * 50;
+        c.moveTo(cx + cr, cy); c.arc(cx, cy, cr, 0, TAU);
+        c.moveTo(cx - cr * 0.3, cy + cr * 0.3); c.arc(cx - cr * 0.9, cy + cr * 0.3, cr * 0.6, 0, TAU);
+        c.moveTo(cx + cr * 1.5, cy + cr * 0.3); c.arc(cx + cr * 1.0, cy + cr * 0.3, cr * 0.55, 0, TAU);
+        c.rect(cx - cr * 1.4, cy + cr * 0.3, cr * 2.9, cr * 0.55);
+      }
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 2; c.beginPath();
+      for (i = 0; i < 18; i++) { var lx = hash(i * 9) * W, ly = ((i * 97 + T * 1400) % (H + 200)) - 100; c.moveTo(lx, ly); c.lineTo(lx, ly + 80); }
+      c.stroke();
+      for (i = 0; i < 4; i++) { var rx = W * (0.2 + i * 0.2), ry = 200 + ((i * 160 - T * 60) % 400 + 400) % 400; c.save(); c.translate(rx, ry); c.rotate(T * (0.5 + i * 0.2)); block(c, -18, -12, 36, 24, '#c9a46a'); c.restore(); }
+      flyingBike(c, W * 0.5 + Math.sin(T * 2) * 30, 380 + Math.sin(T * 3) * 20, 24, T, Math.sin(T * 1.5) * 0.25);
+    }
+  };
+
+  // world-3 bosses (face LEFT, x,y = ground point, s = px per unit)
+  // Il Gabbiere dell'Arca: a ship's mast walking on four crane legs, the crow's nest on top, a lookout with a huge spyglass
+  BOSS_DRAW.boss_gabbiere = function (c, x, y, s, t, down) {
+    c.save(); c.translate(x, y);
+    var hubY = down ? -2.4 : -6.4 + Math.sin(t * 3) * 0.15, legC = '#b5562a';
+    [-4.2, -2.0, 2.0, 4.2].forEach(function (fx, i) {
+      var st = down ? 0 : Math.sin(t * 3 + i * 1.6) * 0.5, footX = (down ? fx * 1.5 : fx + st) * s, kneeX = (fx * (down ? 1.2 : 0.75)) * s, kneeY = (down ? -1.2 : hubY - 1.6 - Math.abs(st)) * s;
+      line(c, (fx > 0 ? 1 : -1) * 1.0 * s, hubY * s, kneeX, kneeY, legC, s * 0.32);
+      line(c, kneeX, kneeY, footX, -0.3 * s, legC, s * 0.26);
+      line(c, (fx > 0 ? 1 : -1) * 1.0 * s, hubY * s, footX, -0.3 * s, '#5a3a2a', s * 0.06);       // lattice brace
+      block(c, footX - 0.5 * s, -0.4 * s, 1.0 * s, 0.4 * s, '#3a2a24');
+    });
+    block(c, -1.6 * s, (hubY - 1.2) * s, 3.2 * s, 1.4 * s, '#5a3a2a', down ? null : '#43f3ff');            // hub with the cyan weak point
+    c.save(); c.translate(0, (hubY - 1.2) * s); if (down) c.rotate(-0.5);
+    block(c, -0.3 * s, -8.0 * s, 0.6 * s, 8.0 * s, '#6a4a2e');                                             // the mast
+    line(c, -3.0 * s, -5.2 * s, 3.0 * s, -5.2 * s, '#6a4a2e', s * 0.3);                                   // the yard
+    c.strokeStyle = 'rgba(40,30,24,0.8)'; c.lineWidth = Math.max(1, s * 0.05);
+    c.beginPath(); c.moveTo(-3.0 * s, -5.2 * s); c.lineTo(-1.4 * s, 0); c.moveTo(3.0 * s, -5.2 * s); c.lineTo(1.4 * s, 0); c.moveTo(0, -8.2 * s); c.lineTo(-3.0 * s, -5.2 * s); c.moveTo(0, -8.2 * s); c.lineTo(3.0 * s, -5.2 * s); c.stroke();
+    // a ragged sail on the yard
+    c.fillStyle = 'rgba(232,220,192,0.85)'; c.beginPath(); c.moveTo(-2.8 * s, -5.0 * s); c.lineTo(2.8 * s, -5.0 * s); c.lineTo(2.4 * s, -2.6 * s + Math.sin(t * 4) * 0.2 * s); c.lineTo(0.4 * s, -2.2 * s); c.lineTo(-0.6 * s, -2.9 * s); c.lineTo(-2.4 * s, -2.4 * s); c.closePath(); c.fill();
+    // the crow's nest with the lookout
+    block(c, -1.5 * s, -9.4 * s, 3.0 * s, 1.4 * s, '#7a4a2a'); rect(c, -1.5 * s, -9.0 * s, 3.0 * s, 0.14 * s, '#3a2a20'); rect(c, -1.5 * s, -8.5 * s, 3.0 * s, 0.14 * s, '#3a2a20');
+    if (!down) {
+      block(c, -0.6 * s, -10.6 * s, 1.1 * s, 1.3 * s, '#2a3a5a');                                         // pea coat
+      block(c, -0.5 * s, -11.4 * s, 0.9 * s, 0.8 * s, '#c98a5a');
+      block(c, -0.65 * s, -11.75 * s, 1.2 * s, 0.4 * s, '#1c2232');                                      // cap
+      var gl = 0.5 + 0.5 * Math.sin(t * 5);
+      c.save(); c.translate(-0.4 * s, -11.0 * s); c.rotate(-0.12);
+      block(c, -3.6 * s, -0.25 * s, 3.4 * s, 0.5 * s, '#c8a040'); block(c, -4.3 * s, -0.35 * s, 0.8 * s, 0.7 * s, '#a88030');
+      glow(c, -4.4 * s, 0, 2.2 * s, '#fff6c0', 0.4 + 0.5 * gl); disc(c, -4.35 * s, 0, 0.28 * s, '#fffbe8');
+      c.restore();
+      flag(c, 0.2 * s, -12.0 * s, s * 0.6, GANGS[0], t, 2.5);
+    }
+    c.restore();
+    c.restore();
+  };
+  // one ghostly biplane (faces LEFT). rust: 0..1 rust and chains, ghost: aura colour
+  function biplane(c, x, y, s, t, rust, ghost, rot, band) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    glow(c, 0, 0, 5.5 * s, ghost, 0.28);
+    var body = rust > 0.5 ? '#8a8f8a' : '#c8d0cc';
+    poly(c, [-2.6 * s, -0.45 * s, 2.8 * s, -0.25 * s, 3.0 * s, 0.05 * s, -2.6 * s, 0.45 * s], body);
+    poly(c, [2.3 * s, -0.25 * s, 3.0 * s, -1.3 * s, 3.25 * s, -0.15 * s], body);                          // fin
+    rect(c, 2.3 * s, -0.12 * s, 1.0 * s, 0.18 * s, shade('#c8d0cc', -0.2));                               // tailplane
+    block(c, -1.7 * s, -1.6 * s, 2.7 * s, 0.32 * s, body); block(c, -1.5 * s, 0.38 * s, 2.4 * s, 0.26 * s, shade('#c8d0cc', -0.15));
+    c.strokeStyle = '#3a3a38'; c.lineWidth = Math.max(1, s * 0.08);
+    c.beginPath(); c.moveTo(-1.3 * s, -1.3 * s); c.lineTo(-1.2 * s, 0.4 * s); c.moveTo(0.6 * s, -1.3 * s); c.lineTo(0.6 * s, 0.4 * s); c.stroke();
+    c.lineWidth = Math.max(0.6, s * 0.03); c.beginPath(); c.moveTo(-1.3 * s, -1.3 * s); c.lineTo(0.6 * s, 0.4 * s); c.moveTo(0.6 * s, -1.3 * s); c.lineTo(-1.2 * s, 0.4 * s); c.stroke();
+    disc(c, -2.65 * s, 0, 0.52 * s, '#3a3a38'); rect(c, -2.4 * s, -0.4 * s, 0.25 * s, 0.8 * s, band);      // cowling + coloured band
+    var pr = Math.cos(t * 40) * 1.1 * s; line(c, -3.15 * s, -pr, -3.15 * s, pr, '#2a2826', s * 0.14);
+    c.fillStyle = 'rgba(220,220,210,0.18)'; c.beginPath(); c.ellipse(-3.15 * s, 0, 0.2 * s, 1.1 * s, 0, 0, TAU); c.fill();
+    rect(c, -0.5 * s, -0.75 * s, 0.7 * s, 0.32 * s, '#2a2a28');                                          // cockpit
+    disc(c, -0.15 * s, -0.95 * s, 0.24 * s, rgba(ghost, 0.85));                                          // the ghost pilot: just a soft light
+    line(c, -1.0 * s, 0.4 * s, -1.1 * s, 1.1 * s, '#3a3a38', s * 0.08); disc(c, -1.1 * s, 1.15 * s, 0.28 * s, '#1a1816');
+    if (rust > 0) {
+      c.globalAlpha = rust;
+      for (var i = 0; i < 6; i++) disc(c, (-2.2 + i * 0.85) * s, (hash(i * 3) - 0.5) * 0.6 * s, 0.22 * s, '#8a4b2a');
+      rect(c, -1.4 * s, -1.6 * s, 0.9 * s, 0.32 * s, '#7a3a1a');
+      c.strokeStyle = '#4a2a1a'; c.lineWidth = Math.max(1, s * 0.1); c.setLineDash([s * 0.3, s * 0.18]);
+      c.beginPath(); c.moveTo(0.2 * s, 0.4 * s); c.lineTo(0.2 * s + Math.sin(t * 2) * 0.6 * s, 3.2 * s); c.stroke(); c.setLineDash([]);   // a chain dangling
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+  // Fede, Speranza e Carità: three ghostly, rust-bound biplanes in formation. Defeated (down): the rust falls away, they climb into the sun
+  BOSS_DRAW.boss_gladiatori = function (c, x, y, s, t, down) {
+    var F = [[-4.0, -8.4, '#7df9ff'], [3.6, -11.0, '#9affb0'], [4.2, -5.4, '#ffd27a']];
+    F.forEach(function (f, i) {
+      var px = x + f[0] * s, py = y + f[1] * s + Math.sin(t * 2 + i * 2) * 0.4 * s, rot = Math.sin(t * 1.4 + i) * 0.05;
+      if (down) { px -= t * 1.4 * s + i * 0.3 * s; py -= t * 1.6 * s; rot = 0.3 + Math.sin(t * 4 + i) * 0.12; }   // free: climbing, rocking the wings in a salute
+      biplane(c, px, py, s * (i ? 0.85 : 1), t + i, down ? Math.max(0, 0.6 - t * 0.5) : 1, down ? '#fff0b0' : '#9affd0', rot, f[2]);
+    });
+  };
+  // L'Ammiraglio dell'Arca: a walking bridge-tower plugged by thick pipes into the Cuore dell'Arca (a rust reactor in a cage)
+  BOSS_DRAW.boss_ammiraglio = function (c, x, y, s, t, down) {
+    c.save(); c.translate(x, y);
+    var hb = down ? 0.15 : 0.8 + 0.2 * Math.sin(t * 4), hx = 5.4 * s, hy = -5.2 * s;
+    // the Cuore (behind, to the right)
+    glow(c, hx, hy, 5 * s, '#ff5a1a', 0.55 * hb);
+    disc(c, hx, hy, 2.0 * s, down ? '#4a2a22' : '#ff6a2a'); disc(c, hx, hy, 1.1 * s, down ? '#3a2a24' : '#ffd27a');
+    c.strokeStyle = '#2a1a14'; c.lineWidth = s * 0.22; c.beginPath(); c.arc(hx, hy, 2.4 * s, 0, TAU); c.stroke();
+    for (var i = 0; i < 5; i++) line(c, hx + (-1.8 + i * 0.9) * s, hy - 2.3 * s, hx + (-1.8 + i * 0.9) * s, hy + 2.3 * s, '#2a1a14', s * 0.14);
+    block(c, hx - 1.6 * s, -2.6 * s, 3.2 * s, 2.6 * s, '#3a2420');
+    c.save(); if (down) { c.translate(0, 2.0 * s); c.rotate(0.14); }
+    // pipes from the Cuore into the tower
+    c.strokeStyle = '#3a2a24'; c.lineWidth = s * 0.45;
+    c.beginPath(); c.moveTo(hx - 2.2 * s, hy - 0.6 * s); c.quadraticCurveTo(3.0 * s, -9.0 * s, 1.6 * s, -8.0 * s); c.stroke();
+    c.beginPath(); c.moveTo(hx - 2.2 * s, hy + 0.8 * s); c.quadraticCurveTo(3.4 * s, -3.0 * s, 1.8 * s, -6.0 * s); c.stroke();
+    if (!down) for (i = 0; i < 3; i++) { var u = (t * 0.8 + i / 3) % 1; disc(c, lerp(hx - 2.2 * s, 1.6 * s, u), lerp(hy - 0.6 * s, -8.0 * s, u) - Math.sin(u * PI) * 1.6 * s, 0.22 * s, '#ffb25a'); }
+    // two mech legs
+    var w1 = down ? 0 : Math.sin(t * 2.4) * 0.5;
+    [[-2.0, w1], [1.0, -w1]].forEach(function (L) {
+      var kx = (L[0] - 0.6 + L[1] * 0.3) * s, ky = (down ? -1.6 : -3.2) * s;
+      line(c, L[0] * s * 0.5, -5.2 * s, kx, ky, '#4a3028', s * 0.7); line(c, kx, ky, (L[0] + L[1]) * s, -0.4 * s, '#4a3028', s * 0.6);
+      block(c, (L[0] + L[1] - 0.8) * s, -0.6 * s, 1.6 * s, 0.6 * s, '#2a1a14');
+    });
+    // the bridge tower
+    block(c, -2.8 * s, -9.6 * s, 4.8 * s, 4.6 * s, '#5e2a1c', down ? null : '#ffb25a');
+    for (i = 0; i < 5; i++) rect(c, (-2.5 + i * 0.9) * s, -8.9 * s, 0.6 * s, 0.6 * s, down ? '#2a1a14' : '#ffd27a');
+    block(c, -1.8 * s, -12.4 * s, 3.2 * s, 2.8 * s, '#4a2018');
+    block(c, -3.6 * s, -12.7 * s, 5.8 * s, 0.4 * s, '#3a1810');                                            // bridge wings
+    line(c, -2.8 * s, -7.0 * s, -5.0 * s, -7.3 * s, '#2a2622', s * 0.5); line(c, -2.8 * s, -6.0 * s, -4.8 * s, -6.0 * s, '#2a2622', s * 0.5);   // deck guns
+    line(c, 0.8 * s, -12.4 * s, 0.8 * s, -15.2 * s, '#2a1a14', s * 0.14);                                // antenna + spinning radar
+    var rd = down ? 0.4 : Math.cos(t * 3); line(c, 0.8 * s - rd * 1.0 * s, -15.0 * s, 0.8 * s + rd * 1.0 * s, -15.0 * s, '#3a2a24', s * 0.22);
+    block(c, 1.2 * s, -14.2 * s, 0.7 * s, 1.8 * s, '#2a1a14');
+    if (!down) for (i = 0; i < 3; i++) { var su = (t * 0.5 + i / 3) % 1; disc(c, (1.55 + su * 1.2) * s, (-14.4 - su * 2.4) * s, (0.3 + su * 0.6) * s, 'rgba(60,52,48,' + (0.45 * (1 - su)).toFixed(3) + ')'); }
+    if (!down) {     // the Admiral on the bridge wing: long dark coat, gold epaulettes, white beard, bicorne hat, pointing at the hero
+      block(c, -3.3 * s, -14.8 * s, 1.1 * s, 2.1 * s, '#1c1a2a');
+      rect(c, -3.45 * s, -14.8 * s, 0.4 * s, 0.18 * s, '#f6c35b'); rect(c, -2.35 * s, -14.8 * s, 0.4 * s, 0.18 * s, '#f6c35b');
+      block(c, -3.2 * s, -15.6 * s, 0.9 * s, 0.8 * s, '#c98a5a'); block(c, -3.25 * s, -15.1 * s, 0.95 * s, 0.35 * s, '#e8e4da');
+      poly(c, [-3.9 * s, -15.6 * s, -1.6 * s, -15.6 * s, -2.75 * s, -16.4 * s], '#151210'); rect(c, -3.5 * s, -15.7 * s, 1.5 * s, 0.14 * s, '#f6c35b');
+      line(c, -3.2 * s, -14.4 * s, -4.6 * s, -14.9 * s + Math.sin(t * 2) * 0.2 * s, '#1c1a2a', s * 0.3);
+    }
+    c.restore();
+    c.restore();
+  };
+
   // silhouette of any drawing (dark fill + coloured rim), via a reusable offscreen canvas
   var silCv = null;
   function silhouette(c, fn, fill, rim) {
@@ -1621,6 +2148,168 @@
     for (i = -3; i <= 3; i++) { c.beginPath(); c.ellipse(lx, ly, 42, Math.abs(i) * 10 + 2, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(lx, ly, Math.abs(i) * 10 + 2, 42, 0, 0, TAU); c.stroke(); }
     glow(c, lx, ly + 30, 40, '#fff0c0', 0.8);
   }
+  // =================================================================== v14 PUNISHMENT + ULTRA NEMESIS painters
+  // the punishment report (RB.store migration) the 'punished' scene rolls in; a replay uses the saved one
+  var punishRep = null;
+  function punishReport() {
+    var r = punishRep || (RB.save && RB.save.punish && RB.save.punish.report) || null;
+    if (!r || typeof r !== 'object') r = {};
+    var before = +r.scrapBefore, after = +r.scrapAfter;
+    return {
+      scrapBefore: isFinite(before) ? before : 0,
+      scrapAfter: isFinite(after) ? after : -10000,
+      upgradesDown: isFinite(+r.upgradesDown) ? +r.upgradesDown : 3,
+      confiscated: Array.isArray(r.confiscated) ? r.confiscated : [],
+      world2Reset: Array.isArray(r.world2Reset) ? r.world2Reset : []
+    };
+  }
+  function partName(c) {
+    var id = c && (typeof c === 'string' ? c : c.id), p = null;
+    try { p = id && RB.parts && RB.parts.get ? RB.parts.get(id) : null; } catch (e) { p = null; }
+    var n = p && p.name;
+    if (!n) return String(id || '?');
+    return typeof n === 'string' ? n : (M(n) || n.it || String(id));
+  }
+  var MINUS = '−';
+  function fmtN(n) {
+    n = Math.round(+n || 0);
+    var s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? MINUS : '') + s;
+  }
+  var PUN_TXT = {
+    scrap: L3('ROTTAMI', 'SCHROTT', 'CHATARRA'),
+    upg: L3('UPGRADE ' + MINUS + '3 SU TUTTI I PEZZI', 'UPGRADES ' + MINUS + '3 AUF ALLE TEILE', 'MEJORAS ' + MINUS + '3 EN TODAS LAS PIEZAS'),
+    conf: L3('PEZZI CONFISCATI', 'BESCHLAGNAHMTE TEILE', 'PIEZAS CONFISCADAS'),
+    none: L3('nessuno', 'keine', 'ninguna'),
+    w2: L3('MONDO 2: DA RICONQUISTARE DAL LIVELLO 3', 'WELT 2: AB LEVEL 3 NEU EROBERN', 'MUNDO 2: A RECONQUISTAR DESDE EL NIVEL 3'),
+    w2p: L3('PEZZI DEL MONDO 2 CONFISCATI', 'TEILE AUS WELT 2 BESCHLAGNAHMT', 'PIEZAS DEL MUNDO 2 CONFISCADAS'),
+    w2l: L3('livelli azzerati', 'Level zurückgesetzt', 'niveles reiniciados')
+  };
+  var FONT_T = '"Black Ops One", Impact, "Arial Black", sans-serif', FONT_B = '700 ', FONT_BODY = 'Rubik, Arial, sans-serif';
+  function ctext(c, s, x, y, px, col, align, font, stroke) {
+    c.save();
+    c.font = (font || FONT_B + px + 'px ' + FONT_BODY).replace('%', px);
+    c.textAlign = align || 'center'; c.textBaseline = 'middle';
+    if (stroke !== false) { c.lineWidth = Math.max(2, px * 0.14); c.strokeStyle = 'rgba(0,0,0,0.85)'; c.strokeText(s, x, y); }
+    c.fillStyle = col; c.fillText(s, x, y);
+    c.restore();
+  }
+  function fitPx(c, s, px, maxW, font) {
+    c.save();
+    for (var k = 0; k < 8; k++) { c.font = font.replace('%', px); if (!c.measureText || c.measureText(s).width <= maxW) break; px *= 0.88; }
+    c.restore();
+    return px;
+  }
+  // drum beats: every new beat index knocks the big drum once (sfx 'tung' big) and returns the pulse 0..1
+  var beatKey = '';
+  function drumBeat(T, period, tag) {
+    var n = Math.floor(T / period), ph = (T % period) / period;
+    var key = (story.cur ? story.cur.id + story.cur.i : '') + tag + n;
+    if (key !== beatKey) {
+      beatKey = key;
+      try { if (RB.audio && RB.audio.sfx) RB.audio.sfx('tung', { dist: 0, big: true, i: n % 3 }); } catch (e) { }
+    }
+    return Math.max(0, 1 - ph * 3.2);
+  }
+  // the living log: reuse the voxel figure from enemies.js, else a plain painted log (headless / missing module)
+  function tungBig(c, x, gy, h, T, hit) {
+    if (RB.enemies && RB.enemies.drawTungFigure) { try { RB.enemies.drawTungFigure(c, x, gy, h, T, hit); return; } catch (e) { log(e); } }
+    var w = h * 0.36, sw = Math.sin(T * 9) * 0.5;
+    block(c, x - w / 2, gy - h, w, h * 0.92, '#9a6a3a');
+    for (var i = 1; i < 5; i++) rect(c, x - w / 2, gy - h + i * h * 0.18, w, 3, '#6e4422');
+    disc(c, x - w * 0.2, gy - h * 0.78, w * 0.12, '#fff'); disc(c, x + w * 0.2, gy - h * 0.78, w * 0.12, '#fff');
+    disc(c, x - w * 0.2, gy - h * 0.78, w * 0.05, '#000'); disc(c, x + w * 0.2, gy - h * 0.78, w * 0.05, '#000');
+    rect(c, x - w * 0.22, gy - h * 0.6, w * 0.44, h * 0.05, '#3a1a0a');
+    c.save(); c.translate(x + w * 0.55, gy - h * 0.55); c.rotate(-0.9 + sw);
+    block(c, -h * 0.05, -h * 0.55, h * 0.1, h * 0.55, '#c8964a'); c.restore();
+    rect(c, x - w * 0.4, gy - h * 0.08, w * 0.25, h * 0.08, '#3a2414'); rect(c, x + w * 0.15, gy - h * 0.08, w * 0.25, h * 0.08, '#3a2414');
+  }
+  function redSky(c, W, pulse, T) {
+    sky(c, W, '#1a0000', '#8a0806');
+    c.fillStyle = 'rgba(255,20,10,' + (0.12 + 0.3 * pulse).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400);
+    // rotating rays behind the log
+    c.save(); c.translate(W / 2, 330); c.rotate(T * 0.25);
+    for (var i = 0; i < 12; i++) {
+      c.rotate(TAU / 12);
+      c.fillStyle = 'rgba(255,' + (60 + 40 * pulse | 0) + ',30,' + (0.08 + 0.08 * pulse).toFixed(3) + ')';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(W, -70); c.lineTo(W, 70); c.closePath(); c.fill();
+    }
+    c.restore();
+    ground(c, W, 600, '#1a0504', '#5a0e08');
+  }
+  PAINT.punish = function (c, S) {
+    var W = S.W, p = S.p, T = S.time, t = S.t, rep = punishReport();
+    var pulse = drumBeat(T, p.roll ? 0.5 : 0.38, 'p');
+    var jx = (Math.random() - 0.5) * 16 * pulse, jy = (Math.random() - 0.5) * 12 * pulse;
+    c.save(); c.translate(jx, jy);
+    redSky(c, W, pulse, T);
+    rateEmit('ember', W * 0.5, 600, 40, S.dt, { jx: W, dir: -PI / 2, spread: 0.6, speed: 140, life: 2 });
+    if (!p.roll) {
+      var rise = p.rise ? easeOut(t * 2.2) : 1;
+      var h = (p.bat ? 640 : 600) * (1 + 0.05 * pulse);
+      tungBig(c, W * 0.5, 600 + (1 - rise) * 520, h, T, pulse * 0.13);
+      if (p.bat && pulse > 0.85) rateEmit('spark', W * 0.5 + 160, 560, 400, S.dt, { dir: -PI / 2, spread: 2.6, speed: 380, life: 0.6 });
+      c.restore();
+      return;
+    }
+    // left: the log keeps drumming; right: the facts roll in
+    tungBig(c, W * 0.2, 600, 440 * (1 + 0.04 * pulse), T, pulse * 0.13);
+    c.restore();
+    var px0 = W * 0.4, pw = W * 0.56, py = 120;
+    c.fillStyle = 'rgba(10,0,0,0.72)'; c.fillRect(px0, py, pw, 420);
+    c.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.5 * pulse).toFixed(3) + ')'; c.lineWidth = 4; c.strokeRect(px0, py, pw, 420);
+    var cx = px0 + 28, maxW = pw - 56, ft = '%px ' + FONT_T, list, i, y;
+    if (p.roll === 'scrap') {
+      var k = easeOut(clamp(t * 1.6, 0, 1)), val = lerp(rep.scrapBefore, rep.scrapAfter, k);
+      ctext(c, M(PUN_TXT.scrap), cx, py + 40, 26, '#ffb0a0', 'left');
+      var big = fmtN(val), bpx = fitPx(c, big, 96, maxW, ft);
+      ctext(c, big, cx, py + 112, bpx, val < 0 ? '#ff3b2a' : '#ffe1c8', 'left', ft);
+      if (t > 0.3) { var upx = fitPx(c, M(PUN_TXT.upg), 30, maxW, ft); ctext(c, M(PUN_TXT.upg), cx, py + 190, upx, '#ffd27a', 'left', ft); }
+      list = rep.confiscated.filter(function (cf) { return cf && cf.why !== 'world2'; });
+      if (t > 0.45) {
+        ctext(c, M(PUN_TXT.conf) + ':', cx, py + 244, 24, '#ffb0a0', 'left');
+        if (!list.length) ctext(c, M(PUN_TXT.none), cx, py + 280, 24, '#fff', 'left');
+        var shown = Math.min(list.length, Math.floor((t - 0.45) / 0.06) + 1);
+        for (i = 0; i < shown && i < 6; i++) {
+          y = py + 280 + i * 30;
+          var nm = '✖ ' + partName(list[i]);
+          ctext(c, nm, cx, y, fitPx(c, nm, 24, maxW, FONT_B + '%px ' + FONT_BODY), '#fff', 'left');
+        }
+        if (list.length > 6 && shown >= 6) ctext(c, '+' + (list.length - 6), cx + maxW, py + 400, 22, '#ffb0a0', 'right');
+      }
+      return;
+    }
+    // world 2
+    var wpx = fitPx(c, M(PUN_TXT.w2), 34, maxW, ft);
+    ctext(c, M(PUN_TXT.w2), cx, py + 44, wpx, '#ff3b2a', 'left', ft);
+    if (rep.world2Reset.length) ctext(c, rep.world2Reset.length + ' ' + M(PUN_TXT.w2l), cx, py + 88, 22, '#ffd27a', 'left');
+    list = rep.confiscated.filter(function (cf) { return cf && cf.why === 'world2'; });
+    ctext(c, M(PUN_TXT.w2p) + ': ' + list.length, cx, py + 132, 24, '#ffb0a0', 'left');
+    var n = Math.min(list.length, Math.floor(t / 0.035) + 1), colW = maxW / 2;
+    for (i = 0; i < n && i < 16; i++) {
+      var col = i % 2, row = Math.floor(i / 2), s2 = '✖ ' + partName(list[i]);
+      ctext(c, s2, cx + col * colW, py + 172 + row * 30, fitPx(c, s2, 20, colW - 12, FONT_B + '%px ' + FONT_BODY), '#fff', 'left');
+    }
+    if (list.length > 16) ctext(c, '+' + (list.length - 16), cx + maxW, py + 404, 20, '#ffb0a0', 'right');
+  };
+  PAINT.sahur_ultra = function (c, S) {
+    var W = S.W, p = S.p, T = S.time, t = S.t, ph = p.phase | 0;
+    var pulse = drumBeat(T, ph === 2 ? 0.3 : 0.5, 's');
+    sky(c, W, '#05010a', ph ? '#5a0a10' : '#1a0a24', 600); stars(c, W, 77, 80, 0.7);
+    disc(c, W * 0.78, 120, 46, '#ffd0b0'); glow(c, W * 0.78, 120, 160, '#ff4a3a', 0.25 + 0.2 * pulse);
+    skyline(c, W, 600, 91, '#0c0612', { lightCol: '#ff6a4a' });
+    ground(c, W, 600, '#120a0a', '#3a1a12');
+    if (ph) { c.fillStyle = 'rgba(255,30,20,' + (0.1 * pulse + 0.05).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400); }
+    var x, h;
+    if (ph === 0) { x = lerp(W + 200, W * 0.66, easeOut(t * 1.2)); h = 300; }
+    else if (ph === 1) { x = W * 0.55; h = lerp(380, 600, easeOut(t)); }
+    else { x = lerp(W * 0.7, W * 0.42, ease(t)); h = 640 + 40 * pulse; for (var i = 0; i < 14; i++) line(c, W * hash(i + Math.floor(T * 8)), 200 + i * 28, W * hash(i + 3) - 260, 200 + i * 28, 'rgba(255,200,160,0.18)', 3); }
+    var jx = (Math.random() - 0.5) * 10 * pulse * (ph ? 1 : 0.3);
+    tungBig(c, x + jx, 600, h * (1 + 0.04 * pulse), T, pulse * 0.13);
+    rateEmit('dust', x, 600, 30 * pulse, S.dt, { jx: 160, dir: -PI / 2, spread: 1.4, speed: 60, life: 1.2 });
+    if (ph === 0) heroBike(c, W * 0.16, 600, 34, { spin: T * 6, rider: true });
+  };
+
   var ISLE = {
     malta: [[40.5, 44.6], [42.5, 42.8], [46, 43.2], [49, 44.6], [50.6, 46.6], [50, 48.4], [52.6, 48], [55, 46.4], [57.6, 47.2], [58.6, 49.8], [60.4, 50.6], [61.2, 48.6], [63.6, 49.4], [64.8, 51.2], [66.6, 50.8], [70.5, 52], [74.5, 53.6], [77.6, 54.6], [80, 55.3], [80.6, 57.3], [79.6, 58.6], [81.8, 58.8], [84.2, 59.6], [87.2, 61.3], [86.6, 62.9], [83.4, 63.6], [82.2, 64.6], [84.2, 64.9], [86.2, 64.2], [87.6, 64.5], [89, 63.4], [90.6, 65], [92, 68.5], [93.6, 72.5], [94, 76], [95.6, 79.4], [94.8, 82], [92.8, 81.2], [91.8, 83.6], [92.2, 86], [89.6, 87.4], [86, 89.6], [81, 91.6], [76, 92.6], [72, 93.4], [67.5, 92], [63.4, 90], [59.6, 86.4], [56.4, 82.6], [53.4, 78.4], [52.2, 73.4], [50.2, 69], [48.8, 64.6], [46.8, 60.6], [46.4, 57.4], [44.8, 53.8], [43.6, 50.4], [42.6, 47.6]],
     gozo: [[5, 18], [6.2, 15.2], [9, 13.2], [13, 12], [17, 11.6], [21, 12.4], [22.4, 13.6], [24, 12.8], [27.6, 13.8], [30.6, 15.2], [33.4, 17.6], [35.6, 21], [35, 24.6], [33, 27.2], [30, 28.8], [26, 30], [21, 30.4], [16.4, 29.6], [12.2, 27.6], [8.4, 25], [5.6, 22.4], [3.8, 20.2]],
@@ -1649,13 +2338,15 @@
       sub: el.querySelector('.st-sub'), who: el.querySelector('.st-who'), main: el.querySelector('.st-main'), help: el.querySelector('.st-help'), skip: el.querySelector('.st-skip'), dots: el.querySelector('.st-dots') };
     dom.ctx = dom.cv.getContext ? dom.cv.getContext('2d') : null;
     var stop = function (e) { if (e && e.stopPropagation) e.stopPropagation(); };
-    dom.skip.addEventListener('click', function (e) { stop(e); if (e.preventDefault) e.preventDefault(); skipAll(); });
+    dom.skip.addEventListener('click', function (e) { stop(e); if (e.preventDefault) e.preventDefault(); if (!locked()) skipAll(); });
     dom.skip.addEventListener('pointerdown', stop);
-    el.addEventListener('click', function (e) { stop(e); advance(); });
+    el.addEventListener('click', function (e) { stop(e); if (!locked()) advance(); });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(function (t) { el.addEventListener(t, stop); });
     root.addEventListener('keydown', onKey, true);
     return dom;
   }
+  // v14: the punishment scene cannot be skipped or fast-forwarded by the player (only a replay of it can)
+  function locked() { var cur = story.cur; return !!(cur && cur.sc.noSkip && !cur.replay); }
   function onKey(e) {
     if (!story.cur && !story.cafeOpen && !replayOpen) return;
     var k = e.code || e.key;
@@ -1701,6 +2392,9 @@
     try { RB.input && RB.input.clear && RB.input.clear(); } catch (e) { }
     dom.el.classList.add('on');
     dom.el.classList.toggle('help-off', !helpShown());
+    dom.el.classList.toggle('noskip', !!sc.noSkip && !opts.replay);
+    dom.el.classList.toggle('punish', sc.kind === 'punish');
+    beatKey = '';
     dom.dots.innerHTML = sc.shots.map(function () { return '<i></i>'; }).join('');
     parts = [];
     nextShot();
@@ -1731,7 +2425,7 @@
       dom.cardT.textContent = typeof t === 'string' ? t : M(t);
       dom.cardS.textContent = sTxt ? (typeof sTxt === 'string' ? sTxt : M(sTxt)) : '';
       void dom.card.offsetWidth;
-      dom.card.className = 'st-card show' + (cd.big ? ' big' : '') + (cd.boss ? ' boss' : '');
+      dom.card.className = 'st-card show' + (cd.big ? ' big' : '') + (cd.boss ? ' boss' : '') + (cd.cls ? ' ' + cd.cls : '');
     }
     var dots = dom.dots.children;
     for (var k = 0; k < dots.length; k++) dots[k].className = k < cur.i ? 'done' : (k === cur.i ? 'on' : '');
@@ -1752,7 +2446,8 @@
     var cur = story.cur; if (!cur) return;
     story.cur = null;
     parts = [];
-    if (dom) { dom.el.classList.remove('on'); dom.card.className = 'st-card'; }
+    if (dom) { dom.el.classList.remove('on'); dom.el.classList.remove('noskip'); dom.el.classList.remove('punish'); dom.card.className = 'st-card'; }
+    if (cur.id === 'punished') punishRep = null;
     try { RB.input && RB.input.clear && RB.input.clear(); } catch (e) { }
     var cb = cur.onEnd;
     if (cb) { try { cb(); } catch (e) { log(e); } }
@@ -1839,7 +2534,7 @@
     var ids = [], firsts = chapterFirsts();
     if (def.id === 'sliema' && !isSeen('prologue')) ids.push('prologue');
     var chId = firsts[def.id];
-    if (chId && !isSeen(chId)) ids.push(chId);
+    if (chId && sceneOpen(chId) && !isSeen(chId)) ids.push(chId);
     if (def.id === 'gzira' && !isSeen('cafe_intro')) ids.push('cafe_intro');
     if (!ids.length) return false;
     return playChain(ids, cb);
@@ -1852,6 +2547,8 @@
     if (def.id === 'grand_harbour' && !isSeen('ending')) ids.push('ending');
     if (def.id === 'grand_harbour' && !isSeen('crollo')) ids.push('crollo');       // v12: the quay caves in → world 2
     if (def.id === 'ruggine_madre' && !isSeen('finale2')) ids.push('finale2');
+    if (def.id === 'ruggine_madre' && sceneOpen('eruzione') && !isSeen('eruzione')) ids.push('eruzione');   // v13: blasted up into the sky → world 3 (inert until world 3 ships)
+    if (def.id === 'cuore_arca' && sceneOpen('finale3') && !isSeen('finale3')) ids.push('finale3');         // v13: the end of the whole game
     if (!ids.length) return false;
     return playChain(ids, cb);
   }
@@ -1865,15 +2562,33 @@
     var g = RB.game, s = g && g.session;
     if (!s || g.screen !== 'play') return;
     var type = (e && e.boss && e.boss.type) || (s.def && s.def.boss && s.def.boss.type);
-    if (!type || !SCENES[type + '_intro'] || isSeen(type + '_intro')) return;
+    if (!type || !sceneOpen(type + '_intro') || isSeen(type + '_intro')) return;
     start(type + '_intro', null);
   }
   function onBossDefeated(e) {
     if (!canPlay()) return;
     var g = RB.game, s = g && g.session;
     var b = e && e.boss, type = (b && (b.type || (typeof b === 'string' ? b : null))) || (s && s.def && s.def.boss && s.def.boss.type);
-    if (!type || !SCENES[type + '_defeat'] || isSeen(type + '_defeat')) return;
+    if (!type || !sceneOpen(type + '_defeat') || isSeen(type + '_defeat')) return;
     story.pendingDefeat = { id: type + '_defeat', t: 1.5 };
+  }
+  // v14 Ultra: the first time Tung Tung Sahur enters an Ultra ride, his nemesis intro plays (ride held meanwhile)
+  function onSahurSpawn(e) {
+    if (!e || !e.ultra || !canPlay()) return;
+    var g = RB.game, s = g && g.session;
+    if (!s || g.screen !== 'play' || isSeen('sahur_ultra')) return;
+    if (story.cur && story.cur.id === 'sahur_ultra') return;
+    start('sahur_ultra', null);
+  }
+  // v14 punishment (RB.store migration report): plays the unskippable 'punished' scene, then cb.
+  // → false (and cb NOT called) when it cannot play (story off / no DOM): the caller shows its summary directly.
+  function playPunished(report, cb) {
+    if (!canPlay()) return false;
+    punishRep = report && typeof report === 'object' ? report : null;
+    try { if (RB.audio && RB.audio.hype) RB.audio.hype(true, 'punish'); } catch (e) { }
+    sfx('explode');
+    start('punished', function () { if (cb) cb(); });
+    return true;
   }
   var wired = false;
   function wire() {
@@ -1881,6 +2596,7 @@
     wired = true;
     RB.bus.on('bossStart', onBossStart);
     RB.bus.on('bossDefeated', onBossDefeated);
+    RB.bus.on('sahurSpawn', onSahurSpawn);
   }
 
   // =================================================================== CORTADO BUFF
@@ -2147,8 +2863,16 @@
     { t: L3('Mondo 2 · Malta di Sotto', 'Welt 2 · Malta von unten', 'Mundo 2 · Malta subterránea'), ids: ['crollo'] },
     { t: L3('Capitolo IV · Le Gallerie della Guerra', 'Kapitel IV · Die Kriegstunnel', 'Capítulo IV · Los túneles de la guerra'), ids: ['ch4', 'boss_treno_intro', 'boss_treno_defeat'] },
     { t: L3('Capitolo V · Le Grotte Antiche', 'Kapitel V · Die uralten Höhlen', 'Capítulo V · Las cuevas antiguas'), ids: ['ch5', 'boss_elefante_intro', 'boss_elefante_defeat'] },
-    { t: L3('Capitolo VI · L\'Ipogeo', 'Kapitel VI · Das Hypogäum', 'Capítulo VI · El hipogeo'), ids: ['ch6', 'boss_regina_intro', 'boss_regina_defeat', 'finale2'] }
+    { t: L3('Capitolo VI · L\'Ipogeo', 'Kapitel VI · Das Hypogäum', 'Capítulo VI · El hipogeo'), ids: ['ch6', 'boss_regina_intro', 'boss_regina_defeat', 'finale2'] },
+    { t: L3('Mondo 3 · Malta nel Cielo', 'Welt 3 · Malta im Himmel', 'Mundo 3 · Malta en el Cielo'), ids: ['eruzione'], w3: true },
+    { t: L3('Capitolo VII · Le Isole Volanti', 'Kapitel VII · Die schwebenden Inseln', 'Capítulo VII · Las Islas Voladoras'), ids: ['ch7', 'boss_gabbiere_intro', 'boss_gabbiere_defeat'], w3: true },
+    { t: L3('Capitolo VIII · La Tempesta', 'Kapitel VIII · Der Sturm', 'Capítulo VIII · La Tormenta'), ids: ['ch8', 'boss_gladiatori_intro', 'boss_gladiatori_defeat'], w3: true },
+    { t: L3('Capitolo IX · L\'Arca della Ruggine', 'Kapitel IX · Die Rost-Arche', 'Capítulo IX · El Arca del Óxido'), ids: ['ch9', 'boss_ammiraglio_intro', 'boss_ammiraglio_defeat', 'finale3'], w3: true },
+    { t: L3('Extra · Tung Tung Sahur', 'Extra · Tung Tung Sahur', 'Extra · Tung Tung Sahur'), ids: ['sahur_ultra', 'punished'], seenOnly: true }
   ];
+  function seenOk(id) { return isSeen(id) || !!story.allUnlocked; }
+  function visibleGroups() { var on = w3On(); return GROUPS.filter(function (g) { return !g.w3 || on; }); }
+  function visibleOrder() { var on = w3On(); return ORDER.filter(function (id) { return !W3_SCENES[id] || on; }); }
   function openReplay() {
     if (!HAS_DOM || !document.body) return false;
     if (!replayEl) {
@@ -2161,19 +2885,24 @@
         if (!a) { if (e.target === replayEl) closeReplay(); return; }
         var act = a.getAttribute('data-st');
         if (act === 'close') closeReplay();
-        else if (act === 'play') { var id = a.getAttribute('data-id'); if (isSeen(id) || story.allUnlocked) start(id, null, { replay: true }); }
+        else if (act === 'play') { var id = a.getAttribute('data-id'); if (sceneOpen(id) && seenOk(id)) start(id, null, { replay: true }); }
         else if (act === 'lore') speakMain(LORE.intro, true);
       });
       ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(function (t) { replayEl.addEventListener(t, function (e) { if (e.stopPropagation) e.stopPropagation(); }); });
       ensureDOM();
     }
+    // v14: unseen scenes are "???" and cannot be played; a group with nothing seen collapses to "???";
+    // seenOnly groups (Ultra nemesis, punishment) list only what was seen; world 3 stays hidden until it ships
     var seenN = 0, total = 0;
-    var rows = GROUPS.map(function (g) {
-      return '<div class="st-grp"><h3>' + esc(M(g.t)) + '</h3>' + g.ids.map(function (id) {
-        var sc = SCENES[id]; if (!sc) return '';
-        total++;
-        var ok = isSeen(id) || story.allUnlocked; if (ok) seenN++;
-        return '<button class="st-row' + (ok ? '' : ' locked') + '" data-st="play" data-id="' + id + '"><span class="st-ico">' + (ok ? '▶' : '🔒') + '</span><span class="st-rt">' +
+    var rows = visibleGroups().map(function (g) {
+      var ids = g.ids.filter(function (id) { return !!SCENES[id] && (!g.seenOnly || seenOk(id)); });
+      if (!ids.length) return '';
+      var any = ids.some(seenOk);
+      total += ids.length;
+      if (!any) return '<div class="st-grp collapsed"><h3>? ? ?</h3><div class="st-row locked st-collapsed"><span class="st-ico">🔒</span><span class="st-rt"><b>? ? ?</b> <small>× ' + ids.length + '</small></span></div></div>';
+      return '<div class="st-grp"><h3>' + esc(M(g.t)) + '</h3>' + ids.map(function (id) {
+        var sc = SCENES[id], ok = seenOk(id); if (ok) seenN++;
+        return '<button class="st-row' + (ok ? '' : ' locked') + '" data-st="play" data-id="' + id + '"' + (ok ? '' : ' disabled') + '><span class="st-ico">' + (ok ? '▶' : '🔒') + '</span><span class="st-rt">' +
           (ok ? pairHTML(sc.title, 'b') : '<b>? ? ?</b>') + '</span></button>';
       }).join('') + '</div>';
     }).join('');
@@ -2192,8 +2921,14 @@
     get enabled() { return story.enabled; },
     set enabled(v) { story.enabled = !!v; },
     scenes: SCENES,
-    order: ORDER,
-    groups: GROUPS,
+    // v14 Phase A: world-3 scenes / groups only once RB.levels.world3 exists (allOrder / allGroups: everything)
+    get order() { return visibleOrder(); },
+    get groups() { return visibleGroups(); },
+    allOrder: ORDER,
+    allGroups: GROUPS,
+    world3: w3On,
+    playPunished: playPunished,
+    punishReport: punishReport,
     lore: LORE,
     coffeeWords: COFFEE_WORDS,
     cortadoPrice: CORTADO_PRICE,

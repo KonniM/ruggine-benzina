@@ -3990,6 +3990,7 @@
     list: LIST,
     chapters: CHAPTERS,
     world2: LIST2,                // v12 "Malta di Sotto": 15 more levels (n 31..45), unlocked by grand_harbour
+    world3: [],                   // Phase A: world 3 is not shipped yet (story.js keeps its scenes hidden while this is empty)
     chapters2: CHAPTERS2,
     all: LIST.concat(LIST2),
     officina: OFFICINA,

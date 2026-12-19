@@ -139,6 +139,37 @@
       name: { it: 'La spora di ruggine', de: 'Die Rostspore', es: 'La espora de óxido' },
       desc: { it: 'Galleggia sulla strada. Se ti avvicini si gonfia e scoppia in una nuvola di ruggine: sparale da lontano!', de: 'Schwebt über der Straße. Kommst du ihr nahe, bläht sie sich auf und platzt zu einer Rostwolke: Schieß sie von Weitem ab!', es: 'Flota sobre la calle. Si te acercas se hincha y estalla en una nube de óxido: ¡dispárale desde lejos!' },
       hp: 14, scrap: 1, hw: 0.5, y0: -0.5, y1: 0.5, from: 'spot', gap: 8, fly: true
+    },
+    // ---- v14 world 3 "Malta nel Cielo": the sky fleet of the Arca della Ruggine
+    zeppelin: {
+      name: { it: 'Lo zeppelin dei Corsari', de: 'Der Korsaren-Zeppelin', es: 'El zepelín de los corsarios' },
+      desc: { it: 'Un piccolo dirigibile arrugginito vola davanti a te e sgancia bombe sui segni rossi. Quando si apre la stiva, cambia velocità!', de: 'Ein kleines rostiges Luftschiff fliegt vor dir her und wirft Bomben auf die roten Markierungen. Wenn sich die Bombenklappe öffnet, ändere dein Tempo!', es: 'Un pequeño dirigible oxidado vuela delante de ti y suelta bombas sobre las marcas rojas. Cuando se abre la bodega, ¡cambia de velocidad!' },
+      hp: 75, scrap: 7, hw: 1.9, y0: -0.95, y1: 1.05, from: 'air', gap: 9, fly: true, sky: true
+    },
+    aquilone: {
+      name: { it: 'Il predone sull\'aquilone', de: 'Der Drachen-Plünderer', es: 'El saqueador en cometa' },
+      desc: { it: 'Appeso a un aquilone di stracci, piomba giù sul segno rosso e risale. Frena o accelera quando scende!', de: 'Er hängt an einem Drachen aus Lumpen, stürzt sich auf die rote Markierung und steigt wieder auf. Brems oder gib Gas, wenn er herabstößt!', es: 'Colgado de una cometa de trapos, se lanza sobre la marca roja y vuelve a subir. ¡Frena o acelera cuando baja!' },
+      hp: 30, scrap: 3, hw: 0.9, y0: -1.05, y1: 1.3, from: 'air', gap: 4, fly: true, sky: true
+    },
+    nembo: {
+      name: { it: 'Il nembo di ruggine', de: 'Die Rost-Gewitterwolke', es: 'La nube de tormenta oxidada' },
+      desc: { it: 'Una nuvoletta arrabbiata che lancia fulmini sui punti segnati. Quando si scurisce e crepita, cambia velocità! Abbattuta, i suoi fulmini svaniscono.', de: 'Eine wütende kleine Wolke, die Blitze auf die markierten Stellen schleudert. Wenn sie dunkel wird und knistert, ändere dein Tempo! Abgeschossen, verschwinden ihre Blitze.', es: 'Una nubecita furiosa que lanza rayos sobre los puntos marcados. Cuando se oscurece y chisporrotea, ¡cambia de velocidad! Si la derribas, sus rayos desaparecen.' },
+      hp: 44, scrap: 4, hw: 1.45, y0: -0.8, y1: 0.95, from: 'air', gap: 6, fly: true, sky: true
+    },
+    arpionista: {
+      name: { it: 'L\'arpionista sulla scialuppa volante', de: 'Der Harpunier im Himmelsboot', es: 'El arponero del esquife volador' },
+      desc: { it: 'Vola dietro di te su una scialuppa con l\'elica. Se ti aggancia con l\'arpione, frena forte per spezzare la corda!', de: 'Er fliegt in einem Boot mit Propeller hinter dir her. Wenn er dich mit der Harpune erwischt, brems kräftig, um das Seil zu zerreißen!', es: 'Vuela detrás de ti en un esquife con hélice. Si te engancha con el arpón, ¡frena fuerte para romper la cuerda!' },
+      hp: 62, scrap: 6, hw: 1.6, y0: -0.5, y1: 1.0, from: 'behind', gap: 7, fly: true, sky: true
+    },
+    torretta: {
+      name: { it: 'La torretta di bordo', de: 'Der Deckgeschützturm', es: 'La torreta de cubierta' },
+      desc: { it: 'Una torretta fissa sul ponte dell\'Arca: punta il cannone e spara granate sui segni rossi. Quando la canna si scalda, cambia velocità!', de: 'Ein fester Geschützturm auf dem Deck der Arche: Er richtet die Kanone aus und schießt Granaten auf die roten Markierungen. Wenn das Rohr glüht, ändere dein Tempo!', es: 'Una torreta fija en la cubierta del Arca: apunta el cañón y dispara granadas sobre las marcas rojas. Cuando el cañón se calienta, ¡cambia de velocidad!' },
+      hp: 70, scrap: 6, hw: 1.15, y0: 0, y1: 1.9, from: 'spot', gap: 16, fixed: true
+    },
+    paracadutista: {
+      name: { it: 'Il paracadutista della ruggine', de: 'Der Rost-Fallschirmjäger', es: 'El paracaidista del óxido' },
+      desc: { it: 'Scende col paracadute rattoppato e atterra sul segno rosso davanti a te. Poi ti carica col suo monopattino a motore!', de: 'Er schwebt am geflickten Fallschirm herab und landet auf der roten Markierung vor dir. Dann greift er dich mit seinem Motorroller an!', es: 'Baja con su paracaídas remendado y aterriza en la marca roja delante de ti. ¡Luego te embiste con su patinete a motor!' },
+      hp: 40, scrap: 4, hw: 0.75, y0: 0, y1: 2.0, maxV: 30, acc: 15, life: 22, from: 'ahead', gap: 5
     }
   };
   // Where Tung Tung Tung Sahur shows up (x = road metre where he jumps out behind the bike): always in the two
@@ -160,7 +191,11 @@
     tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze' },
     talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
     ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
-    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' }
+    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' },
+    // v14 world 3
+    zeppelin: { it: 'zeppelin dei Corsari', de: 'Korsaren-Zeppeline', es: 'zepelines de los corsarios' }, aquilone: { it: "predoni sull'aquilone", de: 'Drachen-Plünderer', es: 'saqueadores en cometa' },
+    nembo: { it: 'nembi di ruggine', de: 'Rost-Gewitterwolken', es: 'nubes de tormenta oxidadas' }, arpionista: { it: 'arpionisti sulle scialuppe volanti', de: 'Harpuniere in Himmelsbooten', es: 'arponeros en esquifes voladores' },
+    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' }
   };
 
   // The crews of the Corsari della Ruggine: purely cosmetic, chosen per enemy from a hash of its seed.
@@ -303,6 +338,44 @@
         stun: { it: 'No… la luce! Spegnete quel faro!', de: 'Nein … das Licht! Macht diesen Scheinwerfer aus!' },
         defeat: { it: 'La ruggine… torna polvere… e la polvere… dorme…', de: 'Der Rost … wird wieder Staub … und der Staub … schläft …' }
       }
+    },
+    // ---- v14 world 3 "Malta nel Cielo"
+    boss_gabbiere: {
+      name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche', es: 'El Vigía del Arca' },
+      title: { it: 'Vedetta delle Isole Volanti', de: 'Späher der schwebenden Inseln', es: 'Vigía de las Islas Voladoras' },
+      big: false, reward: 320, hp: 2100, phases: 2, hw: 2.4, y0: 0, y1: 7.2, offset: 11, maxV: 44, acc: 26,
+      attacks: [['glare', 'anchors', 'chainnet'], ['gulls', 'anchors', 'glare', 'chainnet', 'glare']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.25, 0.85],
+      taunt: {
+        start: { it: 'Dalla mia coffa vedo tutto il cielo. E vedo anche te!', de: 'Von meinem Ausguck sehe ich den ganzen Himmel. Und ich sehe auch dich!', es: '¡Desde mi cofa veo todo el cielo. Y también te veo a ti!' },
+        phase: [{ it: 'Gabbiani, all\'attacco! Fiiiu!', de: 'Möwen, zum Angriff! Fiiiu!', es: '¡Gaviotas, al ataque! ¡Fiiiu!' }],
+        stun: { it: 'Ahi… ho perso il cannocchiale!', de: 'Au … ich habe mein Fernrohr verloren!', es: '¡Ay… he perdido el catalejo!' },
+        defeat: { it: 'Terra… terra in vista… e io ci cado sopra…', de: 'Land … Land in Sicht … und ich falle drauf …', es: 'Tierra… tierra a la vista… y me caigo encima…' }
+      }
+    },
+    boss_gladiatori: {
+      name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' },
+      title: { it: 'I tre biplani fantasma del 1940', de: 'Die drei Geister-Doppeldecker von 1940', es: 'Los tres biplanos fantasma de 1940' },
+      big: true, reward: 450, hp: 3600, phases: 3, hw: 3.0, y0: -1.2, y1: 1.5, offset: 9.5, alt: 6.2, fly: true,
+      attacks: [['strafe', 'bombs3', 'loop'], ['bombs3', 'strafe', 'loop', 'strafe'], ['strafe', 'loop', 'bombs3', 'strafe', 'loop']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.7],
+      taunt: {
+        start: { it: 'Un tempo difendevamo quest\'isola. Ora la ruggine ci comanda… perdonaci!', de: 'Einst haben wir diese Insel verteidigt. Jetzt befiehlt uns der Rost … verzeih uns!', es: 'Antes defendíamos esta isla. Ahora el óxido nos manda… ¡perdónanos!' },
+        phase: [{ it: 'Carità cade… ma noi voliamo ancora!', de: 'Liebe stürzt … aber wir fliegen noch!', es: 'Caridad cae… ¡pero nosotros seguimos volando!' }, { it: 'Resta solo Fede. Fede non si arrende mai!', de: 'Nur Glaube bleibt. Der Glaube gibt niemals auf!', es: 'Solo queda Fe. ¡La Fe nunca se rinde!' }],
+        stun: { it: 'Il motore tossisce… come nel 1940…', de: 'Der Motor hustet … wie 1940 …', es: 'El motor tose… como en 1940…' },
+        defeat: { it: 'La ruggine cade… siamo liberi! Grazie, amico. Addio!', de: 'Der Rost fällt ab … wir sind frei! Danke, Freund. Lebe wohl!', es: 'El óxido cae… ¡somos libres! Gracias, amigo. ¡Adiós!' }
+      }
+    },
+    boss_ammiraglio: {
+      name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' },
+      title: { it: 'Padrone del Cielo di Ruggine', de: 'Herr des Rosthimmels', es: 'Señor del Cielo de Óxido' },
+      big: true, reward: 700, hp: 5600, phases: 4, hw: 3.3, y0: 0, y1: 8.4, offset: 12, maxV: 44, acc: 26,
+      attacks: [['broadside', 'harpoon', 'broadside'], ['paras', 'broadside', 'harpoon', 'zepp', 'broadside'], ['storm', 'pulse', 'broadside', 'storm'], ['tilt', 'storm', 'broadside', 'pulse', 'tilt']],
+      stunAfter: [3, 4, 4, 5], stunDur: 3.0, gap: [1.3, 1.0, 0.85, 0.65],
+      taunt: {
+        start: { it: 'Benvenuto a bordo della mia Arca. Malta ora è mia… pezzo per pezzo!', de: 'Willkommen an Bord meiner Arche. Malta gehört jetzt mir … Stück für Stück!', es: 'Bienvenido a bordo de mi Arca. Malta ahora es mía… ¡pedazo a pedazo!' },
+        phase: [{ it: 'Equipaggio! All\'arrembaggio!', de: 'Mannschaft! Entern!', es: '¡Tripulación! ¡Al abordaje!' }, { it: 'Cuore dell\'Arca, svegliati! Fulmini!', de: 'Herz der Arche, erwache! Blitze!', es: '¡Corazón del Arca, despierta! ¡Rayos!' }, { it: 'Se affondo io, affonda tutto il cielo!', de: 'Wenn ich untergehe, geht der ganze Himmel unter!', es: '¡Si me hundo yo, se hunde todo el cielo!' }],
+        stun: { it: 'Timoniere! Chi ha mollato il timone?!', de: 'Steuermann! Wer hat das Ruder losgelassen?!', es: '¡Timonel! ¿Quién ha soltado el timón?' },
+        defeat: { it: 'Il Cuore… si spegne… Malta torna giù… dolcemente…', de: 'Das Herz … erlischt … Malta sinkt zurück … ganz sanft …', es: 'El Corazón… se apaga… Malta vuelve a bajar… suavemente…' }
+      }
     }
   };
 
@@ -400,6 +473,31 @@
     spora: [
       { it: 'Pfff… pfff…', de: 'Pfff … pfff …', es: 'Pfff… pfff…' }
     ],
+    // ---- world 3: the sky fleet of the Arca
+    zeppelin: [
+      { it: 'Bombe in arrivo! Guarda in alto!', de: 'Bomben im Anflug! Schau nach oben!', es: '¡Bombas en camino! ¡Mira arriba!' },
+      { it: 'Dal cielo, con affetto!', de: 'Vom Himmel, mit Liebe!', es: '¡Desde el cielo, con cariño!' }
+    ],
+    aquilone: [
+      { it: 'Il vento è mio amico!', de: 'Der Wind ist mein Freund!', es: '¡El viento es mi amigo!' },
+      { it: 'Giù in picchiata! Yuhuu!', de: 'Im Sturzflug runter! Juhuu!', es: '¡En picado! ¡Yujuu!' }
+    ],
+    nembo: [
+      { it: 'Brontolo, brontolo… ZAC!', de: 'Grummel, grummel … ZACK!', es: 'Gruño, gruño… ¡ZAS!' },
+      { it: 'Un fulmine tutto per te!', de: 'Ein Blitz nur für dich!', es: '¡Un rayo solo para ti!' }
+    ],
+    arpionista: [
+      { it: 'Ti aggancio e ti porto a bordo!', de: 'Ich hake dich an und hole dich an Bord!', es: '¡Te engancho y te subo a bordo!' },
+      { it: 'Remate, ragazzi! Remate nel cielo!', de: 'Rudert, Jungs! Rudert durch den Himmel!', es: '¡Remad, chicos! ¡Remad por el cielo!' }
+    ],
+    torretta: [
+      { it: 'Pezzo carico! Fuoco!', de: 'Geschütz geladen! Feuer!', es: '¡Pieza cargada! ¡Fuego!' },
+      { it: 'Nessuno passa sul mio ponte!', de: 'Niemand kommt über mein Deck!', es: '¡Nadie pasa por mi cubierta!' }
+    ],
+    paracadutista: [
+      { it: 'Geronimooo!', de: 'Geronimooo!', es: '¡Gerónimooo!' },
+      { it: 'Atterro proprio davanti a te!', de: 'Ich lande genau vor dir!', es: '¡Aterrizo justo delante de ti!' }
+    ],
     gang: [
       { it: 'Per i Corsari Rossi!', de: 'Für die Roten Korsaren!' },
       { it: 'La Ciurma del Sale non perdona!', de: 'Die Salz-Crew verzeiht nicht!' },
@@ -419,7 +517,11 @@
     saw: { dmg: 24, rate: 4.5, range: 3, energy: 0.2 },          // twin circular saws: cut everything close in front
     gatling: { dmg: 14, rate: 10, range: 15, energy: 0.12 },     // pastizzi gatling: a hail of straight shots
     fuochi: { dmg: 70, rate: 2, range: 18, energy: 1 },          // festa fireworks: homing rockets with a big bang
-    fulmine: { dmg: 60, rate: 2.2, range: 13, energy: 1.2 }      // lightning cannon v2: chains up to five times
+    fulmine: { dmg: 60, rate: 2.2, range: 13, energy: 1.2 },     // lightning cannon v2: chains up to five times
+    // v14 world 3 weapons
+    skyharpoon: { dmg: 70, rate: 2.4, range: 16, energy: 1.0 },   // sky harpoon: picks flyers first, reels them in and stuns them
+    thunder: { dmg: 72, rate: 2.4, range: 15, energy: 1.3 },      // thunder cannon: golden chain lightning (chain 6), short stun
+    missile: { dmg: 120, rate: 2.4, range: 22, energy: 1.4 }      // rust missiles: homing rockets with smoke trails and a splash
   };
 
   // ------------------------------------------------------------------ ground lookup
@@ -497,14 +599,23 @@
     var DP = null;
     try {
       if (opts.difficulty && typeof opts.difficulty === 'object') DP = opts.difficulty;
-      else if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile(typeof opts.difficulty === 'string' ? opts.difficulty : undefined);
+      else if (RB.difficulty && typeof opts.difficulty === 'string' && RB.difficulty.profile) DP = RB.difficulty.profile(opts.difficulty);
+      // Phase A: the ride profile also scales the enemies up to the bike's strength (forRide); fallback: the plain mode
+      else if (RB.difficulty && typeof RB.difficulty.forRide === 'function') DP = RB.difficulty.forRide(stats, def);
+      else if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile();
     } catch (eD) { DP = null; }
-    function dpv(k) { return clamp(num(DP && DP[k], 1), 0.2, 5); }
+    if (!DP) { try { if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile(); } catch (eD2) { DP = null; } }
+    function dpv(k) { return clamp(num(DP && DP[k], 1), 0.2, 20); }   // Phase A: room for the bike-strength scaling
     var dCount = dpv('enemyCount'), dAggr = dpv('aggression'), dBossHp = dpv('bossHp');
     var dBossDmgK = dpv('bossDmg') / dpv('enemyDmg');
     var dTung = !!(DP && DP.tungtung);
     hpMul *= dpv('enemyHp'); dmgMul *= dpv('enemyDmg');
     if (dAggr !== 1) { cdMul /= dAggr; telMul /= Math.sqrt(dAggr); }
+    // Phase A: shorter (Ultra) / longer (Facile) warnings, more raiders alive at once, an extra boss phase, epic Tung Tung
+    telMul *= clamp(num(DP && DP.telegraph, 1), 0.4, 1.6);
+    var maxActive = clamp(Math.round(num(DP && DP.maxActive, MAX_ACTIVE)), 1, 20);
+    var dExtraPhase = !!(DP && DP.bossExtraPhase), dEpic = !!(DP && DP.sahurEpic);
+    var EPIC_SCALE = 1.35, EPIC_SPEED = 1.25, SAHUR_WARN = 2.5;
     var mass = clamp(num(stats.mass, 110), 50, 400);
     var rnd = mulberry(((def.seed | 0) ^ 0x5EED1E) + 77);
     var finishX = num(level.finishX, num(level.bounds && level.bounds.maxX, 1e9));
@@ -513,6 +624,7 @@
 
     var list = [], projectiles = [], zones = [], fires = [], fx = [], debris = [], bolts = [];
     var spawns = [], pending = [], idSeq = 1, T = 0, sahurDef = null, mgrDrawTung = null;
+    var skyFx = [], mside = false;                         // v14: sky effects (falling / freed biplanes), missile rack side
     var bossDef = null, boss = null, bossState = 0;      // 0 waiting, 1 fighting, 2 defeated
     var wcd = 0, flameT = 0, emptyCd = 0, invuln = 0, burnCd = 0, tangle = 0, tauntCd = 0, deadTaunt = false;
     var tether = null, gust = null, pendingQuiz = -1, ropeFx = null;
@@ -524,6 +636,7 @@
     var mgr = {
       list: list, boss: null, projectiles: projectiles, zones: zones, fires: fires, kills: 0,
       tether: null, gust: null, difficulty: D, mode: DP ? DP.id || 'normale' : 'normale',
+      profile: DP, maxActive: maxActive, epic: dEpic, extraPhase: dExtraPhase,
       update: update, draw: draw, reset: reset, damageBoss: damageBoss, destroy: destroy, destroyed: false,
       spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); },
       // draw one Tung Tung figure into any ctx already scaled to metres, y up (café cameo)
@@ -546,7 +659,7 @@
           var s = en[i];
           if (!s || typeof s.x !== 'number' || !isFinite(s.x)) continue;
           var cnt = clamp(floor(num(s.count, 1)), 1, 6);
-          if (dCount !== 1) cnt = clamp(Math.round(cnt * dCount), 1, 8);           // difficulty: fewer / more raiders
+          if (dCount !== 1) cnt = clamp(Math.round(cnt * dCount), 1, 12);           // difficulty: fewer / more raiders
           spawns.push({ type: TYPES[s.type] ? s.type : 'predone', x: s.x, count: cnt, gap: num(s.gap, 0), done: false });
         }
         spawns.sort(function (a, b) { return a.x - b.x; });
@@ -568,10 +681,21 @@
         if (bx1 < bx0 + 30) bx1 = bx0 + 30;
         bossDef = { type: bd.type, x0: bx0, x1: bx1 };
       }
+      // Phase A (Ultra, profile.sahurEpic): Tung Tung comes back later in the level (~55 % and ~85 %), before the arena
+      if (sahurDef) {
+        sahurDef.warnT = -1; sahurDef.wave = 0; sahurDef.waves = [];
+        if (dEpic) {
+          var wx0 = num(level.startX, 0), wLen = finishX - wx0, wLim = bossDef ? bossDef.x0 - 25 : finishX - 30, wPrev = sahurDef.x;
+          [0.55, 0.85].forEach(function (f) {
+            var wx = wx0 + wLen * f;
+            if (wx > wPrev + 40 && wx < wLim) { sahurDef.waves.push(wx); wPrev = wx; }
+          });
+        }
+      }
     }
 
     function reset() {
-      list.length = 0; projectiles.length = 0; zones.length = 0; fires.length = 0; fx.length = 0; debris.length = 0; bolts.length = 0;
+      list.length = 0; projectiles.length = 0; zones.length = 0; fires.length = 0; fx.length = 0; debris.length = 0; bolts.length = 0; skyFx.length = 0;
       idSeq = 1; T = 0; boss = null; bossState = 0; mgr.boss = null; mgr.kills = 0;
       wcd = 0; flameT = 0; emptyCd = 0; invuln = 0; burnCd = 0; tangle = 0; tauntCd = 0; deadTaunt = false;
       tether = null; mgr.tether = null; gust = null; mgr.gust = null; pendingQuiz = -1; ropeFx = null; gate = 0; barCd = 0;
@@ -620,6 +744,9 @@
       // so one volley (scrap rain, bombs, rockfall) costs at most one hit
       var fromBoss = !!BOSSES[source];
       dmg = max(0, dmg * dmgMul * (fromBoss ? BOSS_DMG * dBossDmgK : 1));
+      // Phase A: whatever the mode and the bike-strength scaling, no single blow takes more than 30 % of the bike
+      var hs0 = st(), hcap = hs0 ? num(hs0.hpMax, 0) * 0.3 : 0;
+      if (hcap > 0 && dmg > hcap) dmg = hcap;
       invuln = fromBoss ? BOSS_IFRAME : IFRAME;
       var hx = num(x, P.x), hy = num(y, P.y + 0.15);
       if (sim && typeof sim.hit === 'function') sim.hit(hx, hy, 0, 0, dmg, source);
@@ -703,7 +830,17 @@
       if (type === 'pipistrello') { e.st = 'hover'; e.cd = 1.0 + idx * 0.5 + rnd() * 0.3; ey = gy + 5 + rnd(); e.y = ey; }
       if (type === 'ragno') { e.st = 'wait'; e.y = gy + RAGNO_H; e.drops = 0; }
       if (type === 'spora') { e.st = 'drift'; e.alt = 1.7 + rnd() * 0.6; e.y = gy + e.alt; }
-      if (type === 'tungtung') { e.st = 'chase'; e.cd = 1.2; e.beat = 0.2; e.bi = 0; e.hitT = 0; e.bonks = 0; e.swingT = 0; e.look2 = null; }
+      if (type === 'tungtung') {
+        e.st = 'chase'; e.cd = 1.2; e.beat = 0.2; e.bi = 0; e.hitT = 0; e.bonks = 0; e.swingT = 0; e.look2 = null;
+        if (dEpic) { e.epic = true; e.hw *= EPIC_SCALE; e.y1 *= EPIC_SCALE; e.batCd = 2.2; }   // Ultra: the nemesis, bigger and faster
+      }
+      // v14 world 3
+      if (type === 'zeppelin') { e.st = 'cruise'; e.cd = 1.6 + idx * 1.3 + rnd() * 0.5; e.alt = 7.4 + (idx % 2) * 1.2; e.y = gy + e.alt + 1; e.bombs = 0; e.bay = 0; e.dir = 1; }
+      if (type === 'aquilone') { e.st = 'hover'; e.cd = 1.4 + idx * 0.7 + rnd() * 0.4; e.y = gy + 7 + rnd(); e.swoops = 0; }
+      if (type === 'nembo') { e.st = 'drift'; e.cd = 1.5 + idx * 1.1 + rnd() * 0.5; e.alt = 8.2 + (idx % 2) * 0.8; e.y = gy + e.alt + 1; e.strikes = 0; e.charge = 0; e.dir = 1; }
+      if (type === 'arpionista') { e.st = 'approach'; e.cd = 2 + idx * 1.5; e.y = gy + 4; }
+      if (type === 'torretta') { e.st = 'wait'; e.cd = 0.8 + idx * 0.6; e.aimA = 0.6; e.tgtA = 0.6; e.recoil = 0; }
+      if (type === 'paracadutista') { e.st = 'chute'; e.air = true; e.y = gy + 13 + idx * 1.5; e.cd = 0.6 + idx * 0.6; e.sway = rnd() * 6; e.dir = -1; }
       if (td.fixed) {                                    // parked on the verge: lean with the slope once
         var ya = ground(ex - 0.9, gy + 1), yb = ground(ex + 0.9, gy + 1);
         if (ya !== null && yb !== null) e.angle = clamp(atan2(yb - ya, 1.8), -0.35, 0.35);
@@ -735,17 +872,33 @@
           say(line);
         }
       }
-      while (pending.length && activeCount() < MAX_ACTIVE) {
+      while (pending.length && activeCount() < maxActive) {
         var q = pending.shift();
         if (bossState === 2) continue;
         spawnEnemy(q.type, q.x, q.idx);
       }
-      if (sahurDef && !sahurDef.done && P.x >= sahurDef.x && bossState !== 1) {
-        sahurDef.done = true;
-        var tt = spawnEnemy('tungtung', sahurDef.x, 0);
-        if (mgr.sahur) { mgr.sahur.state = 'running'; mgr.sahur.id = tt.id; }
-        emit('sahurSpawn', { enemy: tt, x: tt.x, y: tt.y });
-        say(TAUNTS.tungtung[0], true);
+      if (sahurDef && bossState !== 1) {
+        if (!sahurDef.done && P.x >= sahurDef.x) {
+          if (dEpic && sahurDef.warnT < 0) {             // Ultra: the war drums roll ~2.5 s before he jumps out
+            sahurDef.warnT = SAHUR_WARN;
+            emit('sahurWarn', { x: P.x - 12, ultra: true, wave: sahurDef.wave, t: SAHUR_WARN });
+            if (mgr.sahur) mgr.sahur.state = 'warning';
+          } else if (!dEpic || sahurDef.warnT === 0) {
+            sahurDef.done = true;
+            var tt = spawnEnemy('tungtung', sahurDef.x, 0);
+            mgr.sahur = { x: sahurDef.x, state: 'running', id: tt.id, wave: sahurDef.wave };
+            var sev = { enemy: tt, x: tt.x, y: tt.y };
+            if (dEpic) { sev.ultra = true; sev.wave = sahurDef.wave; }
+            emit('sahurSpawn', sev);
+            say(TAUNTS.tungtung[0], true);
+          }
+        } else if (sahurDef.done && sahurDef.wave < sahurDef.waves.length && P.x >= sahurDef.waves[sahurDef.wave]) {
+          // he returns only if he was beaten or outrun (while he still chases you the wave is skipped)
+          var alive = false;
+          for (var ti = 0; ti < list.length; ti++) if (list[ti].type === 'tungtung' && !list[ti].dead && list[ti].st !== 'retreat') alive = true;
+          sahurDef.wave++;
+          if (!alive) { sahurDef.done = false; sahurDef.x = P.x; sahurDef.warnT = -1; }
+        }
       }
       if (bossDef && bossState === 0 && P.x >= bossDef.x0) startBoss();
     }
@@ -892,6 +1045,12 @@
         case 'rock': boom(z.x, gy + 0.3, z.w * 0.55, 'dust'); scatter(z.x, gy + 0.3, 4, '#c9a15a', 7); break;
         case 'lightning': addBolt(z.x + 1.5, gy + 16, z.x, gy, '#e8fbff', 0.22); addBolt(z.x - 1, gy + 16, z.x, gy, '#9ff3ff', 0.22); boom(z.x, gy + 0.4, 1.3, 'spark'); break;
         case 'net': boom(z.x, gy + 0.3, 0.9, 'dust'); break;
+        case 'skybolt':
+          var bs = boltSrc(o, z);
+          addBolt(bs[0], bs[1], z.x, gy, '#e8fbff', 0.24); addBolt(bs[0] + 0.4, bs[1], z.x + 0.2, gy, '#ffd34d', 0.2); boom(z.x, gy + 0.4, 1.3, 'spark'); sfx('thunder'); break;
+        case 'glare': boom(z.x, gy + 0.5, z.w * 0.45, 'fire'); scatter(z.x, gy + 0.4, 3, '#ffe9a8', 6); break;
+        case 'strafe': for (var si = 0; si < 4; si++) boom(z.x - z.w / 2 + (si + 0.5) * z.w / 4, gy + 0.3, 0.45, 'dust'); boom(z.x, gy + 0.4, 0.6, 'spark'); break;
+        case 'pulse': boom(z.x, gy + 0.5, 1.6, 'ring'); break;
         case 'glass': boom(z.x, gy + 0.3, 0.8, 'spark'); scatter(z.x, gy + 0.3, 4, '#7fc28a', 6); break;
         case 'drill': boom(z.x, gy + 0.4, 1.1, 'dust'); scatter(z.x, gy + 0.3, 6, '#6a5040', 8); break;
         case 'steam': boom(z.x, gy + 1.0, 1.5, 'steam'); boom(z.x + 0.6, gy + 2.0, 1.2, 'steam'); break;
@@ -935,12 +1094,14 @@
     // ---------------------------------------------------------------- damage to enemies
     function killEnemy(e, src) {
       if (e.dead) return;
+      if (e.boss && dExtraPhase && !e.risen && !P.dead) { riseBoss(e); return; }   // Ultra: it gets up once more
       e.dead = true; e.hp = 0;
       var cy = e.y + (e.y0 + e.y1) * 0.5;
       if (e.boss) { defeatBoss(e); return; }
       if (tether && tether.owner === e) dropTether(false);
       cancelPending(e);
-      if ((e.type === 'talpa' || e.type === 'ragno') && e.lz) { e.lz.dead = true; e.lz = null; }   // no eruption / drop without its maker
+      if ((e.type === 'talpa' || e.type === 'ragno') && e.lz) { e.lz.dead = true; e.lz = null; }
+      if (e.type === 'nembo') cancelZones(e);           // a cloud shot down: its bolts never come   // no eruption / drop without its maker
       if (e.type === 'spora' && src !== 'self') {         // popped from afar: the cloud never comes
         if (e.lz) { e.lz.dead = true; e.lz = null; }
         boom(e.x, e.y, 0.9, 'spore');
@@ -989,7 +1150,7 @@
         if (!(dmg > 0)) return 0;
       } else if (e.type === 'cavaliere' && front && e.stun <= 0 && e.st !== 'dazed') dmg *= 0.35;
       else if (e.type === 'scudiero') {
-        if (src === 'harpoon' && !e.shieldOff) {           // the harpoon rips the shield wall away for good
+        if ((src === 'harpoon' || src === 'skyharpoon') && !e.shieldOff) {           // the harpoon rips the shield wall away for good
           e.shieldOff = true; e.st = 'open'; e.tm = 2.2; e.lz = null; cancelPending(e);
           boom(e.x + 1.1 * e.dir, e.y + 1.2, 0.9, 'spark'); scatter(e.x + 1.1 * e.dir, e.y + 1.2, 4, '#6f6a63', 7);
         } else if (front && shieldUp(e)) { dmg *= e.def.shield; boom(e.x + e.dir * 1.2, e.y + 1.1, 0.4, 'spark'); }
@@ -1010,18 +1171,44 @@
       if (tether && tether.owner === b) dropTether(false);
       b.lz = null; b.atk = null; b.atkCount = 0; b.seq = 0; b.ballZ = null; b.grounded = false; b.stunSaid = 0;
       b.st = 'stagger'; b.tm = 1.6;
+      if (b.type === 'boss_gladiatori') planeFalls(b);
       gust = null; mgr.gust = null;
       boom(b.x, b.y + (b.y0 + b.y1) * 0.5, 2.2 + b.hw * 0.3, 'fire');
       scatter(b.x, b.y + b.y1 * 0.6, 8, '#6a4a30', 10);
       loot(0.25, b.x, b.y + b.y1 * 0.5);
       emit('bossPhase', { boss: b, phase: b.phase });
-      if (dTung && !P.dead) {                           // Ultra: every new phase, the boss calls Tung Tung Sahur
-        var tt = spawnEnemy('tungtung', P.x - 12, 0);
-        emit('sahurSpawn', { enemy: tt, x: tt.x, y: tt.y, summoned: true, boss: b.type });
-        say(TAUNTS.tungtung[0], true);
-      }
+      summonTung(b);                                    // Ultra: every new phase, the boss calls Tung Tung Sahur
       var lines = b.def.taunt.phase;
       say(lines[min(lines.length - 1, b.phase - 2)], true);
+      pendingQuiz = 0.9;
+    }
+    function summonTung(b) {
+      if (!dTung || P.dead) return;
+      var tt = spawnEnemy('tungtung', P.x - 12, 0);
+      var sev = { enemy: tt, x: tt.x, y: tt.y, summoned: true, boss: b.type };
+      if (dEpic) sev.ultra = true;
+      emit('sahurSpawn', sev);
+      say(TAUNTS.tungtung[0], true);
+    }
+    // Phase A (Ultra, profile.bossExtraPhase): the first time a boss falls it rises again for one EXTRA phase with
+    // 45 % of its hp (attacks of its last phase, a new word duel, Tung Tung summoned). The HUD shows FASE n+1/n+1.
+    function riseBoss(b) {
+      b.risen = true;
+      b.phases = (b.def.phases || 1) + 1; b.phase = b.phases;
+      b.hp = b.hpMax * 0.45; b.flash = 0.3;
+      cancelZones(b);
+      if (tether && tether.owner === b) dropTether(false);
+      b.lz = null; b.atk = null; b.atkCount = 0; b.seq = 0; b.ballZ = null; b.grounded = false; b.stunSaid = 0;
+      b.st = 'stagger'; b.tm = 2.0;
+      gust = null; mgr.gust = null;
+      var cy = b.y + (b.y0 + b.y1) * 0.5;
+      boom(b.x, cy, 2.6 + b.hw * 0.3, 'fire'); boom(b.x, cy + 1, 2.0 + b.hw * 0.2, 'ring');
+      scatter(b.x, cy, 10, '#6a4a30', 11);
+      emit('bossPhase', { boss: b, phase: b.phase, extra: true });
+      emit('bossRise', { boss: b, phase: b.phase });
+      summonTung(b);
+      var lines = b.def.taunt.phase;
+      say(lines[lines.length - 1], true);
       pendingQuiz = 0.9;
     }
     function defeatBoss(b) {
@@ -1050,6 +1237,7 @@
       emit('enemyKilled', { enemy: b, scrap: 0, airborne: P.air, x: b.x, y: cy });
       emit('bossDefeated', { boss: b, scrap: b.reward });
       say(b.def.taunt.defeat, true);
+      if (b.type === 'boss_gladiatori') freePlanes(b);
       if (fled) tauntCd = 2.5;
     }
     function damageBoss(frac) {
@@ -1436,19 +1624,27 @@
       emit('tung', { x: bx, y: e.y, i: e.bi, dist: abs(P.x - e.x), enemy: e });
     }
     function aiTung(e, dt) {
-      var td = e.def, d = P.x - e.x;
-      var maxV = clamp(num(stats.topSpeed, 8) * 0.86, 5.5, td.maxV);
+      var td = e.def, d = P.x - e.x, spK = e.epic ? EPIC_SPEED : 1, acc = td.acc * spK;
+      var topV = num(stats.topSpeed, 8), maxV = clamp(topV * 0.86 * spK, 5.5, td.maxV * spK);
+      if (e.epic) maxV = max(5.5, min(maxV, topV * 0.97));   // a bike at full speed still slowly gets away on the flat
       e.dir = 1;
       if (e.st === 'chase') {
         var tv = P.dead ? 0 : min(maxV, max(0, P.vx + (d - 1.6) * 0.9));
-        e.vx += clamp(tv - e.vx, -td.acc * dt, td.acc * dt);
+        e.vx += clamp(tv - e.vx, -acc * dt, acc * dt);
         tungBeat(e, dt, false);
         e.cd -= dt;
+        if (e.epic) e.batCd -= dt;
         if (!P.dead && e.cd <= 0 && gate <= 0 && d > 0.2 && d < 2.8 && P.h < 1.6 && !e.jump) {
           gate = GATE * 0.6;
           e.st = 'windup'; e.tm = 0.5 * telMul;
+        } else if (e.epic && !P.dead && e.batCd <= 0 && gate <= 0 && d > 3.2 && d < 10 && P.h < 1.6 && !e.jump) {
+          // Ultra: the bat lunge — a red mark on the road, then he leaps forward swinging (brake or boost out of it)
+          gate = GATE * 0.8;
+          startLunge(e, 1.0 * telMul, 2.2, 8, 1.3, 1);
+          e.st = 'bat'; e.batCd = 3.4 * cdMul;
+          emit('tung', { x: e.x + 1, y: e.y, i: 3, dist: abs(P.x - e.x), enemy: e, big: true });
         }
-        if (!P.dead && (e.age > 24 || d > 32 || e.bonks >= 2)) {
+        if (!P.dead && (e.epic ? (e.age > 30 || d > 40 || e.bonks >= 3) : (e.age > 24 || d > 32 || e.bonks >= 2))) {
           e.st = 'retreat'; e.lz = null; e.dir = -1;
           if (mgr.sahur) mgr.sahur.state = 'gone';
           say(pick(TAUNTS.tungbye), true);
@@ -1466,6 +1662,16 @@
           emit('tung', { x: e.x + 1, y: e.y, i: 3, dist: abs(P.x - e.x), enemy: e, big: true });
           e.st = 'drum'; e.tm = 1.3; e.cd = 1.2 * cdMul;
         }
+      } else if (e.st === 'bat') {
+        var lz = e.lz;
+        if (!lungeSteer(e, dt)) e.vx += clamp(min(maxV * 1.2, P.vx + 4) - e.vx, -acc * dt, acc * dt);
+        tungBeat(e, dt, true);
+        if (lz && lz.done) {
+          e.swingT = 0.3;
+          if (lz.hit) { e.bonks++; say(pick(TAUNTS.tunghit), true); }
+          boom(e.x + 1.2, e.y + 0.15, 0.8, 'dust');
+          e.st = 'drum'; e.tm = 0.9; e.cd = max(e.cd, 0.8 * cdMul);
+        } else if (!e.lz) { e.st = 'chase'; }
       } else if (e.st === 'drum') {                     // stops to drum in triumph: the moment to get away (or hit him)
         e.vx *= (1 - min(1, 4 * dt));
         tungBeat(e, dt, true);
@@ -1638,6 +1844,208 @@
         if (!e.lz || e.lz.dead || e.lz.done) killEnemy(e, 'self');
       }
     }
+    // ---------------------------------------------------------------- v14 world 3 "Malta nel Cielo": the sky fleet
+    // Flyers keep pace with the bike on a spring (its speed as feed-forward) and never need ground under them;
+    // the paratrooper only lands where there is road (never into the void) and then rides like a predone.
+    function sfx(name) { try { if (RB.audio && RB.audio.sfx) RB.audio.sfx(name); } catch (eA) { /* ignore */ } }
+    function flyTo(e, wx, wy, dt, kk) {
+      var k = min(1, (kk || 2.4) * dt);
+      e.vx += ((wx - e.x) * 2.2 + (P.dead ? 0 : P.vx) - e.vx) * k;
+      e.vy += ((wy - e.y) * 2.4 - e.vy) * k;
+      e.x += e.vx * dt; e.y += e.vy * dt;
+    }
+    function skyFloor(e, clear) {                         // never through an island (over the void there is nothing to hit)
+      var g0 = ground(e.x, e.y + 2);
+      if (g0 === null) return;
+      e.gy = g0;
+      if (e.y < g0 + clear) { e.y = g0 + clear; if (e.vy < 0) e.vy = 0; }
+    }
+    function skyRef() { return P.gy + (P.h < 20 ? max(0, P.h - 2) * 0.6 : 0); }
+    // Zeppelin: cruises ahead of the bike high up; the bomb bay opens (red), then a stick of bombs falls on the marks
+    function aiZeppelin(e, dt) {
+      e.dir = 1;
+      if (e.bay > 0) e.bay -= dt;
+      flyTo(e, P.x + 9 + e.slot * 4.5 + sin(T * 0.5 + e.slot) * 1.5, skyRef() + e.alt + sin(T * 1.1 + e.slot) * 0.4, dt, 1.6);
+      skyFloor(e, 3.5);
+      e.angle = clamp((e.vx - P.vx) * 0.01, -0.12, 0.12);
+      if ((e.age > 30 || e.bombs >= 4) && e.st !== 'bay' && !P.dead) { e.st = 'retreat'; return; }
+      e.cd -= dt;
+      if (e.st === 'bay') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.st = 'cruise'; e.cd = (4.0 + rnd()) * cdMul; e.bombs++; e.bay = 1.0;
+          var Tz = 1.4 * telMul, n = D >= 6 ? 3 : 2, offs = [0, -3.2, 3.2];
+          for (var k = 0; k < n; k++) addZone({ x: pred(Tz + k * 0.3) + offs[k], T: Tz + k * 0.3, w: 2.4, h: 2.4, dmg: 11, src: 'zeppelin', owner: e, kind: 'blast', lob: { kind: 'zbomb', dur: 0.95, ox: 0, oy: -0.95, r: 0.28, g: 10 } });
+        }
+      } else if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 20) {
+        gate = GATE; e.st = 'bay'; e.tm = 0.45 * telMul;
+      }
+    }
+    // Aquilone: a raider hanging from a rag kite; hovers above the bike and swoops onto its mark (3 swoops)
+    function aiAquilone(e, dt) {
+      if (e.st === 'hover') {
+        flyTo(e, P.x + 6 + e.slot * 2.6 + sin(T * 0.8 + e.slot * 2) * 2, skyRef() + 6.3 + sin(T * 1.7 + e.slot) * 0.6, dt, 2.4);
+        e.dir = e.vx - P.vx < -0.5 ? -1 : 1;
+        e.cd -= dt;
+        if ((e.swoops >= 3 || e.age > 26) && !P.dead) { e.st = 'retreat'; return; }
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 14) {
+          gate = GATE;
+          var Tz = 1.25 * telMul;
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 2.1, h: 2.3, dmg: 10, src: 'aquilone', owner: e, kind: 'lunge', ix: -1.4, iy: 0.5 });
+          e.st = 'swoop'; e.sx = e.x; e.sy = e.y; e.dir = -1; e.swoops++;
+        }
+      } else if (e.st === 'swoop') {
+        var z = e.lz;
+        if (!z || z.dead || z.done) { e.st = 'climb'; e.tm = 1.0; e.lz = null; e.vx = P.vx + 7; e.vy = 8; }
+        else {
+          var s = clamp(1 - z.t / z.T, 0, 1);
+          var nx = lerp(e.sx, z.x, s), ny = e.sy + (z.gy + 1.1 - e.sy) * s * s;
+          e.vx = (nx - e.x) / max(dt, 1e-4); e.vy = (ny - e.y) / max(dt, 1e-4); e.x = nx; e.y = ny;
+        }
+      } else {
+        e.tm -= dt; e.dir = 1;
+        e.vy += (6 - e.vy) * min(1, 3 * dt); e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.tm <= 0) { e.st = 'hover'; e.cd = (2.8 + rnd()) * cdMul; }
+      }
+      e.angle = clamp(e.vy * 0.04, -0.5, 0.5) * e.dir;
+      if (e.st !== 'swoop') skyFloor(e, 1.2);
+    }
+    // Nembo: an angry little storm cloud ahead and above; it darkens and crackles, then bolts strike its marks.
+    // Shot down, its pending bolts never come (killEnemy cancels them).
+    function aiNembo(e, dt) {
+      e.dir = 1;
+      if (e.charge > 0) e.charge -= dt;
+      flyTo(e, P.x + 7 + e.slot * 4 + sin(T * 0.6 + e.slot * 1.7) * 1.2, skyRef() + e.alt + sin(T * 0.9 + e.slot) * 0.3, dt, 1.8);
+      skyFloor(e, 4);
+      if ((e.strikes >= 4 || e.age > 30) && e.st !== 'charge' && !P.dead) { e.st = 'retreat'; return; }
+      e.cd -= dt;
+      if (e.st === 'charge') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.st = 'drift'; e.cd = (4.2 + rnd()) * cdMul; e.strikes++;
+          var Tz = 1.2 * telMul, n = D >= 7 ? 3 : 2, offs = [0, -3.4, 3.4];
+          for (var k = 0; k < n; k++) addZone({ x: pred(Tz + k * 0.35) + offs[k], T: Tz + k * 0.35, w: 2.0, h: 12, dmg: 10, src: 'nembo', owner: e, kind: 'skybolt' });
+          e.charge = Tz + n * 0.35;
+        }
+      } else if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 16) { gate = GATE; e.st = 'charge'; e.tm = 0.4 * telMul; }
+    }
+    // Arpionista: a flying skiff behind the bike; aims (dashed red line), then harpoons it like the arpione truck
+    function aiArpionista(e, dt) {
+      var tied = !!(tether && tether.owner === e);
+      flyTo(e, tied ? P.x - 4.6 : P.x - 8.5 - e.slot * 3, skyRef() + (tied ? 2.6 : 3.4) + sin(T * 2 + e.slot) * 0.35, dt, 2.2);
+      skyFloor(e, 1.6);
+      e.dir = 1;
+      e.angle = clamp(e.vy * 0.04, -0.3, 0.3);
+      if (tied) return;
+      if (e.age > 32 && e.st === 'approach' && !P.dead) { e.st = 'retreat'; return; }
+      if (e.st === 'approach') {
+        e.cd -= dt;
+        if (e.cd <= 0 && gate <= 0 && !P.dead && !tether && e.x < P.x - 3 && e.x > P.x - 15) { gate = GATE + 1; e.st = 'aim'; e.tm = 1.0 * telMul; }
+      } else if (e.st === 'aim') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.st = 'approach'; e.cd = 6.5 * cdMul;
+          var dist = P.x - e.x;
+          emit('shot', { weapon: 'enemy_harpoon', enemy: true, x: e.x + 1.2, y: e.y + 0.35 });
+          if (!P.dead && !tether && dist > 2 && dist < 16 && P.h < 2.6) { if (hurt(3, -1.2, 0, 'arpionista', P.x - 0.6, P.y + 0.2)) attachTether(e, -1); }
+          else if (!P.dead && dist < 18) emit('nearMiss', { enemy: e, x: P.x, y: P.y });
+        }
+      }
+    }
+    // Torretta: a fixed deck turret of the Arca; the barrel glows while it aims, then shells fall on the marks
+    function aiTorretta(e, dt) {
+      var dx = P.x - e.x;
+      e.dir = dx < -1 ? -1 : 1;
+      if (e.recoil > 0) e.recoil -= dt;
+      e.aimA += ((e.tgtA || 0.6) - e.aimA) * min(1, 5 * dt);
+      if (e.st === 'wait') {
+        e.cd -= dt;
+        if (!P.dead && dx > -34 && dx < 14 && e.cd <= 0 && gate <= 0.3) { gate = max(gate, 0.7); e.st = 'aim'; e.tm = 0.5 * telMul; e.tgtA = clamp(0.25 + abs(pred(1.5) - e.x) * 0.025, 0.3, 1.0); }
+      } else if (e.st === 'aim') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          var Tz = 1.5 * telMul, tx = pred(Tz);
+          e.st = 'wait'; e.cd = 3.6 * cdMul;
+          if (abs(tx - e.x) < 34) {
+            var n = D >= 6 ? 2 : 1;
+            for (var k = 0; k < n; k++) addZone({ x: k ? pred(Tz + 0.35) - 3.0 : tx, T: Tz + k * 0.35, w: 2.4, h: 2.4, dmg: 12, src: 'torretta', owner: e, kind: 'blast', lob: { kind: 'shell', dur: 1.0, ox: 1.3, oy: 1.4, r: 0.24 } });
+            e.recoil = 0.35;
+            boom(e.x + e.dir * 1.4, e.y + 1.5, 0.6, 'fire');
+          }
+        }
+      }
+    }
+    // Paracadutista: drifts down under a patched chute keeping pace with the bike, marks a spot on the road ahead
+    // (never over the void), cuts the chute and lands right on it; then rams on a motor scooter like a predone.
+    function aiParacadutista(e, dt) {
+      if (e.st === 'chute') {
+        e.sway = (e.sway || 0) + dt;
+        e.dir = -1;
+        var wx = P.x + 8 + e.slot * 3 + sin(e.sway * 1.3) * 1.2;
+        e.vx += ((wx - e.x) * 1.2 + (P.dead ? 0 : P.vx) - e.vx) * min(1, 1.6 * dt);
+        e.x += e.vx * dt;
+        var gy = ground(e.x, e.y);
+        if (gy !== null) e.gy = gy;
+        e.y = max(e.y - 1.2 * dt, (gy !== null ? gy : P.gy) + 4.5);
+        if (e.age > 24 && !P.dead) { e.st = 'retreat'; return; }
+        e.cd -= dt;
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 18) {
+          var Tz = 1.5 * telMul, tx = pred(Tz);
+          if (ground(tx, P.y + 4) === null || ground(tx - 1.2, P.y + 4) === null || ground(tx + 1.2, P.y + 4) === null) { e.cd = 0.25; return; }
+          gate = GATE;
+          e.ldir = 1; e.lreach = 0;
+          e.lz = addZone({ x: tx, T: Tz, w: 2.2, h: 2.2, dmg: 10, src: 'paracadutista', owner: e, kind: 'slam', iy: 1.2, needOwner: true });
+          e.st = 'drop'; e.sx = e.x; e.sy = e.y; e.vx = 0;
+        }
+      } else if (e.st === 'drop') {
+        var z = e.lz;
+        if (!z || z.dead || z.done) {
+          e.lz = null;
+          if (z && !z.dead) e.x = z.x;
+          var g2 = ground(e.x, e.y + 1);
+          if (g2 === null || e.y - g2 > 3) { e.st = 'chute'; e.cd = 0.5; return; }   // (mark cancelled above a gap)
+          e.y = g2; e.gy = g2; e.air = false; e.vx = max(0, P.vx * 0.6); e.vy = 0; e.fall = 0;
+          e.st = 'approach'; e.cd = (1.2 + rnd() * 0.6) * cdMul; e.life = 0; e.dir = 1;
+          boom(e.x, e.y + 0.2, 1.1, 'dust');
+          return;
+        }
+        var u = clamp(1 - z.t / z.T, 0, 1);
+        e.x = lerp(e.sx, z.x, u); e.y = lerp(e.sy, z.gy, u * u); e.vx = 0;
+      } else aiPredone(e, dt);
+    }
+
+    // ---- boss helpers (world 3)
+    var GLAD_POS = [[1.3, 0.15], [-1.5, 0.95], [-1.7, -0.75]];      // Fede (lead), Speranza, Carità
+    function planesOf(b) { return b.type === 'boss_gladiatori' ? clamp(b.phases - b.phase + 1, 1, 3) : 1; }
+    function planeAt(b, i) { var n = planesOf(b), p = GLAD_POS[i] || GLAD_POS[0]; return { x: n === 1 && i === 0 ? 0 : p[0], y: p[1] }; }
+    function planeFalls(b) {                               // one plane leaves the formation at every phase change
+      var idx = planesOf(b), p0 = GLAD_POS[idx] || GLAD_POS[2];
+      skyFx.push({ kind: 'fallplane', idx: idx, x: b.x + p0[0], y: b.y + p0[1], vx: max(P.vx, 4) * 0.8, vy: 1.5, rot: 0, w: -1.4, t: 0, dur: 3.2 });
+      b.hw = idx >= 2 ? 2.6 : 1.6;
+    }
+    function freePlanes(b) {                               // the rust falls away: the three ghosts salute and fly into the sun
+      for (var i = 0; i < 3; i++) {
+        skyFx.push({ kind: 'freed', idx: i, x: b.x + GLAD_POS[i][0], y: b.y + GLAD_POS[i][1], vx: max(P.vx, 6) + 2 + i * 0.8, vy: 2.2 + i * 0.4, rot: 0, w: 0, t: -0.5 - i * 0.35, dur: 6 });
+      }
+    }
+    function boltSrc(o, z) {                               // where a sky bolt comes from: the cloud, the Cuore, or the sky
+      if (o && !o.dead) {
+        if (o.type === 'boss_ammiraglio') return [o.x + 2.3, o.y + 5.4];
+        return [o.x, o.y - 0.4];
+      }
+      return [z.x + 1, z.gy + 13];
+    }
+    function updateSkyFx(dt) {
+      for (var i = skyFx.length - 1; i >= 0; i--) {
+        var f = skyFx[i];
+        f.t += dt;
+        if (f.t >= f.dur) { skyFx.splice(i, 1); continue; }
+        if (f.t < 0) continue;
+        if (f.kind === 'fallplane') { f.vy -= 4 * dt; f.rot += f.w * dt; }
+        else { f.vx += 1.5 * dt; f.vy += 1.0 * dt; f.rot = sin(f.t * 5) * 0.25 * max(0, 1 - f.t * 0.6); }
+        f.x += f.vx * dt; f.y += f.vy * dt;
+      }
+    }
     function updateEnemy(e, dt) {
       var td = e.def;
       e.age += dt;
@@ -1651,13 +2059,14 @@
         if (e.hp <= 0) { killEnemy(e, 'flamer'); return; }
       }
       if (e.st === 'retreat') {
-        if (td.fly) { e.vy += (6 - e.vy) * min(1, 2 * dt); e.vx += (-6 - e.vx) * min(1, 2 * dt); e.x += e.vx * dt; e.y += e.vy * dt; e.dir = -1; }
+        if (td.fly || e.air) { e.vy += (6 - e.vy) * min(1, 2 * dt); e.vx += (-6 - e.vx) * min(1, 2 * dt); e.x += e.vx * dt; e.y += e.vy * dt; e.dir = -1; }
         else if (!td.tower && !td.fixed) { e.vx += clamp((P.vx - 12) - e.vx, -14 * dt, 14 * dt); moveGround(e, dt); }
         return;
       }
       if (e.stun > 0) {
         e.stun -= dt;
-        if (!td.fly && !td.tower && !td.fixed) { e.vx *= (1 - min(1, 2.5 * dt)); moveGround(e, dt); }
+        if (e.air || td.sky) { e.vx *= (1 - min(1, 1.5 * dt)); e.x += e.vx * dt; e.y -= 0.6 * dt; skyFloor(e, td.fly ? 1.0 : 0.3); }   // a stunned flyer stalls and sinks
+        else if (!td.fly && !td.tower && !td.fixed) { e.vx *= (1 - min(1, 2.5 * dt)); moveGround(e, dt); }
         return;
       }
       if (td.life && e.st === 'approach') { e.life += dt; if (e.life > td.life && !e.lz && !(tether && tether.owner === e)) { e.st = 'retreat'; return; } }
@@ -1680,6 +2089,12 @@
         case 'ragno': aiRagno(e, dt); break;
         case 'minatore': aiMinatore(e, dt); break;
         case 'spora': aiSpora(e, dt); break;
+        case 'zeppelin': aiZeppelin(e, dt); break;
+        case 'aquilone': aiAquilone(e, dt); break;
+        case 'nembo': aiNembo(e, dt); break;
+        case 'arpionista': aiArpionista(e, dt); break;
+        case 'torretta': aiTorretta(e, dt); break;
+        case 'paracadutista': aiParacadutista(e, dt); break;
         default: break;
       }
       if (e.dead) return;
@@ -1690,7 +2105,7 @@
         e.fall = 0; e.blocked = false;
         return;
       }
-      if (!td.fly && !td.tower && !td.fixed) {
+      if (!td.fly && !td.tower && !td.fixed && !e.air) {
         moveGround(e, dt);
         if (e.blocked && td.life) e.st = 'retreat';
         if (e.type !== 'cavaliere' && e.type !== 'kamikaze' && e.type !== 'scudiero' && e.type !== 'talpa' && abs(e.vx) > 0.5) e.dir = 1;
@@ -1699,7 +2114,7 @@
 
     // ---------------------------------------------------------------- boss AI
     function bossAttack(b, id) {
-      var tm = telMul, ph = b.phase, i, n, Tz, base, dur = 1.5;
+      var tm = telMul, ph = min(b.phase, b.def.phases || b.phase), i, n, Tz, base, dur = 1.5;
       switch (id) {
         // ---- Pescatore
         case 'net':
@@ -1799,7 +2214,7 @@
           dur = 0.8; break;
         case 'mines':
           for (i = 0; i < 2; i++) {
-            if (activeCount() >= MAX_ACTIVE) break;
+            if (activeCount() >= maxActive) break;
             var k = spawnEnemy('kamikaze', b.x - b.hw - 1.5 - i * 4, i);
             k.st = 'roll';
           }
@@ -1846,11 +2261,86 @@
           n = 0;
           for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === 'pipistrello') n++;
           for (i = 0; i < 3 - n; i++) {
-            if (activeCount() >= MAX_ACTIVE) break;
+            if (activeCount() >= maxActive) break;
             var bt = spawnEnemy('pipistrello', b.x - 1, i);
             bt.x = b.x - 0.6 - i * 1.4; bt.y = b.y + 0.4; bt.cd = 1.0 + i * 0.45;
           }
           b.callT = 0.9; dur = 1.0; break;
+        // ---- Gabbiere dell'Arca (world 3)
+        case 'glare':                                    // the spyglass catches the sun: a burning beam onto the mark
+          n = ph >= 2 ? 2 : 1; Tz = 1.3 * tm;
+          for (i = 0; i < n; i++) addZone({ x: pred(Tz + i * 0.55) + (i ? -2.8 : 0), T: Tz + i * 0.55, w: 3.0, h: 2.6, dmg: 12, src: b.type, owner: b, kind: 'glare' });
+          dur = Tz + n * 0.55 + 0.1; break;
+        case 'anchors':                                  // anchors on chains drop from the crane arm
+          n = 1 + ph; Tz = 1.3 * tm;
+          var aoff = [0, -3.3, 3.3];
+          for (i = 0; i < n; i++) addZone({ x: pred(Tz + i * 0.28) + aoff[i], T: Tz + i * 0.28, w: 2.2, h: 2.6, dmg: 13, src: b.type, owner: b, kind: 'slam', iy: 2, lob: { kind: 'anchor', dur: 0.85, ox: -3.1, oy: 4.2, r: 0.5 } });
+          dur = Tz + n * 0.28 + 0.2; break;
+        case 'chainnet':                                 // a chain net flung over the road: caught = slowed down
+          Tz = 1.4 * tm;
+          addZone({ x: pred(Tz), T: Tz, w: 2.8, h: 2.0, dmg: 6, src: b.type, owner: b, kind: 'net', tangle: 1.4, lob: { kind: 'chainnet', dur: 1.0, ox: 1.2, oy: 3.2, r: 0.7 } });
+          if (ph >= 2) addZone({ x: pred(Tz + 0.5) - 3.2, T: Tz + 0.5, w: 2.4, h: 2.0, dmg: 6, src: b.type, owner: b, kind: 'net', tangle: 1.2, lob: { kind: 'chainnet', dur: 1.0, ox: 1.2, oy: 3.2, r: 0.6 } });
+          dur = Tz + 0.6; break;
+        case 'gulls':                                    // whistles up the mechanical gulls of the harbour
+          n = 0;
+          for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === 'gabbiano') n++;
+          for (i = 0; i < 2 - n; i++) {
+            if (activeCount() >= maxActive) break;
+            var gl = spawnEnemy('gabbiano', b.x - 1, i);
+            gl.x = b.x - 1 - i * 1.4; gl.y = b.y + 7 + i * 0.5; gl.cd = 1.3 + i * 0.6;
+          }
+          b.whistleT = 1.0; dur = 1.0; break;
+        // ---- Fede, Speranza e Carità (world 3): three ghost biplanes, one HP bar
+        case 'strafe':                                   // the formation strafes the road: a long marked stretch
+          n = ph >= 2 ? 2 : 1; Tz = 1.25 * tm;
+          for (i = 0; i < n; i++) addZone({ x: pred(Tz + i * 0.65) + (i ? -4.4 : 0), T: Tz + i * 0.65, w: 4.6, h: 2.4, dmg: 10, src: b.type, owner: b, kind: 'strafe' });
+          b.strafeT = Tz + n * 0.65; dur = Tz + n * 0.65; break;
+        case 'bombs3':                                   // every plane still flying drops its bomb on its own mark
+          n = planesOf(b) + (ph >= 3 ? 1 : 0); Tz = 1.3 * tm;
+          var boff = [0, -3.4, 3.4, -6.8];
+          for (i = 0; i < n; i++) {
+            var pl = planeAt(b, i % planesOf(b));
+            addZone({ x: pred(Tz + i * 0.3) + boff[i], T: Tz + i * 0.3, w: 2.4, h: 2.5, dmg: 12, src: b.type, owner: b, kind: 'blast', lob: { kind: 'gbomb', dur: 0.85, ox: pl.x, oy: pl.y - 0.45, r: 0.28, g: 12 } });
+          }
+          dur = Tz + n * 0.3 + 0.2; break;
+        case 'loop':                                     // a loop, then the formation dives onto the mark
+          Tz = 1.4 * tm;
+          b.lz = addZone({ x: pred(Tz), T: Tz, w: 2.8, h: 2.4, dmg: 15, src: b.type, owner: b, kind: 'lunge', ix: -3, iy: 2 });
+          b.sx = b.x; b.sy = b.y; b.lT = 0.75;
+          dur = Tz + 0.2; break;
+        // ---- Ammiraglio dell'Arca (world 3, final)
+        case 'broadside':                                // the deck cannons fire a broadside over the bike
+          n = 2 + min(2, ph - 1); Tz = 1.35 * tm;
+          var soff = [0, -3.5, 3.5, -7];
+          for (i = 0; i < n; i++) addZone({ x: pred(Tz + i * 0.3) + soff[i], T: Tz + i * 0.3, w: 2.5, h: 2.5, dmg: 13, src: b.type, owner: b, kind: 'blast', lob: { kind: 'shell', dur: 0.9, ox: i % 2 ? 2.6 : -2.4, oy: 5.2, r: 0.3 } });
+          b.fireT = Tz * 0.5; dur = Tz + n * 0.3 + 0.2; break;
+        case 'paras':                                    // "all'arrembaggio": paratroopers jump from the bridge
+          n = 0;
+          for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === 'paracadutista') n++;
+          for (i = 0; i < 2 - n; i++) {
+            if (activeCount() >= maxActive) break;
+            var pa = spawnEnemy('paracadutista', P.x + 16 + i * 5, i);
+            pa.y = max(pa.y, b.y + 9); pa.cd = 0.9 + i * 0.8;
+          }
+          b.callT = 1.0; dur = 1.1; break;
+        case 'zepp':                                     // a zeppelin casts off from the Arca
+          n = 0;
+          for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === 'zeppelin') n++;
+          if (n < 1 && activeCount() < maxActive) { var zp = spawnEnemy('zeppelin', b.x + 2, 0); zp.y = b.y + 10; zp.cd = 1.6; }
+          b.callT = 1.0; dur = 1.1; break;
+        case 'storm':                                    // the Cuore discharges: bolts on the marks
+          n = 3 + (ph >= 4 ? 1 : 0); Tz = 1.1 * tm;
+          var lof = [0, 3.4, -3.4, 6.8];
+          for (i = 0; i < n; i++) addZone({ x: pred(Tz + i * 0.32) + lof[i], T: Tz + i * 0.32, w: 2.0, h: 12, dmg: 12, src: b.type, owner: b, kind: 'skybolt' });
+          b.coreT = Tz + n * 0.32; dur = Tz + n * 0.32 + 0.1; break;
+        case 'pulse':                                    // a low-gravity pulse: rings run back along the deck and toss the bike up
+          n = 5; Tz = 1.0 * tm;
+          for (i = 0; i < n; i++) addZone({ x: b.x - b.hw - 1.0 - 3.3 * i, T: Tz + i * 0.26, w: 2.4, h: 1.0, dmg: 10, src: b.type, owner: b, kind: 'pulse', iy: 4 });
+          b.pulseT = Tz + n * 0.26; dur = Tz + n * 0.26 + 0.1; break;
+        case 'tilt':                                     // the Arca tilts: everything on deck rains down, the deck slides back
+          n = 5 + (D > 6 ? 1 : 0); Tz = 1.2 * tm; base = pred(Tz + 0.3);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 2.8 + (rnd() - 0.5) * 0.6, T: Tz + ((i * 2) % n) * 0.2, w: 1.9, h: 2.6, dmg: 12, src: b.type, owner: b, kind: 'scrapfall', lob: { kind: 'crate', dur: 0.8, sky: true, drift: -2, g: 8, r: 0.45 } });
+          b.tiltT = Tz + n * 0.2 + 0.6; dur = Tz + n * 0.2 + 0.3; break;
         default: dur = 0.5; break;
       }
       b.atk = { id: id, t: 0, dur: dur };
@@ -1860,6 +2350,7 @@
       var a = b.atk;
       a.t += dt;
       if (a.id === 'magnet' && !P.dead && a.t > 0.25 && a.t < a.dur - 0.75) push(6.5 * dt, 0);
+      if (a.id === 'tilt' && !P.dead && a.t > 0.4) push(-2.6 * dt, 0);                  // the Arca tilts: the deck slides the bike back
       if (a.id === 'harpoon' && b.aimT > 0) {
         b.aimT -= dt;
         if (b.aimT <= 0) {
@@ -1881,7 +2372,7 @@
       }
     }
     function updateBoss(b, dt) {
-      var bd = b.def, x1 = bossDef ? bossDef.x1 : 1e9, ph = b.phase, xEnd = x1 - bd.hw - 1.2;
+      var bd = b.def, x1 = bossDef ? bossDef.x1 : 1e9, ph = min(b.phase, bd.phases || b.phase), xEnd = x1 - bd.hw - 1.2;
       b.age += dt;
       if (b.flash > 0) b.flash -= dt;
       if (b.contactCd > 0) b.contactCd -= dt;
@@ -1893,6 +2384,12 @@
       if (b.trumpetT > 0) b.trumpetT -= dt;
       if (b.singT > 0) b.singT -= dt;
       if (b.callT > 0) b.callT -= dt;
+      if (b.whistleT > 0) b.whistleT -= dt;
+      if (b.fireT > 0) b.fireT -= dt;
+      if (b.coreT > 0) b.coreT -= dt;
+      if (b.pulseT > 0) b.pulseT -= dt;
+      if (b.tiltT > 0) b.tiltT -= dt;
+      if (b.strafeT > 0) b.strafeT -= dt;
       if (b.burn > 0) { b.burn -= dt; b.hp = max(phaseFloor(b), b.hp - b.burnDps * dt * bossMul(b, false)); checkPhase(b); if (b.hp <= 0) { killEnemy(b, 'flamer'); return; } }
 
       // ---- state machine
@@ -1991,7 +2488,7 @@
       return w;
     }
     function wv(w, key) { var d = WEAPON_DEF[w.kind || w.type]; return num(w[key], d[key]); }
-    function pickTarget(range) {
+    function pickTarget(range, preferFly) {
       var best = null, bs = 1e9;
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
@@ -1999,7 +2496,7 @@
         var dx = e.x - P.x, dy = e.y + (e.y0 + e.y1) * 0.5 - (P.y + 0.4);
         var d = max(0, sqrt(dx * dx + dy * dy) - e.hw);
         if (d > (dx > -1 ? range : range * 0.6)) continue;
-        var sc = d + (dx < -1 ? 3 : 0);
+        var sc = d + (dx < -1 ? 3 : 0) - (preferFly && e.def.fly ? 4 : 0);
         if (sc < bs) { bs = sc; best = e; }
       }
       return best;
@@ -2041,7 +2538,32 @@
         if (cut) boom(mx + ca * 0.8, my + sa * 0.8, 0.5, 'spark');
         return;
       }
-      tgt = pickTarget(range);
+      tgt = pickTarget(range, kind === 'skyharpoon');
+      if (kind === 'thunder') {                         // v14 thunder cannon: a golden chain; every link is stunned for a moment
+        if (!tgt) { addBolt(mx, my, mx + ca * 3.5, my + sa * 3.5 + 0.8, '#ffe14a', 0.14); return; }
+        var tfx = mx, tfy = my, tcur = tgt, thit = [], tch = clamp(floor(num(w.chain, 6)), 1, 8), tk;
+        for (tk = 0; tk < tch && tcur; tk++) {
+          var tcx = tcur.x, tcy = tcur.y + (tcur.y0 + tcur.y1) * 0.5;
+          addBolt(tfx, tfy, tcx, tcy, tk ? '#ffd34d' : '#fff6d8', 0.26);
+          if (!tk) addBolt(tfx, tfy + 0.2, tcx, tcy + 0.3, '#ffe9a8', 0.2);
+          thit.push(tcur);
+          damageEnemy(tcur, dmg * Math.pow(0.85, tk), 'thunder', false);
+          if (!tcur.dead && !tcur.boss) {
+            tcur.stun = max(tcur.stun, 0.45);
+            if (tcur.lz && tcur.lz.kind === 'lunge') { tcur.lz.dead = true; tcur.lz = null; }
+          }
+          tfx = tcx; tfy = tcy;
+          var tn = null, tnd = 6.5;
+          for (i = 0; i < list.length; i++) {
+            var to = list[i];
+            if (to.dead || thit.indexOf(to) >= 0 || hidden(to)) continue;
+            d = sqrt((to.x - tcx) * (to.x - tcx) + (to.y + (to.y0 + to.y1) * 0.5 - tcy) * (to.y + (to.y0 + to.y1) * 0.5 - tcy)) - to.hw;
+            if (d < tnd) { tnd = d; tn = to; }
+          }
+          tcur = tn;
+        }
+        return;
+      }
       if (kind === 'tesla' || kind === 'fulmine') {
         var big = kind === 'fulmine';
         if (!tgt) { addBolt(mx, my, mx + ca * 3, my + sa * 3 + 0.6, big ? '#c8a8ff' : '#9ff3ff', 0.12); return; }
@@ -2094,6 +2616,14 @@
         if (has) { d = sqrt((tx - mx) * (tx - mx) + (ty - my) * (ty - my)); tx += (tgt.vx - P.vx * 0) * (d / 36); a = atan2(ty - my, tx - mx); }
         else a = P.angle + 0.08;
         projectiles.push({ kind: 'spear', from: 'player', x: mx, y: my, vx: cos(a) * 36, vy: sin(a) * 36, g: 3, life: range / 36 + 0.1, r: 0.2, dmg: dmg, aoe: 0, rot: a, zone: null, rope: true });
+      } else if (kind === 'skyharpoon') {               // v14 sky harpoon: aims at flyers first, faster, reels in and stuns
+        if (has) { d = sqrt((tx - mx) * (tx - mx) + (ty - my) * (ty - my)); tx += tgt.vx * (d / 42); ty += (tgt.vy || 0) * (d / 42); a = atan2(ty - my, tx - mx); }
+        else a = P.angle + 0.2;
+        projectiles.push({ kind: 'skyspear', from: 'player', x: mx, y: my, vx: cos(a) * 42, vy: sin(a) * 42, g: 2, life: range / 42 + 0.1, r: 0.24, dmg: dmg, aoe: 0, rot: a, zone: null, rope: true, sky: true });
+      } else if (kind === 'missile') {                  // v14 rust missiles: homing rockets with a smoke trail and a splash
+        mside = !mside;
+        projectiles.push({ kind: 'missile', from: 'player', x: mx - ca * 0.3, y: my + 0.35 + (mside ? 0.12 : -0.05), vx: P.vx + 8 * ca - 3 * sa, vy: 6 + 3 * sa + (mside ? 1.5 : -0.5),
+                           g: 3, life: 2.6, r: 0.22, dmg: dmg, aoe: 2.8, rot: 0, zone: null, homing: tgt || null, hs: 30, trail: [], trT: 0, src: 'missile' });
       }
     }
     function updateWeapon(dt, input) {
@@ -2129,11 +2659,12 @@
           var ht = p.homing;
           if (ht.dead) p.homing = null;
           else {
-            var hdx = ht.x - p.x, hdy = ht.y + (ht.y0 + ht.y1) * 0.5 - p.y, hd = sqrt(hdx * hdx + hdy * hdy) || 1, hs = 24;
+            var hdx = ht.x - p.x, hdy = ht.y + (ht.y0 + ht.y1) * 0.5 - p.y, hd = sqrt(hdx * hdx + hdy * hdy) || 1, hs = p.hs || 24;
             p.vx += (hdx / hd * hs - p.vx) * min(1, 4 * dt); p.vy += (hdy / hd * hs - p.vy) * min(1, 4 * dt);
           }
         }
-        if (p.kind !== 'pellet' && p.kind !== 'spear' && p.kind !== 'firework') p.rot += dt * (p.kind === 'megastone' ? -5 : 9);
+        if (p.trail) { p.trT -= dt; if (p.trT <= 0) { p.trT = 0.035; p.trail.push(p.x, p.y); if (p.trail.length > 16) p.trail.splice(0, 2); } }
+        if (p.kind !== 'pellet' && p.kind !== 'spear' && p.kind !== 'firework' && p.kind !== 'skyspear' && p.kind !== 'missile') p.rot += dt * (p.kind === 'megastone' ? -5 : 9);
         else p.rot = atan2(p.vy, p.vx);
         if (p.from === 'enemy') { if (p.life <= 0) projectiles.splice(i, 1); continue; }
         // --- player projectile
@@ -2148,22 +2679,24 @@
         var grounded = gy !== null && p.y <= gy + 0.05;
         if (hitE || grounded || p.life <= 0) {
           if (p.aoe) {
-            var fw = p.kind === 'firework';
-            blast(p.x, grounded ? gy + 0.3 : p.y, p.aoe, p.dmg, fw ? 'fuochi' : 'pastizzi');
-            if (fw) { scatter(p.x, p.y, 4, '#ff3df0', 8); scatter(p.x, p.y, 3, '#ffe14a', 7); scatter(p.x, p.y, 3, '#4af0ff', 7); }
+            var fw = p.kind === 'firework', ms = p.kind === 'missile';
+            blast(p.x, grounded ? gy + 0.3 : p.y, p.aoe, p.dmg, p.src || (fw ? 'fuochi' : 'pastizzi'));
+            if (ms) { scatter(p.x, p.y, 4, '#8a4b2a', 8); scatter(p.x, p.y, 2, '#ffb347', 7); }
+            else if (fw) { scatter(p.x, p.y, 4, '#ff3df0', 8); scatter(p.x, p.y, 3, '#ffe14a', 7); scatter(p.x, p.y, 3, '#4af0ff', 7); }
             else scatter(p.x, p.y, 3, '#f0c46a', 6);
-            emit('explode', { x: p.x, y: p.y, harmless: true, enemy: false, weapon: fw ? 'fuochi' : 'pastizzi' });
+            emit('explode', { x: p.x, y: p.y, harmless: true, enemy: false, weapon: p.src || (fw ? 'fuochi' : 'pastizzi') });
           }
           else if (hitE) {
             var front = (p.vx > 0) === (hitE.dir < 0);
-            damageEnemy(hitE, p.dmg, p.kind === 'spear' ? 'harpoon' : 'scrap', front);
+            damageEnemy(hitE, p.dmg, p.kind === 'spear' ? 'harpoon' : (p.kind === 'skyspear' ? 'skyharpoon' : 'scrap'), front);
             boom(p.x, p.y, 0.45, 'spark');
             if (p.rope) {
               ropeFx = { e: hitE, t: 0.45 };
               if (!hitE.dead && !hitE.boss) {
-                hitE.stun = max(hitE.stun, 0.9);
+                hitE.stun = max(hitE.stun, p.sky ? 1.3 : 0.9);
                 hitE.vx += clamp((P.x - hitE.x), -1, 1) * 9;
-                if (hitE.def.fly) damageEnemy(hitE, p.dmg, 'harpoon', false);
+                if (p.sky && (hitE.def.fly || hitE.air)) hitE.vy = (hitE.vy || 0) - 5;            // reeled down out of the sky
+                if (hitE.def.fly && !hitE.dead) damageEnemy(hitE, p.dmg, p.sky ? 'skyharpoon' : 'harpoon', false);
                 if (tether && tether.owner === hitE) dropTether(false);
                 if (hitE.lz) { hitE.lz.dead = true; hitE.lz = null; }
               }
@@ -2267,6 +2800,7 @@
         if (tether) dropTether(false);
         tangle = 0;
       } else {
+        if (sahurDef && sahurDef.warnT > 0) sahurDef.warnT = max(0, sahurDef.warnT - dt);
         updateSpawns();
         if (tangle > 0) { tangle -= dt; push(-P.vx * min(1, 2.4 * dt), 0); }
         if (barCd > 0) barCd -= dt;
@@ -2289,6 +2823,7 @@
       updateZones(dt);
       updateFires(dt);
       updateProjectiles(dt);
+      updateSkyFx(dt);
       contacts();
       if (pendingQuiz >= 0) {
         pendingQuiz -= dt;
@@ -2523,7 +3058,7 @@
     }
     function nextAtk(b) {
       if (b.st === 'atk' && b.atk) return b.atk.id;
-      var seq = b.def.attacks[b.phase - 1];
+      var seq = b.def.attacks[min(b.phase, b.def.phases || b.phase) - 1];
       return seq ? seq[b.seq % seq.length] : null;
     }
     function outline(pts, t) {                         // pulsing cyan silhouette in the stun window
@@ -2940,7 +3475,7 @@
       Bf(-0.26, 2.235, 0.52, 0.025, RING); Bf(-0.14, 2.26, 0.28, 0.02, RING);
       Bf(0.04, 2.3, 0.04, 0.2, '#5a7a2a'); Pg([0.08, 2.46, 0.26, 2.56, 0.12, 2.4], '#7fb64a');
       // face: brows, big eyes (pupils on the rider), mouth
-      var angry = e.st === 'windup' || e.swingT > 0, shout = e.hitT > 0 || angry || (e.cameo && sin(t * 7.3) > 0.6);
+      var angry = e.st === 'windup' || e.st === 'bat' || e.swingT > 0, shout = e.hitT > 0 || angry || (e.cameo && sin(t * 7.3) > 0.6);
       var lx = e.cameo ? 0.02 : clamp((P.x - e.x) * 0.02, -0.04, 0.05), ly = e.cameo ? -0.01 : clamp((P.y - e.y - 1.6) * 0.02, -0.04, 0.04);
       Bf(-0.16, 1.5, 0.24, 0.28, '#fbf6ea'); Bf(0.14, 1.5, 0.24, 0.28, '#fbf6ea');
       Bf(-0.08 + lx, 1.57 + ly, 0.1, 0.12, '#141010'); Bf(0.22 + lx, 1.57 + ly, 0.1, 0.12, '#141010');
@@ -2954,7 +3489,7 @@
       // front arm + bat: carried forward, down on the road for a "tung", raised for the bonk, then swung
       var ba = -0.55;
       if (e.cameo) ba = e.hitT > 0 ? -1.15 : -0.35;
-      else if (e.st === 'windup') ba = 1.9;
+      else if (e.st === 'windup' || e.st === 'bat') ba = 1.9;
       else if (e.swingT > 0) ba = lerp(-1.25, 1.2, clamp(e.swingT / 0.3, 0, 1) * 0.6);
       else if (e.hitT > 0) ba = -1.2;
       else if (e.st === 'drum') ba = -0.2;
@@ -3671,6 +4206,297 @@
     }
 
     // ---- projectiles
+    // ---- v14 world 3 "Malta nel Cielo": the sky fleet (drawn facing +x, flyers around their centre)
+    var BRASS = '#c9a227', BRASS2 = '#8a6a1a', NAVY = '#1f2a44', C_SUN = '255,236,150';
+    var ELL = [];                                       // unit circle, 14 points (cached: no ctx.ellipse needed)
+    for (var ei = 0; ei < 14; ei++) ELL.push(cos(ei * TAU / 14), sin(ei * TAU / 14));
+    function ell(cx, cy, rx, ry, c) {
+      g.fillStyle = c; g.beginPath(); g.moveTo(cx + rx, cy);
+      for (var i = 2; i < ELL.length; i += 2) g.lineTo(cx + ELL[i] * rx, cy + ELL[i + 1] * ry);
+      g.closePath(); g.fill();
+    }
+    function prop(x, y, r, t, sp) {                     // a propeller seen from the side: blurred disc + one visible blade
+      var a = abs(sin(t * (sp || 40)));
+      g.globalAlpha = 0.3; Bf(x - 0.04, y - r, 0.08, r * 2, '#d8d0c0'); g.globalAlpha = 1;
+      Bf(x - 0.05, y - r * a, 0.1, r * a * 2, '#4a3a2a'); Ci(x, y, 0.07, DARK);
+    }
+    function anchorShape(x, y, s, c) {                  // (x,y) = the ring on top
+      Ci(x, y, 0.12 * s, c); Bf(x - 0.06 * s, y - 0.95 * s, 0.12 * s, 0.9 * s, c); Bf(x - 0.28 * s, y - 0.3 * s, 0.56 * s, 0.1 * s, c);
+      Ln([x - 0.5 * s, y - 0.62 * s, x - 0.36 * s, y - 0.92 * s, x, y - 1.02 * s, x + 0.36 * s, y - 0.92 * s, x + 0.5 * s, y - 0.62 * s], 0.12 * s, c);
+      Pg([x - 0.5 * s, y - 0.5 * s, x - 0.62 * s, y - 0.72 * s, x - 0.4 * s, y - 0.7 * s], c); Pg([x + 0.5 * s, y - 0.5 * s, x + 0.62 * s, y - 0.72 * s, x + 0.4 * s, y - 0.7 * s], c);
+    }
+    function canopy(cx, cy, rx, ry, c1, c2) {           // a patched parachute dome, base centred at (cx,cy)
+      for (var i = 0; i < 6; i++) {
+        var a0 = PI - i * PI / 6, a1 = PI - (i + 1) * PI / 6;
+        Pg([cx, cy - ry * 0.12, cx + cos(a0) * rx, cy + sin(a0) * ry, cx + cos(a1) * rx, cy + sin(a1) * ry], i % 2 ? c1 : c2);
+      }
+      Bf(cx - rx * 0.3, cy + ry * 0.45, rx * 0.22, ry * 0.2, '#d8c8a0');
+    }
+    function drawZeppelin(e, t) {
+      var L = e.look || DEF_LOOK, G = L.gang, bay = e.st === 'bay', i;
+      Pg([-1.5, 0.45, -2.2, 1.2, -1.95, 0.4], RUST2); Pg([-1.5, 0.15, -2.2, -0.5, -1.95, 0.2], RUST2);   // tail fins
+      Ln([-1.95, 1.15, -1.95, 1.6], 0.05, DARK); jolly(-1.95, 1.6, 0.6, 0.36, L, t);
+      ell(0, 0.32, 1.95, 0.72, '#7a4128'); ell(0.05, 0.44, 1.78, 0.54, RUST);                               // envelope
+      for (i = -3; i <= 3; i++) Bf(i * 0.48 - 0.03, -0.3 + abs(i) * 0.07, 0.06, 1.2 - abs(i) * 0.15, RUST2);
+      Bf(-0.95, 0.55, 0.38, 0.28, '#9a6a3a'); rv(-0.9, 0.6, 0.3, 3); Bf(0.55, 0.05, 0.32, 0.24, '#5a3a28');
+      Bf(-1.75, 0.27, 3.55, 0.08, G.paint); emblem(1.15, 0.5, 0.17, L);
+      Ln([-0.5, -0.36, -0.6, -0.5], 0.05, STEEL2); Ln([0.5, -0.36, 0.6, -0.5], 0.05, STEEL2);              // gondola
+      V(-0.8, -0.95, 1.5, 0.45, DARK, 0.1); Gl(-0.55, -0.74, 0.85, 0.12, G.glow);
+      B(0.32, -0.72, 0.2, 0.2, L.skin);
+      prop(-0.95, -0.72, 0.32, t, 50);
+      Bf(-0.4, -1.0, 0.6, 0.1, bay || e.bay > 0.6 ? RED : STEEL2);                                            // bomb bay
+      if (bay) glow(-0.1, -1.0, 0.8, 0.5, C_RED, 0.5 + 0.4 * sin(t * 24));
+    }
+    function drawAquilone(e, t) {
+      var L = e.look || DEF_LOOK, G = L.gang, sw = e.st === 'swoop', tilt = sw ? -0.35 : sin(t * 2.3 + e.slot) * 0.12, i;
+      g.save(); g.translate(0, 0.55); g.rotate(tilt);
+      Pg([-0.95, 0, 0.05, 0.72, 1.0, 0.05, 0.05, -0.32], G.sail); Pg([0.05, 0.72, 1.0, 0.05, 0.05, -0.32], dk(G.sail));
+      Bf(-0.45, 0.05, 0.3, 0.2, '#d8c8a0'); Bf(0.4, 0.15, 0.22, 0.16, '#8a6a4a');
+      Ln([-0.95, 0, 1.0, 0.05], 0.05, '#5a4030'); Ln([0.05, 0.72, 0.05, -0.32], 0.05, '#5a4030');
+      emblem(0.3, 0.2, 0.13, L);
+      var tl = [-0.95, 0];
+      for (i = 1; i <= 4; i++) tl.push(-0.95 - i * 0.3, sin(t * 7 + i) * 0.12 - i * 0.05);
+      Ln(tl, 0.04, G.acc);
+      g.restore();
+      Ln([-0.35, 0.05, -0.5, 0.55], 0.02, '#d8d0c0'); Ln([0.35, 0.05, 0.5, 0.6], 0.02, '#d8d0c0');
+      Ln([-0.42, 0.05, 0.42, 0.05], 0.06, STEEL2);
+      pirate(-0.05, -0.55, 0.8, L, t, 1.35, true);
+      if (sw) glow(0, -0.6, 0.8, 0.5, C_RED, 0.35);
+    }
+    function drawNembo(e, t) {
+      var ch = e.st === 'charge' || e.charge > 0, fl = ch && sin(t * 40) > 0, i;
+      glow(0, -0.1, 1.9, 1.2, fl ? C_GOLD : C_BLUE, ch ? 0.45 : 0.15);
+      g.globalAlpha = 0.45;
+      for (i = 0; i < 6; i++) { var rx = -1.1 + i * 0.44, ry = -0.6 - ((t * 3 + i * 0.37) % 1) * 1.4; Ln([rx, ry, rx - 0.12, ry - 0.35], 0.035, '#9fb8d8'); }
+      g.globalAlpha = 1;
+      Ci(-0.9, -0.1, 0.62, '#3c3a44'); Ci(0.95, -0.05, 0.6, '#3c3a44'); Ci(-0.3, 0.3, 0.75, '#4a4854'); Ci(0.45, 0.35, 0.68, '#4a4854'); Ci(0, -0.2, 0.7, '#44424e');
+      Ci(-0.5, -0.45, 0.4, '#5a3a30'); Ci(0.5, -0.45, 0.4, '#5a3a30'); Bf(-1.2, -0.62, 2.4, 0.2, '#4a3028');
+      Ci(-0.25, 0.6, 0.32, fl ? '#8a8a9a' : '#5c5a66');
+      var eyeC = fl ? '#fff6d8' : '#ffd34d';
+      Pg([-0.55, 0.25, -0.12, 0.08, -0.15, -0.02, -0.55, 0.1], eyeC); Pg([0.55, 0.25, 0.12, 0.08, 0.15, -0.02, 0.55, 0.1], eyeC);
+      Bf(-0.32, 0.0, 0.08, 0.08, '#120e0c'); Bf(0.24, 0.0, 0.08, 0.08, '#120e0c');
+      Pg([-0.3, -0.34, 0, -0.22, 0.3, -0.34, 0.3, -0.4, 0, -0.3, -0.3, -0.4], '#120e0c');
+      if (ch && sin(t * 30) > -0.2) { Ln([-0.4, -0.7, -0.25, -0.95, -0.45, -1.05, -0.3, -1.35], 0.05, '#ffe14a'); Ln([0.5, -0.7, 0.62, -1.0, 0.45, -1.15], 0.05, '#ffe14a'); }
+    }
+    function drawArpionista(e, t) {
+      var L = e.look || DEF_LOOK, G = L.gang, aim = e.st === 'aim', rw = 1.5 * abs(cos(t * 30));
+      Ln([-0.2, 0.1, -0.2, 0.9], 0.08, STEEL2);                                                             // rotor
+      g.globalAlpha = 0.3; Bf(-1.7, 0.9, 3.0, 0.06, '#d8d0c0'); g.globalAlpha = 1;
+      Bf(-0.2 - rw, 0.88, rw * 2, 0.08, STEEL); Ci(-0.2, 0.92, 0.1, DARK);
+      Pg([-1.55, 0.15, 1.5, 0.15, 1.15, -0.45, -1.2, -0.45], G.paint2); Pg([-1.45, 0.1, 1.4, 0.1, 1.15, -0.2, -1.25, -0.2], G.paint);   // hull
+      rv(-1.3, -0.08, 2.5, 8); Bf(-1.55, 0.12, 3.05, 0.07, RUST2); Gl(-1.2, -0.42, 2.3, 0.04, G.glow);
+      prop(-1.6, -0.2, 0.3, t, 45);
+      Ln([-1.45, 0.15, -1.45, 0.95], 0.05, DARK); jolly(-1.45, 0.95, 0.5, 0.32, L, t);
+      var a = clamp(atan2((P.y + 0.3) - (e.y + 0.35), P.x - e.x), -0.8, 0.5);
+      g.save(); g.translate(1.0, 0.35); g.rotate(a);
+      B(-0.35, -0.1, 1.0, 0.2, STEEL); Gl(-0.2, -0.03, 0.4, 0.06, aim ? RED : ORANGE);
+      if (!(tether && tether.owner === e)) Pg([0.65, -0.09, 1.15, 0, 0.65, 0.09], BONE);
+      g.restore();
+      if (aim) glow(1.1, 0.35, 0.7, 0.45, C_RED, 0.5 + 0.3 * sin(t * 20));
+      pirate(-0.85, 0.15, 0.8, L, t);
+      pirate(0.45, 0.15, 0.72, e.look2 || L, t, -0.1);
+    }
+    var DOME = [];
+    for (var di = 0; di <= 8; di++) DOME.push(cos(PI * di / 8) * 0.85, 0.85 + sin(PI * di / 8) * 0.85);
+    function drawTorretta(e, t) {
+      var L = e.look || DEF_LOOK, G = L.gang, aim = e.st === 'aim', kick = e.recoil > 0 ? e.recoil * 0.6 : 0;
+      V(-1.15, 0, 2.3, 0.5, STEEL2, 0.16); hazard(-1.15, 0, 2.3, 0.12); rv(-1.05, 0.32, 2.1, 7);
+      g.save(); g.translate(0.2, 1.1); g.rotate(e.aimA || 0.6);
+      B(-0.2 - kick, -0.13, 1.4, 0.26, DARK); B(1.05 - kick, -0.17, 0.25, 0.34, STEEL);
+      if (aim) glow(1.25 - kick, 0, 0.6, 0.45, C_FIRE, 0.45 + 0.4 * sin(t * 24));
+      g.restore();
+      Pg(DOME, RUST); Pg([-0.85, 0.85, 0.85, 0.85, 0.6, 1.3, -0.6, 1.3], RUST2); rust(-0.8, 0.6, 1.6, 0.9, 3, e.slot);
+      Bf(-0.86, 0.55, 1.72, 0.3, RUST2); rv(-0.8, 0.7, 1.6, 6);
+      B(-0.55, 1.55, 0.32, 0.26, L.skin); Gl(-0.5, 1.66, 0.24, 0.07, G.glow);
+      hat(-0.55, 1.81, 0.9, L, G, t);
+      Gl(-0.6, 0.62, 1.2, 0.05, aim ? RED : G.glow);
+    }
+    function drawParacadutista(e, t) {
+      var L = e.look || DEF_LOOK, G = L.gang;
+      if (e.air) {
+        var drop = e.st === 'drop', sw = sin((e.sway || 0) * 1.3) * 0.12, i;
+        if (!drop) {
+          g.save(); g.translate(0, 0.95); g.rotate(sw);
+          for (i = 0; i < 5; i++) Ln([0, 0.1, -1.3 + i * 0.65, 2.1], 0.02, '#d8d0c0');
+          canopy(0, 2.05, 1.5, 1.0, G.sail, '#d8c8a8');
+          g.restore();
+        } else {
+          var u = e.lz ? clamp(1 - e.lz.t / e.lz.T, 0, 1) : 1;
+          g.globalAlpha = max(0, 1 - u * 1.2); canopy(0.8 * u, 3.0 + u * 2.6, 1.3, 0.7, G.sail, '#d8c8a8'); g.globalAlpha = 1;
+        }
+        B(-0.42, 0.62, 0.22, 0.42, G.paint2);
+        pirate(0, 0.55, 1, L, t, drop ? -1.2 : 1.6, true);
+      } else {
+        gwheel(-0.5, 0.2, 0.2, e.wheel, 0, STEEL2, 4); gwheel(0.55, 0.2, 0.2, e.wheel, 0, STEEL2, 4);
+        V(-0.62, 0.25, 1.12, 0.12, G.paint2, 0.06); Tk(0.5, 0.3, 0.42, 1.25, 0.07, STEEL); Ln([0.3, 1.25, 0.58, 1.25], 0.06, DARK);
+        B(-0.72, 0.3, 0.25, 0.25, DARK); flame(-0.74, 0.42, 0.35 + (abs(e.vx) > 10 ? 0.3 : 0), 0.06, t);
+        Pg([0.7, 0.18, 1.05, 0.28, 0.7, 0.4], BONE);
+        B(-0.34, 1.0, 0.2, 0.4, G.sail);
+        var lean = e.st === 'lunge' && e.lz && e.lz.t < e.lT ? 0.15 : 0;
+        g.save(); g.rotate(-lean); pirate(0, 0.95, 0.9, L, t, -0.2, true); g.restore();
+      }
+    }
+
+    // ---- boss: Il Gabbiere dell'Arca — a ship's mast walking on four crane legs, the lookout in the crow's nest
+    var OUT_GAB = [-2.6, 0, 2.6, 0, 1.9, 2.35, 1.0, 2.95, 0.35, 2.95, 0.35, 5.95, 1.0, 6.0, 1.0, 7.0, -1.0, 7.0, -1.0, 6.0, -0.35, 5.95, -0.35, 2.95, -1.0, 2.95, -1.9, 2.35];
+    var CR_GAB = [[0.25, -1.2, 2.9, -0.8, 2.6, -1.1, 2.4], [0.5, 0.1, 4.6, -0.15, 4.2, 0.1, 3.8], [0.7, 0.6, 6.8, 0.2, 6.45, 0.5, 6.1], [0.85, 1.2, 2.8, 1.5, 2.55, 1.3, 2.4]];
+    var LOOKOUT = makeLook(5005, 1); LOOKOUT.hat = 3; LOOKOUT.goggles = false; LOOKOUT.patch = true; LOOKOUT.parrot = false;
+    function spyAngle(b) { return clamp(atan2((P.y + 0.3) - (b.y + 7.05), abs(P.x - b.x) + 2), -0.9, 0.1); }
+    function drawGabbiere(b, t) {
+      var stun = b.st === 'stun', wr = wreckOf(b), wu = windupOf(b), na = nextAtk(b), i;
+      g.scale(-1, 1);                                   // local +x = towards the bike
+      stunAura(b, 0, 3.4, 3.4, 4.0, t);
+      var crouch = stun ? 0.6 : 0, walk = stun ? 0 : sin(b.x * 1.3) * 0.4;
+      g.translate(0, -crouch * 0.4);
+      var feet = [[-2.3, walk], [-1.0, -walk], [1.0, walk], [2.3, -walk]];
+      for (i = 0; i < 4; i++) {
+        var fx = feet[i][0] + feet[i][1] * 0.4, lift = max(0, feet[i][1]) * 0.5, hx = feet[i][0] * 0.55, fd = gdrop(-fx, 0.4, 0.8);
+        var kx = (fx + hx) * 0.5 + (i < 2 ? -0.35 : 0.35), ky = 1.4 + lift * 0.5, col = i % 2 ? RUST2 : RUST;
+        Tk(hx, 2.5, kx, ky, 0.2, col); Tk(kx, ky, fx, lift - fd + 0.12, 0.18, col);
+        Ln([hx, 2.4, kx, ky + 0.15, hx + 0.1, 2.0, kx + 0.05, ky - 0.1, fx, lift - fd + 0.5], 0.035, STEEL2);
+        Bf(fx - 0.3, lift - fd, 0.6, 0.14, STEEL2);
+      }
+      V(-1.9, 2.35, 3.8, 0.6, RUST2, 0.18); Bf(-1.9, 2.55, 3.8, 0.08, OCHRE); rv(-1.8, 2.8, 3.6, 10); hazard(-1.9, 2.35, 0.8, 0.14);
+      var anc = na === 'anchors' ? wu : 0;
+      Tk(0.8, 2.9, 2.6, 4.6, 0.16, STEEL2); Tk(2.6, 4.6, 3.15, 4.4, 0.12, STEEL2);
+      if (!(b.atk && b.atk.id === 'anchors' && b.atk.t > 0.4)) { hangChain(3.1, 4.4, 1.0 - anc * 0.4, t, 1.3); anchorShape(3.1, 3.3 + anc * 0.4, 0.7, STEEL); }
+      else hangChain(3.1, 4.4, 0.5, t, 1.3);
+      B(-1.65, 2.95, 0.75, 0.6, DARK); Ci(-1.27, 3.25, 0.24, '#8a847a'); Ci(-1.27, 3.25, 0.1, DARK);   // the net reel
+      V(-0.28, 2.95, 0.56, 3.1, '#6a4a30', 0.12); rust(-0.28, 2.95, 0.56, 3.1, 3, 2);                      // the mast
+      for (i = 0; i < 6; i++) Ln([-0.25, 3.1 + i * 0.48, 0.25, 3.3 + i * 0.48], 0.035, '#c9b58a');
+      Tk(-1.6, 5.25, 1.6, 5.25, 0.12, '#5a3e28');
+      Pg([-1.5, 5.18, 1.5, 5.18, 1.2, 4.15 + sin(t * 2) * 0.1, -1.3, 4.25], 'rgba(216,200,160,0.85)'); Bf(-0.8, 4.5, 0.4, 0.3, '#a88a60');
+      cracks(CR_GAB, wr, t);
+      V(-1.0, 6.0, 2.0, 0.9, '#7a5a3a', 0.14); Bf(-1.0, 6.3, 2.0, 0.07, IRON2); Bf(-1.0, 6.65, 2.0, 0.07, IRON2);   // the coffa
+      B(-0.25, 6.9, 0.36, 0.34, LOOKOUT.skin); Bf(-0.05, 7.04, 0.07, 0.07, '#120e0c'); hat(-0.25, 7.24, 1, LOOKOUT, LOOKOUT.gang, t);
+      var glare = b.atk && b.atk.id === 'glare', gl = na === 'glare' ? wu : 0;
+      g.save(); g.translate(0.15, 7.05); g.rotate(spyAngle(b));
+      B(0, -0.13, 1.2, 0.26, BRASS); B(1.1, -0.17, 0.65, 0.34, BRASS2); B(1.7, -0.21, 0.25, 0.42, BRASS);
+      Ci(1.95, 0, 0.17, glare || gl > 0.3 ? '#fff6c8' : '#5fa8c8');
+      if (glare || gl > 0) glow(1.95, 0, 1.2, 1.2, C_SUN, glare ? 0.9 : gl);
+      g.restore();
+      Ln([0, 7.0, 0, 8.0], 0.05, DARK); Pg([0, 8.0, -0.9, 7.88 + sin(t * 6) * 0.06, 0, 7.72], RED);
+      if (b.whistleT > 0) { g.save(); g.scale(-1, 1); txt('FIIIU!', -1.4, 8.1 + (1 - b.whistleT) * 0.5, 0.45, '#ffe9a8'); g.restore(); }
+      weakPoint(0, 2.65, 0.36, b, t);
+      if (stun) stars(0, 7.9, 0.6, t);
+      if (isWeak(b)) outline(OUT_GAB, t);
+    }
+
+    // ---- boss: Fede, Speranza e Carità — three ghostly biplanes bound in rust, flying in formation (one HP bar)
+    var GLAD_COL = ['#7a8a7e', '#6e8292', '#8a7e70'], GLAD_TAG = ['F', 'S', 'C'];
+    function biplane(x, y, s, idx, t, ghost, rot) {
+      var c = ghost ? '#cffbea' : GLAD_COL[idx], pa = abs(sin(t * 38 + idx));
+      g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(s, s);
+      glow(0, 0, 1.8, 1.0, C_GHOST, ghost ? 0.55 : 0.22);
+      Bf(-0.45, -0.34, 1.3, 0.1, dk(c));
+      Pg([-1.25, 0.02, -1.55, 0.45, -1.35, 0.47, -1.05, 0.1], c); Bf(-1.5, -0.03, 0.45, 0.07, dk(c));
+      Pg([-1.25, -0.05, 0.75, -0.2, 0.95, 0, 0.85, 0.22, -1.25, 0.1], c);
+      Bf(-0.1, 0.12, 0.35, 0.12, '#1a1a1a');
+      Ci(0.05, 0.32, 0.12, ghost ? '#eafff6' : '#9fd8c8'); Bf(0.05, 0.3, 0.14, 0.05, '#2a5a5a');
+      Ln([-0.05, 0.25, -0.5, 0.3 + sin(t * 12 + idx) * 0.06], 0.05, '#e8e0d0');
+      Ln([-0.2, -0.28, -0.25, 0.5], 0.04, DARK); Ln([0.5, -0.28, 0.45, 0.5], 0.04, DARK); Ln([-0.2, -0.28, 0.45, 0.5], 0.02, '#c8c0b0');
+      Bf(-0.5, 0.48, 1.4, 0.11, c); Bf(-0.5, 0.56, 1.4, 0.03, lt(c));
+      Bf(0.75, -0.15, 0.2, 0.32, STEEL2);
+      g.globalAlpha = 0.35; Bf(1.0, -0.55, 0.05, 1.1, '#e8e0d0'); g.globalAlpha = 1;
+      Bf(0.98, -0.5 * pa, 0.07, pa, '#4a3a2a'); Ci(1.02, 0.01, 0.07, DARK);
+      if (!ghost) {
+        Bf(-0.9, -0.08, 0.3, 0.17, RUST); Bf(0.2, 0.46, 0.35, 0.12, RUST2); Ci(-0.6, -0.12, 0.06, OCHRE); Ci(0.6, 0.5, 0.05, OCHRE);
+        Ln([-0.4, -0.3, -0.5, -0.7, -0.35, -0.92], 0.05, STEEL2);
+      }
+      txt(GLAD_TAG[idx], -1.32, 0.24, 0.24, ghost ? '#ffffff' : '#f2e6cc');
+      g.restore();
+    }
+    function drawGladiatori(b, t) {
+      var stun = b.st === 'stun' || b.grounded, n = planesOf(b), na = nextAtk(b), wu = windupOf(b), z = b.lz, loopA = 0, i, pp;
+      stunAura(b, 0, 0.2, 3.6, 2.2, t);
+      if (b.atk && b.atk.id === 'loop' && z && !z.done && !z.dead && z.t > b.lT) loopA = clamp(1 - (z.t - b.lT) / max(0.1, z.T - b.lT), 0, 1) * TAU;
+      g.save(); if (loopA) g.rotate(loopA);
+      for (i = n - 1; i >= 0; i--) {
+        pp = planeAt(b, i);
+        biplane(pp.x, pp.y + sin(t * 2 + i * 1.7) * 0.12, i ? 0.92 : 1, i, t, false, stun ? -0.12 : 0);
+        if (na === 'bombs3' && wu > 0) glow(pp.x, pp.y - 0.4, 0.45, 0.32, C_RED, wu);
+      }
+      g.restore();
+      if (b.strafeT > 0) { g.globalAlpha = 0.7; for (i = 0; i < n; i++) { pp = planeAt(b, i); Ln([pp.x + 1.05, pp.y - 0.05, pp.x + 1.05 + 1.5, pp.y - 1.6], 0.05, '#ffe9a8'); } g.globalAlpha = 1; }
+      pp = planeAt(b, 0);
+      if (isWeak(b)) weakPoint(pp.x + 0.95, pp.y + 0.02, 0.22, b, t);
+      if (stun) stars(0, 1.7, 0.6, t);
+      if (isWeak(b)) outline([-b.hw, b.y0, b.hw, b.y0, b.hw, b.y1, -b.hw, b.y1], t);
+    }
+
+    // ---- final boss: L'Ammiraglio dell'Arca — a walking bridge-tower plugged into the Cuore dell'Arca
+    var OUT_AMM = [-3.4, 0.2, 3.4, 0.2, 3.6, 2.2, 3.9, 4.4, 1.6, 4.5, 1.4, 8.2, -0.8, 8.2, -1.0, 4.5, -3.4, 4.5, -3.3, 2.2];
+    var CR_AMM = [[0.2, -2.6, 4.2, -2.2, 3.7, -2.5, 3.2], [0.4, 2.2, 3.9, 2.6, 3.4, 2.3, 2.9], [0.6, 0.2, 6.3, -0.2, 5.8, 0.1, 5.2], [0.8, -1.4, 3.6, -0.9, 3.0, -1.3, 2.5, -1.0, 2.3]];
+    var ADMIRAL = makeLook(1940, 2); ADMIRAL.beard = true; ADMIRAL.beardCol = '#e8e2d4'; ADMIRAL.skin = '#e0a878';
+    function drawAmmiraglio(b, t) {
+      var stun = b.st === 'stun', wr = wreckOf(b), wu = windupOf(b), na = nextAtk(b), ph = b.phase, i;
+      var tilt = b.tiltT > 0 ? sin(min(1, b.tiltT) * PI) * 0.1 : (ph >= 4 ? 0.035 * sin(t * 1.3) : 0);
+      g.scale(-1, 1);                                   // local +x = towards the bike
+      stunAura(b, 0, 4.0, 4.4, 4.6, t);
+      g.rotate(-tilt);
+      var crouch = stun ? 0.7 : 0, walk = stun ? 0 : sin(b.x * 0.8) * 0.45;
+      g.translate(0, -crouch * 0.5);
+      var legs = [[-2.6, walk], [-1.2, -walk], [1.2, walk], [2.6, -walk]];
+      for (i = 0; i < 4; i++) {
+        var lx = legs[i][0] + legs[i][1] * 0.5, up = max(0, legs[i][1]) * 0.6, fd = gdrop(-lx, 0.4, 0.8);
+        V(lx - 0.3, up - fd + 0.2, 0.6, 2.0 + fd - up, i % 2 ? STEEL2 : '#55504a', 0.14);
+        Bf(lx - 0.13, 1.1 + up * 0.5, 0.26, 1.1, '#b8b0a0');
+        B(lx - 0.45, up - fd, 0.9, 0.24, DARK); Bf(lx - 0.32, 1.9, 0.64, 0.1, OCHRE);
+      }
+      // the hull: a warship's bow section, the ram towards the bike
+      Pg([-3.4, 2.1, 2.8, 2.1, 3.9, 4.4, -3.4, 4.4], '#4a4440'); Pg([-3.2, 2.3, 2.7, 2.3, 3.6, 4.2, -3.2, 4.2], '#5c5650');
+      Bf(-3.4, 2.9, 6.6, 0.12, RUST); rust(-3.2, 2.3, 6.2, 1.9, 8, 7); rv(-3.1, 4.0, 6.4, 18); rv(-3.1, 2.45, 5.8, 16);
+      for (i = 0; i < 4; i++) { Ci(-2.4 + i * 1.3, 3.4, 0.18, ph >= 3 ? '#ff7a3a' : '#ffd34d'); Ci(-2.4 + i * 1.3, 3.42, 0.09, '#fff2c0'); }
+      Gl(-3.3, 2.15, 6.8, 0.07, ph >= 3 ? RED : ORANGE);
+      Pg([3.6, 2.2, 4.3, 2.55, 3.75, 2.95], BONE); B(3.2, 2.25, 0.5, 0.36, DARK);           // ram + harpoon port
+      if (na === 'harpoon' || (b.atk && b.atk.id === 'harpoon' && b.aimT > 0)) glow(3.6, 2.4, 0.9, 0.7, C_RED, max(wu, 0.6 + 0.3 * sin(t * 20)));
+      if (wr > 0.4) hole(-2.6, 2.6, 0.8, 0.55);
+      if (wr > 0.7) { hole(0.8, 3.3, 0.7, 0.5); fireUp(1.15, 3.8, 0.2, 0.5, t, 4); }
+      cracks(CR_AMM, wr, t);
+      // deck cannons (broadside), mirrored so their barrels point at the bike
+      var heat = na === 'broadside' ? wu : 0, kick = b.fireT > 0 ? 0.25 : 0;
+      for (i = 0; i < 2; i++) { g.save(); g.translate(i ? -2.4 : 2.4, 0); g.scale(-1, 1); turret(0, 4.4, -0.35, ph >= 2, 0.8, heat, kick); g.restore(); }
+      // the Cuore dell'Arca on the rear deck: caged until phase 3, then exposed and crackling
+      var cx = -2.3, cy = 5.4, open = ph >= 3, pulse = 0.85 + 0.15 * sin(t * (open ? 9 : 4));
+      Ln([-1.6, 5.2, -1.0, 6.1], 0.14, DARK); Ln([-1.7, 5.7, -1.0, 7.0], 0.1, IRON2);
+      glow(cx, cy, 1.7 * pulse, 1.7 * pulse, isWeak(b) ? C_CYAN : C_RUSTGLOW, open ? 0.85 : 0.45);
+      Ci(cx, cy, 0.72, '#8a2a12'); Ci(cx, cy, 0.56 * pulse, '#ff6a2a'); Ci(cx - 0.12, cy + 0.12, 0.24, '#ffd08a');
+      if (!open) {
+        for (i = 0; i < 5; i++) Ln([cx + (i - 2) * 0.3, cy - 0.8, cx + (i - 2) * 0.33, cy + 0.82], 0.08, IRON2);
+        Bf(cx - 0.85, cy - 0.06, 1.7, 0.12, IRON);
+      } else {
+        for (i = 0; i < 5; i++) Bf(cx + (i - 2) * 0.3 - 0.04, cy - 0.95, 0.08, 0.25, IRON2);
+        if (sin(t * 30) > -0.3) { Ln([cx, cy + 0.7, cx + 0.3, cy + 1.2, cx - 0.1, cy + 1.5, cx + 0.2, cy + 2.0], 0.05, '#ffe9a8'); Ln([cx - 0.6, cy + 0.3, cx - 1.1, cy + 0.6, cx - 1.0, cy + 1.1], 0.04, '#ffd34d'); }
+      }
+      if (b.coreT > 0 || (na === 'storm' && wu > 0)) glow(cx, cy, 2.4, 2.4, C_GOLD, 0.5 + 0.3 * sin(t * 30));
+      if (b.pulseT > 0) { g.globalAlpha = 0.6; g.strokeStyle = '#9ff3ff'; g.lineWidth = 0.08; g.beginPath(); g.arc(cx, cy, 0.9 + ((t * 3) % 1) * 2.2, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+      // the bridge tower and the Admiral at the window
+      V(-1.0, 4.4, 2.6, 2.2, '#4a4440', 0.2); V(-0.8, 6.6, 2.2, 1.3, '#5c5650', 0.16); rv(-0.9, 6.3, 2.4, 8);
+      Bf(-0.6, 6.85, 1.8, 0.65, '#1d2b33');
+      B(0.12, 6.6, 0.55, 0.38, NAVY); Bf(0.08, 6.92, 0.16, 0.06, BRASS); Bf(0.55, 6.92, 0.16, 0.06, BRASS);
+      B(0.22, 6.98, 0.34, 0.32, ADMIRAL.skin);
+      Pg([0.22, 7.08, 0.58, 7.08, 0.52, 6.86, 0.4, 6.78, 0.28, 6.86], ADMIRAL.beardCol);
+      Gl(0.44, 7.16, 0.09, 0.08, ph >= 3 ? '#ff5a2a' : '#ffd34d');
+      Pg([0.04, 7.3, 0.78, 7.3, 0.62, 7.52, 0.4, 7.66, 0.18, 7.52], '#141210'); Bf(0.04, 7.3, 0.74, 0.04, BRASS);
+      Pg([-0.55, 7.45, -0.25, 7.45, 0.1, 6.9, -0.2, 6.9], 'rgba(255,255,255,0.16)');
+      var rw = 0.9 * abs(cos(t * 6));
+      Ln([0.6, 7.9, 0.6, 8.3], 0.07, STEEL2); Bf(0.6 - rw, 8.28, rw * 2, 0.07, STEEL);
+      V(-0.75, 7.9, 0.45, 0.45, '#3a3634', 0.08); Bf(-0.75, 8.2, 0.45, 0.1, RED); smokeStack(-0.52, 8.4, t, 0.3, ph >= 3);
+      Ln([1.4, 7.9, 1.4, 8.9], 0.05, DARK); jolly(1.4, 8.9, 0.8, 0.5, ADMIRAL, t);
+      if (b.callT > 0) { g.save(); g.scale(-1, 1); txt('ALL\'ARREMBAGGIO!', -0.5, 9.4 + (1 - b.callT) * 0.4, 0.42, '#ffe9a8'); g.restore(); }
+      if (isWeak(b)) weakPoint(cx, cy, 0.34, b, t);
+      if (stun) stars(0.3, 8.7, 0.7, t);
+      if (isWeak(b)) outline(OUT_AMM, t);
+    }
+    // sky effects in world space: a plane leaving the formation, the freed ghosts flying into the sun
+    function drawSkyFx(f, t) {
+      if (f.t < 0) return;
+      var a = f.kind === 'fallplane' ? clamp((f.dur - f.t) / 1.0, 0, 1) : clamp(min(f.t * 2, (f.dur - f.t) / 1.5), 0, 1);
+      g.globalAlpha = a;
+      if (f.kind === 'fallplane') { for (var i = 1; i < 4; i++) puff(f.x - f.vx * 0.06 * i, f.y - f.vy * 0.06 * i + 0.2, 0.25 + i * 0.12, 0.35 * a / i, '#3a302c'); g.globalAlpha = a; }
+      biplane(f.x, f.y, 1, f.idx, t, f.kind === 'freed', f.rot);
+      g.globalAlpha = 1;
+    }
     function drawProjectile(p, t) {
       switch (p.kind) {
         case 'molotov':
@@ -3735,6 +4561,44 @@
           B(-0.5, -0.07, 1.0, 0.14, BONE); Ci(-0.52, 0.08, 0.12, BONE); Ci(-0.52, -0.08, 0.12, BONE); Ci(0.52, 0.08, 0.12, BONE); Ci(0.52, -0.08, 0.12, BONE); g.restore(); break;
         case 'sporeball':
           glow(p.x, p.y, 0.9, 0.9, C_SPORE, 0.55); Ci(p.x, p.y, 0.3, '#a8502a'); Ci(p.x - 0.08, p.y + 0.08, 0.14, '#d8783a'); break;
+        // ---- v14 world 3
+        case 'zbomb':
+          Ci(p.x, p.y, 0.26, '#2a2422'); Ci(p.x - 0.08, p.y + 0.08, 0.1, '#55504a');
+          Pg([p.x - 0.18, p.y + 0.18, p.x - 0.22, p.y + 0.5, p.x + 0.22, p.y + 0.5, p.x + 0.18, p.y + 0.18], RUST2);
+          Ci(p.x, p.y - 0.24, 0.07, sin(t * 40) > 0 ? RED : '#ffd34d'); break;
+        case 'gbomb':
+          glow(p.x, p.y, 0.6, 0.6, C_GHOST, 0.45); Ci(p.x, p.y, 0.24, '#3a4a44'); Pg([p.x - 0.16, p.y + 0.16, p.x, p.y + 0.5, p.x + 0.16, p.y + 0.16], '#6a8a7e'); break;
+        case 'shell':
+          g.globalAlpha = 0.35; Ci(p.x - p.vx * 0.03, p.y - p.vy * 0.03, 0.26, FLAME2); g.globalAlpha = 1;
+          g.save(); g.translate(p.x, p.y); g.rotate(atan2(p.vy, p.vx)); B(-0.32, -0.12, 0.44, 0.24, BRASS2); Pg([0.12, -0.12, 0.34, 0, 0.12, 0.12], STEEL); g.restore(); break;
+        case 'anchor':
+          g.save(); g.translate(p.x, p.y + 0.45); g.rotate(sin(p.rot * 0.3) * 0.4); anchorShape(0, 0, 0.75, STEEL); g.restore();
+          Ln([p.x, p.y + 0.5, p.x - p.vx * 0.12, p.y - p.vy * 0.12 + 1.4], 0.06, '#8a847a'); break;
+        case 'chainnet':
+          g.globalAlpha = 0.85; Ci(p.x, p.y, 0.7, '#5a5650'); g.globalAlpha = 1;
+          Ln([p.x - 0.6, p.y - 0.3, p.x + 0.6, p.y + 0.3], 0.06, STEEL); Ln([p.x - 0.6, p.y + 0.3, p.x + 0.6, p.y - 0.3], 0.06, STEEL);
+          Ln([p.x, p.y - 0.7, p.x, p.y + 0.7], 0.06, STEEL); Ln([p.x - 0.7, p.y, p.x + 0.7, p.y], 0.06, STEEL);
+          Ci(p.x - 0.6, p.y - 0.4, 0.1, IRON2); Ci(p.x + 0.6, p.y - 0.4, 0.1, IRON2); break;
+        case 'crate':
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot * 0.5); B(-0.42, -0.42, 0.84, 0.84, '#8a6a40');
+          Ln([-0.4, -0.4, 0.4, 0.4], 0.07, '#5a4028'); Ln([-0.4, 0.4, 0.4, -0.4], 0.07, '#5a4028'); Bf(-0.42, -0.06, 0.84, 0.12, RUST2); g.restore(); break;
+        case 'skyspear':
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-1.0, -0.045, 1.0, 0.09, BRASS);
+          Pg([0, -0.13, 0.45, 0, 0, 0.13], STEEL); Ln([0.05, 0.12, -0.2, 0.3], 0.05, STEEL); Ln([0.05, -0.12, -0.2, -0.3], 0.05, STEEL); g.restore();
+          Ln([P.x + 0.6, P.y + 0.5, p.x - cos(p.rot) * 1.0, p.y - sin(p.rot) * 1.0], 0.045, '#d8c08a'); break;
+        case 'missile':
+          if (p.trail) {
+            for (var mi = 0; mi < p.trail.length; mi += 2) {
+              var mk = (mi + 2) / (p.trail.length + 2);
+              g.globalAlpha = 0.42 * mk; Ci(p.trail[mi], p.trail[mi + 1], 0.12 + (1 - mk) * 0.32, mk > 0.75 ? '#8a7a6a' : '#5a524c');
+            }
+            g.globalAlpha = 1;
+          }
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
+          flame(-0.32, 0, 0.35, 0.08, t + p.x);
+          B(-0.32, -0.08, 0.52, 0.16, RUST); Pg([0.2, -0.08, 0.38, 0, 0.2, 0.08], '#d8d0c0');
+          Pg([-0.32, 0.06, -0.42, 0.2, -0.2, 0.06], RUST2); Pg([-0.32, -0.06, -0.42, -0.2, -0.2, -0.06], RUST2); Bf(-0.1, -0.08, 0.06, 0.16, ORANGE);
+          g.restore(); break;
         default: Ci(p.x, p.y, p.r || 0.2, ORANGE); break;
       }
     }
@@ -3758,6 +4622,7 @@
       Pg([z.x - 0.4, by + 0.95, z.x, by + 0.45, z.x + 0.4, by + 0.95, z.x, by + 0.65], ORANGE);
       g.globalAlpha = 1;
       if (z.kind === 'lightning' && z.t < 0.6) { g.globalAlpha = 0.4; Ln([z.x, y, z.x + 0.3, y + 14], 0.05, CYAN); g.globalAlpha = 1; }
+      if (z.kind === 'skybolt' && z.t < 0.7) { var zs = boltSrc(z.owner, z); g.globalAlpha = 0.25 + 0.3 * (sin(t * 40) > 0 ? 1 : 0); Ln([zs[0], zs[1], z.x + 0.2, y + 3, z.x, y], 0.05, '#ffe9a8'); g.globalAlpha = 1; }
     }
     function drawFire(f, t) {
       var a = clamp(f.t / 0.5, 0, 1), n = 5, i;
@@ -3812,7 +4677,8 @@
     var DRAW_WB = { predone: [-0.72, 0.78], buggy: [-0.95, 1.0], arpione: [-1.1, 1.15], kamikaze: [-0.4, 0.4], cavaliere: [-0.8, 0.85],
       vespa: [-0.55, 0.62], motocarro: [-0.72, 0.88], catapulta: [-0.9, 0.95], scudiero: [-0.85, 0.85], zattera: [-1.1, 1.1], tungtung: [-0.3, 0.3],
       boss_pescatore: [-2.3, 2.0], boss_rottame: [-3.4, 2.9], boss_cavaliere: [-1.25, 1.35], boss_gigante: [-0.9, 0.9], boss_corsaro: [-6.3, 6.3],
-      talpa: [-0.8, 0.8], minatore: [-0.62, 0.66], boss_treno: [-4.9, 4.95], boss_elefante: [-1.7, 1.7] };
+      talpa: [-0.8, 0.8], minatore: [-0.62, 0.66], boss_treno: [-4.9, 4.95], boss_elefante: [-1.7, 1.7],
+      paracadutista: [-0.5, 0.55], torretta: [-0.9, 0.9], boss_gabbiere: [-2.3, 2.3], boss_ammiraglio: [-2.6, 2.6] };
     function drawPose(e) {
       var wb = DRAW_WB[e.type], fl, xa, xb, ya, yb, ang, cy, tmp;
       dpY = e.y; dpA = e.angle; dpE = e; dpOn = false;
@@ -3861,7 +4727,7 @@
         case 'catapulta': drawCatapulta(e, t); break;
         case 'scudiero': drawScudiero(e, t); break;
         case 'zattera': drawZattera(e, t); break;
-        case 'tungtung': drawTung(e, t); break;
+        case 'tungtung': if (e.epic) g.scale(EPIC_SCALE, EPIC_SCALE); drawTung(e, t); break;
         case 'boss_pescatore': drawPescatore(e, t); break;
         case 'boss_rottame': drawRottame(e, t); break;
         case 'boss_cavaliere': drawCavaliereBoss(e, t); break;
@@ -3876,6 +4742,15 @@
         case 'boss_treno': drawTreno(e, t); break;
         case 'boss_elefante': drawElefante(e, t); break;
         case 'boss_regina': drawRegina(e, t); break;
+        case 'zeppelin': drawZeppelin(e, t); break;
+        case 'aquilone': drawAquilone(e, t); break;
+        case 'nembo': drawNembo(e, t); break;
+        case 'arpionista': drawArpionista(e, t); break;
+        case 'torretta': drawTorretta(e, t); break;
+        case 'paracadutista': drawParacadutista(e, t); break;
+        case 'boss_gabbiere': drawGabbiere(e, t); break;
+        case 'boss_gladiatori': drawGladiatori(e, t); break;
+        case 'boss_ammiraglio': drawAmmiraglio(e, t); break;
         default: B(-e.hw, 0, e.hw * 2, e.y1, RUST); break;
       }
       if (e.flash > 0) { g.globalAlpha = 0.4; Bf(-e.hw, e.y0, e.hw * 2, e.y1 - e.y0, '#ffffff'); }
@@ -3924,6 +4799,14 @@
       if (bossState === 1 && bossDef && bossDef.x1 + 1.2 > x0 - 6 && bossDef.x1 + 1.2 < x1 + 6) drawBarricade(bossDef.x1 + 1.2, barGy, t);
       for (i = 0; i < fires.length; i++) if (fires[i].x > x0 - 4 && fires[i].x < x1 + 4) drawFire(fires[i], t);
       for (i = 0; i < zones.length; i++) { z = zones[i]; if (z.x > x0 - 4 && z.x < x1 + 4) drawZone(z, t); }
+      // v14: the Gabbiere's spyglass beam burns towards its mark
+      for (i = 0; i < zones.length; i++) {
+        z = zones[i];
+        if (z.kind !== 'glare' || z.done || z.dead || !z.owner || z.owner.dead || z.t > z.T) continue;
+        var gb = z.owner, ga = spyAngle(gb), gsx = gb.x - (0.15 + cos(ga) * 1.95), gsy = gb.y + 7.05 + sin(ga) * 1.95, gu = clamp(1 - z.t / z.T, 0, 1);
+        g.globalAlpha = 0.1 + 0.35 * gu; Pg([gsx, gsy + 0.15, gsx, gsy - 0.15, z.x - z.w * 0.5 * gu, z.gy, z.x + z.w * 0.5 * gu, z.gy], '#fff2b0');
+        g.globalAlpha = 0.4 * gu; Ln([gsx, gsy, z.x, z.gy], 0.06, '#ffffff'); g.globalAlpha = 1;
+      }
 
       // sniper lasers and harpoon aim lines (under the bodies)
       for (i = 0; i < list.length; i++) {
@@ -3941,7 +4824,11 @@
           g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
           Ln([e.x - 0.5, e.y + 1.75, P.x - 0.5, P.y + 0.3], 0.05, RED);
           g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
-        } else if (e.type === 'boss_corsaro' && e.atk && e.atk.id === 'harpoon' && e.aimT > 0) {
+        } else if (e.type === 'arpionista' && e.st === 'aim') {
+          g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
+          Ln([e.x + 1.2, e.y + 0.35, P.x - 0.5, P.y + 0.3], 0.05, RED);
+          g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
+        } else if ((e.type === 'boss_corsaro' || e.type === 'boss_ammiraglio') && e.atk && e.atk.id === 'harpoon' && e.aimT > 0) {
           g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
           Ln([e.x - e.hw, e.y + 2.4, P.x + 0.5, P.y + 0.3], 0.06, RED);
           g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
@@ -3964,13 +4851,13 @@
         drawEnemy(e, t);
         pips(e);
         if (e.lz && !e.lz.done && e.lz.t < 1.2) alertMark(e.x, e.y + e.y1 + 0.85, t);
-        else if (e.st === 'fuse' || e.st === 'windup') alertMark(e.x, e.y + e.y1 + 0.85, t);
+        else if (e.st === 'fuse' || e.st === 'windup' || e.st === 'bat') alertMark(e.x, e.y + e.y1 + 0.85, t);
         if (e.type === 'tungtung' && e.hitT > 0 && e.st !== 'retreat') txt('TUNG!', e.x + 1.1, e.y + 1.0 + (0.13 - e.hitT) * 3, 0.42, '#ffe9a8');
       }
 
       // tether rope + hint
       if (tether && tether.owner && !tether.owner.dead) {
-        var o = tether.owner, ox = o.boss ? o.x - o.hw - 0.1 : o.x + 0.2, oy = o.boss ? o.y + 2.4 : o.y + 1.75;
+        var o = tether.owner, ox = o.boss ? o.x - o.hw - 0.1 : (o.def.fly ? o.x + 1.6 : o.x + 0.2), oy = o.boss ? o.y + 2.4 : (o.def.fly ? o.y + 0.35 : o.y + 1.75);
         var px = P.x + (tether.dir > 0 ? 0.6 : -0.6), py = P.y + 0.3, tight = 0.35 + 0.15 * sin(t * 30);
         g.strokeStyle = '#c9b58a'; g.lineWidth = 0.07; g.beginPath(); g.moveTo(ox, oy);
         g.quadraticCurveTo((ox + px) * 0.5, min(oy, py) - tight, px, py); g.stroke();
@@ -3983,6 +4870,7 @@
         Ln([P.x - 1, P.y - 0.2, P.x + 1, P.y + 1], 0.04, DARK); Ln([P.x - 1, P.y + 1, P.x + 1, P.y - 0.2], 0.04, DARK); Ln([P.x, P.y - 0.7, P.x, P.y + 1.5], 0.04, DARK);
       }
 
+      for (i = 0; i < skyFx.length; i++) if (skyFx[i].x > x0 - 6 && skyFx[i].x < x1 + 6) drawSkyFx(skyFx[i], t);
       for (i = 0; i < projectiles.length; i++) { var p = projectiles[i]; if (p.x > x0 - 3 && p.x < x1 + 3) drawProjectile(p, t); }
 
       // player weapon effects
@@ -4025,7 +4913,7 @@
     var d = TYPES[type] || BOSSES[type];
     if (!d) return null;
     return { type: type, boss: !!BOSSES[type], big: !!d.big, name: d.name, desc: d.desc || d.title || null, title: d.title || null,
-      taunt: d.taunt ? d.taunt.start : null, reward: d.reward || d.scrap || 0, hp: d.hp, phases: d.phases || 1 };
+      taunt: d.taunt ? d.taunt.start : null, reward: d.reward || d.scrap || 0, hp: d.hp, phases: d.phases || 1, plural: PLURAL[type] || null, fly: !!d.fly };
   }
   // café cameo: a pixel-space ctx (y down). x, y = feet, h = figure height in px; pose {hitT, t}
   var cameoMgr = null;
@@ -4045,6 +4933,7 @@
     bossTypes: Object.keys(BOSSES),
     info: info,
     taunts: TAUNTS,
-    weaponDefaults: WEAPON_DEF
+    weaponDefaults: WEAPON_DEF,
+    plural: PLURAL
   };
 })();

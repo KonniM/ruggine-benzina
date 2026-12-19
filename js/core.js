@@ -61,6 +61,9 @@
   // ------------------------------------------------------------------ save store
   // The storage key keeps its v1 name on purpose: v1 saves are read from it and migrated to v2.
   var KEY = 'ruggine_benzina_v1';
+  // Phase A: the device remembers that it once ran the Tung Tung punishment (own key: survives "Cancella progressi")
+  var MARK_KEY = 'ruggine_benzina_tts';
+  var SCRAP_MIN = -10000;
   var SAVE_VERSION = 2;
   var STEW_BASE = 5, JACKFRUIT_PER_STEW = 3, MAX_JACKFRUIT = 9, STEW_HARD_MAX = 12;
   // Stew capacity / heal factor of the equipped bike (Nonna's pot extra adds room and heals more).
@@ -121,7 +124,11 @@
     if (!Array.isArray(s.owned)) s.owned = [];
     if (!Array.isArray(s.lessonsSeen)) s.lessonsSeen = [];
     if (s.loadout != null && !isObj(s.loadout)) s.loadout = null;
-    s.scrap = nonNegInt(s.scrap);
+    s.scrap = Math.max(SCRAP_MIN, Math.floor(num(s.scrap, 0)));          // Phase A: debts allowed down to −10,000
+    if (!isObj(s.punish)) s.punish = null;
+    else s.punish = { done: s.punish.done === true, at: num(s.punish.at, 0), shown: s.punish.shown === true, sig: String(s.punish.sig || ''),
+      clean: String(s.punish.clean || ''), report: isObj(s.punish.report) ? s.punish.report : null };
+    s.pa = s.pa === 1 ? 1 : 0;
     for (k in d.settings) if (s.settings[k] === undefined) s.settings[k] = d.settings[k];
     if (s.settings.learn !== 'de' && s.settings.learn !== 'es') s.settings.learn = 'it';
     s.settings.learnChosen = s.settings.learnChosen === true;
@@ -166,16 +173,128 @@
       if (s.owned.indexOf(start[slot]) < 0) s.owned.push(start[slot]);
     }
   }
+  // ------------------------------------------------------------------ Phase A: punishment of old Ultra saves
+  // Saves from before Phase A (no pa flag) that played the old, easy-money Ultra are punished once:
+  // scrap = −10,000, every upgrade −3, every world-2 part and the dearest part of each slot confiscated (never a
+  // starter), world 2 back to its 2nd level. The device keeps a marker; signed export codes (RB2) carry flags
+  // that cannot be faked; unsigned codes (RB1 / raw JSON) are never trusted.
+  var SALT = 'RB·tung·tung·tung·sahur·7f3a';
+  function hash(str) {          // cyrb53-like, 2 × 32 bit → 14 hex chars
+    var h1 = 0xdeadbeef ^ 0x51a7, h2 = 0x41c6ce57 ^ 0x67;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return ((h2 >>> 0).toString(16) + '0000000').slice(0, 7) + ((h1 >>> 0).toString(16) + '0000000').slice(0, 7);
+  }
+  function lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function deviceMarked() { var m = lsGet(MARK_KEY); return !!m && m === hash(SALT + '|mark|' + m.length); }
+  function markDevice() { var v = hash(SALT + '|mark|14'); lsSet(MARK_KEY, v); }
+  function punishSig(at) { return hash(SALT + '|punished|' + at); }
+  function cleanSig(at) { return hash(SALT + '|clean|' + at); }
+  function validPunished(sv) { return !!(sv.punish && sv.punish.done && sv.punish.sig === punishSig(sv.punish.at)); }
+  function validClean(sv) { return !!(sv.punish && !sv.punish.done && sv.punish.clean && sv.punish.clean === cleanSig(sv.punish.at)); }
+  function isUltraSave(sv) {
+    return sv.settings && sv.settings.difficulty === 'ultra' || num(sv.stats && sv.stats.ultraBosses, 0) > 0;
+  }
+  var W2_KEEP = 2;                  // world 2 keeps its first two levels (lascaris, ferrovia_floriana)
+  function punish(sv) {
+    var P = RB.parts, LV = RB.levels, k, rep = {
+      scrapBefore: num(sv.scrap, 0), scrapAfter: SCRAP_MIN, upgradesDown: 3, upgrades: [], confiscated: [],
+      world2Reset: [], world2Kept: [], bossesReset: [], at: Date.now()
+    };
+    var starters = {}, sl;
+    if (P && P.starterLoadout) for (sl in P.starterLoadout) starters[P.starterLoadout[sl]] = true;
+    // 1. scrap
+    sv.scrap = SCRAP_MIN;
+    // 2. upgrades −3 (min 0)
+    for (k in sv.upgrades) {
+      if (!Object.prototype.hasOwnProperty.call(sv.upgrades, k)) continue;
+      var from = nonNegInt(sv.upgrades[k]), to = Math.max(0, from - 3);
+      rep.upgrades.push({ id: k, from: from, to: to });
+      if (to) sv.upgrades[k] = to; else delete sv.upgrades[k];
+    }
+    // 3. confiscation: every world-2 part, then the dearest owned part of every slot (never a starter part)
+    function take(id, why) {
+      var at = sv.owned.indexOf(id);
+      if (at < 0 || starters[id]) return;
+      sv.owned.splice(at, 1);
+      delete sv.upgrades[id];
+      var p = P && P.get ? P.get(id) : null;
+      rep.confiscated.push({ id: id, slot: p ? p.slot : '', why: why });
+    }
+    if (P && P.get) {
+      sv.owned.slice().forEach(function (id) { var p = P.get(id); if (p && p.world === 2) take(id, 'world2'); });
+      var dearest = {};
+      sv.owned.forEach(function (id) {
+        var p = P.get(id); if (!p || starters[id]) return;
+        if (!dearest[p.slot] || p.price > dearest[p.slot].price) dearest[p.slot] = p;
+      });
+      for (sl in dearest) take(dearest[sl].id, 'top');
+      // 4. loadout: the best part still owned in every slot (starter as the last resort)
+      if (!isObj(sv.loadout)) sv.loadout = {};
+      var lo = sv.loadout;
+      for (sl in P.starterLoadout) {
+        if (lo[sl] && sv.owned.indexOf(lo[sl]) >= 0 && P.get(lo[sl])) continue;
+        var cands = sv.owned.map(function (id) { return P.get(id); }).filter(function (p) { return p && p.slot === sl; })
+          .sort(function (a, b) { return b.price - a.price; });
+        lo[sl] = P.starterLoadout[sl];
+        for (var c = 0; c < cands.length; c++) {
+          var trial = {}; for (var s2 in lo) trial[s2] = lo[s2];
+          trial[sl] = cands[c].id;
+          if (!P.compat || P.compat(trial).ok) { lo[sl] = cands[c].id; break; }
+        }
+      }
+      if (P.compat && !P.compat(lo).ok) { for (sl in P.starterLoadout) lo[sl] = P.starterLoadout[sl]; }
+      for (sl in P.starterLoadout) if (sv.owned.indexOf(P.starterLoadout[sl]) < 0) sv.owned.push(P.starterLoadout[sl]);
+    }
+    // 5. world 2 back to its second level (world 1 stays done, world 2 stays open)
+    var w2 = (LV && LV.world2) || [];
+    w2.forEach(function (d, i) {
+      if (i < W2_KEEP) { rep.world2Kept.push(d.id); return; }
+      if (sv.levels[d.id]) rep.world2Reset.push(d.id);
+      delete sv.levels[d.id];
+      if (d.boss && d.boss.type) { if (sv.bosses[d.boss.type]) rep.bossesReset.push(d.boss.type); delete sv.bosses[d.boss.type]; }
+    });
+    sv.punish = { done: true, at: rep.at, shown: false, sig: punishSig(rep.at), clean: '', report: rep };
+    sv.pa = 1;
+    markDevice();
+    return rep;
+  }
+  // ctx: {imported, signed}. Returns the report when the save was punished now.
+  function punishCheck(sv, ctx) {
+    ctx = ctx || {};
+    var trusted = !ctx.imported || !!ctx.signed;
+    if (!trusted && sv.punish) sv.punish = null;          // unsigned codes cannot carry real flags
+    if (validPunished(sv)) { markDevice(); sv.pa = 1; return null; }
+    if (sv.punish && sv.punish.done) sv.punish = null;    // a forged flag
+    var legacy = !trusted || sv.pa !== 1;
+    var hit = (legacy && isUltraSave(sv)) || (deviceMarked() && !validClean(sv));
+    if (hit) { RB.store.lastPunish = punish(sv); return RB.store.lastPunish; }
+    sv.pa = 1;
+    return null;
+  }
+
   RB.save = defaultSave();
   RB.store = {
     version: SAVE_VERSION,
+    lastImportError: null,
+    lastPunish: null,
+    lastParse: null,
     load: function (fromHot) {
       var data = fromHot || null;
       if (!data) {
-        try { var raw = root.localStorage && root.localStorage.getItem(KEY); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
+        try { var raw = lsGet(KEY); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
       }
+      var fresh = !data;
       RB.save = normalize(merge(defaultSave(), data));
       ensureStarter();
+      // Phase A: a brand-new save on a marked device is a clean start; everything else goes through the check
+      if (fresh && deviceMarked()) { var at = Date.now(); RB.save.punish = { done: false, at: at, shown: false, sig: '', clean: cleanSig(at), report: null }; RB.save.pa = 1; }
+      else { var paWas = data && data.pa === 1; if (punishCheck(RB.save, { imported: false }) || !paWas) RB.store.save(); }
       return RB.save;
     },
     // Pure migration helper (also used by tests): any v1/v2 save object → a fresh, valid v2 object.
@@ -185,24 +304,37 @@
       return normalize(merge(defaultSave(), copy));
     },
     save: function () {
-      try { if (root.localStorage) root.localStorage.setItem(KEY, JSON.stringify(RB.save)); } catch (e) { /* ignore */ }
+      lsSet(KEY, JSON.stringify(RB.save));
     },
+    // "Cancella progressi": a fresh save. On a marked device it is flagged clean (no punishment for a new start).
     reset: function () {
-      RB.save = defaultSave(); ensureStarter(); RB.store.save();
+      RB.save = defaultSave(); ensureStarter();
+      RB.save.pa = 1;
+      if (deviceMarked()) { var at = Date.now(); RB.save.punish = { done: false, at: at, shown: false, sig: '', clean: cleanSig(at), report: null }; }
+      RB.store.save();
     },
     // v4.3: move a save between devices / web addresses (localStorage is per site).
-    // exportCode() → "RB1:<base64 of the JSON>"; importData() takes that code, a raw JSON string or an object.
+    // Phase A: exportCode() → "RB2:<base64 of the JSON>.<signature>"; importData() takes that code, a legacy "RB1:"
+    // code, a raw JSON string or an object (the last three are unsigned: they never carry trusted flags).
     exportCode: function () {
       var json = JSON.stringify(RB.save);
       var b64 = '';
       try { b64 = root.btoa ? root.btoa(unescape(encodeURIComponent(json))) : Buffer.from(json, 'utf8').toString('base64'); } catch (e) { b64 = ''; }
-      return 'RB1:' + b64;
+      return 'RB2:' + b64 + '.' + hash(SALT + '|code|' + b64);
     },
+    // → the save object, or null (RB.store.lastImportError says why). _signed / _tampered on RB.store.lastParse.
     parseImport: function (input) {
-      var data = input;
+      var data = input, signed = false;
+      RB.store.lastParse = { signed: false, tampered: false };
       if (typeof input === 'string') {
         var t = input.replace(/\s+/g, '');
-        if (/^RB1:/.test(t)) {
+        if (/^RB2:/.test(t)) {
+          var body = t.slice(4), dot = body.lastIndexOf('.');
+          var b64 = dot > 0 ? body.slice(0, dot) : body, sig = dot > 0 ? body.slice(dot + 1) : '';
+          if (!sig || sig !== hash(SALT + '|code|' + b64)) { RB.store.lastParse.tampered = true; return null; }
+          try { t = root.atob ? decodeURIComponent(escape(root.atob(b64))) : Buffer.from(b64, 'base64').toString('utf8'); } catch (e) { return null; }
+          signed = true;
+        } else if (/^RB1:/.test(t)) {
           var raw = t.slice(4);
           try { t = root.atob ? decodeURIComponent(escape(root.atob(raw))) : Buffer.from(raw, 'base64').toString('utf8'); } catch (e) { return null; }
         } else t = String(input).trim();
@@ -211,44 +343,76 @@
       if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
       // must look like one of our saves
       if (!('levels' in data) && !('scrap' in data) && !('srs' in data) && !('owned' in data)) return null;
+      RB.store.lastParse.signed = signed;
       return data;
     },
     importData: function (input) {
+      RB.store.lastImportError = null;
       var data = RB.store.parseImport(input);
-      if (!data) return false;
-      RB.save = RB.store.migrate(data);
+      if (!data) {
+        var tam = !!(RB.store.lastParse && RB.store.lastParse.tampered);
+        RB.store.lastImportError = tam
+          ? { code: 'tampered', msg: { it: 'Codice manomesso', de: 'Manipulierter Spielstand', es: 'Código manipulado' } }
+          : { code: 'invalid', msg: { it: 'Codice non valido', de: 'Ungültiger Spielstand', es: 'Código no válido' } };
+        return false;
+      }
+      var signed = !!(RB.store.lastParse && RB.store.lastParse.signed);
+      var sv = RB.store.migrate(data);
+      RB.save = sv;
       ensureStarter();
+      punishCheck(sv, { imported: true, signed: signed });
       RB.store.save();
       return true;
-    }
+    },
+    // Phase A: the punishment report not yet shown (title / map show the scene + the summary), or null
+    pendingPunish: function () { var p = RB.save && RB.save.punish; return p && p.done && !p.shown && validPunished(RB.save) ? (p.report || {}) : null; },
+    markPunishShown: function () { var p = RB.save && RB.save.punish; if (p && p.done) { p.shown = true; RB.store.save(); } },
+    isPunished: function () { return !!(RB.save && validPunished(RB.save)); },
+    deviceMarked: deviceMarked,
+    scrapMin: SCRAP_MIN,
+    // tests
+    _punishCheck: punishCheck, _markKey: MARK_KEY
   };
 
-  // ------------------------------------------------------------------ v13 difficulty modes
-  // Normale is all 1 (plays exactly as before). Harder = more, tougher, angrier raiders, thirstier bikes, dearer
-  // repairs — and bigger rewards. ULTRA BOSS TUNG TUNG SAHUR: harder than Estremo everywhere, Tung Tung Sahur
-  // chases you in every level, bosses summon him, ×3 rewards.
+  // ------------------------------------------------------------------ v13 difficulty modes (Phase A retune)
+  // Each mode is a real step up, whatever the bike: at the start of every ride RB.difficulty.forRide() scales the
+  // raiders up when the bike is stronger than the one a normal player has at that point of the game.
+  // armorCap: the most armour can soak; telegraph: × warning time of every attack (< 1 = shorter);
+  // maxActive: raiders alive at once; quizPenalty: share of hpMax a wrong answer costs (quizLethal: it can kill;
+  // quizInstant: a wrong answer destroys the bike); bikeK / bikeCap: how hard the bike-strength scaling bites.
+  // Rewards no longer snowball: 0.8 / 1 / 1.05 / 1.1 / 1.15.
   var DIFF = {
     facile:    { color: '#5fd08a', icon: '🌱', enemyCount: 0.7, enemyHp: 0.75, enemyDmg: 0.6, aggression: 0.8, bossHp: 0.75, bossDmg: 0.6,
                  energyUse: 0.8, energyMax: 1.25, reward: 0.8, repair: 0.6, tungtung: false,
+                 armorCap: 0.75, telegraph: 1.15, maxActive: 6, quizPenalty: 0.048, quizLethal: false, quizInstant: false,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.4, bikeCap: 1.6,
                  name: { it: 'Facile', de: 'Leicht', es: 'Fácil' }, short: { it: 'Facile', de: 'Leicht', es: 'Fácil' },
-                 desc: { it: 'Più energia, colpi più deboli, meno predoni. Per imparare con calma.', de: 'Mehr Energie, schwächere Treffer, weniger Plünderer. Zum Lernen in Ruhe.', es: 'Más energía, golpes más débiles, menos saqueadores. Para aprender con calma.' } },
-    normale:   { color: '#7df9ff', icon: '⚙', enemyCount: 1, enemyHp: 1, enemyDmg: 1, aggression: 1, bossHp: 1, bossDmg: 1,
+                 desc: { it: 'Più energia, colpi più deboli, meno predoni. Per imparare con calma. Rottami ×0,8.', de: 'Mehr Energie, schwächere Treffer, weniger Plünderer. Zum Lernen in Ruhe. Schrott ×0,8.', es: 'Más energía, golpes más débiles, menos saqueadores. Para aprender con calma. Chatarra ×0,8.' } },
+    normale:   { color: '#7df9ff', icon: '⚙', enemyCount: 1.05, enemyHp: 1.05, enemyDmg: 1.05, aggression: 1, bossHp: 1.05, bossDmg: 1.05,
                  energyUse: 1, energyMax: 1, reward: 1, repair: 1, tungtung: false,
+                 armorCap: 0.75, telegraph: 1, maxActive: 8, quizPenalty: 0.084, quizLethal: false, quizInstant: false,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.7, bikeCap: 2.4,
                  name: { it: 'Normale', de: 'Normal', es: 'Normal' }, short: { it: 'Normale', de: 'Normal', es: 'Normal' },
-                 desc: { it: 'Il gioco come è stato pensato.', de: 'Das Spiel, wie es gedacht ist.', es: 'El juego tal como fue pensado.' } },
-    difficile: { color: '#ffb347', icon: '🔥', enemyCount: 1.25, enemyHp: 1.2, enemyDmg: 1.25, aggression: 1.15, bossHp: 1.2, bossDmg: 1.25,
-                 energyUse: 1.1, energyMax: 1, reward: 1.3, repair: 1.2, tungtung: false,
+                 desc: { it: 'Il gioco come è stato pensato: i predoni crescono con la tua moto.', de: 'Das Spiel, wie es gedacht ist: Die Plünderer wachsen mit deinem Rad.', es: 'El juego tal como fue pensado: los saqueadores crecen con tu moto.' } },
+    difficile: { color: '#ffb347', icon: '🔥', enemyCount: 1.3, enemyHp: 1.3, enemyDmg: 1.35, aggression: 1.2, bossHp: 1.35, bossDmg: 1.35,
+                 energyUse: 1.1, energyMax: 0.95, reward: 1.05, repair: 1.25, tungtung: false,
+                 armorCap: 0.55, telegraph: 0.88, maxActive: 9, quizPenalty: 0.108, quizLethal: true, quizInstant: false,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.85, bikeCap: 3,
                  name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: { it: 'Difficile', de: 'Schwer', es: 'Difícil' },
-                 desc: { it: 'Più predoni, più forti e più cattivi. Più rottami.', de: 'Mehr Plünderer, stärker und gemeiner. Mehr Schrott.', es: 'Más saqueadores, más fuertes y más malos. Más chatarra.' } },
-    estremo:   { color: '#ff4d4d', icon: '💀', enemyCount: 1.5, enemyHp: 1.45, enemyDmg: 1.5, aggression: 1.3, bossHp: 1.45, bossDmg: 1.5,
-                 energyUse: 1.2, energyMax: 0.95, reward: 1.7, repair: 1.5, tungtung: false,
+                 desc: { it: 'Più predoni, più forti e più cattivi; la corazza para al massimo il 55 %. Una risposta sbagliata può costarti la bici. Rottami ×1,05.', de: 'Mehr Plünderer, stärker und gemeiner; die Panzerung hält höchstens 55 % ab. Eine falsche Antwort kann dich das Rad kosten. Schrott ×1,05.', es: 'Más saqueadores, más fuertes y más malos; la coraza para como mucho el 55 %. Una respuesta equivocada puede costarte la moto. Chatarra ×1,05.' } },
+    estremo:   { color: '#ff4d4d', icon: '💀', enemyCount: 1.5, enemyHp: 1.6, enemyDmg: 1.6, aggression: 1.35, bossHp: 1.75, bossDmg: 1.65,
+                 energyUse: 1.2, energyMax: 0.9, reward: 1.1, repair: 1.55, tungtung: false,
+                 armorCap: 0.4, telegraph: 0.78, maxActive: 10, quizPenalty: 0.128, quizLethal: true, quizInstant: false,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.95, bikeCap: 3.2,
                  name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: { it: 'Estremo', de: 'Extrem', es: 'Extremo' },
-                 desc: { it: 'Solo per piloti veri: ogni colpo fa male. Molti più rottami.', de: 'Nur für echte Fahrer: Jeder Treffer tut weh. Viel mehr Schrott.', es: 'Solo para pilotos de verdad: cada golpe duele. Mucha más chatarra.' } },
-    ultra:     { color: '#ff3df0', icon: '🥁', enemyCount: 1.8, enemyHp: 1.75, enemyDmg: 1.9, aggression: 1.5, bossHp: 1.8, bossDmg: 1.9,
-                 energyUse: 1.3, energyMax: 0.9, reward: 3, repair: 1.8, tungtung: true,
+                 desc: { it: 'Solo per piloti veri: ogni colpo fa male, la corazza para al massimo il 40 %. Rottami ×1,1.', de: 'Nur für echte Fahrer: Jeder Treffer tut weh, die Panzerung hält höchstens 40 % ab. Schrott ×1,1.', es: 'Solo para pilotos de verdad: cada golpe duele, la coraza para como mucho el 40 %. Chatarra ×1,1.' } },
+    ultra:     { color: '#ff3df0', icon: '🥁', enemyCount: 1.75, enemyHp: 2, enemyDmg: 1.8, aggression: 1.6, bossHp: 2.8, bossDmg: 1.95,
+                 energyUse: 1.35, energyMax: 0.8, reward: 1.15, repair: 1.9, tungtung: true,
+                 armorCap: 0.25, telegraph: 0.62, maxActive: 13, quizPenalty: 0.144, quizLethal: true, quizInstant: true,
+                 bossExtraPhase: true, sahurEpic: true, bikeK: 0.9, bikeCap: 2.8,
                  name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' },
                  short: { it: 'ULTRA', de: 'Ultra', es: 'Ultra' },
-                 desc: { it: 'Più duro di Estremo in tutto. Tung Tung Sahur ti insegue in ogni livello e i boss lo chiamano. Rottami ×3.', de: 'Härter als Extrem in allem. Tung Tung Sahur jagt dich in jedem Level und die Bosse rufen ihn. Schrott ×3.', es: 'Más duro que Extremo en todo. Tung Tung Sahur te persigue en cada nivel y los jefes lo llaman. Chatarra ×3.' } }
+                 desc: { it: 'Brutale, anche con la moto migliore: più nemici, attacchi rapidi, boss con una fase in più, corazza al 25 %, meno energia. Ogni risposta sbagliata è fatale. Tung Tung Sahur ti dà la caccia in ogni livello. Rottami ×1,15.', de: 'Brutal, auch mit dem besten Rad: mehr Gegner, schnelle Angriffe, Bosse mit einer Extra-Phase, Panzerung höchstens 25 %, weniger Energie. Jede falsche Antwort ist tödlich. Tung Tung Sahur jagt dich in jedem Level. Schrott ×1,15.', es: 'Brutal, incluso con la mejor moto: más enemigos, ataques rápidos, jefes con una fase extra, coraza al 25 %, menos energía. Cada respuesta equivocada es fatal. Tung Tung Sahur te caza en cada nivel. Chatarra ×1,15.' } }
   };
   var DIFF_IDS = ['facile', 'normale', 'difficile', 'estremo', 'ultra'];
   RB.difficulty = {
@@ -270,8 +434,117 @@
       return true;
     },
     reward: function () { return DIFF[RB.difficulty.get()].reward; },
-    isUltra: function () { return RB.difficulty.get() === 'ultra'; }
+    isUltra: function () { return RB.difficulty.get() === 'ultra'; },
+    // Phase A: the profile of one ride. Read once when the ride starts (a mode switch counts from the next ride).
+    forRide: function (stats, def, id) { return forRide(stats, def, id); },
+    bikePower: function (stats, id) { return bikePower(stats, DIFF[id] ? DIFF[id].armorCap : DIFF[RB.difficulty.get()].armorCap); },
+    expected: function (index) { return expectedAt(index); },
+    levelIndex: function (def) { return levelIndexOf(def); },
+    // Phase A: what a wrong answer costs a bike in state st under profile prof → {dmg, lethal}
+    quizPenalty: function (prof, st) {
+      prof = prof || RB.difficulty.profile();
+      var hpMax = Math.max(1, num(st && st.hpMax, 1));
+      return { dmg: prof.quizInstant ? Math.max(num(st && st.hp, 0), hpMax) : Math.max(1, Math.round(hpMax * num(prof.quizPenalty, 0.08))), lethal: !!prof.quizLethal };
+    }
   };
+
+  // ---- Phase A: difficulty matches its name whatever the bike.
+  // The yardstick is the bike a normal player plausibly owns before level i (first-clear income of the earlier
+  // levels spent in a sensible order, no upgrades: the same model the test bot uses). Toughness (hp the bike can
+  // soak with the mode's armour cap), fire power and pace of the real bike are compared with it; above a dead zone
+  // (BIKE_DZ, room for normal upgrades) raiders and bosses get tougher / hit harder / come in bigger numbers.
+  var BIKE_DZ = 1.35;
+  var SHOP = [
+    ['brakes_vbrake'], ['motor_hub'], ['tires_knobby'], ['weapon_ram'], ['energy_lithium'], ['susp_spring'],
+    ['motor_gokart'], ['weapon_pastizzi'], ['brakes_disc'], ['extra_nitro'], ['motor_twostroke', 'energy_jerrycan'], ['tires_fat'],
+    ['susp_dual'], ['armor_scrap'], ['weapon_scrap'], ['energy_tank_big'], ['frame_chopper'], ['motor_vtwin'],
+    ['frame_moto'], ['susp_long'], ['tires_spiked'], ['armor_cage'], ['weapon_harpoon'], ['brakes_hydraulic'],
+    ['motor_jet'], ['frame_warrig'], ['armor_full'], ['energy_hybrid'], ['weapon_tesla']
+  ];
+  var expCache = null;
+  function allLevels() { return ((RB.levels && RB.levels.list) || []).concat((RB.levels && RB.levels.world2) || []); }
+  function levelIndexOf(def) {
+    if (!def) return 0;
+    var L = allLevels();
+    for (var i = 0; i < L.length; i++) if (L[i].id === def.id) return i;
+    if (def.n > 0) return Math.min(L.length - 1, Math.max(0, (def.n | 0) - 1));
+    if (def.unlockAfter) { for (i = 0; i < L.length; i++) if (L[i].id === def.unlockAfter) return Math.min(L.length - 1, i + 1); }
+    try { return Math.max(0, Math.min(L.length - 1, game.progressIndex())); } catch (e) { return 0; }
+  }
+  function firstClearIncome(def) {
+    var rt = RB.levels.build(def), sc = 0, quiz = 0, foes = 0;
+    rt.objects.forEach(function (o) { if (o.type === 'scrap') sc += o.value || 1; if (o.type === 'quiz') quiz++; });
+    (def.enemies || []).forEach(function (e) { foes += e.count || 1; });
+    return Math.round(sc * 0.8) + (10 + (def.difficulty || 1) * 10) + 30 + quiz * 2 + Math.round(foes * 2) + (def.boss ? BOSS_REWARD[def.boss.type] || 0 : 0);
+  }
+  function expectedAt(index) {
+    var L = allLevels();
+    if (!expCache || expCache.n !== L.length) {
+      expCache = { n: L.length, lo: [] };
+      try {
+        var P = RB.parts, lo = {}, owned = {}, done = {}, money = 0, k;
+        for (k in P.starterLoadout) { lo[k] = P.starterLoadout[k]; owned[lo[k]] = true; }
+        var shop = function () {
+          for (var again = true; again;) {
+            again = false;
+            for (var i = 0; i < SHOP.length; i++) {
+              var ids = SHOP[i].filter(function (id) { return !owned[id] && P.get(id); });
+              if (!ids.length) continue;
+              var parts = ids.map(function (id) { return P.get(id); });
+              var price = parts.reduce(function (a, p) { return a + p.price; }, 0);
+              if (!parts.every(function (p) { return !p.unlockLevel || done[p.unlockLevel]; })) continue;
+              if (price > money) break;
+              money -= price;
+              var trial = {}; for (var sl in lo) trial[sl] = lo[sl];
+              parts.forEach(function (p) { owned[p.id] = true; trial[p.slot] = p.id; });
+              if (!P.compat || P.compat(trial).ok) lo = trial;
+              again = true; break;
+            }
+          }
+        };
+        for (var n = 0; n <= L.length; n++) {
+          var copy = {}; for (k in lo) copy[k] = lo[k];
+          expCache.lo.push(copy);
+          if (n < L.length) { money += firstClearIncome(L[n]); done[L[n].id] = true; shop(); }
+        }
+      } catch (e) { if (root.console) console.error('[expected bike]', e); }
+    }
+    var i2 = Math.max(0, Math.min(expCache.lo.length - 1, index | 0));
+    var lo2 = expCache.lo[i2] || (RB.parts && RB.parts.starterLoadout) || {};
+    return { index: i2, loadout: lo2, stats: RB.parts.computeStats(lo2, { upgrades: {}, wear: null }) };
+  }
+  function bikePower(st, cap) {
+    st = st || {};
+    var ar = Math.min(num(st.armorReduce, 0), num(cap, 0.75), 0.9);
+    var tough = Math.max(1, num(st.hpMax, 70)) / (1 - Math.max(0, ar));
+    var fire = Math.max(2, RB.parts && RB.parts.firePower ? num(RB.parts.firePower(st.weapon), 0) : 0);
+    var pace = Math.max(1, num(st.topSpeed, 8)) * Math.sqrt(Math.max(0.05, num(st.power, 28) / Math.max(40, num(st.mass, 110))));
+    return { tough: tough, fire: fire, pace: pace };
+  }
+  function forRide(stats, def, id) {
+    var p = RB.difficulty.profile(id);
+    p.bikeScale = 1; p.bikeRatio = 1; p.levelIndex = 0;
+    try {
+      if (!stats || !RB.parts || !RB.levels) return p;
+      var idx = levelIndexOf(def), ex = expectedAt(idx);
+      var b = bikePower(stats, p.armorCap), e = bikePower(ex.stats, p.armorCap);
+      var rF = b.fire / e.fire, rT = b.tough / e.tough, rP = b.pace / e.pace;
+      var k = num(p.bikeK, 1), cap = num(p.bikeCap, 3);
+      var sHp = Math.min(cap, Math.pow(Math.max(1, rF / BIKE_DZ), k));
+      var sDmg = Math.min(cap, Math.pow(Math.max(1, rT / BIKE_DZ), k));
+      var all = Math.pow(Math.max(1e-3, rF * rT * rP), 1 / 3);
+      var sAll = Math.max(1, all / BIKE_DZ);
+      p.enemyHp *= sHp; p.bossHp *= sHp;
+      p.enemyDmg *= sDmg; p.bossDmg *= sDmg;
+      p.enemyCount *= Math.min(1.6, Math.pow(sAll, 0.35 * k));
+      p.aggression *= Math.min(1.45, Math.pow(sAll, 0.25 * k));
+      p.bikeScale = Math.round(Math.max(sHp, sDmg) * 100) / 100;
+      p.bikeRatio = Math.round(all * 100) / 100;
+      p.levelIndex = idx;
+      p.bikeDetail = { fire: rF, tough: rT, pace: rP, sHp: sHp, sDmg: sDmg };
+    } catch (e2) { if (root.console) console.error('[forRide]', e2); }
+    return p;
+  }
 
   // ------------------------------------------------------------------ input
   // v4: dodge (Q/K or the touch button) and `keyboard` (true from the first keydown: ui shows key hints)
@@ -428,7 +701,7 @@
 
     // What the pirates take if a trip to the Officina fails right now (for the map warning).
     robberyRisk: function () {
-      var sc = RB.save.scrap;
+      var sc = Math.max(0, RB.save.scrap);          // Phase A: a debt cannot be robbed
       return { scrap: sc >= 10 ? Math.max(10, Math.floor(sc * 0.3)) : sc, stew: RB.save.inventory.stew > 0 ? 1 : 0 };
     },
 
@@ -465,7 +738,10 @@
       if (RB.save.atOfficina) RB.save.atOfficina = false;
       var runtime = RB.levels.build(def);
       var stats = game.stats();
-      var sim = RB.physics.create(runtime, stats);
+      // Phase A: the mode and the bike-strength scaling are fixed for the whole ride (a switch counts from the next one)
+      var prof = null;
+      try { prof = RB.difficulty.forRide(stats, def); } catch (eP) { prof = RB.difficulty.profile(); }
+      var sim = RB.physics.create(runtime, stats, { difficulty: prof });
       var s = game.session = {
         levelId: def.id, def: def, kind: kind, level: runtime, sim: sim, stats: stats,
         time: 0, scrap: 0, crates: [], quizzes: { asked: 0, correct: 0 },
@@ -478,10 +754,13 @@
         six7: { got: {}, paid: 0, n: 0, scrap: 0 }, _s7: { speedT: 0, air: false, x0: 0, t0: 0, lastScrap: 0 },
         // v13 FURIA TOTALE: meter 0..1 (tricks, combos, kills, near misses), ready when full, then t seconds left
         fury: { meter: 0, active: false, t: 0, dur: FURY.dur, ready: false, count: 0 }, _furyKey: false,
-        difficulty: RB.difficulty.get()
+        difficulty: prof.id || RB.difficulty.get(), profile: prof,
+        // Phase A: quiz gates are mandatory (queued when one is already open, asked before the result)
+        quizQueue: [], gates: { total: 0, asked: 0 }, _finishPending: false, quizPenalty: { n: 0, hp: 0 }
       };
+      s.gates.total = runtime.objects.filter(function (o) { return o.type === 'quiz' && !(o.x > runtime.finishX + 1); }).length;
       if (RB.enemies && typeof RB.enemies.create === 'function') {
-        try { s.enemies = RB.enemies.create(runtime, sim, stats) || null; } catch (e) { s.enemies = null; if (root.console) console.error('[enemies]', e); }
+        try { s.enemies = RB.enemies.create(runtime, sim, stats, { difficulty: prof }) || null; } catch (e) { s.enemies = null; if (root.console) console.error('[enemies]', e); }
       }
       if (RB.tricks && typeof RB.tricks.create === 'function') {
         try { s.tricks = RB.tricks.create(sim) || null; } catch (e2) { s.tricks = null; if (root.console) console.error('[tricks]', e2); }
@@ -678,10 +957,65 @@
         floatText('+' + reward + ' ⚙', s, 2, '#ffd34d');
       } else {
         if (s.sim.addEnergy) s.sim.addEnergy(-0.08);
+        game._quizPenalty(s, boss);
       }
       sfx(correct ? 'correct' : 'wrong');
       RB.bus.emit('quizResult', { correct: !!correct, question: q, reward: correct ? reward : 0, boss: boss });
       RB.store.save();
+      game._nextQuiz(s);
+    },
+
+    // Phase A: a wrong answer during a ride costs integrity: 8 % of hpMax × the mode's damage multiplier.
+    // Facile/Normale never go below 1 HP, Difficile/Estremo can blow the bike up, on Ultra it is always fatal.
+    // FURIA TOTALE does not protect, armour does not soak it. Lessons / flashcards outside a ride never get here.
+    _quizPenalty: function (s, boss) {
+      var st = s.sim.state, prof = s.profile || RB.difficulty.profile(s.difficulty);
+      if (st.crashed || st.finished) return 0;
+      var hpMax = Math.max(1, num(st.hpMax, 1));
+      var qp = RB.difficulty.quizPenalty(prof, st), dmg = qp.dmg, lethal = qp.lethal;
+      var lost = 0;
+      if (typeof s.sim.drain === 'function') lost = s.sim.drain(dmg, lethal);
+      else { var before = num(st.hp, 0); st.hp = lethal ? Math.max(0, before - dmg) : Math.max(Math.min(before, 1), before - dmg); lost = before - st.hp; }
+      var killed = !!st.crashed || num(st.hp, 1) <= 0;
+      var n = Math.max(0, Math.round(lost));
+      s.quizPenalty.n++; s.quizPenalty.hp += lost;
+      floatText('−' + n + ' ♥', s, 2.4, '#ff4d4d');
+      haptic(killed ? [60, 40, 120] : 70);
+      toast(killed
+        ? { it: 'Risposta sbagliata! Fatale!', de: 'Falsche Antwort! Tödlich!', es: '¡Respuesta equivocada! ¡Fatal!' }
+        : { it: 'Risposta sbagliata! −' + n + ' integrità', de: 'Falsche Antwort! −' + n + ' Zustand', es: '¡Respuesta equivocada! −' + n + ' integridad' },
+        { kind: 'warn', speak: false, duration: 2 });
+      RB.bus.emit('quizPenalty', { dmg: lost, hp: num(st.hp, 0), hpMax: hpMax, lethal: lethal, killed: killed, boss: !!boss, mode: prof.id });
+      return lost;
+    },
+    // open a quiz card (gate or boss duel); false when there is no question
+    _openQuiz: function (s, boss) {
+      var q = RB.italian.nextQuestion({ topic: s.def.topic, grammar: s.def.grammar, boss: boss });
+      if (!q) return false;
+      if (!boss) s.gates.asked++;
+      s.quiz = q;
+      s.quizBoss = boss;
+      s.timeScale = 0.08;
+      RB.input.clear();
+      sfx('quiz');
+      RB.ui && RB.ui.showQuiz && RB.ui.showQuiz(q, { boss: boss });
+      return true;
+    },
+    // after an answer: the next queued gate, then a finish that was waiting for the gates
+    // (the answer's feedback stays on screen for a moment; the ride is held meanwhile)
+    _nextQuiz: function (s, now) {
+      if (game.session !== s || s.quiz || s.ended) return;
+      var st = s.sim.state;
+      if (!now && (s.quizQueue.length || s._finishPending)) {
+        if (s.quizQueue.length) s.timeScale = 0.08;
+        game._later(1.7, function () { if (game.session === s && !s.quiz) { s.timeScale = 1; game._nextQuiz(s, true); } });
+        return;
+      }
+      while (s.quizQueue.length && !st.crashed) {
+        var nx = s.quizQueue.shift();
+        if (game._openQuiz(s, !!nx.boss)) return;
+      }
+      if (s._finishPending && !s.over && !st.crashed) { s._finishPending = false; sfx('finish'); game._finish(); }
     },
 
     // Timers belong to the session that was current when they were set: after quit/retry they never fire.
@@ -969,17 +1303,12 @@
       RB.ui && RB.ui.toast && RB.ui.toast(w.it, w.de, { kind: 'crate', speak: w.it, word: w });
     });
     RB.bus.on('quiz', function (e) {
-      var s = live(); if (!s || s.over || s.quiz) return;
+      var s = live(); if (!s || s.over) return;
       var st = s.sim.state; if (st.crashed) return;
       var boss = !!(e && e.boss);
-      var q = RB.italian.nextQuestion({ topic: s.def.topic, grammar: s.def.grammar, boss: boss });
-      if (!q) return;
-      s.quiz = q;
-      s.quizBoss = boss;
-      s.timeScale = 0.08;
-      RB.input.clear();
-      sfx('quiz');
-      RB.ui && RB.ui.showQuiz && RB.ui.showQuiz(q, { boss: boss });
+      // Phase A: a gate passed while another card is open is not lost: it is asked right after
+      if (s.quiz) { s.quizQueue.push({ boss: boss }); return; }
+      game._openQuiz(s, boss);
     });
     RB.bus.on('sign', function (e) {
       if (!live() || !e || !e.obj) return;
@@ -1092,6 +1421,15 @@
     });
     RB.bus.on('finish', function () {
       var s = live(); if (!s || s.over) return;
+      // Phase A: no level counts as done with quiz gates skipped: the missing ones are asked before the result
+      var pending = s.quizQueue.length + (s.quiz ? 1 : 0);
+      var missing = Math.max(0, s.gates.total - s.gates.asked - s.quizQueue.filter(function (q) { return !q.boss; }).length);
+      for (var i = 0; i < missing; i++) s.quizQueue.push({ boss: false, late: true });
+      if (pending + missing > 0) {
+        s._finishPending = true;
+        if (!s.quiz) game._nextQuiz(s, true);
+        return;
+      }
       sfx('finish');
       game._finish();
     });
