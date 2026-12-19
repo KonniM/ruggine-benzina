@@ -106,8 +106,23 @@
       name: { it: 'La zattera a ruote', de: 'Das Floß auf Rädern' },
       desc: { it: 'Una zattera di barili con vela e cannone: spara palle sopra la tua testa.', de: 'Ein Fässerfloß mit Segel und Kanone: Es schießt Kugeln über deinen Kopf hinweg.' },
       hp: 50, scrap: 6, hw: 1.6, y0: 0, y1: 2.9, maxV: 28, acc: 12, life: 26, from: 'behind', gap: 7
+    },
+    // ---- v11 easter egg: not a Corsaro at all. A living wooden log with a baseball bat that drums
+    // "tung tung tung" on the road and runs after you at sahur time (night levels only, see SAHUR below).
+    tungtung: {
+      name: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur', es: 'Tung Tung Tung Sahur' },
+      desc: { it: 'Un tronco vivo con la mazza. Di notte ti insegue suonando la strada come un tamburo: seminalo o abbattilo!', de: 'Ein lebendiger Holzklotz mit Baseballschläger. Nachts trommelt er auf der Straße und rennt dir hinterher: Häng ihn ab oder hau ihn um!', es: 'Un tronco vivo con un bate. De noche te persigue tocando la calle como un tambor: ¡déjalo atrás o derríbalo!' },
+      hp: 40, scrap: 0, bonus: 67, hw: 0.42, y0: 0, y1: 2.35, maxV: 13.5, acc: 14, from: 'behind', gap: 4, easter: true
     }
   };
+  // Where Tung Tung Tung Sahur shows up (x = road metre where he jumps out behind the bike): always in the two
+  // early night levels; in the night finale only at "sahur time" (real clock 2:00–4:59, or RB.enemies.sahurHour)
+  var SAHUR = { st_julians: { x: 175 }, mosta: { x: 390 }, grand_harbour: { x: 470, sahurTime: true } };
+  function sahurTime() {
+    var h = RB.enemies && typeof RB.enemies.sahurHour === 'number' ? RB.enemies.sahurHour : null;
+    if (h === null) { try { h = new Date().getHours(); } catch (e) { h = 12; } }
+    return h >= 2 && h <= 4;
+  }
   // plural names (for level cards / UI lists)
   var PLURAL = {
     predone: { it: 'predoni', de: 'Plünderer' }, buggy: { it: 'buggy con le molotov', de: 'Molotow-Buggys' },
@@ -115,7 +130,8 @@
     cecchino: { it: 'cecchini', de: 'Scharfschützen' }, gabbiano: { it: 'gabbiani meccanici', de: 'mechanische Möwen' },
     cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter' }, vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' },
     motocarro: { it: 'motocarri con la vedetta', de: 'Ausguck-Dreiräder' }, catapulta: { it: 'catapulte', de: 'Katapulte' },
-    scudiero: { it: 'scudieri corazzati', de: 'gepanzerte Schildträger' }, zattera: { it: 'zattere a ruote', de: 'Räderflöße' }
+    scudiero: { it: 'scudieri corazzati', de: 'gepanzerte Schildträger' }, zattera: { it: 'zattere a ruote', de: 'Räderflöße' },
+    tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze' }
   };
 
   // The crews of the Corsari della Ruggine: purely cosmetic, chosen per enemy from a hash of its seed.
@@ -282,6 +298,21 @@
       { it: 'Issa la vela, ciurma!', de: 'Hisst das Segel, Crew!' },
       { it: 'Una palla di cannone in regalo!', de: 'Eine Kanonenkugel als Geschenk!' }
     ],
+    // Tung Tung Tung Sahur: shouted as text only (no TTS: e.nospeak)
+    tungtung: [
+      { it: 'Tung tung tung… SAHUR!', de: 'Tung tung tung … SAHUR!', es: 'Tung tung tung… ¡SAHUR!' },
+      { it: 'Sveglia! È l\'ora del sahur!', de: 'Aufwachen! Es ist Sahur-Zeit!', es: '¡Despierta! ¡Es la hora del sahur!' },
+      { it: 'Tung! Tung! Tung! Non scappare!', de: 'Tung! Tung! Tung! Lauf nicht weg!', es: '¡Tung! ¡Tung! ¡Tung! ¡No huyas!' }
+    ],
+    tunghit: [
+      { it: 'TUNG! Svegliato?', de: 'TUNG! Wach geworden?', es: '¡TUNG! ¿Ya estás despierto?' },
+      { it: 'Tung tung tung… SAHUR!', de: 'Tung tung tung … SAHUR!', es: 'Tung tung tung… ¡SAHUR!' }
+    ],
+    tungbye: [
+      { it: 'Tung… tung… troppo veloce. Sahur finito.', de: 'Tung … tung … zu schnell. Sahur vorbei.', es: 'Tung… tung… demasiado rápido. Se acabó el sahur.' },
+      { it: 'Va bene, torno a dormire. Tung.', de: 'Na gut, ich geh wieder schlafen. Tung.', es: 'Vale, vuelvo a dormir. Tung.' }
+    ],
+    tungdead: { it: 'Tung… tung… tuuung…', de: 'Tung … tung … tuuung …', es: 'Tung… tung… tuuung…' },
     gang: [
       { it: 'Per i Corsari Rossi!', de: 'Für die Roten Korsaren!' },
       { it: 'La Ciurma del Sale non perdona!', de: 'Die Salz-Crew verzeiht nicht!' },
@@ -377,7 +408,7 @@
     var levelGang = hash2(lvSeed, 0x6A6) % GANGS.length;     // the crew that rules this stretch of road
 
     var list = [], projectiles = [], zones = [], fires = [], fx = [], debris = [], bolts = [];
-    var spawns = [], pending = [], idSeq = 1, T = 0;
+    var spawns = [], pending = [], idSeq = 1, T = 0, sahurDef = null, mgrDrawTung = null;
     var bossDef = null, boss = null, bossState = 0;      // 0 waiting, 1 fighting, 2 defeated
     var wcd = 0, flameT = 0, emptyCd = 0, invuln = 0, burnCd = 0, tangle = 0, tauntCd = 0, deadTaunt = false;
     var tether = null, gust = null, pendingQuiz = -1, ropeFx = null;
@@ -390,14 +421,16 @@
       list: list, boss: null, projectiles: projectiles, zones: zones, fires: fires, kills: 0,
       tether: null, gust: null, difficulty: D,
       update: update, draw: draw, reset: reset, damageBoss: damageBoss, destroy: destroy, destroyed: false,
-      spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); }
+      spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); },
+      // draw one Tung Tung figure into any ctx already scaled to metres, y up (café cameo)
+      drawTung: function (ctx, pose, t) { if (ctx && mgrDrawTung) { try { mgrDrawTung(ctx, pose, t || 0); } finally { g = null; } } }
     };
 
     function st() { return sim && sim.state ? sim.state : null; }
     function say(line, force) {
       if (!line || (!force && tauntCd > 0)) return;
       tauntCd = force ? 3 : 6;
-      emit('taunt', { it: line.it, de: line.de });
+      emit('taunt', { it: line.it, de: line.de, es: line.es, nospeak: !!line.nospeak });
     }
     function pick(arr) { return arr[floor(rnd() * arr.length) % arr.length]; }
 
@@ -412,6 +445,11 @@
         }
         spawns.sort(function (a, b) { return a.x - b.x; });
       }
+      // Tung Tung Tung Sahur (def.sahur overrides the table; def.sahur === false switches him off)
+      sahurDef = null;
+      var sh = def.sahur !== undefined ? def.sahur : SAHUR[def.id];
+      if (sh && typeof sh.x === 'number' && isFinite(sh.x) && (!sh.sahurTime || sahurTime())) sahurDef = { x: sh.x, done: false };
+      mgr.sahur = sahurDef ? { x: sahurDef.x, state: 'waiting' } : null;
       bossDef = null;
       var bd = def.boss;
       if (bd && bd.type && BOSSES[bd.type]) {
@@ -531,7 +569,7 @@
     }
     function spawnEnemy(type, x, idx) {
       var td = TYPES[type], ex = x, ey, e;
-      if (td.from === 'behind') ex = P.x - 17 - idx * (td.gap || 4);
+      if (td.from === 'behind') ex = P.x - (type === 'tungtung' ? 12 : 17) - idx * (td.gap || 4);
       ex = nearestGroundX(ex, P.y + 4, td.from === 'behind' ? -1 : 1);
       var gy = ground(ex, P.y + 6);
       if (gy === null) gy = P.gy;
@@ -548,11 +586,12 @@
       if (type === 'kamikaze' || type === 'cecchino' || type === 'catapulta') e.st = 'wait';
       if (type === 'cavaliere') e.st = 'wait';
       if (type === 'gabbiano') { e.st = 'hover'; e.cd = 1.2 + rnd(); }
+      if (type === 'tungtung') { e.st = 'chase'; e.cd = 1.2; e.beat = 0.2; e.bi = 0; e.hitT = 0; e.bonks = 0; e.swingT = 0; e.look2 = null; }
       if (td.fixed) {                                    // parked on the verge: lean with the slope once
         var ya = ground(ex - 0.9, gy + 1), yb = ground(ex + 0.9, gy + 1);
         if (ya !== null && yb !== null) e.angle = clamp(atan2(yb - ya, 1.8), -0.35, 0.35);
       }
-      if (td.from === 'behind') e.vx = max(P.vx, 6) + 5;
+      if (td.from === 'behind') e.vx = type === 'tungtung' ? max(P.vx * 0.8, 3) : max(P.vx, 6) + 5;
       list.push(e);
       emit('enemySpawn', { enemy: e });
       return e;
@@ -583,6 +622,13 @@
         var q = pending.shift();
         if (bossState === 2) continue;
         spawnEnemy(q.type, q.x, q.idx);
+      }
+      if (sahurDef && !sahurDef.done && P.x >= sahurDef.x && bossState !== 1) {
+        sahurDef.done = true;
+        var tt = spawnEnemy('tungtung', sahurDef.x, 0);
+        if (mgr.sahur) { mgr.sahur.state = 'running'; mgr.sahur.id = tt.id; }
+        emit('sahurSpawn', { enemy: tt, x: tt.x, y: tt.y });
+        say(TAUNTS.tungtung[0], true);
       }
       if (bossDef && bossState === 0 && P.x >= bossDef.x0) startBoss();
     }
@@ -775,7 +821,14 @@
       scatter(e.x, cy, 6, '#5a3a28', 8);
       if (e.type === 'kamikaze') explodeKamikaze(e, true);
       loot(0.04, e.x, cy);
+      if (e.type === 'tungtung') {                       // the log splits: +67 comes from core ('sahurDefeated')
+        sc = 0;
+        scatter(e.x, cy, 8, '#a8743e', 9); scatter(e.x, cy + 0.6, 4, '#e8c98f', 7);
+        if (mgr.sahur) mgr.sahur.state = 'defeated';
+        say(TAUNTS.tungdead, true);
+      }
       emit('enemyKilled', { enemy: e, scrap: sc, airborne: P.air, x: e.x, y: cy });
+      if (e.type === 'tungtung') emit('sahurDefeated', { enemy: e, x: e.x, y: cy, bonus: e.def.bonus, airborne: P.air });
     }
     function cancelPending(e) {
       // attacks that were only announced die with the attacker; things already in the air still land
@@ -1229,6 +1282,61 @@
         }
       }
     }
+    // Tung Tung Tung Sahur: runs after the bike drumming his bat on the road (tung-tung-tung … pause). He is a bit
+    // slower than the bike's top speed: on the flat you outrun him, on a climb he catches up. Close behind the
+    // bike he raises the bat ("!") and bonks it forward (small damage, a shove, never a spin); after two bonks,
+    // ~24 s or 32 m behind he gives up. Stomp him, ram him or shoot him: the log splits and pays +67.
+    var TUNG_BEATS = [0.27, 0.27, 0.62];
+    function tungBeat(e, dt, fast) {
+      e.beat -= dt * (fast ? 1.6 : 1);
+      if (e.hitT > 0) e.hitT -= dt;
+      if (e.beat > 0) return;
+      e.bi = (e.bi + 1) % 3;
+      e.beat += TUNG_BEATS[e.bi];
+      e.hitT = 0.13;
+      var bx = e.x + 0.95 * e.dir;
+      boom(bx, e.y + 0.08, 0.35, 'dust');
+      emit('tung', { x: bx, y: e.y, i: e.bi, dist: abs(P.x - e.x), enemy: e });
+    }
+    function aiTung(e, dt) {
+      var td = e.def, d = P.x - e.x;
+      var maxV = clamp(num(stats.topSpeed, 8) * 0.86, 5.5, td.maxV);
+      e.dir = 1;
+      if (e.st === 'chase') {
+        var tv = P.dead ? 0 : min(maxV, max(0, P.vx + (d - 1.6) * 0.9));
+        e.vx += clamp(tv - e.vx, -td.acc * dt, td.acc * dt);
+        tungBeat(e, dt, false);
+        e.cd -= dt;
+        if (!P.dead && e.cd <= 0 && gate <= 0 && d > 0.2 && d < 2.8 && P.h < 1.6 && !e.jump) {
+          gate = GATE * 0.6;
+          e.st = 'windup'; e.tm = 0.5 * telMul;
+        }
+        if (!P.dead && (e.age > 24 || d > 32 || e.bonks >= 2)) {
+          e.st = 'retreat'; e.lz = null; e.dir = -1;
+          if (mgr.sahur) mgr.sahur.state = 'gone';
+          say(pick(TAUNTS.tungbye), true);
+        }
+      } else if (e.st === 'windup') {
+        e.vx += clamp(P.vx - e.vx, -td.acc * dt, td.acc * dt);
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.swingT = 0.3;
+          var dd = P.x - (e.x + 0.85);
+          if (!P.dead && abs(dd) < 1.55 && P.h < 1.6) {
+            if (hurt(7, 2.4, 0.9, 'tungtung', P.x - 0.5, P.y + 0.3)) { e.bonks++; say(pick(TAUNTS.tunghit), true); }
+          } else if (!P.dead && abs(dd) < 3) emit('nearMiss', { enemy: e, x: e.x + 0.9, y: e.y + 1 });
+          boom(e.x + 1.0, e.y + 0.15, 0.6, 'dust');
+          emit('tung', { x: e.x + 1, y: e.y, i: 3, dist: abs(P.x - e.x), enemy: e, big: true });
+          e.st = 'drum'; e.tm = 1.3; e.cd = 1.2 * cdMul;
+        }
+      } else if (e.st === 'drum') {                     // stops to drum in triumph: the moment to get away (or hit him)
+        e.vx *= (1 - min(1, 4 * dt));
+        tungBeat(e, dt, true);
+        e.tm -= dt;
+        if (e.tm <= 0) e.st = 'chase';
+      }
+      if (e.swingT > 0) e.swingT -= dt;
+    }
     function updateEnemy(e, dt) {
       var td = e.def;
       e.age += dt;
@@ -1265,6 +1373,7 @@
         case 'catapulta': aiCatapulta(e, dt); break;
         case 'scudiero': aiScudiero(e, dt); break;
         case 'zattera': aiZattera(e, dt); break;
+        case 'tungtung': aiTung(e, dt); break;
         default: break;
       }
       if (e.dead) return;
@@ -2400,6 +2509,61 @@
     }
 
     // ---- bosses (origin on the ground under the middle; bosses always face +x except the knight)
+    // ---- Tung Tung Tung Sahur: a tall living log of voxel planks, big round eyes, stubby limbs and a wooden bat.
+    // Facing +x. Origin = ground contact between the feet. e.hitT = bat down on the road (drum), e.st 'windup' =
+    // bat raised, e.swingT = the bonk. Used by the café cameo too (e.cameo: no running, looks at the audience).
+    var BARK = '#8a5a2e', BARK2 = '#6e4422', BARK3 = '#a8743e', HEART = '#e8c98f', RING = '#b88a52', BATW = '#e2c290';
+    function drawTung(e, t) {
+      var sp = abs(e.vx || 0), run = !e.cameo && sp > 0.6 && e.st !== 'drum';
+      var ph = (e.age || t) * (run ? 5 + sp * 0.9 : 0);
+      var bob = run ? abs(sin(ph)) * 0.07 : (e.hitT > 0 ? -0.03 : 0);
+      var lA = run ? sin(ph) * 0.18 : 0, lB = -lA;
+      // legs + blocky feet
+      B(-0.24 + lA, 0, 0.17, 0.46, BARK2); B(-0.27 + lA, 0, 0.26, 0.09, '#3a2414');
+      B(0.07 + lB, 0, 0.17, 0.46, BARK); B(0.05 + lB, 0, 0.27, 0.09, '#3a2414');
+      g.save(); g.translate(0, bob);
+      // the log: planks of bark with darker grain, a lighter edge, two knots
+      V(-0.36, 0.42, 0.72, 1.78, BARK, 0.14);
+      Bf(-0.36, 0.42, 0.1, 1.78, BARK3);
+      Bf(-0.13, 0.5, 0.035, 1.6, BARK2); Bf(0.08, 0.46, 0.03, 1.2, BARK2); Bf(0.24, 0.9, 0.03, 1.25, BARK2);
+      Bf(-0.22, 0.95, 0.12, 0.08, BARK2); Bf(-0.2, 0.93, 0.08, 0.12, '#4a2c16');
+      Bf(0.15, 0.62, 0.1, 0.07, BARK2);
+      // sawn top with tree rings and a sprout
+      B(-0.36, 2.2, 0.72, 0.1, HEART);
+      Bf(-0.26, 2.235, 0.52, 0.025, RING); Bf(-0.14, 2.26, 0.28, 0.02, RING);
+      Bf(0.04, 2.3, 0.04, 0.2, '#5a7a2a'); Pg([0.08, 2.46, 0.26, 2.56, 0.12, 2.4], '#7fb64a');
+      // face: brows, big eyes (pupils on the rider), mouth
+      var angry = e.st === 'windup' || e.swingT > 0, shout = e.hitT > 0 || angry || (e.cameo && sin(t * 7.3) > 0.6);
+      var lx = e.cameo ? 0.02 : clamp((P.x - e.x) * 0.02, -0.04, 0.05), ly = e.cameo ? -0.01 : clamp((P.y - e.y - 1.6) * 0.02, -0.04, 0.04);
+      Bf(-0.16, 1.5, 0.24, 0.28, '#fbf6ea'); Bf(0.14, 1.5, 0.24, 0.28, '#fbf6ea');
+      Bf(-0.08 + lx, 1.57 + ly, 0.1, 0.12, '#141010'); Bf(0.22 + lx, 1.57 + ly, 0.1, 0.12, '#141010');
+      Bf(-0.06 + lx, 1.65 + ly, 0.03, 0.03, '#ffffff'); Bf(0.24 + lx, 1.65 + ly, 0.03, 0.03, '#ffffff');
+      if (angry) { Pg([-0.18, 1.86, 0.1, 1.8, 0.1, 1.86, -0.18, 1.92], '#3a2414'); Pg([0.12, 1.8, 0.4, 1.86, 0.4, 1.92, 0.12, 1.86], '#3a2414'); }
+      else { Bf(-0.17, 1.84, 0.26, 0.05, '#3a2414'); Bf(0.13, 1.84, 0.26, 0.05, '#3a2414'); }
+      if (shout) { Bf(0.02, 1.2, 0.24, 0.18, '#2a1208'); Bf(0.05, 1.2, 0.18, 0.05, '#c0443a'); }
+      else Bf(0.02, 1.3, 0.24, 0.045, '#2a1208');
+      // back arm (hangs / swings while running)
+      g.save(); g.translate(-0.32, 1.25); g.rotate(-0.25 + (run ? sin(ph) * 0.5 : 0)); B(-0.08, -0.5, 0.15, 0.5, BARK2); g.restore();
+      // front arm + bat: carried forward, down on the road for a "tung", raised for the bonk, then swung
+      var ba = -0.55;
+      if (e.cameo) ba = e.hitT > 0 ? -1.15 : -0.35;
+      else if (e.st === 'windup') ba = 1.9;
+      else if (e.swingT > 0) ba = lerp(-1.25, 1.2, clamp(e.swingT / 0.3, 0, 1) * 0.6);
+      else if (e.hitT > 0) ba = -1.2;
+      else if (e.st === 'drum') ba = -0.2;
+      g.save(); g.translate(0.3, 1.22); g.rotate(ba);
+      B(0, -0.07, 0.36, 0.15, BARK);                                    // forearm
+      Pg([0.3, -0.035, 1.3, -0.08, 1.38, -0.04, 1.38, 0.04, 1.3, 0.08, 0.3, 0.035], BATW);   // the bat: thin handle, fat barrel
+      Bf(0.3, -0.04, 0.16, 0.08, '#3a2a1e');                            // grip tape
+      Bf(0.8, -0.015, 0.45, 0.02, 'rgba(120,80,40,0.45)');
+      B(0.26, -0.09, 0.12, 0.18, BARK3);                                // fist
+      g.restore();
+      g.restore();
+      // a warm glow on the eyes at night so he reads in the dark
+      if (!e.cameo) { g.globalAlpha = 1; glow(0.1, 1.64 + bob, 0.55, 0.35, C_GOLD, 0.18); }
+    }
+    mgrDrawTung = function (ctx, e, t) { g = ctx; drawTung(e, t); };
+
     function weakPoint(x, y, r, b, t) {
       var on = isWeak(b);
       Ci(x, y, r * 1.15, '#15110f'); Ci(x, y, r, DARK);
@@ -2964,7 +3128,7 @@
     // ground it is drawn on the chord between the ground under its rear and front contact, so long rigs neither
     // hover over a crest nor dig into a dip (draw only; the simulation keeps its own e.y / e.angle)
     var DRAW_WB = { predone: [-0.72, 0.78], buggy: [-0.95, 1.0], arpione: [-1.1, 1.15], kamikaze: [-0.4, 0.4], cavaliere: [-0.8, 0.85],
-      vespa: [-0.55, 0.62], motocarro: [-0.72, 0.88], catapulta: [-0.9, 0.95], scudiero: [-0.85, 0.85], zattera: [-1.1, 1.1],
+      vespa: [-0.55, 0.62], motocarro: [-0.72, 0.88], catapulta: [-0.9, 0.95], scudiero: [-0.85, 0.85], zattera: [-1.1, 1.1], tungtung: [-0.3, 0.3],
       boss_pescatore: [-2.3, 2.0], boss_rottame: [-3.4, 2.9], boss_cavaliere: [-1.25, 1.35], boss_gigante: [-0.9, 0.9], boss_corsaro: [-6.3, 6.3] };
     function drawPose(e) {
       var wb = DRAW_WB[e.type], fl, xa, xb, ya, yb, ang, cy, tmp;
@@ -3014,6 +3178,7 @@
         case 'catapulta': drawCatapulta(e, t); break;
         case 'scudiero': drawScudiero(e, t); break;
         case 'zattera': drawZattera(e, t); break;
+        case 'tungtung': drawTung(e, t); break;
         case 'boss_pescatore': drawPescatore(e, t); break;
         case 'boss_rottame': drawRottame(e, t); break;
         case 'boss_cavaliere': drawCavaliereBoss(e, t); break;
@@ -3108,7 +3273,8 @@
         drawEnemy(e, t);
         pips(e);
         if (e.lz && !e.lz.done && e.lz.t < 1.2) alertMark(e.x, e.y + e.y1 + 0.85, t);
-        else if (e.st === 'fuse') alertMark(e.x, e.y + e.y1 + 0.85, t);
+        else if (e.st === 'fuse' || e.st === 'windup') alertMark(e.x, e.y + e.y1 + 0.85, t);
+        if (e.type === 'tungtung' && e.hitT > 0 && e.st !== 'retreat') txt('TUNG!', e.x + 1.1, e.y + 1.0 + (0.13 - e.hitT) * 3, 0.42, '#ffe9a8');
       }
 
       // tether rope + hint
@@ -3170,7 +3336,19 @@
     return { type: type, boss: !!BOSSES[type], big: !!d.big, name: d.name, desc: d.desc || d.title || null, title: d.title || null,
       taunt: d.taunt ? d.taunt.start : null, reward: d.reward || d.scrap || 0, hp: d.hp, phases: d.phases || 1 };
   }
+  // café cameo: a pixel-space ctx (y down). x, y = feet, h = figure height in px; pose {hitT, t}
+  var cameoMgr = null;
+  function drawTungCameo(ctx, x, y, h, t, hitT) {
+    if (!ctx) return;
+    if (!cameoMgr) cameoMgr = create({ def: { id: 'cafe' } }, null, {});
+    ctx.save(); ctx.translate(x, y); ctx.scale(h / 2.6, -h / 2.6);
+    try { cameoMgr.drawTung(ctx, { cameo: true, vx: 0, age: t, hitT: hitT || 0, st: 'drum', swingT: 0, x: 0, y: 0 }, t); } catch (e) { /* ignore */ }
+    ctx.restore();
+  }
   RB.enemies = {
+    sahurHour: null,             // tests / debug: pretend the clock shows this hour (2–4 = sahur time)
+    sahurLevels: SAHUR,
+    drawTungFigure: drawTungCameo,   // the café cameo (story.js) reuses the voxel log
     create: create,
     types: Object.keys(TYPES),
     bossTypes: Object.keys(BOSSES),

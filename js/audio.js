@@ -1,5 +1,6 @@
 /* audio.js — RB.audio: fully procedural WebAudio (engine synth per motor type, SFX, music loop).
-   No files, no network. Everything silently no-ops when WebAudio is unavailable (e.g. node). */
+   One exception (v11): the "TIKI TIKI" hype clip, a short AAC file (RB.audio.HYPE) loaded once after the
+   first gesture. Everything silently no-ops when WebAudio is unavailable (e.g. node). */
 (function () {
   'use strict';
   var root = (typeof window !== 'undefined') ? window : global;
@@ -9,7 +10,7 @@
   var HAS_DOM = (typeof document !== 'undefined');
 
   var ctx = null;              // AudioContext (created only inside unlock())
-  var master = null, comp = null, sfxBus = null, engineBus = null, musicBus = null;
+  var master = null, comp = null, sfxBus = null, engineBus = null, musicBus = null, bedBus = null;
   var calmBus = null, intenseBus = null, windBus = null;
   var noiseBuf = null;
   var wired = false;
@@ -91,12 +92,14 @@
       comp.attack.value = 0.004; comp.release.value = 0.2;
       master.connect(comp); comp.connect(ctx.destination);
       sfxBus = gain(0.85); sfxBus.connect(master);
-      engineBus = gain(0.75); engineBus.connect(master);
-      musicBus = gain(0); musicBus.connect(master);
+      // v11: music, engine and wind run through one "bed" gain so the hype clip can duck them together
+      bedBus = gain(1); bedBus.connect(master);
+      engineBus = gain(0.75); engineBus.connect(bedBus);
+      musicBus = gain(0); musicBus.connect(bedBus);
       // v2: the music has two layers — a calm Mediterranean loop and an intense war layer
       calmBus = gain(1); calmBus.connect(musicBus);
       intenseBus = gain(0); intenseBus.connect(musicBus);
-      windBus = gain(0.8); windBus.connect(master);
+      windBus = gain(0.8); windBus.connect(bedBus);
       noiseBuf = makeNoiseBuffer();
     } catch (e) { ctx = null; return null; }
     return ctx;
@@ -201,6 +204,15 @@
     on('stew', function () { play('stew'); });
     on('cooked', function () { play('cooked'); });
     on('robbed', function () { play('robbed'); });
+    // v11: Tung Tung Tung Sahur drumming his bat on the road, the "six seven" jingle, and the hype clip
+    on('tung', function (e) { play('tung', e); });
+    on('sixseven', function () { play('sixseven'); hypeWant(2, 'sixseven'); });
+    on('trick', function (e) {
+      var id = String(e.id || ''), mult = +e.mult || 1;
+      if (/^(back|front)flip[23]$/.test(id) || id === 'sahur' || id === 'super_corsaro' || mult >= 4) hypeWant(2, id);
+      else if (/^(back|front)flip$/.test(id) || id === 'schivata' || mult >= 3) hypeWant(1, id);
+    });
+    on('bossDefeated', function () { hypeWant(2, 'boss'); });
   }
   // weapon (player or enemy) → sound
   var SHOT = {
@@ -246,6 +258,7 @@
     iosMuteWorkaround();
     installGestureResume();
     wire();
+    hypeLoad();
     if (!tickTimer && root.setInterval) tickTimer = root.setInterval(tick, 50);
     musicTick();
   }
@@ -694,6 +707,27 @@
         tt += 0.05 + Math.random() * 0.09;
       }
     },
+    // v11: a hollow wooden knock (Tung Tung Tung Sahur's bat on the road); o.dist fades it with distance
+    tung: function (t, o) {
+      var d = o && isFinite(o.dist) ? o.dist : 6, v = clamp(1.15 - d / 26, 0.12, 1) * (o && o.big ? 1.3 : 1);
+      var f = o && o.big ? 150 : (o && o.i === 2 ? 210 : 180);
+      tone({ type: 'sine', f: f * 1.6, f2: f, slide: 0.05, t: t, a: 0.002, d: 0.22, v: 0.32 * v });
+      tone({ type: 'triangle', f: f * 2.9, f2: f * 2.2, slide: 0.04, t: t, a: 0.001, d: 0.07, v: 0.12 * v });
+      noise({ t: t, d: 0.04, v: 0.16 * v, type: 'bandpass', f: 900, Q: 2.5 });
+      if (o && o.big) noise({ t: t, d: 0.18, v: 0.12, type: 'lowpass', f: 600, f2: 120 });
+    },
+    // v11: "six … seven!" — two bouncy notes, a hand-clap and a sparkle run
+    sixseven: function (t) {
+      var n = [[79, 0], [84, 0.17], [88, 0.34], [91, 0.42], [96, 0.5]];
+      for (var i = 0; i < n.length; i++) {
+        var big = i < 2;
+        tone({ type: 'square', f: midiHz(n[i][0]), t: t + n[i][1], a: 0.004, d: big ? 0.16 : 0.12, v: big ? 0.1 : 0.06, filter: { type: 'lowpass', f: 3800 } });
+        tone({ type: 'triangle', f: midiHz(n[i][0] - 12), t: t + n[i][1], d: big ? 0.2 : 0.1, v: big ? 0.14 : 0.05 });
+      }
+      noise({ t: t + 0.17, d: 0.06, v: 0.14, type: 'bandpass', f: 1600, Q: 0.9 });
+      noise({ t: t + 0.34, d: 0.06, v: 0.14, type: 'bandpass', f: 1700, Q: 0.9 });
+      partials(t + 0.5, midiHz(96), [[1, 0.5, 0.6], [2.76, 0.2, 0.3], [5.4, 0.1, 0.15]], 0.1);
+    },
     helmetBump: function (t) {   // "bonk!" plus a few cartoon birds
       tone({ type: 'triangle', f: 540, f2: 250, slide: 0.07, t: t, d: 0.13, v: 0.26 });
       tone({ type: 'sine', f: 1080, t: t, d: 0.08, v: 0.06 });
@@ -705,12 +739,115 @@
     scrap: 0.035, click: 0.03, clank: 0.15, softland: 0.15, radio: 0.2, checkpoint: 0.4, finish: 1, quiz: 0.3, crash: 0.4, explode: 0.08,
     shot_flamer: 0.12, shot_cannon: 0.1, shot_scrap: 0.08, harpoon: 0.2, tesla: 0.12, enemyHit: 0.06, enemyKilled: 0.08,
     playerHit: 0.12, molotov: 0.12, rockfall: 0.6, trick: 0.08, combo: 0.3, comboLost: 0.6, bossStart: 2, bossPhase: 0.8,
-    bossDefeated: 3, stew: 0.5, cooked: 1, robbed: 1.5, sputter: 0.25, helmetBump: 0.2
+    bossDefeated: 3, stew: 0.5, cooked: 1, robbed: 1.5, sputter: 0.25, helmetBump: 0.2, tung: 0.06, sixseven: 0.5
   };
   var IMPORTANT = {
     finish: 1, crash: 1, explode: 1, checkpoint: 1, correct: 1, wrong: 1, quiz: 1, splash: 1, empty: 1,
-    bossStart: 1, bossPhase: 1, bossDefeated: 1, combo: 1, comboLost: 1, robbed: 1, stew: 1, cooked: 1, playerHit: 1, enemyKilled: 1
+    bossStart: 1, bossPhase: 1, bossDefeated: 1, combo: 1, comboLost: 1, robbed: 1, stew: 1, cooked: 1, playerHit: 1, enemyKilled: 1, sixseven: 1
   };
+
+  // ------------------------------------------------------------------ v11 hype clip ("TIKI TIKI")
+  // The one sampled sound: a few seconds of the player's song, played when something crazy happens.
+  // Change the file / excerpt only here: src (served path), start (s into the file), dur (s, null = to the end).
+  // Quick version (single salto, x3 combo, perfect dodge): `short` seconds starting `shortStart` s into the excerpt;
+  // the full excerpt plays for big moments (boss, double/triple flips, 67 bonus, combo x4+). tiki.mp4 (4.1 s, audio only) is
+  // quiet build-up until the drop at 2.10 s (hits at 2.10 / 2.83 / 3.53 s), so the quick version is the drop.
+  var HYPE = { src: 'audio/tiki.mp4', start: 0, dur: null, short: 2.0, shortStart: 2.07, fade: 0.2, vol: 0.95, cooldown: 4.0, duck: 0.3 };
+  var hype_ = { buf: null, el: null, loading: false, failed: false, mode: null, lastAt: -1e9, until: 0, want: 0, why: null, timer: null, plays: 0, err: null };
+  function hypeAllowed() { return soundOn() && settings().hype !== false; }
+  function pageOk() {
+    var loc = root.location, pr = loc && loc.protocol;
+    return HAS_DOM && (pr === 'http:' || pr === 'https:' || pr === 'file:');
+  }
+  // once, lazily, from unlock() (= inside the first user gesture, so iOS lets the element / context play)
+  function hypeLoad() {
+    if (hype_.loading || hype_.buf || hype_.el || hype_.failed || !pageOk()) return;
+    hype_.loading = true;
+    var fileUrl = root.location.protocol === 'file:';
+    if (ctx && root.fetch && !fileUrl) {
+      root.fetch(HYPE.src).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ctx.decodeAudioData(ab, res, rej);       // old Safari: callbacks only
+          if (p && p.then) p.then(res, rej);
+        });
+      }).then(function (buf) {
+        hype_.buf = buf; hype_.mode = 'buffer'; hype_.loading = false;
+      }).catch(function (e) { hype_.err = String(e && e.message || e); hypeElement(); });
+    } else hypeElement();
+  }
+  // fallback (file://, no fetch, decode failed): a plain media element, without ducking precision
+  function hypeElement() {
+    hype_.loading = false;
+    if (typeof root.Audio === 'undefined') { hype_.failed = true; return; }
+    try {
+      var a = new root.Audio();
+      if (a.setAttribute) { a.setAttribute('playsinline', ''); a.setAttribute('x-webkit-airplay', 'deny'); }
+      a.preload = 'auto'; a.src = HYPE.src;
+      if (a.load) a.load();
+      hype_.el = a; hype_.mode = 'element';
+    } catch (e) { hype_.failed = true; hype_.err = String(e && e.message || e); }
+  }
+  // triggers ask for a level (1 = short, 2 = full) — requests of one moment (a landing fires several tricks)
+  // are merged for 40 ms, then the clip plays once; never stacked, cooldown from the start of the last one
+  function hypeWant(level, why) {
+    if (!hypeAllowed() || !(hype_.buf || hype_.el)) return;
+    if (level > hype_.want) { hype_.want = level; hype_.why = why; }
+    if (!hype_.timer && root.setTimeout) hype_.timer = root.setTimeout(hypeFlush, 40);
+  }
+  function hypeFlush() {
+    var lv = hype_.want, why = hype_.why;
+    hype_.timer = null; hype_.want = 0; hype_.why = null;
+    if (lv) hypePlay(lv >= 2, why);
+  }
+  // → {off: seconds into the file, len: seconds to play}
+  function hypeSpan(full) {
+    var total = hype_.buf ? hype_.buf.duration - HYPE.start : (hype_.el && isFinite(hype_.el.duration) ? hype_.el.duration - HYPE.start : 4);
+    var len = HYPE.dur != null ? Math.min(HYPE.dur, total) : total;
+    if (full) return { off: HYPE.start, len: Math.max(0.3, len) };
+    var ss = clamp(+HYPE.shortStart || 0, 0, Math.max(0, len - 0.5));
+    return { off: HYPE.start + ss, len: Math.max(0.3, Math.min(len - ss, HYPE.short)) };
+  }
+  function hypePlay(full, why) {
+    if (!hypeAllowed()) return false;
+    var now = nowMs() / 1000;
+    if (now < hype_.until || now - hype_.lastAt < HYPE.cooldown) return false;
+    var span = hypeSpan(full), len = span.len, fade = Math.min(HYPE.fade, len * 0.3);
+    if (hype_.buf && running()) {
+      var t = ctx.currentTime + 0.02;
+      var src = ctx.createBufferSource(); src.buffer = hype_.buf;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(HYPE.vol, t + 0.012);
+      g.gain.setValueAtTime(HYPE.vol, t + len - fade);
+      g.gain.linearRampToValueAtTime(0.0001, t + len);
+      src.connect(g); g.connect(sfxBus);
+      src.start(t, span.off, len + 0.02);
+      track(t + len);
+      if (bedBus) {                                      // duck music, engine and wind under the clip
+        var bg = bedBus.gain;
+        try { bg.cancelScheduledValues(t); } catch (e) { }
+        bg.setValueAtTime(bg.value, t); bg.linearRampToValueAtTime(HYPE.duck, t + 0.08);
+        bg.setValueAtTime(HYPE.duck, t + len - 0.05); bg.linearRampToValueAtTime(1, t + len + 0.45);
+      }
+    } else if (hype_.el) {
+      var a = hype_.el;
+      try {
+        if (a.pause) a.pause();
+        a.currentTime = span.off; a.volume = HYPE.vol;
+        var p = a.play(); if (p && p.catch) p.catch(function () { });
+        var stopAt = len, steps = 5;
+        for (var k = 1; k <= steps; k++) (function (k) {
+          root.setTimeout(function () { try { a.volume = Math.max(0, HYPE.vol * (1 - k / steps)); if (k === steps && a.pause) a.pause(); } catch (e) { } }, (stopAt - fade + fade * k / steps) * 1000);
+        })(k);
+      } catch (e) { return false; }
+    } else return false;
+    hype_.lastAt = now; hype_.until = now + len; hype_.plays++;
+    if (RB.bus) RB.bus.emit('hype', { full: !!full, reason: why || null, len: len });
+    return true;
+  }
 
   function play(name, opts) {
     if (!running() || !soundOn()) return;
@@ -1412,6 +1549,10 @@
     get duck() { return duckLevel(); },
     // v2 introspection (debug / tests): current music danger level 0..1 and the SFX names
     get intensity() { return music_.intensity; },
+    // v11 hype clip: config (edit in one place), manual trigger (level: true = full clip), state for tests/debug
+    HYPE: HYPE,
+    hype: function (full, why) { try { return hypePlay(!!full, why); } catch (e) { return false; } },
+    get hypeState() { return { mode: hype_.mode, loaded: !!(hype_.buf || hype_.el), loading: hype_.loading, failed: hype_.failed, plays: hype_.plays, err: hype_.err, duration: hype_.buf ? hype_.buf.duration : null }; },
     sfxNames: function () { return Object.keys(SFX); }
   };
 })();

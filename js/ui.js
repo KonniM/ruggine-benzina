@@ -470,12 +470,13 @@
     ui.rootEl = r;
     r.innerHTML = spriteSVG() +
       '<div class="layer-host"></div><div class="layer-toasts"></div><div class="layer-quiz"></div>' +
-      '<div class="layer-ov"></div><div class="layer-modal"></div>';
+      '<div class="layer-ov"></div><div class="layer-modal"></div><div class="layer-meme"></div>';
     ui.host = r.querySelector('.layer-host');
     ui.toastLayer = r.querySelector('.layer-toasts');
     ui.quizLayer = r.querySelector('.layer-quiz');
     ui.ovLayer = r.querySelector('.layer-ov');
     ui.modalLayer = r.querySelector('.layer-modal');
+    ui.memeLayer = r.querySelector('.layer-meme');
 
     // In-ride UI must react to touch pointerup: while another finger holds Gas/Brake the browser's
     // tap recognizer has failed and no synthetic click is generated (iOS WebKit + Chromium).
@@ -517,6 +518,9 @@
       RB.bus.on('stew', onStewEaten);
       RB.bus.on('cooked', onCooked);
       RB.bus.on('robbed', onRobbed);
+      // v11 memes
+      RB.bus.on('sixseven', onSixSeven);
+      RB.bus.on('hype', onHype);
     }
     applyRootClasses();
   }
@@ -756,6 +760,74 @@
           } }
         ]
       });
+    },
+    // v4.3 save transfer: a downloadable file + a copyable code (iPhone-friendly), import from file or pasted code
+    'save-export': function () {
+      var code = '';
+      try { RB.store.save(); code = RB.store.exportCode(); } catch (e) { log(e); }
+      if (!code) return;
+      try {
+        var blob = new Blob([JSON.stringify(RB.save)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = 'ruggine-benzina-spielstand.json';
+        document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 4000);
+      } catch (e) { log(e); }
+      var copied = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(function () { copied = true; }, function () { }); } } catch (e) { }
+      RB.ui.modal({
+        title: 'Salvataggio esportato',
+        it: 'Il file è stato scaricato. In alternativa copia questo codice e incollalo sull\'altro dispositivo in Impostazioni → Importa.',
+        de: 'Die Datei wurde heruntergeladen. Alternativ diesen Code kopieren und auf dem anderen Gerät unter Einstellungen → Spielstand laden einfügen.',
+        html: '<textarea class="save-code" readonly rows="4" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)">' + esc(code) + '</textarea>',
+        buttons: [
+          { label: 'Copia codice', de: 'Code kopieren', cls: 'btn-cyan', close: false, onClick: function () {
+            var ta = document.querySelector('.modal .save-code');
+            try { if (ta) { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); document.execCommand('copy'); } } catch (e) { }
+            try { if (navigator.clipboard) navigator.clipboard.writeText(code); } catch (e) { }
+            RB.ui.toast('Codice copiato', 'Code kopiert', { kind: 'info', duration: 1.6 });
+          } },
+          { label: 'Fatto', de: 'Fertig', cls: 'btn-metal' }
+        ]
+      });
+    },
+    'save-import': function () {
+      function apply(text) {
+        var ok = false;
+        try { ok = RB.store.importData(text); } catch (e) { log(e); }
+        if (!ok) { RB.ui.toast('Codice non valido', 'Ungültiger Spielstand', { kind: 'info', duration: 2.5 }); return false; }
+        applyRootClasses();
+        go('title');
+        RB.ui.toast('Salvataggio caricato!', 'Spielstand geladen!', { kind: 'info', duration: 2.5 });
+        return true;
+      }
+      var m = RB.ui.modal({
+        title: 'Importa salvataggio',
+        it: 'Scegli il file del salvataggio oppure incolla il codice. I progressi attuali su questo dispositivo verranno sostituiti.',
+        de: 'Spielstand-Datei wählen oder den Code einfügen. Der aktuelle Spielstand auf diesem Gerät wird ersetzt.',
+        html: '<textarea class="save-paste" rows="4" placeholder="RB1:…" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)"></textarea>',
+        buttons: [
+          { label: 'Scegli file', de: 'Datei wählen', cls: 'btn-metal', close: false, onClick: function (close) {
+            var inp = document.querySelector('.save-file');
+            if (!inp) return;
+            inp.value = '';
+            inp.onchange = function () {
+              var f = inp.files && inp.files[0]; if (!f) return;
+              var rd = new FileReader();
+              rd.onload = function () { if (apply(String(rd.result || ''))) close(); };
+              rd.readAsText(f);
+            };
+            inp.click();
+          } },
+          { label: 'Carica codice', de: 'Code laden', cls: 'btn-cyan', close: false, onClick: function (close) {
+            var ta = document.querySelector('.modal .save-paste');
+            if (ta && apply(ta.value)) close();
+          } },
+          { label: 'Annulla', de: 'Abbrechen', cls: 'btn-metal' }
+        ]
+      });
+      return m;
     },
     // vocab
     'voc-review': function () { startDeck('review'); },
@@ -1224,7 +1296,8 @@
     cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter' },
     vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' }, motocarro: { it: 'motocarri lanciabottiglie', de: 'Flaschenwerfer-Dreiräder' },
     catapulta: { it: 'catapulte', de: 'Katapulte' }, scudiero: { it: 'scudieri', de: 'Schildträger' },
-    zattera: { it: 'zattere cannoniere', de: 'Kanonen-Flöße' }
+    zattera: { it: 'zattere cannoniere', de: 'Kanonen-Flöße' },
+    tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur' }
   };
   var WEAPON_NAMES = {
     ram: { it: 'Speroni', de: 'Rammsporne' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer' }, pastizzi: { it: 'Cannone a pastizzi', de: 'Pastizzi-Kanone' },
@@ -2124,6 +2197,41 @@
     }
     if (big) buzz(18);
   }
+  // v11 "SIX SEVEN!": screen-centre pop with the 6 and the 7 bouncing up and down like the hand juggle.
+  // Lives in its own layer on top of everything, so per-save finds (scrap total) also show in the menus.
+  function memePop(cls, html, dur) {
+    if (!HAS_DOM) return;
+    if (!ui.inited) init();
+    var L = ui.memeLayer; if (!L) return;
+    var el = q1('.' + cls, L);
+    if (!el) { el = document.createElement('div'); L.appendChild(el); }
+    el.className = cls;
+    el.innerHTML = html;
+    void el.offsetWidth;
+    el.className = cls + ' show';
+    cancelTag(cls);
+    later(dur, function () { if (el.parentNode) el.className = cls; }, cls);
+  }
+  function onSixSeven(e) {
+    if (!e) return;
+    var lb = e.label || {}, pr = P(lb);
+    memePop('six7-pop',
+      '<div class="s7-row"><span class="s7-hand l">🤲</span><span class="s7-n s7-6">6</span><span class="s7-n s7-7">7</span><span class="s7-hand r">🤲</span></div>' +
+      '<b class="s7-title">SIX SEVEN!</b>' +
+      '<span class="s7-what">' + esc(pr.main) + '</span>' + (pr.help ? deHud(pr.help, 's7-de') : '') +
+      (e.scrap > 0 ? '<em class="s7-bonus">+' + e.scrap + ' ' + ico('gear') + '</em>' : '<em class="s7-bonus capped">max 3 / giro</em>') +
+      '<small class="s7-count">67 trovati: ' + num(e.kinds) + '/' + num(e.total) + '</small>', 2.6);
+    buzz(30);
+  }
+  function onHype() {
+    if (ui.screen !== 'play') return;
+    memePop('tiki-pop', '<b>TIKI TIKI!</b>', 1.5);
+  }
+  function memeCount() {
+    var m = RB.save && RB.save.meme;
+    var total = (RB.game && RB.game.six7Kinds) ? RB.game.six7Kinds().length : 9;
+    return { found: m && m.found ? Object.keys(m.found).length : 0, total: total, n: m ? num(m.n67) : 0, sahur: m ? num(m.sahurBeaten) : 0 };
+  }
   function onComboEnd(e) {
     if (!hud) return;
     hud.evCombo = null;
@@ -2177,7 +2285,7 @@
       if (t) { var tp = P(e); t.innerHTML = '<i>«' + esc(tp.main) + '»</i>' + deHud(tp.help); return; }
     }
     if (hud && hud.bossCardUntil > ui.clock) return;   // card still up: do not stack a toast on it
-    toast(e.it, e.de, { kind: 'taunt', speak: e.it, es: e.es, duration: 3.2 });
+    toast(e.it, e.de, { kind: 'taunt', speak: e.nospeak ? false : e.it, es: e.es, duration: 3.2 });
   }
   function onBossPhase(e) {
     if (!hud) return;
@@ -2289,7 +2397,7 @@
           '<button class="btn" data-act="retry">' + ico('retry') + ' Ricomincia' + de('Neustart') + '</button>' +
           '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' Mappa' + de('Karte') + '</button>' +
         '</div>' +
-        '<div class="pause-togs">' + tog('sound', 'speaker', 'Suoni') + tog('music', 'music', 'Musica') + tog('tts', 'voice', 'Voce') +
+        '<div class="pause-togs">' + tog('sound', 'speaker', 'Suoni') + tog('music', 'music', 'Musica') + tog('tts', 'voice', 'Voce') + tog('hype', 'flame', 'Clip TIKI') +
           '<button class="tog-pill help" data-act="tricks-help">' + ico('up') + 'Acrobazie</button></div>' +
       '</div>');
   }
@@ -2721,6 +2829,11 @@
         (jack > 0 ? '<div class="rv jack"><small>' + ico('jack') + 'Jackfruit</small><b>+' + jack + '</b></div>' : '') +
         '</div>';
     }
+    if (num(r.six7) > 0) {
+      v2stats += '<div class="res-v2 six7"><div class="rv"><small>🤲 Six seven' + de('67-Bonus') + '</small><b>×' + Math.round(num(r.six7)) + '</b>' +
+        (num(r.six7Scrap) > 0 ? '<em class="rv-new">+' + Math.round(num(r.six7Scrap)) + ' ⚙</em>' : '') + '</div>' +
+        '<div class="rv"><small>67 trovati' + de('67 gefunden') + '</small><b>' + memeCount().found + '/' + memeCount().total + '</b></div></div>';
+    }
     var bossRow = '';
     if (bossType) {
       var rbi = bossInfo(bossType, typeof bossRaw === 'object' ? bossRaw : null);
@@ -3074,6 +3187,7 @@
           tog('music', 'music', 'Musica', 'Musik') +
           tog('tts', 'voice', 'Lettura automatica', (learn() === 'de' ? 'Deutsch' : (learn() === 'es' ? 'Spanisch' : 'Italienisch')) + ' automatisch vorlesen (🔊 geht immer)') +
           tog('haptics', 'bolt', 'Vibrazione', 'Vibration') +
+          tog('hype', 'flame', 'Clip TIKI', 'Kurzer Song-Clip bei krassen Tricks') +
           '<div class="set-row col"><span class="set-lbl"><b>Lingua da imparare</b><span class="de always">Lernsprache</span></span>' +
             '<div class="seg seg-learn"><button class="' + (learn() === 'it' ? 'on' : '') + '" data-act="learnset" data-val="it">🇮🇹 Italiano</button>' +
             '<button class="' + (learn() === 'de' ? 'on' : '') + '" data-act="learnset" data-val="de">🇩🇪 Tedesco</button>' +
@@ -3086,6 +3200,13 @@
         '<section class="plate set-card">' +
           '<div class="set-row col"><span class="set-lbl"><b>Progressi</b><span class="de always">Spielstand</span></span>' +
             '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' tappe · ' + ico('star') + totalStars() + ' stelle · ' + ico('gear') + ((RB.save && RB.save.scrap) || 0) + ' rottami</div>' +
+            (function () { var mc = memeCount(); return '<div class="muted small meme-stats">🤲 67 trovati: <b>' + mc.found + '/' + mc.total + '</b> (' + mc.n + '×)' + (mc.sahur ? ' · Sahur sconfitto ×' + mc.sahur : '') + '</div>'; })() +
+            '<div class="save-xfer">' +
+              '<button class="btn btn-cyan" data-act="save-export">' + ico('flag') + ' Esporta salvataggio' + de('Spielstand sichern') + '</button>' +
+              '<button class="btn btn-metal" data-act="save-import">' + ico('play') + ' Importa salvataggio' + de('Spielstand laden') + '</button>' +
+              '<input type="file" class="save-file" accept=".json,.txt,application/json,text/plain" hidden>' +
+            '</div>' +
+            '<small class="muted">Per portare i progressi su un altro dispositivo o sito · Um den Spielstand auf ein anderes Gerät oder eine andere Adresse mitzunehmen</small>' +
             '<button class="btn btn-danger" data-act="reset">' + ico('cross') + ' Cancella progressi' + de('Fortschritt löschen') + '</button></div>' +
         '</section>' +
         '<p class="credits">Ruggine &amp; Benzina · un gioco per imparare l\'italiano in sella, tra le pietre dorate di Malta.</p>' +

@@ -73,7 +73,11 @@
       'Zerstöre einen Gegner, während du in der Luft bist.', 200),
     T('super_corsaro', 'Super Corsaro', 'Super-Korsar',
       "Salto all'indietro e nemico abbattuto nello stesso salto!",
-      'Rückwärtssalto und Abschuss im selben Sprung!', 500, { big: true })
+      'Rückwärtssalto und Abschuss im selben Sprung!', 500, { big: true }),
+    // v11 easter egg (enemies.js 'tungtung', night levels): the living log with the bat
+    T('sahur', 'Sahur sconfitto!', 'Sahur besiegt!',
+      'Di notte, a volte, un tronco con la mazza ti insegue. Abbattilo!',
+      'Nachts jagt dich manchmal ein Holzklotz mit Schläger. Hau ihn um!', 670, { big: true })
   ];
   var BY_ID = {};
   for (var li = 0; li < LIST.length; li++) BY_ID[LIST[li].id] = LIST[li];
@@ -340,6 +344,10 @@
       dodgePerfect: function (d) {
         if (dead || ended) return;
         award('schivata', { source: d && d.source ? d.source : null });
+      },
+      sahurDefeated: function (d) {
+        if (dead || ended) return;
+        award('sahur', { airborne: !!(d && d.airborne) });
       },
       crash: function () { crashNow(); },
       finish: function () { finishNow(); }

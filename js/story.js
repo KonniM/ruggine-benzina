@@ -1243,6 +1243,24 @@
     if (p.people) { for (i = 0; i < 4; i++) { var px = bx - 140 + i * 60 + (i > 1 ? bw + 200 : 0); block(c, px - 12, gy - 60, 24, 46, ['#3a5a7a', '#7a3a3a', '#5a7a3a', '#6a5a7a'][i]); disc(c, px, gy - 72, 12, '#c99a6a'); } }
     if (night) rateEmit('note', gx + gw * 0.5, dy + 60, 1.2, dt, { dir: -PI / 2, speed: 25, r: 10, life: 3, jx: gw * 0.6 });
   }
+  // v11 cameo: Tung Tung Tung Sahur (the living log from the night levels) drums the beat on a cajón with his bat
+  var tungBeatN = -1;
+  function tungCameo(c, x, gy, T) {
+    var cyc = 1.2, ph = T % cyc, beats = [0, 0.27, 0.54], hit = 0, i;
+    for (i = 0; i < beats.length; i++) if (ph >= beats[i] && ph < beats[i] + 0.13) hit = 0.13 - (ph - beats[i]);
+    var n = Math.floor(T / cyc) * 3 + (ph >= 0.54 ? 2 : (ph >= 0.27 ? 1 : 0));
+    if (n !== tungBeatN) {
+      if (tungBeatN >= 0 && RB.audio && RB.audio.sfx && cafe.el) RB.audio.sfx('tung', { dist: 18, i: n % 3 });   // soft, only in the open café
+      tungBeatN = n;
+    }
+    block(c, x + 46, gy - 56, 60, 56, '#a8743e'); rect(c, x + 54, gy - 48, 44, 4, '#6e4422'); disc(c, x + 76, gy - 26, 9, '#3a2414');   // the cajón
+    if (RB.enemies && RB.enemies.drawTungFigure) RB.enemies.drawTungFigure(c, x, gy, 160, T, hit);
+    if (Math.sin(T * 0.7) > 0.82) {          // now and then he shouts it
+      c.save(); c.font = 'bold 22px "Arial Black", Impact, sans-serif'; c.textAlign = 'center';
+      c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillText('TUNG TUNG TUNG… SAHUR!', x + 2, gy - 196); c.fillStyle = '#ffe9a8'; c.fillText('TUNG TUNG TUNG… SAHUR!', x, gy - 198);
+      c.restore();
+    }
+  }
   function drawCafeInt(c, W, T, p, dt) {
     p = p || {};
     var gy = 620, music = !!p.music;
@@ -1294,6 +1312,7 @@
       disc(c, sx2, gy - 168, 16, '#3a2a2a'); line(c, sx2 + 30, gy - 20, sx2 + 30, gy - 150, '#2a2a2a', 3); disc(c, sx2 + 22, gy - 156, 6, '#2a2a2a');
       rateEmit('note', sx2, gy - 190, 2.2, dt, { dir: -PI / 2, spread: 1.2, speed: 40, r: 12, life: 3 });
       rateEmit('note', px, gy - 140, 1.4, dt, { dir: -PI / 2, spread: 1.2, speed: 40, r: 10, life: 3 });
+      tungCameo(c, px + 240, gy - 2, T);
     }
     // potted plant
     block(c, W * 0.92, gy - 80, 70, 80, '#a86a4a');

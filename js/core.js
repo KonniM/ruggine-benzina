@@ -80,7 +80,7 @@
       // learn: 'it' = learn Italian (German help) | 'de' = learn German (Italian help) | 'es' = learn Spanish
       // (German help); learnChosen: the
       // language chooser was answered (old saves get it once, with Italian preselected)
-      settings: { sound: true, music: true, tts: true, german: 'show', haptics: true, learn: 'it', learnChosen: false },
+      settings: { sound: true, music: true, tts: true, german: 'show', haptics: true, learn: 'it', learnChosen: false, hype: true },
       stats: { crashes: 0, distance: 0, quizOk: 0, quizKo: 0, wordsCollected: 0, playTime: 0, kills: 0, stewEaten: 0 },
       upgrades: {},
       wear: { motor: 0, wheels: 0, frame: 0 },
@@ -88,7 +88,9 @@
       atOfficina: false,
       trips: 0, robbed: 0,
       bosses: {},
-      tricks: { best: 0, total: 0, backflips: 0, frontflips: 0 }
+      tricks: { best: 0, total: 0, backflips: 0, frontflips: 0 },
+      // v11 memes: the "six seven" bonuses found (kind -> 1), how many / how much scrap, Tung Tung Tung Sahur
+      meme: { found: {}, n67: 0, scrap67: 0, sahurSeen: 0, sahurBeaten: 0 }
     };
   }
   function merge(base, over) {
@@ -108,7 +110,7 @@
   // Brings any loaded object (v1 save, damaged save, hot snapshot) to a valid v2 save.
   function normalize(s) {
     var d = defaultSave(), k;
-    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks'].forEach(function (f) {
+    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme'].forEach(function (f) {
       if (!isObj(s[f])) s[f] = d[f];
     });
     if (!Array.isArray(s.owned)) s.owned = [];
@@ -131,6 +133,8 @@
     s.trips = nonNegInt(s.trips);
     s.robbed = nonNegInt(s.robbed);
     for (k in d.tricks) s.tricks[k] = nonNegInt(s.tricks[k]);
+    if (!isObj(s.meme.found)) s.meme.found = {};
+    ['n67', 'scrap67', 'sahurSeen', 'sahurBeaten'].forEach(function (f) { s.meme[f] = nonNegInt(s.meme[f]); });
     for (k in s.levels) {
       if (!Object.prototype.hasOwnProperty.call(s.levels, k)) continue;
       var L = s.levels[k];
@@ -177,6 +181,37 @@
     },
     reset: function () {
       RB.save = defaultSave(); ensureStarter(); RB.store.save();
+    },
+    // v4.3: move a save between devices / web addresses (localStorage is per site).
+    // exportCode() → "RB1:<base64 of the JSON>"; importData() takes that code, a raw JSON string or an object.
+    exportCode: function () {
+      var json = JSON.stringify(RB.save);
+      var b64 = '';
+      try { b64 = root.btoa ? root.btoa(unescape(encodeURIComponent(json))) : Buffer.from(json, 'utf8').toString('base64'); } catch (e) { b64 = ''; }
+      return 'RB1:' + b64;
+    },
+    parseImport: function (input) {
+      var data = input;
+      if (typeof input === 'string') {
+        var t = input.replace(/\s+/g, '');
+        if (/^RB1:/.test(t)) {
+          var raw = t.slice(4);
+          try { t = root.atob ? decodeURIComponent(escape(root.atob(raw))) : Buffer.from(raw, 'base64').toString('utf8'); } catch (e) { return null; }
+        } else t = String(input).trim();
+        try { data = JSON.parse(t); } catch (e) { return null; }
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+      // must look like one of our saves
+      if (!('levels' in data) && !('scrap' in data) && !('srs' in data) && !('owned' in data)) return null;
+      return data;
+    },
+    importData: function (input) {
+      var data = RB.store.parseImport(input);
+      if (!data) return false;
+      RB.save = RB.store.migrate(data);
+      ensureStarter();
+      RB.store.save();
+      return true;
     }
   };
 
@@ -366,7 +401,8 @@
         boss: null, bossDefeated: false, jackfruit: 0, stewEaten: 0, flips: { back: 0, front: 0 },
         ended: false, robbed: null, cooked: 0,
         wearStart: copyWear(sim.state.wear || RB.save.wear),
-        _slowT: 0, _slowK: 1, _stew: null, _tauntT: 0
+        _slowT: 0, _slowK: 1, _stew: null, _tauntT: 0,
+        six7: { got: {}, paid: 0, n: 0, scrap: 0 }, _s7: { speedT: 0, air: false, x0: 0, t0: 0, lastScrap: 0 }
       };
       if (RB.enemies && typeof RB.enemies.create === 'function') {
         try { s.enemies = RB.enemies.create(runtime, sim, stats) || null; } catch (e) { s.enemies = null; if (root.console) console.error('[enemies]', e); }
@@ -598,6 +634,7 @@
       s.sim.step(sdt, inp);
       if (s.enemies && s.enemies.update) s.enemies.update(sdt, inp);
       if (s.tricks && s.tricks.update) s.tricks.update(sdt, inp);
+      game._six7Tick(s, dt);
       if (s._stew) {
         // stew pot picked up this frame: heal unless physics already did it during the step
         var p = s._stew; s._stew = null;
@@ -628,6 +665,7 @@
       var stars = 1;
       if (s.time <= def.parTime) stars++;
       if ((s.quizzes.asked > 0 && quizRatio >= 0.75) || (s.quizzes.asked === 0 && crateTotal > 0 && s.crates.length >= crateTotal * 0.5)) stars++;
+      if (six7Time(s.time)) game.six7('time', { s: s });
       var finishBonus = 10 + (def.difficulty || 1) * 10;
       var starBonus = Math.max(0, stars - (prev.stars || 0)) * 15;
       var total = s.scrap + finishBonus + starBonus;
@@ -652,7 +690,8 @@
         kills: s.kills, boss: s.bossDefeated ? s.boss : null, bossDefeated: s.bossDefeated,
         jackfruit: s.jackfruit, stewEaten: s.stewEaten, cooked: s.cooked,
         inventory: { jackfruit: RB.save.inventory.jackfruit, stew: RB.save.inventory.stew },
-        wear: copyWear(RB.save.wear), wearBefore: s.wearStart
+        wear: copyWear(RB.save.wear), wearBefore: s.wearStart,
+        six7: s.six7.n, six7Scrap: s.six7.scrap, six7Total: Object.keys(RB.save.meme.found).length
       };
       game._later(1.6, function () {
         // story.js: the café arrival / the ending play before the results (no DOM → false)
@@ -679,6 +718,91 @@
         game.go('garage', { atOfficina: true, trip: s.result, back: 'map' });
       });
     }
+  };
+
+  // ------------------------------------------------------------------ v11 "SIX SEVEN" (the 6-7 meme)
+  // Whenever a 67 shows up in play the rider gets a bonus: +67 scrap, a big "SIX SEVEN!" pop (ui), a jingle and
+  // the TIKI hype clip (audio). Each kind pays at most once per ride (bank/quiz: once per save) and a ride
+  // pays for at most SIX7.CAP of them (Tung Tung's +67 is extra). Event: 'sixseven' {kind, label, scrap, ...}.
+  var SIX7 = {
+    BONUS: 67, CAP: 3, HOLD: 0.3,
+    KINDS: {
+      speed: { it: '67 km/h!', de: 'Genau 67 km/h!', es: '¡67 km/h!' },
+      scrap: { it: '67 rottami!', de: 'Genau 67 Schrott!', es: '¡67 chatarras!' },
+      hp: { it: 'Integrità 67!', de: 'Zustand genau 67!', es: '¡Integridad 67!' },
+      jump: { it: 'Salto da 6,7 m!', de: 'Sprung über 6,7 m!', es: '¡Salto de 6,7 m!' },
+      combo: { it: 'Combo col 67!', de: 'Kombo mit 67!', es: '¡Combo con 67!' },
+      time: { it: 'Tempo col 67!', de: 'Zeit mit 67!', es: '¡Tiempo con 67!' },
+      bank: { it: '67 rottami in tasca!', de: 'Genau 67 Schrott gespart!', es: '¡67 chatarras ahorradas!', save: true },
+      quiz: { it: 'La 67ª risposta giusta!', de: 'Die 67. richtige Antwort!', es: '¡La respuesta correcta n.º 67!', save: true },
+      sahur: { it: 'Sahur sconfitto!', de: 'Sahur besiegt!', es: '¡Sahur derrotado!' }
+    }
+  };
+  // a finish time "with a 67": 67.x s (shown 1:07.x) or the digits on the clock contain 67 (0:06.7, 1:16.7, 0:46.7 …)
+  function six7Time(t) {
+    if (!(t > 0)) return false;
+    if (Math.floor(t) === 67) return true;
+    return String(RB.util.fmtTime(t)).replace(/\D/g, '').indexOf('67') >= 0;
+  }
+  // award one 67 bonus. o: {s: session (default the live one), free: ignore the per-ride cap, value}
+  game.six7 = function (kind, o) {
+    o = o || {};
+    var K = SIX7.KINDS[kind]; if (!K) return null;
+    var meme = RB.save.meme, s = o.s !== undefined ? o.s : live();
+    if (K.save && meme.found[kind]) return null;
+    if (s && s.six7.got[kind]) return null;
+    var paid = 0, capped = false;
+    if (s && !K.save) {
+      s.six7.got[kind] = 1; s.six7.n++;
+      if (o.free || s.six7.paid < SIX7.CAP) { paid = SIX7.BONUS; if (!o.free) s.six7.paid++; }
+      else capped = true;
+      s.scrap += paid; s.six7.scrap += paid;
+      s._s7.lastScrap = s.scrap;               // the bonus itself never counts as "the counter hit 67"
+    } else {                                   // once-per-save kinds go straight into the saved scrap
+      if (s) { s.six7.n++; }
+      paid = SIX7.BONUS;
+      RB.save.scrap += paid;
+      game._s7bank = RB.save.scrap;
+    }
+    var first = !meme.found[kind];
+    meme.found[kind] = 1; meme.n67++; meme.scrap67 += paid;
+    var ev = { kind: kind, label: { it: K.it, de: K.de, es: K.es }, scrap: paid, capped: capped, first: first,
+      count: meme.n67, kinds: Object.keys(meme.found).length, total: Object.keys(SIX7.KINDS).length, value: o.value };
+    if (paid) floatText('+' + paid + ' ⚙  6-7!', s, 3.6, '#ffe14d');
+    haptic(40);
+    RB.bus.emit('sixseven', ev);
+    RB.store.save();
+    return ev;
+  };
+  game.six7Kinds = function () { return Object.keys(SIX7.KINDS); };
+  // per ride frame: speedometer, scrap counter, integrity and jump length
+  game._six7Tick = function (s, dt) {
+    if (!s || s.over || s.ended || !s.six7) return;
+    var st = s.sim.state, m = s._s7;
+    if (st.crashed) { m.speedT = 0; m.air = false; return; }
+    // the HUD speedometer shows exactly 67 km/h for SIX7.HOLD seconds (a 66/68 flicker does not reset it)
+    var sp = Math.round(Math.abs(num(st.speed, 0)) * 3.6);
+    if (sp === 67) { m.speedT += dt; if (m.speedT >= SIX7.HOLD) game.six7('speed', { s: s }); }
+    else if (sp < 66 || sp > 68) m.speedT = 0;
+    // the ride's scrap counter lands on 67 (pickups, kills, tricks — not the 67 bonus itself)
+    if (s.scrap !== m.lastScrap) { m.lastScrap = s.scrap; if (s.scrap === 67) game.six7('scrap', { s: s }); }
+    // integrity: after taking damage the bike sits at exactly 67 hp
+    var hp = num(st.hp, 0), hpMax = num(st.hpMax, 0);
+    if (hp < hpMax - 0.5 && hpMax > 67.5 && Math.round(hp) === 67) game.six7('hp', { s: s });
+    // a jump that carries the bike 6.7 m (take-off to landing, rounded to 10 cm)
+    if (st.airborne && !m.air) { m.air = true; m.x0 = num(st.x, 0); m.t0 = num(st.t, 0); }
+    else if (!st.airborne && m.air) {
+      m.air = false;
+      var len = num(st.x, 0) - m.x0;
+      if (num(st.t, 0) - m.t0 >= 0.3 && Math.round(len * 10) === 67) game.six7('jump', { s: s, value: len });
+    }
+  };
+  // every frame on every screen: the saved scrap total / the 67th right answer (once per save)
+  game._six7Global = function () {
+    var sv = RB.save; if (!sv || !sv.meme) return;
+    if (game._s7bank === undefined) { game._s7bank = sv.scrap; game._s7quiz = sv.stats.quizOk; return; }
+    if (sv.scrap !== game._s7bank) { game._s7bank = sv.scrap; if (sv.scrap === 67) game.six7('bank', { s: null }); }
+    if (sv.stats.quizOk !== game._s7quiz) { game._s7quiz = sv.stats.quizOk; if (sv.stats.quizOk === 67) game.six7('quiz', { s: live() }); }
   };
 
   // ------------------------------------------------------------------ session event wiring
@@ -769,6 +893,7 @@
       s.trickPoints += pts;
       if (pts > s.bestCombo) s.bestCombo = pts;
       if (sc > 0) { s.scrap += sc; sfx('scrap'); floatText('+' + sc + ' ⚙', s, 3.1, '#7df9ff'); }
+      if (pts > 0 && String(pts).indexOf('67') >= 0) game.six7('combo', { s: s, value: pts });
     });
 
     // ---- enemies & bosses
@@ -781,6 +906,14 @@
       if (e && e.airborne) game.slowmo(0.18, 0.45);
     });
     RB.bus.on('playerHit', function (e) { if (live()) haptic(e && e.dmg > 15 ? 45 : 25); });
+    // Tung Tung Tung Sahur (enemies.js easter egg): seen / beaten -> the meme pays 67
+    RB.bus.on('sahurSpawn', function () { if (live()) RB.save.meme.sahurSeen++; });
+    RB.bus.on('sahurDefeated', function () {
+      var s = live(); if (!s) return;
+      RB.save.meme.sahurBeaten++;
+      game.six7('sahur', { s: s, free: true });
+      game.slowmo(0.5, 0.35);
+    });
     RB.bus.on('bossStart', function (e) {
       var s = live(); if (!s) return;
       var b = e && e.boss;
@@ -847,6 +980,7 @@
     last = now;
     try {
       game._tickTimers(dt);
+      game._six7Global();
       var s = game.session;
       if (game.screen === 'play' && s) {
         var held = !!(RB.story && RB.story.holding && RB.story.holding());   // a cutscene freezes the ride
