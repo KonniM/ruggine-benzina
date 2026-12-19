@@ -113,6 +113,32 @@
       name: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur', es: 'Tung Tung Tung Sahur' },
       desc: { it: 'Un tronco vivo con la mazza. Di notte ti insegue suonando la strada come un tamburo: seminalo o abbattilo!', de: 'Ein lebendiger Holzklotz mit Baseballschläger. Nachts trommelt er auf der Straße und rennt dir hinterher: Häng ihn ab oder hau ihn um!', es: 'Un tronco vivo con un bate. De noche te persigue tocando la calle como un tambor: ¡déjalo atrás o derríbalo!' },
       hp: 40, scrap: 0, bonus: 67, hw: 0.42, y0: 0, y1: 2.35, maxV: 13.5, acc: 14, from: 'behind', gap: 4, easter: true
+    },
+    // ---- v12 world 2 "Malta di Sotto": the creatures of the rust under the island
+    talpa: {
+      name: { it: 'La talpa trivella', de: 'Der Bohr-Maulwurf', es: 'El topo taladro' },
+      desc: { it: 'Scava sotto la strada e sbuca dove vedi il segno rosso. Quando è fuori, stordita, colpiscila!', de: 'Gräbt unter der Straße und bricht dort hervor, wo du die rote Markierung siehst. Wenn er draußen und benommen ist, triff ihn!', es: 'Cava bajo la calle y asoma donde ves la marca roja. Cuando está fuera, aturdido, ¡golpéalo!' },
+      hp: 52, scrap: 5, hw: 0.9, y0: 0, y1: 1.3, maxV: 32, acc: 20, from: 'spot', gap: 16
+    },
+    pipistrello: {
+      name: { it: 'Il pipistrello di ruggine', de: 'Die Rost-Fledermaus', es: 'El murciélago de óxido' },
+      desc: { it: 'Volano in gruppi di tre e scendono in picchiata uno dopo l\'altro. Guarda i segni e cambia velocità!', de: 'Sie fliegen in Dreiergruppen und stoßen nacheinander herab. Achte auf die Markierungen und ändere dein Tempo!', es: 'Vuelan en grupos de tres y se lanzan en picado uno tras otro. ¡Mira las marcas y cambia de velocidad!' },
+      hp: 18, scrap: 2, hw: 0.6, y0: -0.35, y1: 0.4, from: 'air', gap: 3, fly: true
+    },
+    ragno: {
+      name: { it: 'Il ragno di ferro', de: 'Die Eisenspinne', es: 'La araña de hierro' },
+      desc: { it: 'Appeso al filo sotto la volta: scende sul punto segnato in rosso. A terra è lento: colpiscilo prima che risalga!', de: 'Hängt am Faden unter dem Gewölbe und lässt sich auf die rot markierte Stelle fallen. Am Boden ist sie langsam: Triff sie, bevor sie wieder hochklettert!', es: 'Cuelga de su hilo bajo la bóveda y cae en el punto marcado en rojo. En el suelo es lenta: ¡golpéala antes de que vuelva a subir!' },
+      hp: 50, scrap: 5, hw: 0.95, y0: 0, y1: 1.0, from: 'spot', gap: 16, fly: true
+    },
+    minatore: {
+      name: { it: 'Il minatore col carrello', de: 'Der Bergmann im Lorenwagen', es: 'El minero de la vagoneta' },
+      desc: { it: 'Corre davanti a te sul carrello e lancia candelotti di dinamite. Quando la miccia brilla, preparati!', de: 'Fährt im Lorenwagen vor dir her und wirft Dynamitstangen. Wenn die Lunte funkelt, mach dich bereit!', es: 'Va delante de ti en su vagoneta y lanza cartuchos de dinamita. Cuando brilla la mecha, ¡prepárate!' },
+      hp: 58, scrap: 5, hw: 1.05, y0: 0, y1: 2.1, maxV: 30, acc: 14, life: 24, from: 'ahead', gap: 4
+    },
+    spora: {
+      name: { it: 'La spora di ruggine', de: 'Die Rostspore', es: 'La espora de óxido' },
+      desc: { it: 'Galleggia sulla strada. Se ti avvicini si gonfia e scoppia in una nuvola di ruggine: sparale da lontano!', de: 'Schwebt über der Straße. Kommst du ihr nahe, bläht sie sich auf und platzt zu einer Rostwolke: Schieß sie von Weitem ab!', es: 'Flota sobre la calle. Si te acercas se hincha y estalla en una nube de óxido: ¡dispárale desde lejos!' },
+      hp: 14, scrap: 1, hw: 0.5, y0: -0.5, y1: 0.5, from: 'spot', gap: 8, fly: true
     }
   };
   // Where Tung Tung Tung Sahur shows up (x = road metre where he jumps out behind the bike): always in the two
@@ -131,7 +157,10 @@
     cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter' }, vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' },
     motocarro: { it: 'motocarri con la vedetta', de: 'Ausguck-Dreiräder' }, catapulta: { it: 'catapulte', de: 'Katapulte' },
     scudiero: { it: 'scudieri corazzati', de: 'gepanzerte Schildträger' }, zattera: { it: 'zattere a ruote', de: 'Räderflöße' },
-    tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze' }
+    tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze' },
+    talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
+    ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
+    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' }
   };
 
   // The crews of the Corsari della Ruggine: purely cosmetic, chosen per enemy from a hash of its seed.
@@ -237,6 +266,43 @@
         stun: { it: 'Il motore si surriscalda! Riparatelo, subito!', de: 'Der Motor überhitzt! Repariert ihn, sofort!' },
         defeat: { it: 'Impossibile… battuto da una bicicletta…', de: 'Unmöglich … besiegt von einem Fahrrad …' }
       }
+    },
+    // ---- v12 world 2 "Malta di Sotto"
+    boss_treno: {
+      name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' },
+      title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn' },
+      big: true, reward: 300, hp: 2300, phases: 3, hw: 6.0, y0: 0, y1: 4.6, offset: 13, maxV: 44, acc: 24,
+      attacks: [['steam', 'coal', 'steam'], ['coal', 'wagon', 'steam', 'coal'], ['wagon', 'steam', 'coal', 'wagon', 'steam']], stunAfter: [3, 4, 4], stunDur: 3.2, gap: [1.3, 1.0, 0.7],
+      taunt: {
+        start: { it: 'Tuuu-tuuu! Biglietto, prego! Non ce l\'hai? Allora sei il mio carbone!', de: 'Tuuu-tuuu! Fahrkarte, bitte! Du hast keine? Dann bist du meine Kohle!' },
+        phase: [{ it: 'Vagoni, staccatevi! Travolgetelo!', de: 'Waggons, abkoppeln! Überrollt ihn!' }, { it: 'Tutto il vapore! Nessuna fermata!', de: 'Volldampf! Kein Halt!' }],
+        stun: { it: 'La caldaia… scotta troppo! Pausa tecnica!', de: 'Der Kessel … ist zu heiß! Technische Pause!' },
+        defeat: { it: 'Capolinea… tutti giù… dal treno…', de: 'Endstation … alle aussteigen …' }
+      }
+    },
+    boss_elefante: {
+      name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' },
+      title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen' },
+      big: false, reward: 260, hp: 1500, phases: 2, hw: 2.6, y0: 0, y1: 4.4, offset: 11, maxV: 44, acc: 26,
+      attacks: [['quake', 'tusk', 'quake'], ['bones', 'tusk', 'quake', 'bones']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.3, 0.85],
+      taunt: {
+        start: { it: 'Le mie ossa hanno centomila anni. Le tue no!', de: 'Meine Knochen sind hunderttausend Jahre alt. Deine nicht!' },
+        phase: [{ it: 'La grotta trema! Piovono ossa!', de: 'Die Höhle bebt! Es regnet Knochen!' }],
+        stun: { it: 'Uff… le mie ginocchia di ferro…', de: 'Uff … meine eisernen Knie …' },
+        defeat: { it: 'Torno al museo… finalmente in pace…', de: 'Ich gehe zurück ins Museum … endlich in Frieden …' }
+      }
+    },
+    boss_regina: {
+      name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' },
+      title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' },
+      big: true, reward: 500, hp: 4200, phases: 3, hw: 2.6, y0: -1.6, y1: 1.9, offset: 9, alt: 5.8, fly: true,
+      attacks: [['echo', 'spores', 'dive'], ['bats', 'echo', 'spores', 'dive'], ['spores', 'echo', 'bats', 'echo', 'dive']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.65],
+      taunt: {
+        start: { it: 'Benvenuto nella mia casa. Tutto ciò che è di ferro, prima o poi, è mio.', de: 'Willkommen in meinem Haus. Alles, was aus Eisen ist, gehört früher oder später mir.' },
+        phase: [{ it: 'Figli miei, volate! Portatemelo!', de: 'Meine Kinder, fliegt! Bringt ihn mir!' }, { it: 'Ascolta l\'eco: canta il tuo nome!', de: 'Hör das Echo: Es singt deinen Namen!' }],
+        stun: { it: 'No… la luce! Spegnete quel faro!', de: 'Nein … das Licht! Macht diesen Scheinwerfer aus!' },
+        defeat: { it: 'La ruggine… torna polvere… e la polvere… dorme…', de: 'Der Rost … wird wieder Staub … und der Staub … schläft …' }
+      }
     }
   };
 
@@ -313,6 +379,27 @@
       { it: 'Va bene, torno a dormire. Tung.', de: 'Na gut, ich geh wieder schlafen. Tung.', es: 'Vale, vuelvo a dormir. Tung.' }
     ],
     tungdead: { it: 'Tung… tung… tuuung…', de: 'Tung … tung … tuuung …', es: 'Tung… tung… tuuung…' },
+    // ---- world 2: the creatures of the rust
+    talpa: [
+      { it: 'Scava, scava, scava!', de: 'Grab, grab, grab!', es: '¡Cava, cava, cava!' },
+      { it: 'Sotto di te! Sorpresa!', de: 'Unter dir! Überraschung!', es: '¡Debajo de ti! ¡Sorpresa!' }
+    ],
+    pipistrello: [
+      { it: 'Squiik! Squiik!', de: 'Fiiep! Fiiep!', es: '¡Iiic! ¡Iiic!' },
+      { it: 'Tre ali di ruggine per te!', de: 'Drei Rostflügel für dich!', es: '¡Tres alas de óxido para ti!' }
+    ],
+    ragno: [
+      { it: 'Ti ho visto dal soffitto…', de: 'Ich habe dich von der Decke aus gesehen …', es: 'Te he visto desde el techo…' },
+      { it: 'Otto zampe, otto occhi, zero pietà!', de: 'Acht Beine, acht Augen, null Gnade!', es: '¡Ocho patas, ocho ojos, cero piedad!' }
+    ],
+    minatore: [
+      { it: 'Fuoco alle micce!', de: 'Feuer an die Lunten!', es: '¡Fuego a las mechas!' },
+      { it: 'Attento, ragazzo: scoppia!', de: 'Pass auf, Junge: Das knallt!', es: '¡Cuidado, chico: que explota!' },
+      { it: 'In miniera si lavora, non si corre!', de: 'Im Bergwerk wird gearbeitet, nicht gerast!', es: '¡En la mina se trabaja, no se corre!' }
+    ],
+    spora: [
+      { it: 'Pfff… pfff…', de: 'Pfff … pfff …', es: 'Pfff… pfff…' }
+    ],
     gang: [
       { it: 'Per i Corsari Rossi!', de: 'Für die Roten Korsaren!' },
       { it: 'La Ciurma del Sale non perdona!', de: 'Die Salz-Crew verzeiht nicht!' },
@@ -586,6 +673,10 @@
       if (type === 'kamikaze' || type === 'cecchino' || type === 'catapulta') e.st = 'wait';
       if (type === 'cavaliere') e.st = 'wait';
       if (type === 'gabbiano') { e.st = 'hover'; e.cd = 1.2 + rnd(); }
+      if (type === 'talpa') { e.st = 'wait'; e.digs = 0; }
+      if (type === 'pipistrello') { e.st = 'hover'; e.cd = 1.0 + idx * 0.5 + rnd() * 0.3; ey = gy + 5 + rnd(); e.y = ey; }
+      if (type === 'ragno') { e.st = 'wait'; e.y = gy + RAGNO_H; e.drops = 0; }
+      if (type === 'spora') { e.st = 'drift'; e.alt = 1.7 + rnd() * 0.6; e.y = gy + e.alt; }
       if (type === 'tungtung') { e.st = 'chase'; e.cd = 1.2; e.beat = 0.2; e.bi = 0; e.hitT = 0; e.bonks = 0; e.swingT = 0; e.look2 = null; }
       if (td.fixed) {                                    // parked on the verge: lean with the slope once
         var ya = ground(ex - 0.9, gy + 1), yb = ground(ex + 0.9, gy + 1);
@@ -776,6 +867,15 @@
         case 'lightning': addBolt(z.x + 1.5, gy + 16, z.x, gy, '#e8fbff', 0.22); addBolt(z.x - 1, gy + 16, z.x, gy, '#9ff3ff', 0.22); boom(z.x, gy + 0.4, 1.3, 'spark'); break;
         case 'net': boom(z.x, gy + 0.3, 0.9, 'dust'); break;
         case 'glass': boom(z.x, gy + 0.3, 0.8, 'spark'); scatter(z.x, gy + 0.3, 4, '#7fc28a', 6); break;
+        case 'drill': boom(z.x, gy + 0.4, 1.1, 'dust'); scatter(z.x, gy + 0.3, 6, '#6a5040', 8); break;
+        case 'steam': boom(z.x, gy + 1.0, 1.5, 'steam'); boom(z.x + 0.6, gy + 2.0, 1.2, 'steam'); break;
+        case 'wagon': boom(z.x, gy + 0.6, 1.4, 'dust'); scatter(z.x, gy + 0.6, 6, '#2a2420', 9); scatter(z.x, gy + 0.6, 3, '#8a4b2a', 7); break;
+        case 'bone': boom(z.x, gy + 0.3, z.w * 0.55, 'dust'); scatter(z.x, gy + 0.3, 4, '#e9dcc0', 7); break;
+        case 'echo': boom(z.x, gy + 0.5, 1.6, 'ring'); break;
+        case 'spore':
+          boom(z.x, gy + 1.2, 1.8, 'spore');
+          fires.push({ x: z.x, w: z.w * 0.85, gy: gy, t: 1.6, dur: 1.6, spore: true, src: o && o.boss ? o.type : 'spora', dmg: 3 });
+          break;
         default: break;
       }
       if (hitNow && o && o.type === 'predone') { o.st = 'pass'; }
@@ -801,7 +901,7 @@
         f.t -= dt;
         if (f.t <= 0) { fires.splice(i, 1); continue; }
         if (!P.dead && burnCd <= 0 && abs(P.x - f.x) < f.w / 2 + 0.3 && P.h < 1.2 && abs(P.gy - f.gy) < 2.5) {
-          if (hurt(3, 0, 0, 'fuoco', P.x, P.y - 0.3)) burnCd = 0.6;
+          if (hurt(f.dmg || 3, 0, 0, f.src || 'fuoco', P.x, P.y - 0.3)) burnCd = 0.6;
         }
       }
     }
@@ -814,6 +914,11 @@
       if (e.boss) { defeatBoss(e); return; }
       if (tether && tether.owner === e) dropTether(false);
       cancelPending(e);
+      if ((e.type === 'talpa' || e.type === 'ragno') && e.lz) { e.lz.dead = true; e.lz = null; }   // no eruption / drop without its maker
+      if (e.type === 'spora' && src !== 'self') {         // popped from afar: the cloud never comes
+        if (e.lz) { e.lz.dead = true; e.lz = null; }
+        boom(e.x, e.y, 0.9, 'spore');
+      }
       if (src === 'self') return;                        // a kamikaze that blew itself up is no kill
       mgr.kills++;
       var sc = e.def.scrap + floor(D / 4);
@@ -849,6 +954,7 @@
     function phaseFloor(e) { return e.phase < e.phases ? e.hpMax * (1 - e.phase / e.phases) : 0; }
     function damageEnemy(e, dmg, src, front) {
       if (!e || e.dead || !(dmg > 0)) return 0;
+      if (hidden(e)) return 0;                           // a mole under the road cannot be hit
       if (e.boss) {
         dmg *= bossMul(e, front);
         if (!(dmg > 0)) { e.flash = 0.05; return 0; }
@@ -1337,6 +1443,170 @@
       }
       if (e.swingT > 0) e.swingT -= dt;
     }
+
+    // ---------------------------------------------------------------- v12 world 2: the creatures of the rust
+    // Talpa (mole driller): digs along under the road (only a mound of earth shows), marks the spot ahead where it
+    // will burst out, erupts there and sits dizzy on the surface for a moment (the moment to hit it), digs in again.
+    // Underground it cannot be hit. Three eruptions, then it burrows away.
+    function hidden(e) { return e.type === 'talpa' && e.st !== 'up'; }
+    function aiTalpa(e, dt) {
+      var td = e.def, dx = P.x - e.x;
+      if (e.st === 'wait') {
+        e.vx = 0;
+        if (!P.dead && dx > -30 && dx < 40) { e.st = 'dig'; e.cd = (0.7 + rnd() * 0.6) * cdMul; e.digs = 0; }
+        return;
+      }
+      if (e.st === 'dig') {
+        follow(e, P.x + 7 + e.slot * 4, dt, max(td.maxV, P.vx + 6), td.acc);
+        e.dir = 1;
+        e.cd -= dt;
+        if ((e.digs || 0) >= 3 || e.age > 30) { e.st = 'retreat'; return; }
+        if (e.cd <= 0 && gate <= 0 && !P.dead && !e.jump) {
+          gate = GATE;
+          var Tz = 1.35 * telMul;
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 2.2, h: 1.7, dmg: 13, src: 'talpa', owner: e, kind: 'drill', iy: 1.0 });
+          e.st = 'tunnel';
+        }
+      } else if (e.st === 'tunnel') {                   // races to the marked spot under the road
+        var z = e.lz;
+        if (!z || z.dead || z.done) {
+          e.lz = null; e.digs = (e.digs || 0) + 1;
+          if (z && !z.dead) { e.x = z.x; var gz = ground(e.x, e.y + 2); if (gz !== null) e.y = gz; }
+          e.st = 'up'; e.tm = 2.0; e.vx = 0; e.dir = P.x > e.x ? 1 : -1;
+          return;
+        }
+        e.vx = clamp((z.x - e.x) / max(z.t, dt), -40, 40); e.dir = e.vx < 0 ? -1 : 1;
+      } else if (e.st === 'up') {                       // out in the open, dizzy
+        e.vx *= (1 - min(1, 6 * dt));
+        e.tm -= dt;
+        if (e.tm <= 0) { e.st = 'dig'; e.cd = (1.6 + rnd()) * cdMul; boom(e.x, e.y + 0.2, 0.9, 'dust'); }
+      }
+    }
+    // Pipistrello (rust-bat drone): flies in trios above the bike; the three dive one after the other, each onto its
+    // own red mark. A few seconds of hovering between the dives; after ~22 s they fly off.
+    function aiPipistrello(e, dt) {
+      if (e.st === 'hover') {
+        var wx = P.x + 4.2 + e.slot * 1.7 + sin(T * 1.3 + e.slot * 2.1) * 1.2, wy = P.gy + 4.4 + sin(T * 3.1 + e.slot * 1.3) * 0.45 + max(0, P.h - 2);
+        var k = min(1, 2.8 * dt);
+        e.vx += ((wx - e.x) * 2.4 + P.vx - e.vx) * k; e.vy += ((wy - e.y) * 2.4 - e.vy) * k;
+        if (P.dead) e.vx *= (1 - k);
+        e.x += e.vx * dt; e.y += e.vy * dt;
+        e.dir = e.vx - P.vx < -0.5 ? -1 : 1;
+        e.cd -= dt;
+        if (e.age > 22 && !P.dead) { e.st = 'retreat'; return; }
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 13) {
+          gate = GATE * 0.4;                              // the trio dives in quick succession
+          var Tz = 1.05 * telMul;
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 1.8, h: 2.2, dmg: 8, src: 'pipistrello', owner: e, kind: 'lunge', ix: -0.8, iy: 0 });
+          e.st = 'dive'; e.sx = e.x; e.sy = e.y; e.dir = -1;
+        }
+      } else if (e.st === 'dive') {
+        var z = e.lz;
+        if (!z || z.dead || z.done) { e.st = 'climb'; e.tm = 0.8; e.lz = null; e.vx = P.vx + 5; e.vy = 7; }
+        else {
+          var s = clamp(1 - z.t / z.T, 0, 1);
+          var nx = lerp(e.sx, z.x, s), ny = e.sy + (z.gy + 0.8 - e.sy) * s * s;
+          e.vx = (nx - e.x) / max(dt, 1e-4); e.vy = (ny - e.y) / max(dt, 1e-4);
+          e.x = nx; e.y = ny;
+        }
+      } else {
+        e.tm -= dt; e.dir = 1;
+        e.vy += (5 - e.vy) * min(1, 3 * dt);
+        e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.tm <= 0) { e.st = 'hover'; e.cd = (2.8 + rnd()) * cdMul; }
+      }
+      e.angle = clamp(e.vy * 0.05, -0.6, 0.6) * e.dir;
+      var g = ground(e.x, e.y + 2);
+      if (g !== null && e.y < g + 0.55) e.y = g + 0.55;
+    }
+    // Ragno (iron spider): hangs on its thread under the vault, creeps along above the bike, marks a spot on the
+    // road and drops onto it. Down there it is slow: ram it, stomp it, shoot it. Then it climbs back up (3 drops).
+    var RAGNO_H = 6.2;
+    function aiRagno(e, dt) {
+      var gy = ground(e.x, e.y - 0.5);
+      if (gy === null) gy = e.gy; else e.gy = gy;
+      if (e.st === 'wait') {
+        e.y += (gy + RAGNO_H - e.y) * min(1, 3 * dt);
+        if (!P.dead && P.x > e.x - 24 && P.x < e.x + 8) { e.st = 'creep'; e.cd = (0.6 + rnd() * 0.5) * cdMul; e.drops = 0; }
+        return;
+      }
+      if (e.st === 'creep') {                            // along the vault, just ahead of the bike
+        var wx = P.x + 5 + e.slot * 2.5, k = min(1, 2.2 * dt);
+        e.vx += ((wx - e.x) * 2 + P.vx - e.vx) * k;
+        e.x += e.vx * dt;
+        e.y += (gy + RAGNO_H - e.y) * min(1, 3 * dt);
+        e.cd -= dt;
+        if ((e.drops || 0) >= 3 || e.age > 30) { e.st = 'retreat'; return; }
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 14) {
+          gate = GATE;
+          var Tz = 1.4 * telMul;
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 2.3, h: 2.4, dmg: 14, src: 'ragno', owner: e, kind: 'slam', iy: 0.8 });
+          e.st = 'aim'; e.sx = e.x; e.sy = e.y;
+        }
+      } else if (e.st === 'aim') {                       // slides above the mark, then lets the thread run
+        var z = e.lz;
+        if (!z || z.dead || z.done) {
+          e.lz = null; e.drops = (e.drops || 0) + 1;
+          if (z && !z.dead) e.x = z.x;
+          var g2 = ground(e.x, e.y); e.y = g2 === null ? gy : g2;
+          e.st = 'down'; e.tm = 1.9; e.vx = 0; e.vy = 0;
+          return;
+        }
+        var u = clamp(1 - (z.t - 0.38) / max(0.05, z.T - 0.38), 0, 1);
+        e.x = lerp(e.sx, z.x, u * (2 - u)); e.vx = 0;
+        if (z.t < 0.38) { var f = clamp(1 - z.t / 0.38, 0, 1); e.y = lerp(z.gy + RAGNO_H, z.gy, f * f); }
+        else e.y = z.gy + RAGNO_H;
+      } else if (e.st === 'down') {                      // on the road: legs flailing
+        e.y = gy; e.vx = 0;
+        e.tm -= dt;
+        if (e.tm <= 0) { e.st = 'climb'; e.tm = 0.9; }
+      } else if (e.st === 'climb') {
+        e.tm -= dt;
+        e.y += (gy + RAGNO_H - e.y) * min(1, 3.2 * dt);
+        if (e.tm <= 0) { e.st = 'creep'; e.cd = (1.7 + rnd()) * cdMul; }
+      }
+      e.dir = 1;
+    }
+    // Minatore: a miner in a mine cart in front of the bike lights a stick of dynamite (the fuse sparkles first)
+    // and lobs it back onto the road.
+    function aiMinatore(e, dt) {
+      var td = e.def;
+      follow(e, P.x + 9.5 + e.slot * 3, dt, max(td.maxV, P.vx + 7), td.acc);
+      e.cd -= dt;
+      if (e.st === 'light') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.st = 'approach'; e.cd = (4.2 + rnd()) * cdMul; e.throwT = 0.35;
+          var Tz = 1.35 * telMul;
+          addZone({ x: pred(Tz) + (rnd() - 0.5) * 0.6, T: Tz, w: 2.6, h: 2.2, dmg: 13, src: 'minatore', owner: e, kind: 'blast', lob: { kind: 'dynamite', dur: 1.0, ox: -0.4, oy: 2.0, r: 0.2 } });
+        }
+      } else if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 18 && !e.jump) {
+        gate = GATE;
+        e.st = 'light'; e.tm = 0.5 * telMul;
+      }
+    }
+    // Spora (rust spore mine): drifts low over the road and bobs. Near the bike it swells and bursts into a short
+    // rust cloud (the red mark shows how wide). Popped by a shot from afar it does nothing.
+    function sporeBurst(e, T0) {
+      if (e.st === 'swell') return;
+      e.st = 'swell'; e.tm = T0; e.vx = 0;
+      e.lz = addZone({ x: e.x, T: T0, w: 4.0, h: 3.0, dmg: 10, src: 'spora', owner: e, kind: 'spore' });
+    }
+    function aiSpora(e, dt) {
+      var gy = ground(e.x, e.y + 1);
+      if (gy === null) gy = e.gy; else e.gy = gy;
+      e.y += (gy + (e.alt || 1.9) + sin(T * 1.7 + e.slot * 2.3) * 0.25 - e.y) * min(1, 2 * dt);
+      if (e.st === 'drift') {
+        e.vx += (-0.8 - e.vx) * min(1, dt);
+        e.x += e.vx * dt;
+        var dx = P.x - e.x, dy = P.y + 0.4 - e.y;
+        if (!P.dead && abs(dx) < 3.6 && abs(dy) < 2.6) sporeBurst(e, 0.6 * telMul);
+        if (e.age > 40) e.st = 'retreat';
+      } else if (e.st === 'swell') {
+        e.tm -= dt;
+        if (!e.lz || e.lz.dead || e.lz.done) killEnemy(e, 'self');
+      }
+    }
     function updateEnemy(e, dt) {
       var td = e.def;
       e.age += dt;
@@ -1374,13 +1644,25 @@
         case 'scudiero': aiScudiero(e, dt); break;
         case 'zattera': aiZattera(e, dt); break;
         case 'tungtung': aiTung(e, dt); break;
+        case 'talpa': aiTalpa(e, dt); break;
+        case 'pipistrello': aiPipistrello(e, dt); break;
+        case 'ragno': aiRagno(e, dt); break;
+        case 'minatore': aiMinatore(e, dt); break;
+        case 'spora': aiSpora(e, dt); break;
         default: break;
       }
       if (e.dead) return;
+      if (hidden(e) && e.st !== 'retreat') {             // the mole moves under the road: no obstacles down there
+        e.x += e.vx * dt;
+        var hg = ground(e.x, e.y + 4);
+        if (hg !== null) e.y = hg;
+        e.fall = 0; e.blocked = false;
+        return;
+      }
       if (!td.fly && !td.tower && !td.fixed) {
         moveGround(e, dt);
         if (e.blocked && td.life) e.st = 'retreat';
-        if (e.type !== 'cavaliere' && e.type !== 'kamikaze' && e.type !== 'scudiero' && abs(e.vx) > 0.5) e.dir = 1;
+        if (e.type !== 'cavaliere' && e.type !== 'kamikaze' && e.type !== 'scudiero' && e.type !== 'talpa' && abs(e.vx) > 0.5) e.dir = 1;
       }
     }
 
@@ -1491,6 +1773,53 @@
             k.st = 'roll';
           }
           dur = 0.9; break;
+        // ---- Treno Fantasma (world 2)
+        case 'steam':                                    // the safety valves blow: jets of steam on the road
+          n = ph >= 2 ? 3 : 2; Tz = 1.3 * tm; base = pred(Tz);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.6, T: Tz + i * 0.22, w: 2.6, h: 2.8, dmg: 11, src: b.type, owner: b, kind: 'steam', iy: 1.5 });
+          b.steamT = Tz + n * 0.22; dur = Tz + n * 0.22 + 0.2; break;
+        case 'coal':                                     // the stoker shovels glowing coal over the tender
+          n = 2 + ph; Tz = 1.25 * tm; base = pred(Tz + 0.2);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.0 + (rnd() - 0.5) * 0.5, T: Tz + i * 0.24, w: 2.2, h: 2.4, dmg: 10, src: b.type, owner: b, kind: 'blast', lob: { kind: 'coal', dur: 0.9, ox: -b.hw + 1.4, oy: 3.6, r: 0.3 } });
+          b.shovelT = 0.6; dur = Tz + n * 0.24 + 0.2; break;
+        case 'wagon':                                    // a runaway wagon rolls in from behind on the old rails
+          Tz = 1.6 * tm; base = pred(Tz);
+          var wz = addZone({ x: base, T: Tz, w: 3.0, h: 1.8, dmg: 14, src: b.type, owner: b, kind: 'wagon', ix: 4, iy: 2, lob: { kind: 'wagon', dur: Tz - 0.02, abs: true, x0: P.x - 34, y0: 0, g: 0, r: 1.0, ty: 0.72 } });
+          wz.lob.y0 = wz.gy + 0.72;
+          b.whistle = 0.9; dur = Tz + 0.3; break;
+        // ---- Elefante di Ferro (world 2)
+        case 'quake':                                    // it stamps: shock waves run back along the floor
+          n = ph >= 2 ? 6 : 5; Tz = 0.95 * tm;
+          for (i = 0; i < n; i++) addZone({ x: b.x - b.hw - 1.0 - 3.3 * i, T: Tz + i * 0.26, w: 2.4, h: 0.9, dmg: 11, src: b.type, owner: b, kind: 'shock', iy: 3.5 });
+          b.stompT = Tz; dur = Tz + n * 0.26; break;
+        case 'tusk':                                     // lowers the tusks and charges back at the bike
+          startLunge(b, 1.3 * tm, 2.8, 17, b.hw + 0.6, b.x > P.x ? -1 : 1, b.type);
+          dur = 1.3 * tm + 0.6; break;
+        case 'bones':                                    // trumpets: old bones rain from the vault
+          n = 4 + ph; Tz = 1.15 * tm; base = pred(Tz + 0.3);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 2.7 + (rnd() - 0.5) * 0.6, T: Tz + ((i * 2) % n) * 0.2, w: 1.9, h: 2.6, dmg: 12, src: b.type, owner: b, kind: 'bone', lob: { kind: 'bone', dur: 0.8, sky: true, drift: 1, g: 8, r: 0.5 } });
+          b.trumpetT = 0.9; dur = Tz + n * 0.2 + 0.2; break;
+        // ---- Regina della Ruggine (world 2)
+        case 'echo':                                     // she sings into the Oracle's echo: rings run along the floor
+          n = 4 + (ph >= 3 ? 1 : 0); Tz = 1.0 * tm;
+          for (i = 0; i < n; i++) {
+            addZone({ x: b.x - 2.4 - 3.3 * i, T: Tz + i * 0.27, w: 2.4, h: 1.0, dmg: 10, src: b.type, owner: b, kind: 'echo', iy: 3 });
+            if (i < 2) addZone({ x: b.x + 2.4 + 3.3 * i, T: Tz + i * 0.27, w: 2.4, h: 1.0, dmg: 10, src: b.type, owner: b, kind: 'echo', iy: 3 });
+          }
+          b.singT = Tz + n * 0.27; dur = Tz + n * 0.27 + 0.1; break;
+        case 'spores':                                   // rust spores rain down and hang in the air
+          n = 2 + ph; Tz = 1.2 * tm; base = pred(Tz + 0.25);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.2, T: Tz + i * 0.25, w: 2.4, h: 2.6, dmg: 9, src: b.type, owner: b, kind: 'spore', lob: { kind: 'sporeball', dur: 0.85, ox: 0, oy: -0.4, r: 0.36 } });
+          dur = Tz + n * 0.25 + 0.2; break;
+        case 'bats':                                     // calls her children: three rust bats
+          n = 0;
+          for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === 'pipistrello') n++;
+          for (i = 0; i < 3 - n; i++) {
+            if (activeCount() >= MAX_ACTIVE) break;
+            var bt = spawnEnemy('pipistrello', b.x - 1, i);
+            bt.x = b.x - 0.6 - i * 1.4; bt.y = b.y + 0.4; bt.cd = 1.0 + i * 0.45;
+          }
+          b.callT = 0.9; dur = 1.0; break;
         default: dur = 0.5; break;
       }
       b.atk = { id: id, t: 0, dur: dur };
@@ -1527,6 +1856,12 @@
       if (b.contactCd > 0) b.contactCd -= dt;
       if (b.stoneT > 0) { b.stoneT -= dt; if (b.stoneT <= 0) b.hasStone = true; }
       if (b.stompT > 0) b.stompT -= dt;
+      if (b.steamT > 0) b.steamT -= dt;
+      if (b.shovelT > 0) b.shovelT -= dt;
+      if (b.whistle > 0) b.whistle -= dt;
+      if (b.trumpetT > 0) b.trumpetT -= dt;
+      if (b.singT > 0) b.singT -= dt;
+      if (b.callT > 0) b.callT -= dt;
       if (b.burn > 0) { b.burn -= dt; b.hp = max(phaseFloor(b), b.hp - b.burnDps * dt * bossMul(b, false)); checkPhase(b); if (b.hp <= 0) { killEnemy(b, 'flamer'); return; } }
 
       // ---- state machine
@@ -1629,7 +1964,7 @@
       var best = null, bs = 1e9;
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
-        if (e.dead || (e.boss && e.st === 'intro')) continue;
+        if (e.dead || (e.boss && e.st === 'intro') || hidden(e)) continue;
         var dx = e.x - P.x, dy = e.y + (e.y0 + e.y1) * 0.5 - (P.y + 0.4);
         var d = max(0, sqrt(dx * dx + dy * dy) - e.hw);
         if (d > (dx > -1 ? range : range * 0.6)) continue;
@@ -1794,6 +2129,8 @@
           continue;
         }
         e.near = -1;
+        if (hidden(e)) continue;
+        if (e.type === 'spora') { if (e.st === 'drift') sporeBurst(e, 0.25); continue; }   // touching it pops it in your face
         if (e.type === 'kamikaze') { if (e.st !== 'fuse') { e.st = 'fuse'; e.tm = 0.6; } continue; }   // touching it only lights the fuse
         if (e.contactCd > 0) {
           // a stunned boss stays solid between two rams
@@ -2864,6 +3201,241 @@
       weakPoint(-0.4, -0.6, 0.3, b, t);
       if (weak) outline(OUT_TEMP, t);
     }
+
+    // ---- v12 world 2 "Malta di Sotto": the creatures of the rust (same voxel kit, local metres, y up, facing +x)
+    var C_GHOST = '120,255,200', C_RUSTGLOW = '255,96,40', C_SPORE = '255,140,60';
+    var IRON = '#3a3634', IRON2 = '#25211f', OCHRE = '#b5482a', BONE2 = '#cdbd98';
+    function drawTalpa(e, t) {
+      var up = e.st === 'up', k, i;
+      if (!up) {                                         // only a mound of earth moving under the road
+        var mv = abs(e.vx) > 1 ? 1 : 0.4, w = 1.0 + 0.1 * sin(t * 9 + e.x);
+        Pg([-w - 0.3, 0, -w * 0.5, 0.32 + 0.06 * mv, 0, 0.46 + 0.05 * sin(t * 13), w * 0.55, 0.34, w + 0.25, 0], '#4a3a2e');
+        Pg([-w * 0.5, 0.3, 0, 0.44, w * 0.5, 0.32, 0, 0.22], '#6a5442');
+        for (i = 0; i < 3; i++) { k = (t * 2.2 + i * 0.33) % 1; Bf(-0.6 + i * 0.55 - k * 0.4 * mv, 0.3 + k * 0.5 * mv, 0.12, 0.12, i % 2 ? '#7a6250' : '#3a2e26'); }
+        if (e.st === 'tunnel') {                         // the drill tip breaks the surface for a moment
+          var dx0 = 0.75 * (e.dir || 1);
+          Pg([dx0 - 0.2 * e.dir, 0.25, dx0 + 0.45 * e.dir, 0.62, dx0 + 0.12 * e.dir, 0.25], '#c9c4b8');
+          glow(0, 0.4, 1.4, 0.7, C_RUSTGLOW, 0.25 + 0.15 * sin(t * 20));
+        }
+        return;
+      }
+      var wob = sin(t * 7) * 0.05;
+      // treads
+      B(-0.95, 0.02, 1.7, 0.34, '#1c1917'); for (i = 0; i < 6; i++) Bf(-0.9 + i * 0.29, 0.04, 0.12, 0.3, '#3a3532');
+      // body: rust-brown plates like fur
+      V(-0.85, 0.3, 1.25, 0.7, '#6b4a34', 0.14); V(-0.7, 0.98, 0.9, 0.22, '#7c5a40', 0.1);
+      for (i = 0; i < 4; i++) Bf(-0.8 + i * 0.3, 0.55 + (i % 2) * 0.18, 0.18, 0.06, '#4a3122');
+      rust(-0.85, 0.3, 1.25, 0.7, 3, e.slot + 1);
+      // head with goggles and claws
+      B(0.35, 0.45, 0.42, 0.5, '#7c5a40');
+      Gl(0.48, 0.78, 0.2, 0.12, e.stun > 0 ? CYAN : '#ffb347'); Gl(0.48, 0.62, 0.2, 0.06, '#ffd9a0');
+      Pg([0.36, 0.45, 0.25, 0.18, 0.42, 0.3, 0.5, 0.14, 0.58, 0.45], BONE);
+      // the drill: spinning cone with a spiral stripe
+      g.save(); g.translate(0.78, 0.72 + wob);
+      Pg([0, -0.3, 0.95, 0, 0, 0.3], '#a8a296');
+      var sp = (t * 6) % 1;
+      for (i = 0; i < 3; i++) { var u = (i + sp) / 3; Ln([u * 0.95 - 0.05, -0.3 * (1 - u), u * 0.95 + 0.1, 0.3 * (1 - u)], 0.05, '#5c5650'); }
+      g.restore();
+      stars(0, 1.55, 0.45, t);
+    }
+    function drawPipistrello(e, t) {
+      var fl = sin(t * 18 + e.slot * 2.1), dive = e.st === 'dive', i;
+      if (dive) fl = 0.6;
+      glow(0, 0, 0.9, 0.6, C_RUSTGLOW, 0.2);
+      // wings: scalloped rust membranes
+      var wy = 0.12 + fl * 0.45;
+      Pg([-0.1, 0.06, -0.45, wy + 0.25, -0.85, wy + 0.05, -0.7, wy - 0.12, -0.55, wy - 0.05, -0.38, wy - 0.18], '#7a3a22');
+      Pg([0.1, 0.06, 0.45, wy + 0.25, 0.85, wy + 0.05, 0.7, wy - 0.12, 0.55, wy - 0.05, 0.38, wy - 0.18], '#8a4426');
+      Ln([-0.1, 0.06, -0.45, wy + 0.25, -0.85, wy + 0.05], 0.04, IRON2); Ln([0.1, 0.06, 0.45, wy + 0.25, 0.85, wy + 0.05], 0.04, IRON2);
+      // body + ears + eyes
+      B(-0.2, -0.22, 0.4, 0.42, IRON); Bf(-0.2, -0.05, 0.4, 0.05, OCHRE);
+      Pg([-0.18, 0.2, -0.12, 0.38, -0.04, 0.2], IRON); Pg([0.04, 0.2, 0.12, 0.38, 0.18, 0.2], IRON);
+      Gl(-0.12, 0.04, 0.08, 0.07, dive ? '#ffffff' : RED); Gl(0.04, 0.04, 0.08, 0.07, dive ? '#ffffff' : RED);
+      for (i = 0; i < 2; i++) Pg([-0.08 + i * 0.12, -0.22, -0.04 + i * 0.12, -0.32, 0 + i * 0.12, -0.22], BONE);
+    }
+    function drawRagno(e, t) {
+      var down = e.st === 'down', hang = !down, i, a, s2;
+      if (hang) Ln([0, 0.9, 0, 9.5], 0.035, 'rgba(220,210,190,0.75)');
+      var walk = down ? sin(t * 16) * 0.12 : sin(t * 3) * 0.05;
+      // eight legs, four a side
+      for (i = 0; i < 4; i++) {
+        var lx = -0.3 + i * 0.2, ph = (i % 2 ? 1 : -1) * walk;
+        s2 = down ? 0 : 0.35;
+        Ln([lx, 0.55, lx - 0.55 - i * 0.05, 0.95 - s2 + ph, lx - 0.75 - i * 0.08, 0.02 + s2 * 0.6 + ph], 0.07, IRON2);
+        Ln([lx + 0.1, 0.55, lx + 0.65 + i * 0.05, 0.95 - s2 - ph, lx + 0.85 + i * 0.08, 0.02 + s2 * 0.6 - ph], 0.07, IRON);
+      }
+      // abdomen with a glowing rust mark, head with eyes
+      Ci(-0.12, 0.6, 0.42, IRON); Ci(-0.2, 0.68, 0.3, '#4a4440');
+      Pg([-0.2, 0.86, -0.08, 0.6, -0.2, 0.36, -0.32, 0.6], OCHRE); glow(-0.2, 0.6, 0.5, 0.5, C_RUSTGLOW, 0.35 + 0.15 * sin(t * 6));
+      Ci(0.33, 0.5, 0.22, IRON2);
+      for (i = 0; i < 4; i++) { a = i * 0.5 - 0.7; Gl(0.38 + cos(a) * 0.1, 0.52 + sin(a) * 0.1, 0.06, 0.06, e.lz ? '#ffffff' : '#ff6a2a'); }
+      Pg([0.48, 0.38, 0.62, 0.3, 0.5, 0.44], BONE); Pg([0.48, 0.5, 0.64, 0.46, 0.5, 0.56], BONE);
+      if (down) stars(0, 1.35, 0.4, t);
+    }
+    function drawMinatore(e, t) {
+      var L = e.look || DEF_LOOK, i, lit = e.st === 'light';
+      // the mine cart: riveted iron tub on four small wheels
+      wheel(-0.62, 0.26, 0.26, e.wheel, 0, STEEL2, 4); wheel(0.66, 0.26, 0.26, e.wheel, 0, STEEL2, 4);
+      Pg([-1.05, 0.42, 1.05, 0.42, 1.2, 1.25, -1.2, 1.25], '#5a4a3c');
+      Pg([-0.95, 0.5, 0.95, 0.5, 1.06, 1.15, -1.06, 1.15], '#6e5a48');
+      Bf(-1.2, 1.18, 2.4, 0.1, IRON); rv(-1.0, 0.95, 2.0, 7); rust(-1.0, 0.5, 2.0, 0.65, 4, 2);
+      for (i = 0; i < 4; i++) Ci(-0.7 + i * 0.45, 1.28, 0.16, i % 2 ? '#1c1a18' : '#2c2826');
+      Gl(-1.0, 0.62, 1.9, 0.04, ORANGE);
+      // the miner in the tub, with a hard hat and its lamp
+      pirate(-0.15, 0.95, 0.85, L, t, lit || e.throwT > 0 ? 1.9 : -0.4);
+      var hx = -0.15 - 0.13 * 0.85, hy = 0.95 + 0.56 * 0.85;
+      Pg([hx - 0.05, hy + 0.24, hx + 0.02, hy + 0.42, hx + 0.32, hy + 0.42, hx + 0.4, hy + 0.24], '#d9a820');
+      Bf(hx - 0.08, hy + 0.22, 0.5, 0.05, '#b5861a');
+      Ci(hx + 0.38, hy + 0.34, 0.06, '#fff2c8'); glow(hx + 0.42, hy + 0.34, 0.6, 0.35, C_GOLD, 0.6);
+      if (lit) {                                          // the stick of dynamite with a sparkling fuse
+        Tk(HX, HY, HX + 0.05, HY + 0.34, 0.11, '#c8302a');
+        sparks(HX + 0.05, HY + 0.4, t * 3, 0.3); glow(HX + 0.05, HY + 0.42, 0.35, 0.35, C_GOLD, 0.7 + 0.3 * sin(t * 40));
+      }
+    }
+    function drawSpora(e, t) {
+      var sw = e.st === 'swell', k = sw ? 1 + clamp(1 - e.tm / 0.6, 0, 1) * 0.5 : 1, p = 1 + 0.06 * sin(t * 5 + e.slot), r = 0.36 * k * p, i, a;
+      glow(0, 0, 1.0 * k, 1.0 * k, sw ? C_RED : C_SPORE, sw ? 0.7 : 0.35);
+      for (i = 0; i < 8; i++) { a = i * TAU / 8 + t * 0.6; Ln([cos(a) * r * 0.8, sin(a) * r * 0.8, cos(a) * r * 1.45, sin(a) * r * 1.45], 0.05, '#7a3a22'); Ci(cos(a) * r * 1.5, sin(a) * r * 1.5, 0.05, '#ffb36a'); }
+      Ci(0, 0, r, sw && sin(t * 40) > 0 ? '#ffd0a0' : '#a8502a');
+      Ci(-r * 0.25, r * 0.25, r * 0.45, '#d8783a');
+      Ci(r * 0.2, -r * 0.15, r * 0.18, '#5a2414');
+    }
+
+    // ---- boss: Il Treno Fantasma — a rust locomotive with a ghost-green lamp, driving ahead of the bike
+    var OUT_TRENO = [-6.1, 0.4, 6.4, 0.4, 6.6, 1.0, 5.6, 1.2, 5.6, 3.3, 4.9, 3.3, 4.9, 4.6, 4.3, 4.6, 4.3, 3.3, 0.9, 3.3, 0.9, 4.4, -1.0, 4.4, -1.0, 2.9, -6.0, 2.9];
+    var CR_TRENO = [[0.25, 2.0, 2.9, 2.4, 2.4, 2.1, 1.9], [0.45, -4.6, 2.6, -4.2, 2.1, -4.5, 1.6], [0.6, 3.6, 2.8, 3.9, 2.3, 3.6, 1.8], [0.8, -0.4, 4.1, -0.1, 3.6, -0.4, 3.1]];
+    function puff(x, y, r, a, c) { g.globalAlpha = a; Ci(x, y, r, c); g.globalAlpha = 1; }
+    function drawTreno(b, t) {
+      var stun = b.st === 'stun', wr = wreckOf(b), wu = windupOf(b), na = nextAtk(b), i, u;
+      stunAura(b, 0, 2.2, 7.5, 3.6, t);
+      glow(5.8, 2.2, 3.2, 1.6, stun ? C_CYAN : C_GHOST, 0.35);          // the headlamp lights the vault ahead
+      // ---- tender (rear, towards the bike)
+      gwheel(-4.9, 0.5, 0.5, b.wheel, 0, STEEL2, 6); gwheel(-3.6, 0.5, 0.5, b.wheel, 0, STEEL2, 6); gwheel(-2.0, 0.5, 0.5, b.wheel, 0, STEEL2, 6);
+      V(-6.0, 0.6, 5.0, 2.0, '#2c2a2c', 0.22); Bf(-6.0, 1.5, 5.0, 0.08, '#5a2414');
+      rv(-5.8, 2.35, 4.6, 12); rust(-6.0, 0.6, 5.0, 2.0, 6, 3);
+      Pg([-5.8, 2.6, -5.2, 3.15, -4.1, 2.95, -3.0, 3.25, -1.9, 2.9, -1.2, 2.6], '#141212');    // coal heap
+      for (i = 0; i < 5; i++) Ci(-5.3 + i * 0.9, 2.8 + (i % 2) * 0.15, 0.12, (sin(t * 5 + i) > 0.3 || (na === 'coal' && wu > 0.2)) ? '#ff7a1a' : '#3a2a20');
+      Bf(-6.25, 0.75, 0.3, 0.5, IRON); Ci(-6.3, 1.0, 0.22, '#4c4843');                         // buffers
+      if (b.shovelT > 0) { u = b.shovelT / 0.6; Tk(-1.6, 2.6, -2.6 - u, 3.4 + u * 0.4, 0.1, '#7a5a3a'); }
+      // ---- cab with the firebox glow
+      V(-1.0, 0.6, 2.0, 2.3, '#2f2b2a', 0.2); B(-1.2, 2.9, 2.4, 0.22, '#1d1a19');
+      Bf(-0.7, 1.7, 0.7, 0.75, stun ? '#9ff3ff' : '#7affc8'); Bf(-0.6, 1.8, 0.5, 0.55, stun ? '#eaffff' : '#c8ffe8');
+      glow(-0.35, 2.05, 0.9, 0.8, stun ? C_CYAN : C_GHOST, 0.6);
+      Bf(-0.6, 0.75, 1.2, 0.45, '#120c0a'); glow(0, 0.95, 1.1, 0.5, C_FIRE, 0.55 + 0.25 * sin(t * 9));
+      // ---- boiler + smokestack + dome
+      V(0.9, 1.3, 4.7, 1.9, '#26282a', 0.22);
+      for (i = 0; i < 4; i++) Bf(1.3 + i * 1.1, 1.3, 0.12, 1.9, '#3c3e40');
+      rust(0.9, 1.3, 4.7, 1.9, 5, 7); cracks(CR_TRENO, wr, t);
+      V(2.3, 3.2, 0.8, 0.45, '#3c3e40', 0.1); V(4.3, 3.2, 0.6, 1.3, '#1d1e20', 0.12); B(4.15, 4.45, 0.9, 0.18, '#3c3e40');
+      // smoke from the stack, steam from the valves
+      for (i = 0; i < 4; i++) { u = (t * 0.7 + i / 4) % 1; puff(4.6 - u * 3.2, 4.8 + u * 2.0, 0.35 + u * 0.8, 0.35 * (1 - u), '#4a4a48'); }
+      var valve = stun ? 1 : (na === 'steam' ? wu : 0) + (b.steamT > 0 ? 1 : 0);
+      if (valve > 0.05) for (i = 0; i < 3; i++) { u = (t * 2.2 + i / 3) % 1; puff(2.7 - u * 1.2, 3.7 + u * 1.6, 0.25 + u * 0.7, 0.55 * (1 - u) * min(1, valve), '#e8f4f0'); }
+      // ---- driving wheels with the connecting rod, cowcatcher and the ghost headlamp
+      var rot = b.wheel, rx = cos(rot) * 0.38, ry = sin(rot) * 0.38;
+      gwheel(1.6, 0.75, 0.72, rot, 0, '#6a1c18', 10); gwheel(3.3, 0.75, 0.72, rot, 0, '#6a1c18', 10); gwheel(4.95, 0.65, 0.55, rot, 0, '#6a1c18', 8);
+      Tk(1.6 + rx, 0.75 + ry, 3.3 + rx, 0.75 + ry, 0.12, '#b9b2a6');
+      Pg([5.6, 1.25, 6.55, 0.35, 5.6, 0.35], '#5a2414'); for (i = 0; i < 3; i++) Ln([5.65, 1.1 - i * 0.25, 6.3 - i * 0.2, 0.4], 0.05, IRON2);
+      B(5.6, 2.2, 0.35, 0.6, '#3c3e40'); Gl(5.85, 2.3, 0.22, 0.4, stun ? '#ffffff' : '#9fffd8');
+      // the whistle before a runaway wagon
+      if (b.whistle > 0) { glow(2.7, 3.8, 0.8, 0.8, C_GOLD, b.whistle); txt('FIUUU!', 2.7, 5.4 + (0.9 - b.whistle), 0.42, '#e8fff4'); }
+      weakPoint(0, 2.05, 0.38, b, t);
+      if (stun) stars(1.5, 4.8, 0.7, t);
+      if (isWeak(b)) outline(OUT_TRENO, t);
+    }
+
+    // ---- boss: L'Elefante di Ferro — fossil bones, iron plates and glowing rust; it faces the bike (-x)
+    var OUT_ELE = [2.9, 2.6, 2.4, 3.9, 0.5, 4.4, -1.9, 4.1, -2.6, 3.0, -2.4, 0, 1.9, 0, 2.2, 1.4, 3.6, 1.3, 3.7, 2.0];
+    var CR_ELE = [[0.25, -1.0, 3.6, -0.6, 3.1, -0.9, 2.6], [0.5, 0.6, 3.2, 1.0, 2.7, 0.7, 2.2], [0.75, -1.8, 2.6, -1.4, 2.2, -1.7, 1.8]];
+    function drawElefante(b, t) {
+      var stun = b.st === 'stun', wr = wreckOf(b), wu = windupOf(b), na = nextAtk(b), i;
+      var stomp = b.stompT > 0 ? clamp(b.stompT / 0.95, 0, 1) : 0, charge = b.lz && !b.lz.done ? 1 : 0;
+      g.scale(-1, 1);                                   // local +x = towards the bike
+      stunAura(b, 0, 2.4, 3.6, 3.0, t);
+      if (na === 'quake' && wu > 0) glow(1.6, 0.1, 2.2, 0.6, C_FIRE, wu * 0.8);
+      var crouch = stun ? 0.7 : 0, walk = stun ? 0 : sin(b.x * 1.1) * 0.35, lift = max(stomp, na === 'quake' ? wu * 0.8 : 0);
+      g.translate(0, -crouch * 0.5);
+      // legs: bone pillars wrapped in iron bands (front leg lifts to stamp)
+      var legs = [[-1.7, walk], [-0.9, -walk], [0.9, walk], [1.6, -walk]];
+      for (i = 0; i < 4; i++) {
+        var lx = legs[i][0] + legs[i][1] * 0.3, ly = (i === 3 ? lift * 1.1 : 0) + crouch * 0.5, fd = gdrop(-lx, 0.4, 0.8);
+        V(lx - 0.32, ly - fd, 0.64, 1.7 + fd - ly * 0.4, i % 2 ? BONE2 : BONE, 0.14);
+        Bf(lx - 0.34, ly + 0.5, 0.68, 0.14, IRON); Bf(lx - 0.34, ly + 1.1, 0.68, 0.12, IRON);
+        Bf(lx - 0.36, ly - fd, 0.72, 0.16, '#5a5048');
+      }
+      // body: an iron barrel with fossil ribs on top
+      Pg([-2.4, 1.5, -2.5, 3.0, -1.6, 3.9, 0.4, 4.2, 1.8, 3.8, 2.2, 2.9, 2.0, 1.5], '#4a4442');
+      Pg([-2.2, 1.7, -2.25, 2.9, -1.5, 3.65, 0.4, 3.95, 1.6, 3.6, 1.95, 2.8, 1.8, 1.7], '#5c5450');
+      for (i = 0; i < 6; i++) { var rx = -1.7 + i * 0.62; Ln([rx, 3.75 + (i > 1 && i < 5 ? 0.25 : 0), rx + 0.2, 2.2], 0.16, BONE); }
+      Bf(-2.3, 2.0, 4.2, 0.12, OCHRE); rust(-2.2, 1.7, 4.0, 2.1, 5, 4);
+      cracks(CR_ELE, wr, t);
+      glow(-0.2, 2.6, 1.3, 1.0, stun ? C_CYAN : C_RUSTGLOW, 0.3 + 0.1 * sin(t * 4));
+      // tail
+      Ln([-2.4, 3.0, -2.9, 2.3 + sin(t * 3) * 0.2, -2.8, 1.8], 0.08, IRON2);
+      // head, ear plate, trunk and tusks
+      var hy = charge ? -0.45 : 0, nod = sin(t * 2.2) * 0.08;
+      g.save(); g.translate(2.2, 3.0 + hy); g.rotate(charge ? -0.25 : nod);
+      V(-0.3, -0.9, 1.2, 1.5, '#5c5450', 0.16);
+      Pg([-0.2, 0.55, -1.2, 0.9, -1.4, -0.2, -0.9, -1.1, -0.2, -0.7], b.trumpetT > 0 ? '#7a6a60' : '#3c3634');   // ear
+      Ln([-1.0, 0.5, -1.2, -0.3, -0.8, -0.9], 0.06, OCHRE);
+      var eyeC = stun ? CYAN : (wu > 0.4 ? '#ff5a2a' : '#ffb347');
+      Gl(0.45, 0.15, 0.2, 0.16, eyeC); glow(0.55, 0.22, 0.6, 0.45, stun ? C_CYAN : C_FIRE, 0.6);
+      var tw = b.trumpetT > 0 ? 1 : 0, sw2 = sin(t * 2.6) * 0.25;
+      var tr = [0.75, -0.6, 1.05 + tw * 0.3, -1.3 + sw2 + tw * 1.4, 1.0 + tw * 0.6, -2.0 + sw2 * 1.4 + tw * 2.4, 0.75 + tw * 0.9, -2.5 + sw2 + tw * 3.0];
+      for (i = 0; i < tr.length - 2; i += 2) Tk(tr[i], tr[i + 1], tr[i + 2], tr[i + 3], 0.34 - i * 0.03, i % 4 ? '#4a4442' : '#625a54');
+      Pg([0.7, -0.55, 1.9, -1.25, 2.6, -0.7, 2.75, -0.35, 2.3, -0.75, 1.75, -0.95, 0.85, -0.3], BONE);    // tusk
+      Pg([0.5, -0.7, 1.4, -1.45, 1.95, -1.1, 1.4, -1.2, 0.65, -0.5], BONE2);
+      g.restore();
+      if (b.trumpetT > 0) { g.save(); g.scale(-1, 1); txt('PRUUU!', -3.4, 5.0 + (0.9 - b.trumpetT), 0.44, '#ffe9a8'); g.restore(); }
+      weakPoint(-0.2, 2.6, 0.38, b, t);
+      if (stun) stars(1.8, 4.8, 0.6, t);
+      if (isWeak(b)) outline(OUT_ELE, t);
+    }
+
+    // ---- final boss: La Regina della Ruggine — floats over the Ruggine Madre, rust wings and an ochre crown
+    var OUT_REG = [-0.9, 1.9, 0.9, 1.9, 2.6, 0.9, 1.2, 0.1, 1.3, -1.6, -1.3, -1.6, -1.2, 0.1, -2.6, 0.9];
+    var CR_REG = [[0.3, -0.6, 0.2, -0.3, -0.3, -0.5, -0.8], [0.55, 0.5, -0.1, 0.2, -0.6, 0.45, -1.1], [0.8, -0.2, 1.4, 0.1, 1.0]];
+    function drawRegina(b, t) {
+      var stun = b.st === 'stun' || b.grounded, wr = wreckOf(b), wu = windupOf(b), na = nextAtk(b), i, a, u;
+      var fl = stun ? 0.15 : sin(t * 4.2) * 0.35, ph = b.phase;
+      stunAura(b, 0, 0, 3.2, 2.6, t);
+      glow(0, -0.2, 3.4, 2.6, stun ? C_CYAN : C_RUSTGLOW, 0.22 + 0.06 * ph);
+      // wings: two ragged rust membranes with ochre spirals
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var wy = 0.9 + fl;
+        Pg([0.3 * sd, 0.9, 1.4 * sd, wy + 0.9, 2.7 * sd, wy + 0.5, 2.5 * sd, wy - 0.2, 2.2 * sd, wy - 0.05, 1.9 * sd, wy - 0.6, 1.5 * sd, wy - 0.35, 1.1 * sd, wy - 0.9, 0.5 * sd, 0.1], sd < 0 ? '#6a2a1a' : '#7e3420');
+        Ln([0.3 * sd, 0.9, 1.4 * sd, wy + 0.9, 2.7 * sd, wy + 0.5], 0.07, IRON2);
+        g.strokeStyle = '#d8783a'; g.lineWidth = 0.06; g.globalAlpha = 0.7;
+        g.beginPath(); g.arc(1.5 * sd, wy + 0.15, 0.32, t * sd, t * sd + TAU * 0.8); g.stroke();
+        g.beginPath(); g.arc(1.5 * sd, wy + 0.15, 0.14, t * sd + 1, t * sd + 1 + TAU * 0.7); g.stroke();
+        g.globalAlpha = 1;
+      }
+      // gown: tattered rust cloth down to the lake
+      var hem = [];
+      for (i = 0; i <= 8; i++) { u = i / 8; hem.push(-1.25 + u * 2.5, -1.6 + ((i % 2) ? 0.25 : 0) + sin(t * 3 + i) * 0.08); }
+      Pg([-0.45, 0.3, 0.45, 0.3, 1.25, -1.45].concat(hem.slice().reverse().reduce(function (acc, v, idx, arr) { if (idx % 2 === 0) acc.push(arr[idx + 1], v); return acc; }, [])).concat([-1.25, -1.45]), '#5a1e14');
+      Pg([-0.3, 0.3, 0.3, 0.3, 0.8, -1.4, -0.8, -1.4], '#7a2a1a');
+      for (i = 0; i < 3; i++) { g.strokeStyle = OCHRE; g.lineWidth = 0.06; g.beginPath(); g.arc(-0.45 + i * 0.45, -0.85 + (i % 2) * 0.25, 0.18, t * 0.7 + i, t * 0.7 + i + TAU * 0.75); g.stroke(); }
+      cracks(CR_REG, wr, t);
+      // torso, arms, head
+      V(-0.35, 0.3, 0.7, 0.75, '#4a2a24', 0.1);
+      var armUp = (na === 'bats' || b.callT > 0) ? 1 : (na === 'spores' ? wu : 0);
+      Tk(-0.3, 0.9, -0.9 - armUp * 0.2, 0.4 + armUp * 1.2, 0.14, '#4a2a24'); Tk(0.3, 0.9, 0.9 + armUp * 0.2, 0.4 + armUp * 1.2, 0.14, '#4a2a24');
+      if (armUp > 0.3) { glow(-1.1, 0.5 + armUp * 1.2, 0.6, 0.6, C_SPORE, armUp * 0.6); glow(1.1, 0.5 + armUp * 1.2, 0.6, 0.6, C_SPORE, armUp * 0.6); }
+      B(-0.24, 1.05, 0.48, 0.52, '#6a4a40');
+      var sing = b.singT > 0 || (na === 'echo' && wu > 0);
+      var eyeC = stun ? CYAN : '#ffd34d';
+      Gl(-0.15, 1.32, 0.12, 0.07, eyeC); Gl(0.05, 1.32, 0.12, 0.07, eyeC);
+      if (sing) { Ci(0, 1.15, 0.08, '#120806'); for (i = 0; i < 3; i++) { u = (t * 1.6 + i / 3) % 1; g.globalAlpha = 0.7 * (1 - u); g.strokeStyle = '#ffb36a'; g.lineWidth = 0.06; g.beginPath(); g.arc(0, 1.15, 0.3 + u * 1.6, PI * 0.95, PI * 1.6); g.stroke(); g.beginPath(); g.arc(0, 1.15, 0.3 + u * 1.6, -PI * 0.6, PI * 0.05); g.stroke(); } g.globalAlpha = 1; }
+      // the crown: rust spikes with a red-ochre spiral jewel
+      for (i = 0; i < 5; i++) { a = -0.22 + i * 0.11; Pg([a - 0.05, 1.56, a, 1.85 + (i === 2 ? 0.2 : 0) + (i % 2 ? 0 : 0.08), a + 0.05, 1.56], i === 2 ? '#d8783a' : '#8a4b2a'); }
+      Ci(0, 1.66, 0.06, '#ff5a2a');
+      // the heart of rust: the weak point (cyan while she is down)
+      glow(0, 0.6, 0.9, 0.9, stun ? C_CYAN : C_RUSTGLOW, 0.6);
+      weakPoint(0, 0.6, 0.3, b, t);
+      if (stun) stars(0, 2.3, 0.55, t);
+      if (isWeak(b)) outline(OUT_REG, t);
+    }
     var OUT_GIG = [-1.4, 0, 1.35, 0, 1.35, 2.2, 1.85, 3.5, 1.85, 5.0, 1.2, 5.0, 1.2, 6.55, -1.2, 6.55, -1.2, 5.0, -1.85, 5.0, -1.85, 3.5, -1.6, 2.2];
     var CR_GIG = [[0.2, -1.2, 4.8, -0.9, 4.3, -1.1, 3.8], [0.4, 1.0, 3.4, 1.3, 2.9, 1.1, 2.4], [0.55, -0.6, 6.4, -0.3, 6.1, -0.5, 5.9], [0.7, 0.6, 4.9, 0.3, 4.4, 0.6, 3.9, 0.4, 3.6], [0.85, -1.4, 2.9, -0.9, 2.6, -1.1, 2.3]];
     function drawGigante(b, t) {
@@ -3072,6 +3644,24 @@
         case 'spear':
           g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-0.9, -0.04, 0.9, 0.08, STEEL); Pg([0, -0.12, 0.42, 0, 0, 0.12], BONE); g.restore();
           Ln([P.x + 0.6, P.y + 0.5, p.x - cos(p.rot) * 0.9, p.y - sin(p.rot) * 0.9], 0.04, '#b9a27a'); break;
+        case 'coal':
+          glow(p.x, p.y, 0.6, 0.6, C_FIRE, 0.6);
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); Pg([-0.3, -0.1, -0.1, 0.26, 0.28, 0.14, 0.24, -0.22, -0.05, -0.28], '#1c1816'); Bf(-0.1, -0.05, 0.18, 0.12, '#ff7a1a'); g.restore(); break;
+        case 'dynamite':
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-0.08, -0.22, 0.16, 0.44, '#c8302a'); Bf(-0.08, 0.06, 0.16, 0.05, '#e8d4a8'); g.restore();
+          Ci(p.x + sin(p.rot) * 0.26, p.y + cos(p.rot) * 0.26, 0.07, sin(t * 50) > 0 ? '#fff6d8' : '#ffb347'); break;
+        case 'wagon':
+          g.save(); g.translate(p.x, p.y - 0.72);
+          g.globalAlpha = 0.5; for (var wi = 1; wi < 4; wi++) Bf(-1.3 - wi * 0.9, 0.5, 0.7, 0.08, '#e8f4f0'); g.globalAlpha = 1;
+          wheel(-0.75, 0.32, 0.32, t * 30, 0, STEEL2, 4); wheel(0.75, 0.32, 0.32, t * 30, 0, STEEL2, 4);
+          Pg([-1.3, 0.5, 1.3, 0.5, 1.45, 1.6, -1.45, 1.6], '#4a3c30'); Pg([-1.18, 0.6, 1.18, 0.6, 1.3, 1.5, -1.3, 1.5], '#5e4c3c');
+          Bf(-1.45, 1.55, 2.9, 0.1, '#2a2420'); for (wi = 0; wi < 4; wi++) Ci(-0.9 + wi * 0.6, 1.65, 0.2, '#1c1a18');
+          glow(1.4, 0.8, 0.9, 0.5, C_GHOST, 0.4); g.restore(); break;
+        case 'bone':
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot + 0.6);
+          B(-0.5, -0.07, 1.0, 0.14, BONE); Ci(-0.52, 0.08, 0.12, BONE); Ci(-0.52, -0.08, 0.12, BONE); Ci(0.52, 0.08, 0.12, BONE); Ci(0.52, -0.08, 0.12, BONE); g.restore(); break;
+        case 'sporeball':
+          glow(p.x, p.y, 0.9, 0.9, C_SPORE, 0.55); Ci(p.x, p.y, 0.3, '#a8502a'); Ci(p.x - 0.08, p.y + 0.08, 0.14, '#d8783a'); break;
         default: Ci(p.x, p.y, p.r || 0.2, ORANGE); break;
       }
     }
@@ -3098,6 +3688,14 @@
     }
     function drawFire(f, t) {
       var a = clamp(f.t / 0.5, 0, 1), n = 5, i;
+      if (f.spore) {                                     // a hanging cloud of rust spores
+        glow(f.x, f.gy + 1.0, f.w * 0.6, 1.3, C_SPORE, 0.5 * a);
+        g.globalAlpha = 0.45 * a;
+        for (i = 0; i < 6; i++) Ci(f.x - f.w / 2 + (i + 0.5) * f.w / 6, f.gy + 0.6 + ((i * 5) % 3) * 0.35 + sin(t * 2 + i) * 0.15, 0.45 + (i % 2) * 0.2, i % 2 ? '#b5482a' : '#8a3a22');
+        g.globalAlpha = 0.8 * a;
+        for (i = 0; i < 8; i++) Ci(f.x - f.w / 2 + ((i * 0.37 + t * 0.15) % 1) * f.w, f.gy + 0.3 + ((i * 0.61 + t * 0.3) % 1) * 2.0, 0.06, '#ffb36a');
+        g.globalAlpha = 1; return;
+      }
       g.globalAlpha = 0.35 * a; Bf(f.x - f.w / 2, f.gy - 0.05, f.w, 0.16, '#2a1510'); g.globalAlpha = a;
       for (i = 0; i < n; i++) fireUp(f.x - f.w / 2 + (i + 0.5) * f.w / n, f.gy, f.w / n * 0.62, 0.8 + 0.5 * ((i * 7) % 3) / 2, t, i + f.x);
       g.globalAlpha = 1;
@@ -3108,6 +3706,17 @@
       if (f.kind === 'dust') {
         g.globalAlpha = 0.5 * (1 - u);
         Ci(f.x - r * 0.8, f.y + r * 0.15, r * 0.5, '#d8c090'); Ci(f.x + r * 0.8, f.y + r * 0.15, r * 0.5, '#d8c090'); Ci(f.x, f.y + r * 0.3, r * 0.6, '#e8d4a8');
+        g.globalAlpha = 1; return;
+      }
+      if (f.kind === 'steam' || f.kind === 'spore') {
+        g.globalAlpha = 0.6 * (1 - u);
+        var sc = f.kind === 'steam' ? '#eef6f2' : '#b5482a';
+        Ci(f.x - r * 0.6, f.y, r * 0.6, sc); Ci(f.x + r * 0.5, f.y + r * 0.2, r * 0.55, sc); Ci(f.x, f.y + r * 0.5, r * 0.7, sc);
+        g.globalAlpha = 1; return;
+      }
+      if (f.kind === 'ring') {
+        g.globalAlpha = 0.8 * (1 - u); g.strokeStyle = '#ffb36a'; g.lineWidth = 0.12;
+        g.beginPath(); g.ellipse ? g.ellipse(f.x, f.y, r * 1.4, r * 0.5, 0, 0, TAU) : g.arc(f.x, f.y, r, 0, TAU); g.stroke();
         g.globalAlpha = 1; return;
       }
       if (f.kind === 'spark') {
@@ -3129,7 +3738,8 @@
     // hover over a crest nor dig into a dip (draw only; the simulation keeps its own e.y / e.angle)
     var DRAW_WB = { predone: [-0.72, 0.78], buggy: [-0.95, 1.0], arpione: [-1.1, 1.15], kamikaze: [-0.4, 0.4], cavaliere: [-0.8, 0.85],
       vespa: [-0.55, 0.62], motocarro: [-0.72, 0.88], catapulta: [-0.9, 0.95], scudiero: [-0.85, 0.85], zattera: [-1.1, 1.1], tungtung: [-0.3, 0.3],
-      boss_pescatore: [-2.3, 2.0], boss_rottame: [-3.4, 2.9], boss_cavaliere: [-1.25, 1.35], boss_gigante: [-0.9, 0.9], boss_corsaro: [-6.3, 6.3] };
+      boss_pescatore: [-2.3, 2.0], boss_rottame: [-3.4, 2.9], boss_cavaliere: [-1.25, 1.35], boss_gigante: [-0.9, 0.9], boss_corsaro: [-6.3, 6.3],
+      talpa: [-0.8, 0.8], minatore: [-0.62, 0.66], boss_treno: [-4.9, 4.95], boss_elefante: [-1.7, 1.7] };
     function drawPose(e) {
       var wb = DRAW_WB[e.type], fl, xa, xb, ya, yb, ang, cy, tmp;
       dpY = e.y; dpA = e.angle; dpE = e; dpOn = false;
@@ -3185,6 +3795,14 @@
         case 'boss_tempesta': drawTempesta(e, t); break;
         case 'boss_gigante': drawGigante(e, t); break;
         case 'boss_corsaro': drawCorsaro(e, t); break;
+        case 'talpa': drawTalpa(e, t); break;
+        case 'pipistrello': drawPipistrello(e, t); break;
+        case 'ragno': drawRagno(e, t); break;
+        case 'minatore': drawMinatore(e, t); break;
+        case 'spora': drawSpora(e, t); break;
+        case 'boss_treno': drawTreno(e, t); break;
+        case 'boss_elefante': drawElefante(e, t); break;
+        case 'boss_regina': drawRegina(e, t); break;
         default: B(-e.hw, 0, e.hw * 2, e.y1, RUST); break;
       }
       if (e.flash > 0) { g.globalAlpha = 0.4; Bf(-e.hw, e.y0, e.hw * 2, e.y1 - e.y0, '#ffffff'); }

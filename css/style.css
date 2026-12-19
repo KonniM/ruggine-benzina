@@ -1890,3 +1890,31 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 /* v4.3 save transfer buttons */
 .save-xfer { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .save-xfer .btn { flex: 1 1 180px; }
+
+/* v12 "Malta di Sotto": Sopra / Sotto toggle, the underground map and its 180° flip */
+.world-toggle { display: flex; gap: 6px; flex: none; margin-bottom: 6px; }
+.wt-btn {
+  flex: 1 1 0; min-height: 40px; padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(#4a4f52, #2c3033); border: 2px solid #0e0703; color: #cfd6d9; font-family: var(--f-ui); text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 3px 0 #0e0703;
+}
+.wt-btn .de { font-size: 10px; opacity: .75; }
+.wt-btn.on { background: linear-gradient(#ffb65a, #d7621c); color: #fff; box-shadow: 0 0 12px rgba(255, 140, 40, .5), 0 3px 0 #3a1404; }
+.wt-btn.sotto.on { background: linear-gradient(#a8401e, #4a160c); box-shadow: 0 0 14px rgba(255, 90, 30, .55), 0 3px 0 #1a0604; }
+.map-body.under .chap-tab.on { background: linear-gradient(#a8401e, #4a160c); }
+.map-area { perspective: 1400px; }
+.map-wrap.under { box-shadow: 0 0 0 2px #0e0703, 0 0 0 4px rgba(255, 90, 30, .35), 0 0 26px rgba(255, 90, 30, .25), 0 10px 26px rgba(0, 0, 0, .7); }
+.map-wrap.flip { animation: mapFlip 1.1s cubic-bezier(.3, .1, .25, 1) both; transform-style: preserve-3d; backface-visibility: hidden; }
+.map-wrap.flip-sopra { animation-name: mapFlipBack; }
+@keyframes mapFlip { 0% { transform: rotateX(-180deg); filter: brightness(2.2) sepia(.6); } 55% { filter: brightness(1.3); } 100% { transform: rotateX(0); filter: none; } }
+@keyframes mapFlipBack { 0% { transform: rotateX(180deg); filter: brightness(.3); } 100% { transform: rotateX(0); filter: none; } }
+.lbl-under { fill: rgba(255, 150, 90, .8) !important; font-size: 3.6px; letter-spacing: 1.2px; }
+.lbl-under2 { fill: rgba(255, 170, 120, .55) !important; }
+.tunnel { stroke: rgba(255, 140, 70, .45); stroke-width: .6; stroke-dasharray: 1.4 1; }
+.tunnel.done { stroke: #ffb36a; stroke-dasharray: none; stroke-width: .8; }
+.tunnel.shaft { stroke: rgba(255, 210, 150, .5); stroke-dasharray: .5 .8; }
+.tunnel-glow { animation: tunnelPulse 2.6s ease-in-out infinite; }
+@keyframes tunnelPulse { 0%, 100% { opacity: .16; } 50% { opacity: .34; } }
+.map-body.under .true-dot { fill: #2a0e06; stroke: #ff8a4a; }
+.map-body.under .far-dot { fill: rgba(255, 120, 60, .5); }
+@media (prefers-reduced-motion: reduce) { .map-wrap.flip, .tunnel-glow { animation: none; } }

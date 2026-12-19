@@ -513,7 +513,7 @@
   SEG.sign = function (b, p) {
     var t = p.key === 'boss' ? BOSS_SIGNS[b.def && b.def.bossSrc] : null;     // the arena sign names this level's own boss
     var so = b.obj({ type: 'sign', x: r3(b.x + 1.5), it: t ? t.it : p.it, de: t ? t.de : p.de });
-    if (!t && p.es) so.es = p.es;
+    if (t ? t.es : p.es) so.es = t ? t.es : p.es;
   };
   var BOSS_SIGNS = {
     boss_pescatore: { it: 'Pericolo: il Pescatore Pazzo', de: 'Gefahr: der verrückte Fischer' },
@@ -521,7 +521,10 @@
     boss_cavaliere: { it: 'Pericolo: il Cavaliere Nero', de: 'Gefahr: der Schwarze Ritter' },
     boss_tempesta: { it: 'Pericolo: la Strega della Tempesta', de: 'Gefahr: die Sturmhexe' },
     boss_gigante: { it: 'Pericolo: il Gigante di Ġgantija', de: 'Gefahr: der Riese von Ġgantija' },
-    boss_corsaro: { it: 'Pericolo: il Gran Corsaro', de: 'Gefahr: der Große Korsar' }
+    boss_corsaro: { it: 'Pericolo: il Gran Corsaro', de: 'Gefahr: der Große Korsar' },
+    boss_treno: { it: 'Pericolo: il Treno Fantasma', de: 'Gefahr: der Geisterzug', es: 'Peligro: el Tren Fantasma' },
+    boss_elefante: { it: 'Pericolo: l\'Elefante di Ferro', de: 'Gefahr: der Eiserne Elefant', es: 'Peligro: el Elefante de Hierro' },
+    boss_regina: { it: 'Pericolo: la Regina della Ruggine', de: 'Gefahr: die Königin des Rosts', es: 'Peligro: la Reina del Óxido' }
   };
   SEG.mark = function (b, p) { b.marks[p.name] = b.x; };
   SEG.deco = function (b, p) { b.obj({ type: 'deco', kind: p.kind, x: r3(b.x + (p.dx || 4)), scale: p.scale || 1 }); };
@@ -1070,7 +1073,7 @@
     }
 
     // --- crates
-    var K = c.trip ? 2 : 4 + Math.floor((c.n - 1) / 6), spanK = (arena ? arena.x0 : finishX) - startX - 50;
+    var K = c.trip ? 2 : Math.min(9, 4 + Math.floor((c.n - 1) / 6)), spanK = (arena ? arena.x0 : finishX) - startX - 50;
     var NOCRATE = { pit: 1, jump: 1, boost: 1, hop: 1, trick: 1, bastion: 1 };
     var crateOK = function (x) {
       return groundY(rt, x) !== null && !(dangerKind(x) in NOCRATE) && !beforeJumpTight(x) && !near(x, 4, PICKUP) && !near(x, 3, TRIG) && x > startX + 15 && x < finishX - 6;
@@ -1225,8 +1228,10 @@
   }
 
   // ------------------------------------------------------------------ validation (used by tests; cheap enough for dev builds)
-  var BOSS_AT = { 5: 'boss_pescatore', 10: 'boss_rottame', 15: 'boss_cavaliere', 20: 'boss_tempesta', 25: 'boss_gigante', 30: 'boss_corsaro' };
-  var ENEMY_TYPES = { predone: 1, buggy: 1, arpione: 1, kamikaze: 1, cecchino: 1, gabbiano: 1, cavaliere: 1, vespa: 1, motocarro: 1, catapulta: 1, scudiero: 1, zattera: 1 };
+  var BOSS_AT = { 5: 'boss_pescatore', 10: 'boss_rottame', 15: 'boss_cavaliere', 20: 'boss_tempesta', 25: 'boss_gigante', 30: 'boss_corsaro',
+    35: 'boss_treno', 40: 'boss_elefante', 45: 'boss_regina' };
+  var ENEMY_TYPES = { predone: 1, buggy: 1, arpione: 1, kamikaze: 1, cecchino: 1, gabbiano: 1, cavaliere: 1, vespa: 1, motocarro: 1, catapulta: 1, scudiero: 1, zattera: 1,
+    talpa: 1, pipistrello: 1, ragno: 1, minatore: 1, spora: 1 };   // world 2 (Malta di Sotto)
 
   function validate(rt) {
     var errors = [], warnings = [], def = rt.def || {}, c = ctxFor(def), trip = def.kind === 'trip';
@@ -1475,7 +1480,7 @@
     delimara: 70, hal_far: 119, cirkewwa: 83, comino: 78, chambray: 72, ramla: 71,
     ggantija: 109, marsalforn: 74, victoria: 74, xlendi: 70, dwejra: 66, grand_harbour: 154
   };
-  var PAR_K = 0.95, PAR_K_GENTLE = 1.0, BOSS_PAR = { boss_pescatore: 40, boss_cavaliere: 50, boss_gigante: 55, boss_rottame: 60, boss_tempesta: 70, boss_corsaro: 90 };
+  var PAR_K = 0.95, PAR_K_GENTLE = 1.0, BOSS_PAR = { boss_pescatore: 40, boss_cavaliere: 50, boss_gigante: 55, boss_rottame: 60, boss_tempesta: 70, boss_corsaro: 90, boss_treno: 50, boss_elefante: 28, boss_regina: 62 };
   function meta(def) {
     if (def._meta) return def._meta;
     var rt = assemble(def), c = ctxFor(def), tl = timeline(rt, c.v);
@@ -2958,6 +2963,674 @@
     defineLazy(d);
   });
 
+  // ------------------------------------------------------------------ WORLD 2 "Malta di Sotto" (underground Malta)
+  // After the Gran Corsaro the quay of the Grand Harbour caves in and the bike falls into the tunnels under
+  // the island. 15 more levels in 3 chapters (n 31..45, a boss on every 5th), unlocked by grand_harbour.
+  // RB.levels.list / chapters stay the 30 levels of world 1; world 2 lives in RB.levels.world2 / chapters2.
+  // Physics are the same as above: the cave ceiling of the themes 'mine' / 'cave' / 'hypogeum' is drawn
+  // only (render.js); real low roofs are the usual tunnel() solids.
+  var PAL_MINE = { skyTop: '#07060a', skyBottom: '#211812', sun: '#ffcf7a', far: '#2a221c', mid: '#3c3026', ground: '#5c4838', groundTop: '#8e7154', rock: '#40332a', sea: null };
+  var PAL_CAVE = { skyTop: '#03080d', skyBottom: '#0f2530', sun: '#9ff3ff', far: '#16303c', mid: '#21414c', ground: '#4b5b5c', groundTop: '#7d908b', rock: '#2f3d41', sea: null };
+  var PAL_HYPO = { skyTop: '#0a0406', skyBottom: '#2c1110', sun: '#ff7a3a', far: '#3a1b15', mid: '#50261b', ground: '#8a5a3c', groundTop: '#c48c5c', rock: '#5c3121', sea: null };
+  function pal(base, o) { var p = {}, k; for (k in base) p[k] = base[k]; if (o) for (k in o) p[k] = o[k]; return p; }
+  var DECO_MINE = [['mine_lamp', 3], ['timber', 2.5], ['minecart', 1.2], ['stalagmite', 1], ['bones', 0.4]];
+  var DECO_CAVE = [['stalagmite', 3], ['crystal', 2], ['fungus', 2.5], ['bones', 1], ['mine_lamp', 0.6]];
+  var DECO_HYPO = [['spiral_stone', 2.5], ['fungus', 1.5], ['crystal', 1], ['stalagmite', 1.5], ['bones', 1], ['temple', 0.5]];
+  var UNDER_WIND = W(0.5, 0.6, 9, 0);
+  var LIST2 = [
+    // ================================================================ Capitolo IV · Le Gallerie della Guerra
+    {
+      id: 'lascaris', place: 'Valletta – Lascaris', mapPos: { x: 84, y: 60 }, theme: 'mine',
+      name: { it: 'Valletta – Le Lascaris War Rooms', de: 'Valletta – Die Lascaris War Rooms', es: 'Valletta – Las Lascaris War Rooms' },
+      palette: pal(PAL_MINE), seed: 31011, difficulty: 10, topic: 'sottoterra', grammar: 'passato_prossimo', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Il molo è crollato e sei caduto sotto Valletta! Qui, nella guerra, hanno scavato le Lascaris War Rooms: stanze segrete nella roccia, con mappe giganti e telefoni. Ġużè ha trovato la tua frequenza: ti ha sentito cadere e ha già acceso la radio. Le gallerie sono buie, ma il tuo faro funziona. Qualcuno ha lasciato la ruggine dappertutto… e brilla.',
+        de: 'Die Mole ist eingestürzt und du bist unter Valletta gefallen! Hier hat man im Krieg die Lascaris War Rooms gegraben: geheime Räume im Fels, mit riesigen Karten und Telefonen. Ġużè hat deine Frequenz gefunden: Er hat dich fallen hören und hat schon das Funkgerät eingeschaltet. Die Tunnel sind dunkel, aber dein Scheinwerfer funktioniert. Jemand hat überall Rost hinterlassen … und er leuchtet.',
+        es: '¡El muelle se ha derrumbado y has caído debajo de La Valeta! Aquí, durante la guerra, excavaron las Lascaris War Rooms: salas secretas en la roca, con mapas gigantes y teléfonos. Ġużè ha encontrado tu frecuencia: te ha oído caer y ya ha encendido la radio. Los túneles están oscuros, pero tu faro funciona. Alguien ha dejado óxido por todas partes… y brilla.'
+      },
+      recommended: { it: 'Il tuo mezzo migliore e un\'arma che spara lontano: sotto si vede poco.', de: 'Dein bestes Gefährt und eine Waffe mit Reichweite: Unten sieht man wenig.', es: 'Tu mejor vehículo y un arma de largo alcance: abajo se ve poco.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè! Ti ho sentito cadere fino a Żebbuġ. Sei tutto intero? La bici sì, l\'ho sentita brontolare.', de: 'Hier Ġużè! Ich habe dich bis Żebbuġ fallen hören. Bist du heil? Das Rad schon, ich habe es brummen hören.', es: '¡Aquí Ġużè! Te he oído caer hasta Żebbuġ. ¿Estás entero? La bici sí, la he oído refunfuñar.' },
+        { mark: 'rooms', before: 20, it: 'Qui sotto hanno lavorato giorno e notte durante la guerra. Hanno disegnato le mappe a mano!', de: 'Hier unten hat man im Krieg Tag und Nacht gearbeitet. Man hat die Karten von Hand gezeichnet!', es: '¡Aquí abajo trabajaron día y noche durante la guerra. Dibujaron los mapas a mano!' },
+        { f: 0.5, it: 'Nonna ha chiamato tre volte. Le ho detto che hai acceso il faro. Ho mentito? Accendilo!', de: 'Nonna hat dreimal angerufen. Ich habe ihr gesagt, dass du den Scheinwerfer eingeschaltet hast. Habe ich gelogen? Schalt ihn ein!', es: 'Nonna ha llamado tres veces. Le he dicho que has encendido el faro. ¿He mentido? ¡Enciéndelo!' },
+        { mark: 'map', before: 18, it: 'Hai visto la ruggine che brilla? Non l\'ho mai vista così. Viene da più in basso.', de: 'Hast du den leuchtenden Rost gesehen? So habe ich ihn noch nie gesehen. Er kommt von weiter unten.', es: '¿Has visto el óxido que brilla? Nunca lo he visto así. Viene de más abajo.' },
+        { f: 0.9, it: 'Bene, sei uscito dalle stanze. Ora segui i binari: portano al vecchio treno.', de: 'Gut, du bist aus den Räumen raus. Folge jetzt den Gleisen: Sie führen zum alten Zug.', es: 'Bien, has salido de las salas. Ahora sigue las vías: llevan al viejo tren.' }
+      ],
+      enemySrc: [E('talpa', 0.12, 2, 16), E('pipistrello', 0.26, 3, 3), E('minatore', 0.4, 2, 9), E('spora', 0.52, 4, 9), E('ragno', 0.64, 2, 16), E('vespa', 0.76, 2, 5), E('pipistrello', 0.86, 3, 3)],
+      deco: DECO_MINE, decoStep: 11,
+      build: function () {
+        return [
+          run(24), SG('Lascaris War Rooms – Accesso riservato', 'Lascaris War Rooms – Zutritt nur für Befugte', 'Lascaris War Rooms – Acceso restringido'),
+          descent(6, 40),
+          run(10), stairs(8, -0.3, 1.4),
+          run(14, 0.03), S('galleria'), mark('rooms'),
+          tunnel(40, 1.5, { clearance: 3.8, kind: 'wall', style: 'fort' }),
+          run(10), rocks(26, 4, 0.55),
+          run(10),
+          jump(24, 1, 1.5, { frac: 0.62, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), whoops(6, 0.45, 4.4),
+          run(10), S('acrobazie'), trick(1.8, 34), turbo(),
+          run(10), wrecks(2),
+          run(10), mark('map'), climb(5, 34),
+          run(8, 0.03), drop(4.5, { landLen: 16, landDrop: 1.5, over: 'chasm' }),
+          run(12), oil(14, 0.7),
+          run(10),
+          mega(26, 2.4, 2, 8, { landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'ferrovia_floriana', place: 'Floriana', mapPos: { x: 79, y: 63 }, theme: 'mine',
+      name: { it: 'Floriana – Il tunnel della vecchia ferrovia', de: 'Floriana – Der Tunnel der alten Eisenbahn', es: 'Floriana – El túnel del viejo ferrocarril' },
+      palette: pal(PAL_MINE, { skyBottom: '#241a12', ground: '#5a4a3c' }), seed: 32021, difficulty: 10, topic: 'sottoterra', grammar: 'imperfetto', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Dal 1883 al 1931 Malta aveva un treno. Partiva da Valletta, passava in un tunnel sotto Floriana e saliva fino a Mdina. La gente lo chiamava «il treno» e basta: era l\'unico! Oggi i binari dormono nel buio… ma stanotte qualcosa fischiava nella galleria. Ġużè dice che è il vento. Ġużè non ci crede neanche lui.',
+        de: 'Von 1883 bis 1931 hatte Malta einen Zug. Er fuhr in Valletta ab, durch einen Tunnel unter Floriana und hinauf bis Mdina. Die Leute nannten ihn einfach „den Zug“: Es war der einzige! Heute schlafen die Gleise im Dunkeln … aber heute Nacht pfiff etwas im Tunnel. Ġużè sagt, es sei der Wind. Ġużè glaubt das selbst nicht.',
+        es: 'De 1883 a 1931 Malta tenía un tren. Salía de La Valeta, pasaba por un túnel debajo de Floriana y subía hasta Mdina. La gente lo llamaba «el tren» y ya está: ¡era el único! Hoy las vías duermen en la oscuridad… pero esta noche algo silbaba en el túnel. Ġużè dice que es el viento. Ni el propio Ġużè se lo cree.'
+      },
+      recommended: { it: 'Freni buoni: le traversine fanno saltare la bici.', de: 'Gute Bremsen: Die Schwellen lassen das Rad hüpfen.', es: 'Buenos frenos: las traviesas hacen saltar la bici.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Mio nonno prendeva questo treno ogni domenica. Andava piano, ma arrivava sempre.', de: 'Hier Ġużè. Mein Großvater nahm diesen Zug jeden Sonntag. Er fuhr langsam, aber er kam immer an.', es: 'Aquí Ġużè. Mi abuelo cogía este tren cada domingo. Iba despacio, pero siempre llegaba.' },
+        { mark: 'tunnel', before: 22, it: 'Ecco il tunnel sotto Floriana! Una volta era pieno di fumo e di carbone.', de: 'Da ist der Tunnel unter Floriana! Früher war er voller Rauch und Kohle.', es: '¡Ahí está el túnel debajo de Floriana! Antes estaba lleno de humo y de carbón.' },
+        { f: 0.55, it: 'Senti questo fischio? Anch\'io. Non mi piace per niente.', de: 'Hörst du dieses Pfeifen? Ich auch. Es gefällt mir überhaupt nicht.', es: '¿Oyes ese silbido? Yo también. No me gusta nada.' },
+        { mark: 'bridge', before: 20, it: 'Il ponte dei binari è marcio. Non fermarti sopra, eh!', de: 'Die Gleisbrücke ist morsch. Bleib nicht darauf stehen, gell!', es: 'El puente de las vías está podrido. ¡No te pares encima, eh!' },
+        { f: 0.9, it: 'Nonna dice che il treno fantasma è una storia per bambini. Speriamo che abbia ragione.', de: 'Nonna sagt, der Geisterzug sei eine Geschichte für Kinder. Hoffen wir, dass sie recht hat.', es: 'Nonna dice que el tren fantasma es un cuento para niños. Esperemos que tenga razón.' }
+      ],
+      enemySrc: [E('minatore', 0.1, 2, 9), E('pipistrello', 0.22, 3, 3), E('spora', 0.34, 4, 8), E('talpa', 0.46, 2, 16), E('minatore', 0.58, 2, 9), E('ragno', 0.7, 2, 16), E('predone', 0.8, 3, 6), E('pipistrello', 0.9, 3, 3)],
+      deco: [['timber', 3], ['mine_lamp', 2.5], ['minecart', 2], ['bones', 0.4], ['stalagmite', 0.6]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Stazione di Valletta – Binario 1', 'Bahnhof Valletta – Gleis 1', 'Estación de La Valeta – Vía 1'),
+          hills(R(40, 46), 1.6, 2),
+          run(10), whoops(8, 0.4, 3.6),
+          run(14, 0.03), S('galleria'), mark('tunnel'),
+          tunnel(60, 2, { clearance: 3.6, kind: 'wall', style: 'fort' }),
+          run(10), S('massi'), rockfall(22),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), rocks(28, 4, 0.6),
+          run(10), mark('bridge'), rickety(14, 0.4, { over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), wrecks(2),
+          run(8), climb(5, 30),
+          run(8, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), halfpipe(3, 28),
+          run(10),
+          mega(26, 2.6, 2, 9, { landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'rifugi_mosta', place: 'Mosta', mapPos: { x: 67, y: 56 }, theme: 'mine',
+      name: { it: 'Mosta – I rifugi sotto la Rotonda', de: 'Mosta – Die Schutzräume unter der Rotunde', es: 'Mosta – Los refugios bajo la Rotonda' },
+      palette: pal(PAL_MINE, { ground: '#625040', groundTop: '#9a7c5c' }), seed: 33017, difficulty: 10, topic: 'sottoterra', grammar: 'pronomi', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Sopra di te c\'è la Rotonda di Mosta, con la sua cupola enorme. Nel 1942 una bomba l\'ha bucata, è caduta tra la gente… e non è esplosa. Sotto la città la gente aveva scavato rifugi: corridoi stretti, letti nella roccia, lampade a olio. Oggi ci sono talpe di ferro che li scavano ancora. Le vedi? Loro ti vedono.',
+        de: 'Über dir steht die Rotunde von Mosta mit ihrer riesigen Kuppel. 1942 hat eine Bombe sie durchschlagen, ist zwischen die Leute gefallen … und nicht explodiert. Unter der Stadt hatten die Leute Schutzräume gegraben: enge Gänge, Betten im Fels, Öllampen. Heute gibt es eiserne Maulwürfe, die sie immer noch graben. Siehst du sie? Sie sehen dich.',
+        es: 'Encima de ti está la Rotonda de Mosta, con su cúpula enorme. En 1942 una bomba la atravesó, cayó entre la gente… y no explotó. Debajo de la ciudad la gente había excavado refugios: pasillos estrechos, camas en la roca, lámparas de aceite. Hoy hay topos de hierro que siguen excavándolos. ¿Los ves? Ellos te ven a ti.'
+      },
+      recommended: { it: 'Corazza e sospensioni: le talpe sbucano sotto le ruote.', de: 'Panzerung und Federung: Die Maulwürfe tauchen unter den Rädern auf.', es: 'Blindaje y suspensión: los topos asoman bajo las ruedas.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. La talpa scava, tu la vedi e la salti. Facile, no? Dimmelo tu.', de: 'Hier Ġużè. Der Maulwurf gräbt, du siehst ihn und springst drüber. Einfach, oder? Sag du es mir.', es: 'Aquí Ġużè. El topo cava, tú lo ves y lo saltas. Fácil, ¿no? Dímelo tú.' },
+        { mark: 'beds', before: 20, it: 'Guarda i letti nella roccia! La gente ci dormiva per settimane. Io non ci dormirei.', de: 'Schau dir die Betten im Fels an! Die Leute schliefen wochenlang darin. Ich würde da nicht schlafen.', es: '¡Mira las camas en la roca! La gente dormía ahí durante semanas. Yo no dormiría ahí.' },
+        { f: 0.5, it: 'Nonna ti manda un bacio. Te lo mando io: smack. Ecco, fatto.', de: 'Nonna schickt dir einen Kuss. Ich schicke ihn dir: Schmatz. So, erledigt.', es: 'Nonna te manda un beso. Te lo mando yo: muac. Ya está.' },
+        { mark: 'pit', before: 20, it: 'Un pozzo! Saltalo, non guardarci dentro.', de: 'Ein Schacht! Spring drüber, schau nicht hinein.', es: '¡Un pozo! Sáltalo, no mires dentro.' },
+        { f: 0.9, it: 'Hai sentito? Qualcuno ha detto il tuo nome nell\'eco. Strano, io non l\'ho detto.', de: 'Hast du das gehört? Jemand hat im Echo deinen Namen gesagt. Seltsam, ich war es nicht.', es: '¿Lo has oído? Alguien ha dicho tu nombre en el eco. Qué raro, yo no lo he dicho.' }
+      ],
+      enemySrc: [E('talpa', 0.1, 2, 16), E('pipistrello', 0.2, 3, 3), E('talpa', 0.32, 2, 18), E('spora', 0.44, 4, 8), E('minatore', 0.56, 2, 9), E('ragno', 0.68, 2, 16), E('talpa', 0.8, 2, 16), E('vespa', 0.9, 2, 5)],
+      deco: DECO_MINE, decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Rifugio antiaereo – Silenzio', 'Luftschutzraum – Ruhe', 'Refugio antiaéreo – Silencio'),
+          hills(R(40, 46), 2, 2),
+          run(10), stairs(10, 0.3, 1.4),
+          run(12, 0.03), mark('beds'), S('galleria'),
+          tunnel(48, 2, { clearance: 3.6, style: 'cave' }),
+          run(12), whoops(7, 0.5, 4.4),
+          run(10), mark('pit'), pit(3),
+          run(10), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.8, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), S('massi'), rockfall(22),
+          run(10), descent(5, 34),
+          run(10), oil(16, 0.8),
+          run(10), bastion(5, { pad: 7 }),
+          run(12, 0.03), drop(5, { landLen: 16, landDrop: 1.5, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'rifugi_birgu', place: 'Birgu', mapPos: { x: 90, y: 67 }, theme: 'mine',
+      name: { it: 'Birgu – I rifugi della guerra', de: 'Birgu – Die Schutzräume des Krieges', es: 'Birgu – Los refugios de la guerra' },
+      palette: pal(PAL_MINE, { skyBottom: '#1e1714', far: '#2c2420' }), seed: 34013, difficulty: 10, topic: 'sottoterra', grammar: 'congiuntivo', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Sotto Birgu, la città dei Cavalieri, c\'è un labirinto di rifugi. Ġużè vuole che tu prenda la galleria più lunga, perché porta verso Mdina e la vecchia ferrovia. Pensa che il fischio venga da lì. Nonna invece vuole che tu torni a casa. Tu cosa vuoi? Che la bici regga, credo.',
+        de: 'Unter Birgu, der Stadt der Ritter, liegt ein Labyrinth aus Schutzräumen. Ġużè will, dass du den längsten Tunnel nimmst, weil er Richtung Mdina und zur alten Eisenbahn führt. Er glaubt, dass das Pfeifen von dort kommt. Nonna dagegen will, dass du nach Hause kommst. Was willst du? Dass das Rad durchhält, glaube ich.',
+        es: 'Debajo de Birgu, la ciudad de los Caballeros, hay un laberinto de refugios. Ġużè quiere que tomes el túnel más largo, porque lleva hacia Mdina y el viejo ferrocarril. Cree que el silbido viene de allí. Nonna, en cambio, quiere que vuelvas a casa. ¿Tú qué quieres? Que la bici aguante, creo.'
+      },
+      recommended: { it: 'Un\'arma veloce contro i pipistrelli e tanta energia.', de: 'Eine schnelle Waffe gegen die Fledermäuse und viel Energie.', es: 'Un arma rápida contra los murciélagos y mucha energía.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Bisogna che tu vada sempre a destra. Cioè avanti. È uguale, vai!', de: 'Hier Ġużè. Du musst immer rechts fahren. Also geradeaus. Ist egal, fahr!', es: 'Aquí Ġużè. Hace falta que vayas siempre a la derecha. O sea, adelante. Es igual, ¡ve!' },
+        { mark: 'bats', before: 16, it: 'Pipistrelli! Credo che siano di ferro. I pipistrelli veri non hanno le viti.', de: 'Fledermäuse! Ich glaube, sie sind aus Eisen. Echte Fledermäuse haben keine Schrauben.', es: '¡Murciélagos! Creo que son de hierro. Los murciélagos de verdad no tienen tornillos.' },
+        { f: 0.48, it: 'Nonna dice che è meglio che tu mangi qualcosa. Hai lo stuffat? Mangialo!', de: 'Nonna sagt, es sei besser, wenn du etwas isst. Hast du den Eintopf? Iss ihn!', es: 'Nonna dice que es mejor que comas algo. ¿Tienes el stuffat? ¡Cómetelo!' },
+        { mark: 'long', before: 20, it: 'Ecco la galleria lunga. Spero che il tuo faro sia carico.', de: 'Da ist der lange Tunnel. Ich hoffe, dein Scheinwerfer ist geladen.', es: 'Ahí está el túnel largo. Espero que tu faro esté cargado.' },
+        { f: 0.9, it: 'Il fischio è più forte. Sembra che qualcuno stia scaldando una caldaia.', de: 'Das Pfeifen wird lauter. Es klingt, als ob jemand einen Kessel anheizt.', es: 'El silbido es más fuerte. Parece que alguien esté calentando una caldera.' }
+      ],
+      enemySrc: [E('pipistrello', 0.08, 3, 3), E('minatore', 0.18, 2, 9), E('spora', 0.3, 5, 7), E('pipistrello', 'bats', 3, 3), E('talpa', 0.5, 2, 16), E('ragno', 0.6, 3, 14), E('scudiero', 0.84, 1, 10), E('pipistrello', 0.92, 3, 3)],
+      deco: DECO_MINE, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Rifugio – Uscita di sicurezza', 'Schutzraum – Notausgang', 'Refugio – Salida de emergencia'),
+          stairs(8, -0.3, 1.4),
+          run(10), hills(R(36, 42), 1.8, 2),
+          run(10), mark('bats'), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), wrecks(3),
+          run(14, 0.03), S('galleria'), mark('long'),
+          tunnel(80, 3, { clearance: 3.6, style: 'cave', fall: 1 }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), whoops(8, 0.55, 4.4),
+          run(10), climb(6, 36),
+          run(10), bastion(5, { pad: 7 }),
+          run(12, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), pit(3),
+          run(10),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'galleria_mdina', place: 'Mdina – Stazione', mapPos: { x: 60, y: 65 }, theme: 'mine',
+      name: { it: 'Mdina – La galleria del Treno Fantasma', de: 'Mdina – Der Tunnel des Geisterzugs', es: 'Mdina – El túnel del Tren Fantasma' },
+      palette: pal(PAL_MINE, { skyBottom: '#1c1a1e', sun: '#c8f5ff', far: '#262330' }), seed: 35029, difficulty: 10, topic: 'sottoterra', grammar: 'passato_prossimo', sea: null, chase: null, wind: UNDER_WIND,
+      bossSrc: 'boss_treno',
+      briefing: {
+        it: 'Sotto Mdina la ferrovia finiva in una galleria. L\'ultimo treno è partito nel 1931… o almeno così dicevano. Stanotte qualcuno ha riacceso la caldaia: una locomotiva di ruggine, verde come un fantasma, sputa vapore e carbone. Ġużè ha controllato i suoi libri: quel treno non è mai tornato in deposito. Forse ti stava aspettando.',
+        de: 'Unter Mdina endete die Eisenbahn in einem Tunnel. Der letzte Zug ist 1931 abgefahren … das hat man jedenfalls gesagt. Heute Nacht hat jemand den Kessel wieder angeheizt: eine Lokomotive aus Rost, grün wie ein Gespenst, spuckt Dampf und Kohle. Ġużè hat in seinen Büchern nachgesehen: Dieser Zug ist nie ins Depot zurückgekehrt. Vielleicht hat er auf dich gewartet.',
+        es: 'Debajo de Mdina el ferrocarril terminaba en un túnel. El último tren salió en 1931… o eso decían. Esta noche alguien ha vuelto a encender la caldera: una locomotora de óxido, verde como un fantasma, escupe vapor y carbón. Ġużè ha mirado sus libros: ese tren nunca volvió al depósito. Quizá te estaba esperando.'
+      },
+      recommended: { it: 'Turbo per scappare dai vagoni, corazza contro il carbone.', de: 'Turbo, um den Waggons zu entkommen, Panzerung gegen die Kohle.', es: 'Turbo para escapar de los vagones, blindaje contra el carbón.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Ho preso la chiave inglese più grossa che ho. Non so a cosa serva, ma mi sento meglio.', de: 'Hier Ġużè. Ich habe meinen größten Schraubenschlüssel geholt. Keine Ahnung, wofür, aber ich fühle mich besser.', es: 'Aquí Ġużè. He cogido la llave inglesa más grande que tengo. No sé para qué sirve, pero me siento mejor.' },
+        { f: 0.3, it: 'Nonna ha preparato una pentola di stuffat e l\'ha lasciata alla stazione. Non chiedermi come.', de: 'Nonna hat einen Topf Eintopf gekocht und am Bahnhof gelassen. Frag mich nicht, wie.', es: 'Nonna ha preparado una olla de stuffat y la ha dejado en la estación. No me preguntes cómo.' },
+        { mark: 'arena0', before: 30, it: 'Il binario finisce qui. Se senti il fischio, non hai sbagliato strada. Purtroppo.', de: 'Das Gleis endet hier. Wenn du das Pfeifen hörst, hast du dich nicht verfahren. Leider.', es: 'La vía termina aquí. Si oyes el silbido, no te has equivocado de camino. Por desgracia.' },
+        { mark: 'arena0', before: -8, it: 'Il Treno Fantasma! Quando la caldaia si surriscalda, si ferma: colpiscilo allora!', de: 'Der Geisterzug! Wenn der Kessel überhitzt, bleibt er stehen: Dann triff ihn!', es: '¡El Tren Fantasma! Cuando la caldera se recalienta, se para: ¡golpéalo entonces!' }
+      ],
+      enemySrc: [E('minatore', 0.08, 2, 9), E('pipistrello', 0.18, 3, 3), E('talpa', 0.3, 2, 16), E('spora', 0.42, 4, 8), E('ragno', 0.54, 2, 16), E('minatore', 0.64, 2, 9)],
+      deco: [['timber', 3], ['mine_lamp', 2.5], ['minecart', 2], ['bones', 0.5]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Stazione di Mdina – Capolinea', 'Bahnhof Mdina – Endstation', 'Estación de Mdina – Final de línea'),
+          hills(R(36, 42), 1.6, 2),
+          run(14, 0.03), S('galleria'),
+          tunnel(36, 1.5, { clearance: 3.8, kind: 'wall', style: 'fort' }),
+          run(10), rocks(26, 4, 0.55),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), whoops(6, 0.5, 4.4),
+          run(10), climb(5, 30),
+          run(8, 0.03), drop(4.5, { landLen: 16, landDrop: 1.5, over: 'chasm' }),
+          run(14), SG('Pericolo: binario attivo', 'Gefahr: Gleis in Betrieb', 'Peligro: vía en servicio'),
+          arena(180, 3)
+        ];
+      }
+    },
+    // ================================================================ Capitolo V · Le Grotte Antiche
+    {
+      id: 'ghar_dalam', place: 'Birżebbuġa – Għar Dalam', mapPos: { x: 88, y: 83 }, theme: 'cave',
+      name: { it: 'Għar Dalam – La grotta delle ossa', de: 'Għar Dalam – Die Höhle der Knochen', es: 'Għar Dalam – La cueva de los huesos' },
+      palette: pal(PAL_CAVE, { ground: '#5a5650', groundTop: '#958a78', rock: '#3a3632' }), seed: 36011, difficulty: 10, topic: 'sottoterra', grammar: 'imperfetto', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Għar Dalam vuol dire «la grotta del buio». Migliaia di anni fa a Malta vivevano elefanti piccoli come pony e ippopotami nani. Quando morivano, le loro ossa finivano qui. Oggi le ossa sono nel museo… quasi tutte. Qualcuno le stava rubando per costruire qualcosa di grande. Qualcosa che cammina.',
+        de: 'Għar Dalam bedeutet „Höhle der Dunkelheit“. Vor Tausenden von Jahren lebten auf Malta Elefanten, klein wie Ponys, und Zwergflusspferde. Wenn sie starben, landeten ihre Knochen hier. Heute sind die Knochen im Museum … fast alle. Jemand stahl sie, um etwas Großes zu bauen. Etwas, das läuft.',
+        es: 'Għar Dalam significa «la cueva de la oscuridad». Hace miles de años en Malta vivían elefantes pequeños como ponis e hipopótamos enanos. Cuando morían, sus huesos acababan aquí. Hoy los huesos están en el museo… casi todos. Alguien los estaba robando para construir algo grande. Algo que camina.'
+      },
+      recommended: { it: 'Gomme che tengono sulla roccia bagnata e un\'arma contro i ragni.', de: 'Reifen, die auf nassem Fels halten, und eine Waffe gegen die Spinnen.', es: 'Neumáticos que agarren en la roca mojada y un arma contra las arañas.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Da bambino venivo qui con la scuola. La maestra diceva: non toccate le ossa! Io le toccavo.', de: 'Hier Ġużè. Als Kind kam ich mit der Schule hierher. Die Lehrerin sagte: Fasst die Knochen nicht an! Ich fasste sie an.', es: 'Aquí Ġużè. De niño venía aquí con la escuela. La maestra decía: ¡no toquéis los huesos! Yo los tocaba.' },
+        { mark: 'bones', before: 20, it: 'Guarda quante ossa! Un tempo qui c\'era un fiume che le portava dentro la grotta.', de: 'Schau, wie viele Knochen! Früher floss hier ein Fluss, der sie in die Höhle trug.', es: '¡Mira cuántos huesos! Antes aquí había un río que los arrastraba dentro de la cueva.' },
+        { f: 0.5, it: 'Le gocce cadono dalle stalattiti. Ogni goccia lascia un po\' di roccia. Ci vogliono mille anni!', de: 'Die Tropfen fallen von den Stalaktiten. Jeder Tropfen hinterlässt ein bisschen Stein. Das dauert tausend Jahre!', es: 'Las gotas caen de las estalactitas. Cada gota deja un poco de roca. ¡Hacen falta mil años!' },
+        { mark: 'deep', before: 18, it: 'La grotta continua sotto. Più scendi, più la ruggine brilla. Non mi piaceva prima e non mi piace adesso.', de: 'Die Höhle geht unten weiter. Je tiefer du fährst, desto heller leuchtet der Rost. Er gefiel mir vorher nicht und gefällt mir jetzt nicht.', es: 'La cueva sigue por debajo. Cuanto más bajas, más brilla el óxido. Antes no me gustaba y ahora tampoco.' },
+        { f: 0.9, it: 'Nonna dice che da giovane era più veloce di un elefante. Le credo.', de: 'Nonna sagt, als junge Frau sei sie schneller gewesen als ein Elefant. Ich glaube ihr.', es: 'Nonna dice que de joven era más rápida que un elefante. La creo.' }
+      ],
+      enemySrc: [E('ragno', 0.1, 2, 16), E('pipistrello', 0.2, 3, 3), E('spora', 0.32, 5, 7), E('talpa', 0.44, 2, 16), E('ragno', 0.56, 3, 14), E('pipistrello', 0.68, 3, 3), E('spora', 0.8, 4, 8), E('minatore', 0.9, 1, 9)],
+      deco: [['stalagmite', 3], ['bones', 2.5], ['fungus', 2], ['crystal', 1], ['mine_lamp', 0.5]], decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Għar Dalam – Museo e grotta', 'Għar Dalam – Museum und Höhle', 'Għar Dalam – Museo y cueva'),
+          descent(5, 36),
+          run(10), hills(R(40, 46), 2.2, 2),
+          run(10), mark('bones'), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.8, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('massi'), rockfall(22),
+          run(10), halfpipe(3.5, 28),
+          run(14, 0.03), S('galleria'), mark('deep'),
+          tunnel(44, 2.5, { clearance: 3.6, style: 'cave', fall: 1 }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), whoops(8, 0.55, 4.4),
+          run(10), climb(6, 36),
+          run(8, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), pit(3),
+          run(10),
+          mega(26, 2.6, 2, 9, { landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'grotta_blu', place: 'Wied iż-Żurrieq', mapPos: { x: 72, y: 90 }, theme: 'cave',
+      name: { it: 'Le grotte del mare – Sotto la Grotta Azzurra', de: 'Die Meereshöhlen – Unter der Blauen Grotte', es: 'Las cuevas del mar – Bajo la Gruta Azul' },
+      palette: pal(PAL_CAVE, { skyBottom: '#0b3040', far: '#123848', sea: '#0c5a78' }), seed: 37019, difficulty: 10, topic: 'sottoterra', grammar: 'comparativi', sea: 4, chase: null, wind: W(-1, 1.5, 7, 0.2),
+      briefing: {
+        it: 'Sopra, le barche portano i turisti alla Grotta Azzurra: l\'acqua è più blu del cielo. Sotto, le grotte del mare continuano nella roccia, più buie e più strette. La luce entra dal mare e accende i cristalli. È il posto più bello che tu abbia mai visto… e il più pericoloso: i ponti di roccia sono più vecchi di Malta stessa.',
+        de: 'Oben bringen die Boote die Touristen zur Blauen Grotte: Das Wasser ist blauer als der Himmel. Unten gehen die Meereshöhlen im Fels weiter, dunkler und enger. Das Licht kommt vom Meer herein und lässt die Kristalle leuchten. Es ist der schönste Ort, den du je gesehen hast … und der gefährlichste: Die Felsbrücken sind älter als Malta selbst.',
+        es: 'Arriba, las barcas llevan a los turistas a la Gruta Azul: el agua es más azul que el cielo. Abajo, las cuevas del mar siguen dentro de la roca, más oscuras y más estrechas. La luz entra desde el mar y enciende los cristales. Es el lugar más bonito que has visto nunca… y el más peligroso: los puentes de roca son más viejos que la propia Malta.'
+      },
+      recommended: { it: 'Turbo per i salti sull\'acqua: cadere in mare qui è più freddo che sopra.', de: 'Turbo für die Sprünge übers Wasser: Hier ins Meer zu fallen ist kälter als oben.', es: 'Turbo para los saltos sobre el agua: caer al mar aquí es más frío que arriba.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Senti il mare? Qui sotto è più rumoroso che sopra. E più freddo.', de: 'Hier Ġużè. Hörst du das Meer? Hier unten ist es lauter als oben. Und kälter.', es: 'Aquí Ġużè. ¿Oyes el mar? Aquí abajo hace más ruido que arriba. Y más frío.' },
+        { mark: 'arch', before: 22, it: 'Un ponte di roccia! È più stretto della tua bici. Quasi.', de: 'Eine Felsbrücke! Sie ist schmaler als dein Rad. Fast.', es: '¡Un puente de roca! Es más estrecho que tu bici. Casi.' },
+        { f: 0.5, it: 'I cristalli brillano più della ruggine. Meno male: almeno vedi dove vai.', de: 'Die Kristalle leuchten heller als der Rost. Zum Glück: So siehst du wenigstens, wohin du fährst.', es: 'Los cristales brillan más que el óxido. Menos mal: al menos ves por dónde vas.' },
+        { mark: 'sea', before: 24, it: 'Il salto più lungo della grotta! Più veloce vai, meno ti bagni.', de: 'Der längste Sprung der Höhle! Je schneller du fährst, desto weniger wirst du nass.', es: '¡El salto más largo de la cueva! Cuanto más rápido vayas, menos te mojas.' },
+        { f: 0.9, it: 'Nonna dice che il mare di Malta è il più bello del mondo. Anche al buio.', de: 'Nonna sagt, Maltas Meer sei das schönste der Welt. Auch im Dunkeln.', es: 'Nonna dice que el mar de Malta es el más bonito del mundo. Incluso a oscuras.' }
+      ],
+      enemySrc: [E('pipistrello', 0.08, 3, 3), E('spora', 0.2, 4, 8), E('ragno', 0.32, 2, 16), E('pipistrello', 0.44, 3, 3), E('talpa', 0.56, 2, 16), E('spora', 0.68, 5, 7), E('pipistrello', 0.8, 3, 3), E('gabbiano', 0.9, 3, 6)],
+      deco: [['crystal', 3], ['stalagmite', 2.5], ['fungus', 1.5], ['bones', 0.4]], decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Grotta Azzurra – Divieto di balneazione', 'Blaue Grotte – Badeverbot', 'Gruta Azul – Prohibido bañarse'),
+          hills(R(40, 46), 2, 2),
+          run(10), mark('arch'), bridge(12, -0.6, { kind: 'rock', th: 1.8, over: 'sea' }),
+          run(10), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'sea' }),
+          run(14, 0.03), S('galleria'),
+          tunnel(40, 2, { clearance: 3.6, style: 'cave' }),
+          run(10), whoops(8, 0.5, 4.4),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), climb(5, 30),
+          run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, updraft: 4 }),
+          run(10), halfpipe(3.5, 28),
+          run(10), mark('sea'),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(12), oil(16, 0.8),
+          run(10), bridge(10, -0.5, { kind: 'rock', th: 1.6, over: 'sea' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'catacombe_rabat', place: 'Rabat', mapPos: { x: 56, y: 70 }, theme: 'cave',
+      name: { it: 'Rabat – Le catacombe di San Paolo', de: 'Rabat – Die Katakomben des heiligen Paulus', es: 'Rabat – Las catacumbas de San Pablo' },
+      palette: pal(PAL_CAVE, { skyBottom: '#1c1c1a', far: '#2a2a26', mid: '#3a3a34', ground: '#6a6052', groundTop: '#a89878', rock: '#4a443a', sun: '#ffd08a' }), seed: 38023, difficulty: 10, topic: 'sottoterra', grammar: 'preposizioni', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Le catacombe di Rabat sono un labirinto di tombe scavate nella roccia, più di mille anni fa. Ci sono tavoli di pietra rotondi, dove le famiglie mangiavano insieme per ricordare i loro cari. Oggi tra le tombe girano ragni di ferro e spore di ruggine. Passa tra le colonne, sotto gli archi e sopra i pozzi. E non svegliare nessuno.',
+        de: 'Die Katakomben von Rabat sind ein Labyrinth aus Gräbern, die vor über tausend Jahren in den Fels gehauen wurden. Es gibt runde Steintische, an denen die Familien gemeinsam aßen, um an ihre Lieben zu denken. Heute laufen zwischen den Gräbern eiserne Spinnen und Rostsporen herum. Fahr zwischen den Säulen hindurch, unter den Bögen und über die Schächte. Und weck niemanden auf.',
+        es: 'Las catacumbas de Rabat son un laberinto de tumbas excavadas en la roca hace más de mil años. Hay mesas de piedra redondas, donde las familias comían juntas para recordar a sus seres queridos. Hoy entre las tumbas rondan arañas de hierro y esporas de óxido. Pasa entre las columnas, bajo los arcos y por encima de los pozos. Y no despiertes a nadie.'
+      },
+      recommended: { it: 'Freni forti e un\'arma con la portata: i ragni cadono dall\'alto.', de: 'Starke Bremsen und eine Waffe mit Reichweite: Die Spinnen fallen von oben.', es: 'Frenos fuertes y un arma de alcance: las arañas caen desde arriba.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Nelle catacombe si parla piano. Anche alla radio. Mi senti?', de: 'Hier Ġużè. In den Katakomben spricht man leise. Auch im Funk. Hörst du mich?', es: 'Aquí Ġużè. En las catacumbas se habla bajito. También por la radio. ¿Me oyes?' },
+        { mark: 'tables', before: 20, it: 'Vedi i tavoli rotondi di pietra? Si mangiava intorno al tavolo, con tutta la famiglia.', de: 'Siehst du die runden Steintische? Man aß um den Tisch herum, mit der ganzen Familie.', es: '¿Ves las mesas redondas de piedra? Se comía alrededor de la mesa, con toda la familia.' },
+        { f: 0.46, it: 'Un ragno sopra di te! Guarda il segno rosso per terra: cade lì.', de: 'Eine Spinne über dir! Schau auf die rote Markierung am Boden: Dort fällt sie hin.', es: '¡Una araña encima de ti! Mira la marca roja en el suelo: cae ahí.' },
+        { mark: 'cata', before: 22, it: 'Il soffitto è basso fra le tombe. Niente salti fino all\'uscita, d\'accordo?', de: 'Zwischen den Gräbern ist die Decke niedrig. Keine Sprünge bis zum Ausgang, einverstanden?', es: 'Entre las tumbas el techo es bajo. Nada de saltos hasta la salida, ¿de acuerdo?' },
+        { f: 0.9, it: 'Nonna ha acceso una candela per te in chiesa. Dice che con la candela si vede meglio anche qui sotto.', de: 'Nonna hat in der Kirche eine Kerze für dich angezündet. Sie sagt, mit der Kerze sieht man auch hier unten besser.', es: 'Nonna ha encendido una vela por ti en la iglesia. Dice que con la vela también se ve mejor aquí abajo.' }
+      ],
+      enemySrc: [E('ragno', 0.08, 2, 16), E('spora', 0.18, 4, 8), E('pipistrello', 0.3, 3, 3), E('ragno', 0.42, 3, 14), E('talpa', 0.54, 2, 16), E('spora', 0.66, 4, 8), E('ragno', 0.78, 2, 16), E('pipistrello', 0.9, 3, 3)],
+      deco: [['bones', 2.5], ['stalagmite', 1.5], ['mine_lamp', 2], ['fungus', 1.5], ['statue', 0.4]], decoStep: 10,
+      build: function () {
+        return [
+          run(24, 0.04), S('catacombe'),
+          stairs(8, -0.3, 1.4),
+          run(12), mark('tables'), whoops(6, 0.45, 4),
+          run(12),
+          jump(24, 1, 1.5, { frac: 0.62, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(16, 0.04), S('galleria'), mark('cata'),
+          tunnel(70, 3, { clearance: 3.6 }),
+          run(10), S('massi'), rockfall(22),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), temple(4, 0.35, 2),
+          run(12), rocks(28, 4, 0.6),
+          run(10), climb(5, 30),
+          run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, over: 'chasm' }),
+          run(12), pit(3),
+          run(10),
+          mega(26, 2.6, 2, 9, { landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'ghar_hasan', place: 'Għar Ħasan', mapPos: { x: 84, y: 91 }, theme: 'cave',
+      name: { it: 'Għar Ħasan – La grotta sulla scogliera', de: 'Għar Ħasan – Die Höhle in der Klippe', es: 'Għar Ħasan – La cueva del acantilado' },
+      palette: pal(PAL_CAVE, { skyBottom: '#14262c', ground: '#55605a', groundTop: '#8a988c' }), seed: 39031, difficulty: 10, topic: 'sottoterra', grammar: 'futuro', sea: null, chase: null, wind: W(-2, 2.5, 6, 0.2),
+      briefing: {
+        it: 'Għar Ħasan è una grotta lunga e stretta che si apre a metà di una scogliera, sopra il mare. Una leggenda racconta di un uomo che si nascondeva qui. Tu non ti nasconderai: entrerai, salterai i pozzi e uscirai dall\'altra parte. Poi scenderai di nuovo verso Għar Dalam, dove qualcosa di enorme ti aspetterà. Ġużè dice che sarà una passeggiata. Ġużè lo dice sempre.',
+        de: 'Għar Ħasan ist eine lange, enge Höhle, die sich mitten in einer Klippe über dem Meer öffnet. Eine Legende erzählt von einem Mann, der sich hier versteckte. Du wirst dich nicht verstecken: Du wirst hineinfahren, über die Schächte springen und auf der anderen Seite herauskommen. Dann wirst du wieder Richtung Għar Dalam hinunterfahren, wo etwas Riesiges auf dich warten wird. Ġużè sagt, es wird ein Spaziergang. Das sagt Ġużè immer.',
+        es: 'Għar Ħasan es una cueva larga y estrecha que se abre a media altura de un acantilado, sobre el mar. Una leyenda cuenta que un hombre se escondía aquí. Tú no te esconderás: entrarás, saltarás los pozos y saldrás por el otro lado. Luego bajarás otra vez hacia Għar Dalam, donde algo enorme te esperará. Ġużè dice que será un paseo. Ġużè siempre lo dice.'
+      },
+      recommended: { it: 'Tutto al massimo: sarà la grotta più lunga finora.', de: 'Alles auf Maximum: Es wird die bisher längste Höhle.', es: 'Todo al máximo: será la cueva más larga hasta ahora.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Domani ti cambierò le gomme. Oggi corri con queste. Andrà tutto bene.', de: 'Hier Ġużè. Morgen wechsle ich dir die Reifen. Heute fährst du mit diesen. Alles wird gut.', es: 'Aquí Ġużè. Mañana te cambiaré los neumáticos. Hoy corres con estos. Todo irá bien.' },
+        { mark: 'window', before: 18, it: 'Da quella finestra nella roccia vedrai il mare. Non guardarlo troppo!', de: 'Von dem Fenster im Fels aus wirst du das Meer sehen. Schau nicht zu lange hin!', es: 'Desde esa ventana en la roca verás el mar. ¡No lo mires demasiado!' },
+        { f: 0.45, it: 'Nonna dice che stasera farà la torta. Se arriverai in tempo, ne avrai due fette.', de: 'Nonna sagt, sie wird heute Abend einen Kuchen backen. Wenn du rechtzeitig ankommst, bekommst du zwei Stücke.', es: 'Nonna dice que esta noche hará tarta. Si llegas a tiempo, tendrás dos trozos.' },
+        { mark: 'deep', before: 20, it: 'Questa galleria scenderà parecchio. Ti farà male alle orecchie. Deglutisci!', de: 'Dieser Tunnel wird ziemlich tief hinuntergehen. Dir werden die Ohren wehtun. Schluck!', es: 'Este túnel bajará bastante. Te dolerán los oídos. ¡Traga saliva!' },
+        { f: 0.9, it: 'Sento dei passi enormi nelle grotte. Saranno le tue ruote. Speriamo.', de: 'Ich höre riesige Schritte in den Höhlen. Das werden deine Räder sein. Hoffentlich.', es: 'Oigo pasos enormes en las cuevas. Serán tus ruedas. Ojalá.' }
+      ],
+      enemySrc: [E('pipistrello', 0.08, 3, 3), E('talpa', 0.18, 2, 16), E('ragno', 0.3, 2, 16), E('spora', 0.42, 5, 7), E('minatore', 0.52, 2, 9), E('pipistrello', 0.64, 3, 3), E('ragno', 0.76, 3, 14), E('talpa', 0.88, 2, 16)],
+      deco: DECO_CAVE, decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24, 0.06), SG('Pericolo – Scogliera', 'Gefahr – Steilküste', 'Peligro – Acantilado'),
+          descent(4, 30),
+          run(10), rocks(28, 4, 0.6),
+          run(8),
+          jump(26, 1, 1.8, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(12), mark('window'), hills(R(40, 46), 2.2, 2),
+          run(14, 0.03), S('galleria'), mark('deep'),
+          tunnel(56, 3, { clearance: 3.6, style: 'cave', fall: 2 }),
+          run(10), S('massi'), rockfall(22),
+          run(10), whoops(8, 0.55, 4.4),
+          run(8, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), climb(7, 40),
+          run(10), bastion(5, { pad: 7 }),
+          run(12, 0.03), jump(24, 1, 2, { frac: 0.6, landLen: 14, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), pit(3),
+          run(10),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'ghar_dalam_fondo', place: 'Għar Dalam – Il fondo', mapPos: { x: 90, y: 86 }, theme: 'cave',
+      name: { it: 'Għar Dalam – La sala dell\'Elefante di Ferro', de: 'Għar Dalam – Die Halle des Eisernen Elefanten', es: 'Għar Dalam – La sala del Elefante de Hierro' },
+      palette: pal(PAL_CAVE, { skyBottom: '#1a2026', ground: '#5c5448', groundTop: '#9c8c70', rock: '#3c362e', sun: '#ffb46a' }), seed: 40037, difficulty: 10, topic: 'sottoterra', grammar: 'imperativo', sea: null, chase: null, wind: UNDER_WIND,
+      bossSrc: 'boss_elefante',
+      briefing: {
+        it: 'Ecco dove finivano le ossa rubate! Nel fondo di Għar Dalam qualcuno ha costruito un elefante gigante: ossa antiche, ferro e ruggine che brilla. Pesta il terreno e la grotta trema; carica con le zanne; fa cadere ossa dal soffitto. Ascolta Ġużè: guarda i segni rossi, salta le onde, e quando l\'elefante si siede stanco, colpiscilo!',
+        de: 'Hier landeten also die gestohlenen Knochen! Am Grund von Għar Dalam hat jemand einen riesigen Elefanten gebaut: uralte Knochen, Eisen und leuchtender Rost. Er stampft auf den Boden und die Höhle bebt; er greift mit den Stoßzähnen an; er lässt Knochen von der Decke fallen. Hör auf Ġużè: Achte auf die roten Markierungen, spring über die Wellen und wenn sich der Elefant müde hinsetzt, triff ihn!',
+        es: '¡Aquí acababan los huesos robados! En el fondo de Għar Dalam alguien ha construido un elefante gigante: huesos antiguos, hierro y óxido que brilla. Pisa el suelo y la cueva tiembla; embiste con los colmillos; hace caer huesos del techo. Escucha a Ġużè: mira las marcas rojas, salta las ondas y, cuando el elefante se siente cansado, ¡golpéalo!'
+      },
+      recommended: { it: 'Corazza pesante, turbo e due pentole di stuffat.', de: 'Schwere Panzerung, Turbo und zwei Töpfe Eintopf.', es: 'Blindaje pesado, turbo y dos ollas de stuffat.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Senti la terra che trema? Non è un terremoto. Respira piano e vai avanti.', de: 'Hier Ġużè. Spürst du, wie die Erde bebt? Das ist kein Erdbeben. Atme ruhig und fahr weiter.', es: 'Aquí Ġużè. ¿Notas cómo tiembla la tierra? No es un terremoto. Respira despacio y sigue.' },
+        { f: 0.3, it: 'Prendi lo stuffat che Nonna ti ha lasciato. Mangialo prima della sala, non dopo!', de: 'Nimm den Eintopf, den Nonna dir hingestellt hat. Iss ihn vor der Halle, nicht danach!', es: 'Coge el stuffat que te ha dejado Nonna. ¡Cómetelo antes de la sala, no después!' },
+        { mark: 'arena0', before: 30, it: 'La sala è qui davanti. Ricorda: onda bassa, salta; zanne, frena; ossa, scansati!', de: 'Die Halle ist gleich vorne. Denk dran: niedrige Welle, spring; Stoßzähne, brems; Knochen, weich aus!', es: 'La sala está aquí delante. Recuerda: onda baja, salta; colmillos, frena; huesos, ¡apártate!' },
+        { mark: 'arena0', before: -8, it: 'L\'Elefante di Ferro! Quando si siede stanco, colpiscilo forte!', de: 'Der Eiserne Elefant! Wenn er sich müde hinsetzt, triff ihn kräftig!', es: '¡El Elefante de Hierro! Cuando se siente cansado, ¡golpéalo fuerte!' }
+      ],
+      enemySrc: [E('ragno', 0.08, 2, 16), E('pipistrello', 0.2, 3, 3), E('spora', 0.32, 4, 8), E('talpa', 0.44, 2, 16), E('ragno', 0.56, 2, 16), E('pipistrello', 0.66, 3, 3)],
+      deco: [['bones', 3], ['stalagmite', 2.5], ['fungus', 1.5], ['crystal', 1]], decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Għar Dalam – Livello inferiore', 'Għar Dalam – Untere Ebene', 'Għar Dalam – Nivel inferior'),
+          hills(R(36, 42), 1.8, 2),
+          run(10), rocks(26, 4, 0.55),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(14, 0.03), S('galleria'),
+          tunnel(36, 2, { clearance: 3.6, style: 'cave' }),
+          run(10), S('massi'), rockfall(20),
+          run(10), whoops(6, 0.5, 4.4),
+          run(10),
+          mega(26, 2.4, 2, 8, { landDrop: 2, over: 'chasm' }),
+          run(14), S('boss'),
+          arena(160, 3)
+        ];
+      }
+    },
+    // ================================================================ Capitolo VI · L'Ipogeo
+    {
+      id: 'tarxien', place: 'Ħal Tarxien', mapPos: { x: 86, y: 70 }, theme: 'hypogeum',
+      name: { it: 'Tarxien – I templi delle spirali', de: 'Tarxien – Die Tempel der Spiralen', es: 'Tarxien – Los templos de las espirales' },
+      palette: pal(PAL_HYPO, { skyBottom: '#2a1612', ground: '#96683e', groundTop: '#d0a06a' }), seed: 41011, difficulty: 10, topic: 'sottoterra', grammar: 'riflessivi', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'I templi di Tarxien hanno più di cinquemila anni. Sulle pietre ci sono spirali scolpite, animali e altari. Sotto i templi le gallerie si stringono e si colorano di rosso: è l\'ocra, il colore che gli antichi usavano per dipingere. E il rosso si muove. Ġużè si preoccupa, Nonna si arrabbia, tu ti metti il casco e parti.',
+        de: 'Die Tempel von Tarxien sind über fünftausend Jahre alt. Auf den Steinen gibt es gemeißelte Spiralen, Tiere und Altäre. Unter den Tempeln werden die Gänge enger und färben sich rot: Das ist der Ocker, die Farbe, mit der die Alten malten. Und das Rot bewegt sich. Ġużè macht sich Sorgen, Nonna ärgert sich, du setzt den Helm auf und fährst los.',
+        es: 'Los templos de Tarxien tienen más de cinco mil años. En las piedras hay espirales talladas, animales y altares. Debajo de los templos los túneles se estrechan y se tiñen de rojo: es el ocre, el color que usaban los antiguos para pintar. Y el rojo se mueve. Ġużè se preocupa, Nonna se enfada, tú te pones el casco y sales.'
+      },
+      recommended: { it: 'Il mezzo più forte che hai: da qui in poi non si scherza.', de: 'Dein stärkstes Gefährt: Ab hier wird nicht mehr gescherzt.', es: 'Tu vehículo más fuerte: a partir de aquí no hay bromas.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Mi sono svegliato alle quattro per questa radio. Non lamentarti delle spirali!', de: 'Hier Ġużè. Ich bin für dieses Funkgerät um vier aufgestanden. Beschwer dich nicht über die Spiralen!', es: 'Aquí Ġużè. Me he levantado a las cuatro por esta radio. ¡No te quejes de las espirales!' },
+        { mark: 'temple', before: 18, it: 'Le spirali di Tarxien! Gli antichi si fermavano qui e si mettevano a pregare.', de: 'Die Spiralen von Tarxien! Die Alten blieben hier stehen und fingen an zu beten.', es: '¡Las espirales de Tarxien! Los antiguos se paraban aquí y se ponían a rezar.' },
+        { f: 0.5, it: 'Nonna si è seduta vicino alla radio e non si muove più. Ti saluta.', de: 'Nonna hat sich neben das Funkgerät gesetzt und rührt sich nicht mehr vom Fleck. Sie grüßt dich.', es: 'Nonna se ha sentado al lado de la radio y ya no se mueve. Te saluda.' },
+        { mark: 'down', before: 20, it: 'La galleria scende verso l\'Ipogeo. Non ti fermare, il rosso si avvicina!', de: 'Der Tunnel führt hinunter zum Hypogäum. Halt nicht an, das Rot kommt näher!', es: 'El túnel baja hacia el hipogeo. ¡No te pares, el rojo se acerca!' },
+        { f: 0.9, it: 'Mi ricordo di questi templi: mi sono perso qui da bambino. Tu non perderti!', de: 'Ich erinnere mich an diese Tempel: Ich habe mich hier als Kind verlaufen. Verlauf du dich nicht!', es: 'Me acuerdo de estos templos: me perdí aquí de niño. ¡Tú no te pierdas!' }
+      ],
+      enemySrc: [E('spora', 0.08, 4, 8), E('pipistrello', 0.18, 3, 3), E('ragno', 0.3, 3, 14), E('talpa', 0.42, 2, 16), E('spora', 0.52, 5, 7), E('minatore', 0.62, 2, 9), E('pipistrello', 0.74, 3, 3), E('cavaliere', 0.84, 2, 10), E('spora', 0.92, 4, 8)],
+      deco: [['spiral_stone', 3], ['temple', 0.8], ['stalagmite', 1.5], ['fungus', 1], ['bones', 0.6]], decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24, 0.06), S('tempio'),
+          hills(R(40, 46), 2, 2),
+          run(10), mark('temple'),
+          temple(5, 0.4, 3),
+          run(10), rocks(28, 4, 0.6),
+          run(8),
+          jump(26, 1, 1.5, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(1.8, 34), turbo(),
+          run(10), temple(4, 0.4, 2),
+          run(14, 0.03), S('galleria'), mark('down'),
+          tunnel(50, 3, { clearance: 3.6, style: 'cave', fall: 2 }),
+          run(10), S('massi'), rockfall(22),
+          run(10), whoops(8, 0.55, 4.4),
+          run(10),
+          mega(26, 2.4, 2, 8, { landDrop: 2, over: 'chasm' }),
+          run(12), pit(3),
+          run(10), halfpipe(3.5, 28),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'ipogeo_superiore', place: 'Ħal Saflieni', mapPos: { x: 81, y: 68 }, theme: 'hypogeum',
+      name: { it: 'L\'Ipogeo – Il livello superiore', de: 'Das Hypogäum – Die obere Ebene', es: 'El hipogeo – El nivel superior' },
+      palette: pal(PAL_HYPO), seed: 42013, difficulty: 10, topic: 'sottoterra', grammar: 'congiuntivo', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Nel 1902 alcuni operai scavavano una cisterna a Paola e sono caduti… in un tempio sotto terra! È l\'Ipogeo di Ħal Saflieni: tre livelli scavati nella roccia viva, cinquemila anni fa, senza metallo. Credo che tu sia la prima persona che ci entra in bicicletta. Ġużè vuole che tu stia attento alle pareti: sono un patrimonio dell\'umanità. E ti sta guardando tutta l\'umanità.',
+        de: '1902 gruben ein paar Arbeiter in Paola eine Zisterne und fielen … in einen unterirdischen Tempel! Das ist das Hypogäum von Ħal Saflieni: drei Ebenen, vor fünftausend Jahren ohne Metall in den gewachsenen Fels gehauen. Ich glaube, du bist der erste Mensch, der mit dem Fahrrad hineinfährt. Ġużè will, dass du auf die Wände aufpasst: Sie sind Welterbe der Menschheit. Und die ganze Menschheit schaut dir zu.',
+        es: 'En 1902 unos obreros excavaban una cisterna en Paola y cayeron… ¡en un templo bajo tierra! Es el hipogeo de Ħal Saflieni: tres niveles excavados en la roca viva hace cinco mil años, sin metal. Creo que eres la primera persona que entra en bicicleta. Ġużè quiere que tengas cuidado con las paredes: son patrimonio de la humanidad. Y toda la humanidad te está mirando.'
+      },
+      recommended: { it: 'Corazza e un\'arma veloce: qui le spore sono ovunque.', de: 'Panzerung und eine schnelle Waffe: Hier sind die Sporen überall.', es: 'Blindaje y un arma rápida: aquí las esporas están por todas partes.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Non credo che qualcuno abbia mai fatto una cosa così stupida. Bravo!', de: 'Hier Ġużè. Ich glaube nicht, dass jemals jemand etwas so Dummes gemacht hat. Bravo!', es: 'Aquí Ġużè. No creo que nadie haya hecho nunca algo tan tonto. ¡Bravo!' },
+        { mark: 'hall', before: 20, it: 'Guarda il soffitto: le spirali rosse sembrano che si muovano. Spero che sia solo la luce.', de: 'Schau an die Decke: Die roten Spiralen scheinen sich zu bewegen. Ich hoffe, es ist nur das Licht.', es: 'Mira el techo: parece que las espirales rojas se muevan. Espero que sea solo la luz.' },
+        { f: 0.48, it: 'Nonna vuole che tu le porti una pietra rossa. Io no: lascia tutto com\'è!', de: 'Nonna will, dass du ihr einen roten Stein mitbringst. Ich nicht: Lass alles, wie es ist!', es: 'Nonna quiere que le lleves una piedra roja. Yo no: ¡déjalo todo como está!' },
+        { mark: 'stairs', before: 18, it: 'Scale scavate nella roccia. Scendi piano, è meglio che tu non voli qui dentro.', de: 'In den Fels gehauene Treppen. Fahr langsam hinunter, es ist besser, wenn du hier drinnen nicht fliegst.', es: 'Escaleras excavadas en la roca. Baja despacio, es mejor que no vueles aquí dentro.' },
+        { f: 0.9, it: 'Sento un\'eco che non è la mia voce. Bisogna che tu vada avanti prima che risponda.', de: 'Ich höre ein Echo, das nicht meine Stimme ist. Du musst weiterfahren, bevor es antwortet.', es: 'Oigo un eco que no es mi voz. Hace falta que sigas antes de que responda.' }
+      ],
+      enemySrc: [E('spora', 0.08, 5, 7), E('pipistrello', 0.18, 3, 3), E('ragno', 0.3, 3, 14), E('spora', 0.42, 5, 7), E('talpa', 0.52, 2, 16), E('pipistrello', 0.64, 3, 3), E('minatore', 0.74, 2, 9), E('ragno', 0.84, 2, 16), E('pipistrello', 0.92, 3, 3)],
+      deco: DECO_HYPO, decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Ipogeo di Ħal Saflieni – Patrimonio dell\'umanità', 'Hypogäum von Ħal Saflieni – Welterbe', 'Hipogeo de Ħal Saflieni – Patrimonio de la humanidad'),
+          descent(6, 40),
+          run(10), mark('hall'), hills(R(40, 46), 2.2, 2),
+          run(10), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.8, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(14, 0.03), S('galleria'),
+          tunnel(44, 2, { clearance: 3.6, style: 'cave' }),
+          run(10), mark('stairs'), stairs(10, -0.3, 1.4),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), whoops(8, 0.55, 4.4),
+          run(10), climb(6, 36),
+          run(10), bastion(5, { pad: 7 }),
+          run(12, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), oil(16, 0.8),
+          run(10),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'sala_oracolo', place: 'Ħal Saflieni – Oracolo', mapPos: { x: 76, y: 73 }, theme: 'hypogeum',
+      name: { it: 'L\'Ipogeo – La Sala dell\'Oracolo', de: 'Das Hypogäum – Der Orakelraum', es: 'El hipogeo – La Sala del Oráculo' },
+      palette: pal(PAL_HYPO, { skyBottom: '#301014', mid: '#5a2418' }), seed: 43019, difficulty: 10, topic: 'sottoterra', grammar: 'condizionale', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Nella Sala dell\'Oracolo c\'è una nicchia nella parete: se parli lì dentro con voce bassa, la tua voce rimbomba in tutto l\'Ipogeo. Gli antichi forse ci parlavano con gli dei. Oggi ci parla qualcun altro: una voce di ruggine che ripete il tuo nome. Io non risponderei. Tu passeresti in fretta, vero?',
+        de: 'Im Orakelraum gibt es eine Nische in der Wand: Wenn du dort mit tiefer Stimme sprichst, hallt deine Stimme durch das ganze Hypogäum. Die Alten sprachen dort vielleicht mit den Göttern. Heute spricht dort jemand anderes: eine Stimme aus Rost, die deinen Namen wiederholt. Ich würde nicht antworten. Du würdest schnell vorbeifahren, oder?',
+        es: 'En la Sala del Oráculo hay un nicho en la pared: si hablas ahí dentro con voz grave, tu voz retumba por todo el hipogeo. Quizá los antiguos hablaban allí con los dioses. Hoy habla otra cosa: una voz de óxido que repite tu nombre. Yo no contestaría. Tú pasarías deprisa, ¿verdad?'
+      },
+      recommended: { it: 'Turbo e corazza: l\'eco ti spinge e le spore bruciano.', de: 'Turbo und Panzerung: Das Echo schiebt dich und die Sporen brennen.', es: 'Turbo y blindaje: el eco te empuja y las esporas queman.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Se fossi in te, non parlerei ad alta voce. Neanche con me.', de: 'Hier Ġużè. An deiner Stelle würde ich nicht laut sprechen. Nicht einmal mit mir.', es: 'Aquí Ġużè. Yo que tú no hablaría en voz alta. Ni siquiera conmigo.' },
+        { mark: 'oracle', before: 20, it: 'Ecco la nicchia dell\'Oracolo. Ascolta… «Ruggine… ruggine…». Preferirei la musica di Nonna.', de: 'Da ist die Nische des Orakels. Hör zu … „Rost … Rost …“. Mir wäre Nonnas Musik lieber.', es: 'Ahí está el nicho del Oráculo. Escucha… «Óxido… óxido…». Preferiría la música de Nonna.' },
+        { f: 0.46, it: 'Nonna dice che le piacerebbe vedere l\'Ipogeo. Le ho detto: magari un altro giorno.', de: 'Nonna sagt, sie würde das Hypogäum gern sehen. Ich habe ihr gesagt: vielleicht an einem anderen Tag.', es: 'Nonna dice que le gustaría ver el hipogeo. Le he dicho: quizá otro día.' },
+        { mark: 'deep', before: 20, it: 'Più giù ancora? Io mi fermerei qui. Ma tu non sei me.', de: 'Noch tiefer? Ich würde hier anhalten. Aber du bist nicht ich.', es: '¿Más abajo todavía? Yo me pararía aquí. Pero tú no eres yo.' },
+        { f: 0.9, it: 'La ruggine viene dal livello più basso. Lì ci sarebbe la sua regina, dice l\'eco.', de: 'Der Rost kommt von der untersten Ebene. Dort sei seine Königin, sagt das Echo.', es: 'El óxido viene del nivel más bajo. Allí estaría su reina, dice el eco.' }
+      ],
+      enemySrc: [E('pipistrello', 0.08, 3, 3), E('spora', 0.18, 5, 7), E('ragno', 0.28, 3, 14), E('pipistrello', 0.38, 3, 3), E('talpa', 0.48, 2, 16), E('spora', 0.58, 5, 7), E('minatore', 0.68, 2, 9), E('pipistrello', 0.78, 3, 3), E('ragno', 0.88, 3, 14)],
+      deco: DECO_HYPO, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Sala dell\'Oracolo – Parlare piano', 'Orakelraum – Leise sprechen', 'Sala del Oráculo – Hablar bajo'),
+          hills(R(40, 46), 2, 2),
+          run(10), whoops(6, 0.45, 4.4),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(12), mark('oracle'), temple(4, 0.4, 2),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(10), S('massi'), rockfall(22),
+          run(14, 0.03), S('galleria'), mark('deep'),
+          tunnel(60, 3, { clearance: 3.6, style: 'cave', fall: 2 }),
+          run(10), rocks(28, 4, 0.6),
+          run(10), climb(6, 36),
+          run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, over: 'chasm' }),
+          run(10), halfpipe(3.5, 28),
+          run(10), pit(3),
+          run(10),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'sancta_sanctorum', place: 'Ħal Saflieni – Sancta Sanctorum', mapPos: { x: 80, y: 77 }, theme: 'hypogeum',
+      name: { it: 'L\'Ipogeo – Il Sancta Sanctorum', de: 'Das Hypogäum – Das Allerheiligste', es: 'El hipogeo – El sanctasanctórum' },
+      palette: pal(PAL_HYPO, { skyBottom: '#34100e', ground: '#7e4c32', groundTop: '#b47a4e' }), seed: 44021, difficulty: 10, topic: 'sottoterra', grammar: 'pronomi', sea: null, chase: null, wind: UNDER_WIND,
+      briefing: {
+        it: 'Il Sancta Sanctorum è la stanza più segreta dell\'Ipogeo: una porta di pietra che sembra quella di un tempio, scavata nella roccia. Dietro di lei, una scala porta al terzo livello, il più profondo. Da lì sale la ruggine che ha arrugginito i Corsari, le strade e le bici di Malta. Ġużè te l\'ha detto mille volte: la ruggine si combatte alla radice. Eccola.',
+        de: 'Das Allerheiligste ist der geheimste Raum des Hypogäums: ein Steintor, das wie das eines Tempels aussieht, in den Fels gehauen. Dahinter führt eine Treppe zur dritten Ebene, der tiefsten. Von dort steigt der Rost auf, der die Korsaren, die Straßen und die Fahrräder Maltas hat rosten lassen. Ġużè hat es dir tausendmal gesagt: Rost bekämpft man an der Wurzel. Da ist sie.',
+        es: 'El sanctasanctórum es la sala más secreta del hipogeo: una puerta de piedra que parece la de un templo, excavada en la roca. Detrás de ella, una escalera lleva al tercer nivel, el más profundo. De allí sube el óxido que ha oxidado a los Corsarios, las calles y las bicis de Malta. Ġużè te lo ha dicho mil veces: el óxido se combate de raíz. Ahí está.'
+      },
+      recommended: { it: 'Tutto quello che hai. E portane un po\' anche per me. – Ġużè', de: 'Alles, was du hast. Und bring auch ein bisschen für mich mit. – Ġużè', es: 'Todo lo que tengas. Y trae un poco también para mí. – Ġużè' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè. Te lo dico una volta sola: sono fiero di te. Non dirlo a Nonna, si commuove.', de: 'Hier Ġużè. Ich sage es dir nur einmal: Ich bin stolz auf dich. Sag es Nonna nicht, sie wird sonst rührselig.', es: 'Aquí Ġużè. Te lo digo una sola vez: estoy orgulloso de ti. No se lo digas a Nonna, que se emociona.' },
+        { mark: 'gate', before: 20, it: 'La porta del Sancta Sanctorum! Non toccarla. Guardala e passale accanto.', de: 'Das Tor des Allerheiligsten! Fass es nicht an. Schau es an und fahr daran vorbei.', es: '¡La puerta del sanctasanctórum! No la toques. Mírala y pasa a su lado.' },
+        { f: 0.46, it: 'Nonna mi ha chiesto il microfono. Gliel\'ho dato. «Tesoro, mangia!» Ecco, te l\'ha detto.', de: 'Nonna hat mich nach dem Mikrofon gefragt. Ich habe es ihr gegeben. „Schatz, iss!“ So, jetzt hat sie es dir gesagt.', es: 'Nonna me ha pedido el micrófono. Se lo he dado. «¡Cariño, come!» Ya está, te lo ha dicho.' },
+        { mark: 'stair', before: 20, it: 'La scala del terzo livello. Scendila piano, poi corri come il vento.', de: 'Die Treppe zur dritten Ebene. Fahr sie langsam hinunter, dann flitz wie der Wind.', es: 'La escalera del tercer nivel. Bájala despacio y luego corre como el viento.' },
+        { f: 0.9, it: 'La sento. La Regina della Ruggine ti aspetta. E noi ti aspettiamo qui sopra, con il caffè.', de: 'Ich spüre sie. Die Königin des Rosts wartet auf dich. Und wir warten hier oben auf dich, mit Kaffee.', es: 'La noto. La Reina del Óxido te espera. Y nosotros te esperamos aquí arriba, con café.' }
+      ],
+      enemySrc: [E('spora', 0.06, 5, 7), E('ragno', 0.16, 3, 14), E('pipistrello', 0.26, 3, 3), E('minatore', 0.36, 2, 9), E('talpa', 0.46, 2, 16), E('spora', 0.56, 5, 7), E('pipistrello', 0.66, 3, 3), E('ragno', 0.76, 3, 14), E('cavaliere', 0.84, 2, 10), E('pipistrello', 0.92, 3, 3)],
+      deco: DECO_HYPO, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24, 0.04), SG('Sancta Sanctorum – Vietato entrare', 'Allerheiligstes – Betreten verboten', 'Sanctasanctórum – Prohibido entrar'),
+          stairs(8, -0.3, 1.4),
+          run(10), rocks(28, 4, 0.6),
+          run(10),
+          jump(26, 1, 1.8, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(12), mark('gate'), S('tempio'), temple(5, 0.4, 3),
+          run(10), whoops(8, 0.55, 4.4),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(14, 0.03), S('galleria'),
+          tunnel(44, 2.5, { clearance: 3.6, style: 'cave', fall: 1 }),
+          run(10), S('massi'), rockfall(22),
+          run(10), climb(7, 40),
+          run(10), bastion(5, { pad: 7 }),
+          run(12, 0.03), jump(24, 1, 2, { frac: 0.6, landLen: 14, landDrop: 1, over: 'chasm' }),
+          run(10), mark('stair'), stairs(10, -0.3, 1.4),
+          run(8, 0.03), S('frena'),
+          dive({ D0: 3, over: 'chasm' }),
+          run(12), pit(3),
+          run(10),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(20)
+        ];
+      }
+    },
+    {
+      id: 'ruggine_madre', place: 'Ħal Saflieni – Il fondo', mapPos: { x: 84, y: 75 }, theme: 'hypogeum',
+      name: { it: 'Il fondo dell\'Ipogeo – La Ruggine Madre', de: 'Der Grund des Hypogäums – Die Rostmutter', es: 'El fondo del hipogeo – El Óxido Madre' },
+      palette: pal(PAL_HYPO, { skyTop: '#0c0204', skyBottom: '#3a0e0a', sun: '#ff5a2a', far: '#40140e', mid: '#5e2014' }), seed: 45053, difficulty: 10, topic: 'sottoterra', grammar: 'congiuntivo', sea: null, chase: null, wind: UNDER_WIND,
+      bossSrc: 'boss_regina',
+      briefing: {
+        it: 'Sotto il terzo livello dell\'Ipogeo non c\'è più roccia: c\'è la Ruggine Madre, un lago rosso che brilla e respira. Da qui la ruggine è salita per anni, nei motori, nelle strade, nei cuori dei Corsari. Sul lago ti aspetta la Regina della Ruggine: canta con l\'eco, sparge spore e chiama i suoi pipistrelli. Bisogna che tu la batta, perché Malta torni a brillare. Nonna e Ġużè sono alla radio. Tutta Malta è con te.',
+        de: 'Unter der dritten Ebene des Hypogäums gibt es keinen Fels mehr: Dort ist die Rostmutter, ein roter See, der leuchtet und atmet. Von hier ist der Rost jahrelang aufgestiegen, in die Motoren, in die Straßen, in die Herzen der Korsaren. Auf dem See wartet die Königin des Rosts auf dich: Sie singt mit dem Echo, verstreut Sporen und ruft ihre Fledermäuse. Du musst sie besiegen, damit Malta wieder strahlt. Nonna und Ġużè sind am Funkgerät. Ganz Malta ist bei dir.',
+        es: 'Debajo del tercer nivel del hipogeo ya no hay roca: está el Óxido Madre, un lago rojo que brilla y respira. Desde aquí el óxido ha subido durante años, a los motores, a las calles, a los corazones de los Corsarios. Sobre el lago te espera la Reina del Óxido: canta con el eco, esparce esporas y llama a sus murciélagos. Hace falta que la venzas, para que Malta vuelva a brillar. Nonna y Ġużè están en la radio. Toda Malta está contigo.'
+      },
+      recommended: { it: 'Il meglio del meglio, tutto lo stuffat e un pizzico di coraggio di Nonna.', de: 'Das Beste vom Besten, Nonnas ganzer Eintopf und eine Prise von ihrem Mut.', es: 'Lo mejor de lo mejor, todo el stuffat y una pizca del valor de Nonna.' },
+      radioSrc: [
+        { f: 0.02, it: 'Qui Ġużè… e Nonna. «Tesoro, voglio che tu torni a cena.» Hai sentito? Ordini di Nonna.', de: 'Hier Ġużè … und Nonna. „Schatz, ich will, dass du zum Abendessen nach Hause kommst.“ Gehört? Befehl von Nonna.', es: 'Aquí Ġużè… y Nonna. «Cariño, quiero que vuelvas a cenar.» ¿Lo has oído? Órdenes de Nonna.' },
+        { f: 0.3, it: 'Senti il lago che respira? Che schifo. Scusa, Nonna. Che… impressione.', de: 'Spürst du, wie der See atmet? Wie eklig. Entschuldige, Nonna. Wie … beeindruckend.', es: '¿Notas cómo respira el lago? Qué asco. Perdón, Nonna. Qué… impresión.' },
+        { mark: 'arena0', before: 30, it: 'L\'ultima pentola di stuffat è qui. Mangiala, prima che la Regina canti.', de: 'Der letzte Topf Eintopf steht hier. Iss ihn, bevor die Königin singt.', es: 'La última olla de stuffat está aquí. Cómetela antes de que la Reina cante.' },
+        { mark: 'arena0', before: -8, it: 'La Regina della Ruggine! Quando l\'eco si ferma e lei scende, colpiscila!', de: 'Die Königin des Rosts! Wenn das Echo verstummt und sie herunterkommt, triff sie!', es: '¡La Reina del Óxido! Cuando el eco se calle y ella baje, ¡golpéala!' }
+      ],
+      enemySrc: [E('spora', 0.06, 5, 7), E('pipistrello', 0.16, 3, 3), E('ragno', 0.28, 3, 14), E('talpa', 0.4, 2, 16), E('spora', 0.5, 5, 7), E('pipistrello', 0.6, 3, 3), E('minatore', 0.68, 2, 9)],
+      deco: [['spiral_stone', 3], ['crystal', 1.5], ['fungus', 2], ['bones', 1], ['stalagmite', 1]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Il fondo – Nessuno è mai tornato', 'Der Grund – Niemand ist je zurückgekehrt', 'El fondo – Nadie ha vuelto jamás'),
+          descent(5, 36),
+          run(10), hills(R(36, 42), 2, 2),
+          run(10), rocks(26, 4, 0.55),
+          run(10),
+          jump(26, 1, 1.6, { frac: 0.64, landLen: 12, landDrop: 1, over: 'chasm' }),
+          run(10), S('acrobazie'), trick(2, 36), turbo(),
+          run(14, 0.03), S('galleria'),
+          tunnel(36, 2, { clearance: 3.6, style: 'cave' }),
+          run(10), whoops(6, 0.5, 4.4),
+          run(10),
+          mega(28, 3, 2, 9, { wMax: 30, landDrop: 2, over: 'chasm' }),
+          run(14), S('boss'),
+          arena(200, 4)
+        ];
+      }
+    }
+  ];
+  var CHAPTERS2 = [
+    { id: 'gallerie', n: 4, world: 2, name: { it: 'Le Gallerie della Guerra', de: 'Die Kriegstunnel', es: 'Los túneles de la guerra' }, levels: [] },
+    { id: 'grotte', n: 5, world: 2, name: { it: 'Le Grotte Antiche', de: 'Die uralten Höhlen', es: 'Las cuevas antiguas' }, levels: [] },
+    { id: 'ipogeo', n: 6, world: 2, name: { it: 'L\'Ipogeo', de: 'Das Hypogäum', es: 'El hipogeo' }, levels: [] }
+  ];
+  LIST2.forEach(function (d, i) {
+    var ch = CHAPTERS2[Math.min(CHAPTERS2.length - 1, Math.floor(i / 5))];
+    d.n = LIST.length + i + 1; d.kind = 'level'; d.world = 2; d.chapter = ch.id; d.chapterIndex = ch.n - 1;
+    ch.levels.push(d.id);
+    BY_ID[d.id] = d;
+    defineLazy(d);
+  });
+
   // ------------------------------------------------------------------ the ride to the mechanic
   var OFFICINA = { name: { it: 'L\'Officina di Ġużè', de: 'Ġużès Werkstatt' }, place: 'Żebbuġ', mapPos: { x: 71, y: 71 } };
   var TRIP_LOOKS = [
@@ -3316,6 +3989,9 @@
     offroad: OFFROAD,
     list: LIST,
     chapters: CHAPTERS,
+    world2: LIST2,                // v12 "Malta di Sotto": 15 more levels (n 31..45), unlocked by grand_harbour
+    chapters2: CHAPTERS2,
+    all: LIST.concat(LIST2),
     officina: OFFICINA,
     signs: SIGNS,
     bossAt: BOSS_AT,
@@ -3327,7 +4003,7 @@
       return assemble(def);
     },
     trip: trip,
-    chapterOf: function (id) { var d = BY_ID[id]; return d ? CHAPTERS[d.chapterIndex] : null; },
+    chapterOf: function (id) { var d = BY_ID[id]; return d ? (d.world === 2 ? CHAPTERS2[d.chapterIndex - CHAPTERS.length] : CHAPTERS[d.chapterIndex]) : null; },
     groundY: groundY,
     surfaceY: surfaceY,
     validate: validate,

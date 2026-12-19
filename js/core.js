@@ -90,7 +90,10 @@
       bosses: {},
       tricks: { best: 0, total: 0, backflips: 0, frontflips: 0 },
       // v11 memes: the "six seven" bonuses found (kind -> 1), how many / how much scrap, Tung Tung Tung Sahur
-      meme: { found: {}, n67: 0, scrap67: 0, sahurSeen: 0, sahurBeaten: 0 }
+      meme: { found: {}, n67: 0, scrap67: 0, sahurSeen: 0, sahurBeaten: 0 },
+      // v12 "Malta di Sotto": world 2 opens when grand_harbour is done (no flag needed: derived from levels);
+      // flipSeen = the 180° map flip was shown once, view = which side of the map is up ('sopra' | 'sotto')
+      world2: { flipSeen: false, view: 'sopra' }
     };
   }
   function merge(base, over) {
@@ -110,7 +113,7 @@
   // Brings any loaded object (v1 save, damaged save, hot snapshot) to a valid v2 save.
   function normalize(s) {
     var d = defaultSave(), k;
-    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme'].forEach(function (f) {
+    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2'].forEach(function (f) {
       if (!isObj(s[f])) s[f] = d[f];
     });
     if (!Array.isArray(s.owned)) s.owned = [];
@@ -135,6 +138,7 @@
     for (k in d.tricks) s.tricks[k] = nonNegInt(s.tricks[k]);
     if (!isObj(s.meme.found)) s.meme.found = {};
     ['n67', 'scrap67', 'sahurSeen', 'sahurBeaten'].forEach(function (f) { s.meme[f] = nonNegInt(s.meme[f]); });
+    s.world2 = { flipSeen: s.world2.flipSeen === true, view: s.world2.view === 'sotto' ? 'sotto' : 'sopra' };
     for (k in s.levels) {
       if (!Object.prototype.hasOwnProperty.call(s.levels, k)) continue;
       var L = s.levels[k];
@@ -310,7 +314,8 @@
   function wearSum(st) { var w = st && st.wear; return w ? num(w.motor, 0) + num(w.wheels, 0) + num(w.frame, 0) : 0; }
   function copyWear(w) { return { motor: clamp01(w && w.motor), wheels: clamp01(w && w.wheels), frame: clamp01(w && w.frame) }; }
 
-  var BOSS_REWARD = { boss_pescatore: 60, boss_cavaliere: 100, boss_gigante: 140, boss_rottame: 150, boss_tempesta: 250, boss_corsaro: 400 };
+  var BOSS_REWARD = { boss_pescatore: 60, boss_cavaliere: 100, boss_gigante: 140, boss_rottame: 150, boss_tempesta: 250, boss_corsaro: 400,
+    boss_treno: 300, boss_elefante: 260, boss_regina: 500 };
 
   // ------------------------------------------------------------------ game controller
   var game = RB.game = {
@@ -336,6 +341,12 @@
       var list = RB.levels.list;
       var i = -1;
       for (var k = 0; k < list.length; k++) if (list[k].id === levelId) i = k;
+      var w2 = RB.levels.world2 || [];
+      for (k = 0; i < 0 && k < w2.length; k++) {
+        if (w2[k].id !== levelId) continue;           // world 2: the first needs the Gran Corsaro beaten, then one after another
+        var pw = k === 0 ? 'grand_harbour' : w2[k - 1].id;
+        return !!(RB.save.levels[pw] && RB.save.levels[pw].done);
+      }
       if (i < 0) {                                       // bonus level (e.g. Gżira): opens after def.unlockAfter
         var bd = RB.levels.get && RB.levels.get(levelId), ua = bd && bd.unlockAfter;
         if (!bd || !bd.bonus) return false;
@@ -345,6 +356,9 @@
       var prev = RB.save.levels[list[i - 1].id];
       return !!(prev && prev.done);
     },
+
+    // v12: world 2 ("Malta di Sotto") is open once the Gran Corsaro at the Grand Harbour is beaten
+    world2Unlocked: function () { var L = RB.save.levels.grand_harbour; return !!(L && L.done); },
 
     // Number of cleared levels — scales the pirates on the way to the mechanic.
     progressIndex: function () {

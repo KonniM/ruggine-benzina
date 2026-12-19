@@ -1766,6 +1766,49 @@
       { it: "Per l'Ordine! Alla carica!", de: "Für den Orden! Angriff!", es: "¡Por la Orden! ¡A la carga!" },
       { it: "La mia lancia ti aspetta!", de: "Meine Lanze wartet auf dich!", es: "¡Mi lanza te espera!" }
     ],
+    // v12 world 2 "Malta di Sotto"
+    enemy_talpa: [
+      { it: "Scavo sotto di te!", de: "Ich grabe unter dir!", es: "¡Cavo debajo de ti!" },
+      { it: "Guarda il segno rosso… troppo tardi!", de: "Schau auf die rote Markierung … zu spät!", es: "Mira la marca roja… ¡demasiado tarde!" },
+      { it: "Sono cieca, ma ti sento!", de: "Ich bin blind, aber ich höre dich!", es: "¡Estoy ciega, pero te oigo!" }
+    ],
+    enemy_pipistrello: [
+      { it: "Squiik! Siamo in tre!", de: "Fiiep! Wir sind zu dritt!", es: "¡Iiic! ¡Somos tres!" },
+      { it: "Dal buio, in picchiata!", de: "Aus dem Dunkeln, im Sturzflug!", es: "¡Desde la oscuridad, en picado!" },
+      { it: "Il tuo faro ci dà fastidio!", de: "Dein Scheinwerfer stört uns!", es: "¡Tu faro nos molesta!" }
+    ],
+    enemy_ragno: [
+      { it: "Scendo dal filo… proprio lì!", de: "Ich lasse mich am Faden herunter … genau dort!", es: "Bajo por el hilo… ¡justo ahí!" },
+      { it: "Otto zampe di ferro!", de: "Acht eiserne Beine!", es: "¡Ocho patas de hierro!" },
+      { it: "La mia tela è tutta la grotta!", de: "Mein Netz ist die ganze Höhle!", es: "¡Mi telaraña es toda la cueva!" }
+    ],
+    enemy_minatore: [
+      { it: "Fuoco alle micce!", de: "Feuer an die Lunten!", es: "¡Fuego a las mechas!" },
+      { it: "Questa miniera è mia!", de: "Dieses Bergwerk gehört mir!", es: "¡Esta mina es mía!" },
+      { it: "Un candelotto per te, uno per me!", de: "Eine Stange für dich, eine für mich!", es: "¡Un cartucho para ti, otro para mí!" }
+    ],
+    enemy_spora: [
+      { it: "Pfff… avvicinati…", de: "Pfff … komm näher …", es: "Pfff… acércate…" },
+      { it: "Respira la ruggine!", de: "Atme den Rost ein!", es: "¡Respira el óxido!" }
+    ],
+    boss_treno: [
+      { it: "Tuuu-tuuu! Il treno delle ventitré è in ritardo di cent'anni!", de: "Tuuu-tuuu! Der Zug um dreiundzwanzig Uhr hat hundert Jahre Verspätung!", es: "¡Chuuu-chuuu! ¡El tren de las once lleva cien años de retraso!" },
+      { it: "Biglietto, prego!", de: "Fahrkarte, bitte!", es: "¡Billete, por favor!" },
+      { it: "Carbone, vapore, ruggine: ecco il mio motore!", de: "Kohle, Dampf, Rost: Das ist mein Motor!", es: "Carbón, vapor, óxido: ¡ese es mi motor!" },
+      { it: "Nessuna fermata fino a Mdina!", de: "Kein Halt bis Mdina!", es: "¡Sin paradas hasta Mdina!" }
+    ],
+    boss_elefante: [
+      { it: "Ero piccolo come un pony. Adesso no!", de: "Ich war klein wie ein Pony. Jetzt nicht mehr!", es: "Era pequeño como un poni. ¡Ahora ya no!" },
+      { it: "La grotta trema quando cammino!", de: "Die Höhle bebt, wenn ich gehe!", es: "¡La cueva tiembla cuando camino!" },
+      { it: "Le mie zanne sono più vecchie di Malta!", de: "Meine Stoßzähne sind älter als Malta!", es: "¡Mis colmillos son más viejos que Malta!" },
+      { it: "Piovono ossa!", de: "Es regnet Knochen!", es: "¡Llueven huesos!" }
+    ],
+    boss_regina: [
+      { it: "Io sono la Ruggine Madre. Tutto il ferro torna a me.", de: "Ich bin die Rostmutter. Alles Eisen kehrt zu mir zurück.", es: "Soy el Óxido Madre. Todo el hierro vuelve a mí." },
+      { it: "Ascolta l'eco: canta il tuo nome!", de: "Hör das Echo: Es singt deinen Namen!", es: "Escucha el eco: ¡canta tu nombre!" },
+      { it: "Figli miei, volate!", de: "Meine Kinder, fliegt!", es: "¡Hijos míos, volad!" },
+      { it: "Le mie spore arrivano ovunque!", de: "Meine Sporen kommen überall hin!", es: "¡Mis esporas llegan a todas partes!" }
+    ],
     boss: [
       { it: "Finalmente ci incontriamo!", de: "Endlich treffen wir uns!", es: "¡Por fin nos encontramos!" },
       { it: "Questa è la mia strada. Torna indietro!", de: "Das ist meine Straße. Kehr um!", es: "Esta carretera es mía. ¡Da media vuelta!" },

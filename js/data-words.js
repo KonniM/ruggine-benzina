@@ -1,4 +1,4 @@
-/* data-words.js — RB.data.words: German <-> Italian vocabulary (A2 -> B1), 12 topics, Malta flavour.
+/* data-words.js — RB.data.words: German <-> Italian vocabulary (A2 -> B1), 13 topics, Malta flavour.
    Row format (compact): [idSuffix, italian, german, lvl, pos, example.it, example.de]
    pos: 'n' noun (with article) | 'v' verb (infinitive) | 'adj' adjective (m. form) | 'adv' adverb/preposition
         | 'x' expression / phrase | 'num' number word
@@ -632,6 +632,50 @@
     ['gratis', "gratis", "gratis; kostenlos", 'A2', 'adv', "Il casco è gratis con la bici.", "Der Helm ist beim Fahrrad gratis dabei."],
     ['abbastanza', "abbastanza", "genug; ziemlich", 'A2', 'adv', "Hai abbastanza energia per la salita?", "Hast du genug Energie für den Anstieg?"],
     ['quanti_anni', "quanti anni hai?", "wie alt bist du?", 'A2', 'x', "Quanti anni hai? – Ne ho trentadue.", "Wie alt bist du? – Ich bin zweiunddreißig."]
+  ];
+
+  // ------------------------------------------------------------ sottoterra — Unter der Erde (world 2 "Malta di Sotto")
+  T.sottoterra = [
+    ['buio', "il buio", "die Dunkelheit", 'A2', 'n', "Nel buio della galleria vedo solo il faro.", "In der Dunkelheit des Tunnels sehe ich nur den Scheinwerfer."],
+    ['lampada', "la lampada", "die Lampe", 'A2', 'n', "La lampada del minatore è ancora accesa.", "Die Lampe des Bergmanns brennt noch."],
+    ['pipistrello', "il pipistrello", "die Fledermaus", 'A2', 'n', "Un pipistrello vola sopra la mia testa!", "Eine Fledermaus fliegt über meinen Kopf!"],
+    ['talpa', "la talpa", "der Maulwurf", 'B1', 'n', "La talpa scava gallerie sotto la strada.", "Der Maulwurf gräbt Gänge unter der Straße."],
+    ['ragno', "il ragno", "die Spinne", 'A2', 'n', "Un ragno di ferro scende dal soffitto.", "Eine eiserne Spinne kommt von der Decke herunter."],
+    ['osso', "l'osso", "der Knochen", 'A2', 'n', "In questa grotta hanno trovato un osso di elefante.", "In dieser Höhle hat man einen Elefantenknochen gefunden."],
+    ['scheletro', "lo scheletro", "das Skelett", 'B1', 'n', "Lo scheletro dell'ippopotamo è nel museo.", "Das Skelett des Nilpferds steht im Museum."],
+    ['goccia', "la goccia", "der Tropfen", 'A2', 'n', "Una goccia d'acqua cade dal soffitto.", "Ein Wassertropfen fällt von der Decke."],
+    ['roccia', "la roccia", "der Fels", 'A2', 'n', "La galleria è scavata nella roccia.", "Der Tunnel ist in den Fels gehauen."],
+    ['binario', "il binario", "das Gleis", 'A2', 'n', "Il vecchio treno correva su questo binario.", "Der alte Zug fuhr auf diesem Gleis."],
+    ['treno', "il treno", "der Zug", 'A2', 'n', "A Malta il treno non c'è più dal 1931.", "Auf Malta gibt es seit 1931 keinen Zug mehr."],
+    ['locomotiva', "la locomotiva", "die Lokomotive", 'B1', 'n', "La locomotiva fischia nel tunnel.", "Die Lokomotive pfeift im Tunnel."],
+    ['vagone', "il vagone", "der Waggon", 'A2', 'n', "Un vagone vuoto rotola giù dal binario.", "Ein leerer Waggon rollt das Gleis hinunter."],
+    ['carbone', "il carbone", "die Kohle", 'A2', 'n', "La locomotiva mangia carbone e sputa fumo.", "Die Lokomotive frisst Kohle und spuckt Rauch."],
+    ['vapore', "il vapore", "der Dampf", 'B1', 'n', "Attento al vapore: è bollente!", "Vorsicht vor dem Dampf: Er ist kochend heiß!"],
+    ['eco', "l'eco", "das Echo", 'A2', 'n', "Grida il tuo nome e ascolta l'eco.", "Ruf deinen Namen und hör auf das Echo."],
+    ['minatore', "il minatore", "der Bergmann", 'B1', 'n', "Il minatore lancia la dinamite dal carrello.", "Der Bergmann wirft das Dynamit aus dem Wagen."],
+    ['torcia', "la torcia", "die Taschenlampe; die Fackel", 'A2', 'n', "Accendi la torcia, non vedo niente.", "Mach die Taschenlampe an, ich sehe nichts."],
+    ['caverna', "la caverna", "die Höhle", 'A2', 'n', "La caverna è più grande di una chiesa.", "Die Höhle ist größer als eine Kirche."],
+    ['stalattite', "la stalattite", "der Stalaktit", 'B1', 'n', "Una stalattite cresce di un centimetro ogni cento anni.", "Ein Stalaktit wächst einen Zentimeter in hundert Jahren."],
+    ['fossile', "il fossile", "das Fossil", 'B1', 'n', "A Għar Dalam ci sono fossili di animali antichissimi.", "In Għar Dalam gibt es Fossilien uralter Tiere."],
+    ['elefante_nano', "l'elefante nano", "der Zwergelefant", 'B1', 'n', "L'elefante nano viveva a Malta migliaia di anni fa.", "Der Zwergelefant lebte vor Tausenden von Jahren auf Malta."],
+    ['cristallo', "il cristallo", "der Kristall", 'A2', 'n', "I cristalli brillano nella luce del faro.", "Die Kristalle glitzern im Licht des Scheinwerfers."],
+    ['fungo', "il fungo", "der Pilz", 'A2', 'n', "Sulle pareti crescono funghi che brillano.", "An den Wänden wachsen leuchtende Pilze."],
+    ['rifugio', "il rifugio", "der Schutzraum; die Zuflucht", 'B1', 'n', "Durante la guerra la gente dormiva nel rifugio.", "Im Krieg schliefen die Leute im Schutzraum."],
+    ['tomba', "la tomba", "das Grab", 'A2', 'n', "Nelle catacombe ci sono centinaia di tombe.", "In den Katakomben gibt es Hunderte von Gräbern."],
+    ['spirale', "la spirale", "die Spirale", 'B1', 'n', "Sul soffitto ci sono spirali rosse dipinte con l'ocra.", "An der Decke sind rote Spiralen mit Ocker gemalt."],
+    ['pozzo', "il pozzo", "der Schacht; der Brunnen", 'B1', 'n', "Non cadere nel pozzo: è profondissimo!", "Fall nicht in den Schacht: Er ist sehr tief!"],
+    ['scavare', "scavare", "graben", 'A2', 'v', "Hanno scavato queste gallerie a mano.", "Man hat diese Tunnel von Hand gegraben."],
+    ['crollare', "crollare", "einstürzen", 'B1', 'v', "Il molo è crollato e siamo caduti giù.", "Die Mole ist eingestürzt und wir sind hinuntergefallen."],
+    ['gocciolare', "gocciolare", "tropfen", 'B1', 'v', "L'acqua gocciola dalle stalattiti.", "Das Wasser tropft von den Stalaktiten."],
+    ['strisciare', "strisciare", "kriechen", 'B1', 'v', "Il passaggio è stretto: dobbiamo strisciare.", "Der Durchgang ist eng: Wir müssen kriechen."],
+    ['accendere', "accendere", "einschalten; anzünden", 'A2', 'v', "Accendi la lampada prima di entrare.", "Schalte die Lampe ein, bevor du hineingehst."],
+    ['spegnere', "spegnere", "ausschalten; löschen", 'A2', 'v', "Non spegnere il faro nella galleria!", "Schalte im Tunnel den Scheinwerfer nicht aus!"],
+    ['sotterraneo', "sotterraneo", "unterirdisch", 'B1', 'adj', "Sotto Malta c'è un mondo sotterraneo.", "Unter Malta gibt es eine unterirdische Welt."],
+    ['oscuro', "oscuro", "dunkel; finster", 'A2', 'adj', "Il corridoio è oscuro e freddo.", "Der Gang ist dunkel und kalt."],
+    ['stretto', "stretto", "eng", 'A2', 'adj', "La galleria è stretta: abbassa la testa!", "Der Tunnel ist eng: Zieh den Kopf ein!"],
+    ['nascosto', "nascosto", "versteckt", 'B1', 'adj', "C'è una porta nascosta dietro la roccia.", "Hinter dem Felsen gibt es eine versteckte Tür."],
+    ['in_fondo', "in fondo", "ganz unten; ganz hinten", 'A2', 'adv', "In fondo alla scala c'è la sala dell'oracolo.", "Ganz unten an der Treppe liegt der Orakelraum."],
+    ['ho_paura_del_buio', "ho paura del buio", "ich habe Angst im Dunkeln", 'A2', 'x', "Nonna, ho paura del buio! – Accendi il faro, allora.", "Nonna, ich habe Angst im Dunkeln! – Dann schalte den Scheinwerfer ein."]
   ];
 
   // ============================================================ v2 "MASSIF" — officina, pirati, acrobazie,
@@ -1495,10 +1539,51 @@
     "duecento": ["doscientos", "El motor nuevo cuesta doscientas piezas de chatarra."],
     "cinquecento": ["quinientos", "¡Quinientos puntos en un solo salto!"],
     "taglia": ["el precio por la cabeza", "Hay un precio por la cabeza del Gran Corsario."],
-    "moltiplicatore": ["el multiplicador", "El multiplicador sube a cinco: ¡lluvia de puntos!"]
+    "moltiplicatore": ["el multiplicador", "El multiplicador sube a cinco: ¡lluvia de puntos!"],
+    // sottoterra (world 2)
+    "buio": ["la oscuridad", "En la oscuridad del túnel solo veo el faro."],
+    "lampada": ["la lámpara", "La lámpara del minero sigue encendida."],
+    "pipistrello": ["el murciélago", "¡Un murciélago vuela sobre mi cabeza!"],
+    "talpa": ["el topo", "El topo cava túneles debajo de la calle."],
+    "ragno": ["la araña", "Una araña de hierro baja del techo."],
+    "osso": ["el hueso", "En esta cueva encontraron un hueso de elefante."],
+    "scheletro": ["el esqueleto", "El esqueleto del hipopótamo está en el museo."],
+    "goccia": ["la gota", "Una gota de agua cae del techo."],
+    "roccia": ["la roca", "El túnel está excavado en la roca."],
+    "binario": ["la vía", "El viejo tren corría por esta vía."],
+    "treno": ["el tren", "En Malta ya no hay tren desde 1931."],
+    "locomotiva": ["la locomotora", "La locomotora silba en el túnel."],
+    "vagone": ["el vagón", "Un vagón vacío rueda vía abajo."],
+    "carbone": ["el carbón", "La locomotora come carbón y escupe humo."],
+    "vapore": ["el vapor", "¡Cuidado con el vapor: está hirviendo!"],
+    "eco": ["el eco", "Grita tu nombre y escucha el eco."],
+    "minatore": ["el minero", "El minero lanza la dinamita desde la vagoneta."],
+    "torcia": ["la linterna", "Enciende la linterna, no veo nada."],
+    "caverna": ["la caverna", "La caverna es más grande que una iglesia."],
+    "stalattite": ["la estalactita", "Una estalactita crece un centímetro cada cien años."],
+    "fossile": ["el fósil", "En Għar Dalam hay fósiles de animales antiquísimos."],
+    "elefante_nano": ["el elefante enano", "El elefante enano vivía en Malta hace miles de años."],
+    "cristallo": ["el cristal", "Los cristales brillan con la luz del faro."],
+    "fungo": ["el hongo", "En las paredes crecen hongos que brillan."],
+    "rifugio": ["el refugio", "Durante la guerra la gente dormía en el refugio."],
+    "tomba": ["la tumba", "En las catacumbas hay cientos de tumbas."],
+    "spirale": ["la espiral", "En el techo hay espirales rojas pintadas con ocre."],
+    "pozzo": ["el pozo", "¡No te caigas al pozo: es profundísimo!"],
+    "scavare": ["excavar", "Excavaron estos túneles a mano."],
+    "crollare": ["derrumbarse", "El muelle se derrumbó y caímos abajo."],
+    "gocciolare": ["gotear", "El agua gotea de las estalactitas."],
+    "strisciare": ["arrastrarse", "El paso es estrecho: tenemos que arrastrarnos."],
+    "accendere": ["encender", "Enciende la lámpara antes de entrar."],
+    "spegnere": ["apagar", "¡No apagues el faro en el túnel!"],
+    "sotterraneo": ["subterráneo", "Debajo de Malta hay un mundo subterráneo."],
+    "oscuro": ["oscuro", "El pasillo es oscuro y frío."],
+    "stretto": ["estrecho", "El túnel es estrecho: ¡agacha la cabeza!"],
+    "nascosto": ["escondido", "Hay una puerta escondida detrás de la roca."],
+    "in_fondo": ["al fondo", "Al fondo de la escalera está la sala del oráculo."],
+    "ho_paura_del_buio": ["tengo miedo a la oscuridad", "Nonna, ¡tengo miedo a la oscuridad! – Pues enciende el faro."]
   };
 
-  var ORDER = ['saluti', 'direzioni', 'veicolo', 'cibo', 'mare', 'citta', 'tempo', 'storia', 'viaggio', 'emozioni', 'azione', 'numeri'];
+  var ORDER = ['saluti', 'direzioni', 'veicolo', 'cibo', 'mare', 'citta', 'tempo', 'storia', 'viaggio', 'emozioni', 'azione', 'numeri', 'sottoterra'];
   var words = [];
   for (var t = 0; t < ORDER.length; t++) {
     var topic = ORDER[t], rows = T[topic];

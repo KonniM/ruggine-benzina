@@ -103,6 +103,18 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
     return -1;
   }
+  // v12 "Malta di Sotto": world 2 (15 levels under the island) opens with the Gran Corsaro beaten
+  function world2List() { return (RB.levels && RB.levels.world2) || []; }
+  function world2Open() { try { return !!(RB.game && RB.game.world2Unlocked && RB.game.world2Unlocked()) && world2List().length > 0; } catch (e) { return false; } }
+  function w2Save() { var w = RB.save && RB.save.world2; if (!w || typeof w !== 'object') { w = { flipSeen: false, view: 'sopra' }; if (RB.save) RB.save.world2 = w; } return w; }
+  function mapView() { return world2Open() && w2Save().view === 'sotto' ? 'sotto' : 'sopra'; }
+  function viewList() { return mapView() === 'sotto' ? world2List() : levelList(); }
+  // the ordered list (world 1 or world 2) a level belongs to, and its index in it
+  function seqOf(id) {
+    var lists = [levelList(), world2List()];
+    for (var k = 0; k < lists.length; k++) for (var i = 0; i < lists[k].length; i++) if (lists[k][i].id === id) return { list: lists[k], i: i, world: k + 1 };
+    return { list: [], i: -1, world: 0 };
+  }
   function isUnlocked(id) {
     try { return !!RB.game.isUnlocked(id); } catch (e) { return levelIndex(id) === 0; }
   }
@@ -116,9 +128,10 @@
   function doneCount() {
     var n = 0; levelList().forEach(function (l) { if (levelSave(l.id).done) n++; }); return n;
   }
-  function nextOpenLevel() {
-    var list = levelList();
+  function nextOpenLevel(world) {
+    var list = world === 2 ? world2List() : levelList();
     for (var i = 0; i < list.length; i++) if (!levelSave(list[i].id).done && isUnlocked(list[i].id)) return list[i];
+    if (!world && world2Open()) return nextOpenLevel(2);
     return null;
   }
   function levelName(def) { return def ? (txt(def.name, 'it') || def.place || def.id) : ''; }
@@ -250,7 +263,13 @@
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   var CHAPTER_NAMES = [{ it: 'Malta del Nord', de: 'Maltas Norden' }, { it: 'Il Sud Bruciato', de: 'Der verbrannte Süden' }, { it: 'Gozo e il Grande Assedio', de: 'Gozo und die Große Belagerung' }];
   // → [{id, name:{it,de}, levels:[LevelDef]}], every level of RB.levels.list exactly once
-  function chapterList() {
+  function chapterList(view) {
+    if ((view || mapView()) === 'sotto') {                // world 2: its own three chapters (IV–VI)
+      return ((RB.levels && RB.levels.chapters2) || []).map(function (c, ci) {
+        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[3 + ci], de: 'Kapitel ' + ROMAN[3 + ci] }, world: 2,
+          levels: (c.levels || []).map(function (id) { return levelById(id); }).filter(Boolean) };
+      }).filter(function (c) { return c.levels.length; });
+    }
     var list = levelList(), out = [], used = {}, i;
     var src = RB.levels && RB.levels.chapters;
     if (Array.isArray(src) && src.length) {
@@ -280,14 +299,17 @@
     for (var i = 0; i < chs.length; i++) for (var k = 0; k < chs[i].levels.length; k++) if (chs[i].levels[k].id === levelId) return i;
     return -1;
   }
-  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1 };
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1 };
   var BOSS_FALLBACK = {
     boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, taunt: { it: 'Oggi pesco una bicicletta!', de: 'Heute angle ich mir ein Fahrrad!' } },
     boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig' }, taunt: { it: 'Tutto il ferro di Malta è mio!', de: 'Alles Eisen auf Malta gehört mir!' } },
     boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter' }, taunt: { it: 'In guardia, piccolo ciclista!', de: 'En garde, kleiner Radfahrer!' } },
     boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe' }, taunt: { it: 'Il vento obbedisce solo a me!', de: 'Der Wind gehorcht nur mir!' } },
     boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija' }, taunt: { it: 'Chi osa svegliare il gigante?', de: 'Wer wagt es, den Riesen zu wecken?' } },
-    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, taunt: { it: 'Nessuno attraversa la mia isola!', de: 'Niemand durchquert meine Insel!' } }
+    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, taunt: { it: 'Nessuno attraversa la mia isola!', de: 'Niemand durchquert meine Insel!' } },
+    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, taunt: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
+    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, taunt: { it: 'La grotta trema quando cammino!', de: 'Die Höhle bebt, wenn ich gehe!' } },
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, taunt: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } }
   };
   // name/taunt of a boss type; a live boss object from the enemy manager wins over static tables
   function bossInfo(type, live) {
@@ -659,6 +681,14 @@
       goBack();
     },
     chap: function (a) { mapState.chapter = parseInt(a.getAttribute('data-i'), 10) || 0; renderMapChapter(true); },
+    // v12: Sopra / Sotto — turn the map over (180° flip) between Malta and the tunnels under it
+    world: function (a) {
+      var w = a.getAttribute('data-w') === 'sotto' ? 'sotto' : 'sopra';
+      if (!world2Open() || w === mapView()) return;
+      w2Save().view = w; w2Save().flipSeen = true; persist();
+      mapState.chapter = -1; mapState.forLevel = null;
+      showMap({ flip: w });
+    },
     officina: function () { officinaPrompt(); },
     'tricks-help': function () { showTrickHelp(); },
     eat: function (a) { eatStew(a); },
@@ -681,7 +711,8 @@
     pin: function (a) {
       var id = a.getAttribute('data-id');
       if (!isUnlocked(id)) {
-        var i = levelIndex(id), bd = i < 0 ? levelById(id) : null, prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : levelList()[i - 1];
+        var sq = seqOf(id), bd = sq.i < 0 ? levelById(id) : null;
+        var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : sq.list[sq.i - 1]);
         RB.ui.toast('Livello bloccato', 'Gesperrt – beende zuerst: ' + levelName(prev), { kind: 'info' });
         return;
       }
@@ -1075,6 +1106,54 @@
       '<g class="routes">' + route + '</g>' +
       '</svg>';
   }
+  // v12: the underside of the map — Malta di Sotto. Dark rock, the island outline seen from below, and the
+  // tunnels between the levels glowing like rust veins (static SVG + one CSS pulse: cheap on iPhone).
+  function mapSVGUnder(list) {
+    var islands = [smoothClosed(MALTA), smoothClosed(GOZO), smoothClosed(COMINO)];
+    var r = (RB.util && RB.util.rng) ? RB.util.rng(4521) : Math.random;
+    var specks = '', i;
+    for (i = 0; i < 70; i++) specks += '<circle cx="' + (2 + r() * 96).toFixed(1) + '" cy="' + (2 + r() * 96).toFixed(1) + '" r="' + (0.2 + r() * 0.5).toFixed(2) + '"/>';
+    var veins = '';
+    for (i = 0; i < 14; i++) {
+      var x = 44 + r() * 50, y = 48 + r() * 44;
+      veins += '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'q' + (r() * 6 - 3).toFixed(1) + ' ' + (r() * 4 - 2).toFixed(1) + ' ' + (r() * 10 - 5).toFixed(1) + ' ' + (r() * 6 - 3).toFixed(1) + '"/>';
+    }
+    var route = '', glowR = '';
+    for (var k = 1; k < list.length; k++) {
+      var a = posOf(list[k - 1]), b = posOf(list[k]);
+      if (!a || !b) continue;
+      var done = levelSave(list[k - 1].id).done;
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1, bend = Math.min(6, len * 0.22) * (k % 2 ? 1 : -1);
+      var d = 'M' + a.x + ' ' + a.y + 'Q' + (mx - dy / len * bend).toFixed(2) + ' ' + (my + dx / len * bend).toFixed(2) + ' ' + b.x + ' ' + b.y;
+      glowR += '<path d="' + d + '"/>';
+      route += '<path class="tunnel' + (done ? ' done' : '') + '" d="' + d + '"/>';
+    }
+    // the entry: from the collapsed quay of the Grand Harbour down to the first tunnel
+    var gh = posOf(levelById('grand_harbour')), f0 = posOf(list[0]);
+    if (gh && f0) { glowR += '<path d="M' + gh.x + ' ' + gh.y + 'L' + f0.x + ' ' + f0.y + '"/>'; route += '<path class="tunnel shaft" d="M' + gh.x + ' ' + gh.y + 'L' + f0.x + ' ' + f0.y + '"/>'; }
+    var spiral = 'M0 0';
+    for (i = 1; i < 40; i++) { var an = i * 0.45, rr = i * 0.09; spiral += 'L' + (Math.cos(an) * rr).toFixed(2) + ' ' + (Math.sin(an) * rr).toFixed(2); }
+    return '<svg class="map-svg map-under" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+      '<defs>' +
+        '<radialGradient id="uRock" cx="70%" cy="70%" r="80%"><stop offset="0" stop-color="#2a1a14"/><stop offset=".55" stop-color="#160e0c"/><stop offset="1" stop-color="#07050a"/></radialGradient>' +
+        '<radialGradient id="uCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff6a2a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="100" height="100" rx="2.5" fill="url(#uRock)"/>' +
+      '<g fill="#3a2a22" opacity=".7">' + specks + '</g>' +
+      '<g fill="none" stroke="#4a2a1c" stroke-width=".35" opacity=".8">' + veins + '</g>' +
+      '<g class="under-isl" fill="#1c1412" stroke="#6a3a22" stroke-width=".45" stroke-dasharray="1.2 .8">' + islands.map(function (d2) { return '<path d="' + d2 + '"/>'; }).join('') + '</g>' +
+      '<circle cx="82" cy="72" r="9" fill="url(#uCore)"/>' +
+      '<path d="' + spiral + '" transform="translate(82 72)" fill="none" stroke="#b5482a" stroke-width=".45" opacity=".75"/>' +
+      '<g class="map-labels">' +
+        '<text x="50" y="8.6" class="lbl-island lbl-under">MALTA DI SOTTO</text>' +
+        '<text x="19.5" y="40" class="lbl-small lbl-under2">roccia · Gozo</text>' +
+        '<text x="82" y="85" class="lbl-small lbl-under2">RUGGINE MADRE</text>' +
+      '</g>' +
+      '<g class="tunnel-glow" fill="none" stroke="#ff7a2a" stroke-width="2.2" stroke-linecap="round" opacity=".22">' + glowR + '</g>' +
+      '<g class="routes tunnels" fill="none" stroke-linecap="round">' + route + '</g>' +
+      '</svg>';
+  }
   function posOf(l) {
     if (!l || !l.mapPos) return null;
     var x = +l.mapPos.x, y = +l.mapPos.y;
@@ -1130,9 +1209,17 @@
       '<span class="off-risk">' + ico(open ? 'play' : 'skull') + '</span></button>';
   }
   function showMap(p) {
-    var list = levelList();
+    p = p || {};
+    var flip = p.flip || null;
+    if (world2Open()) {
+      var w2 = w2Save();
+      if (!w2.flipSeen) { w2.flipSeen = true; w2.view = 'sotto'; flip = 'sotto'; persist(); mapState.chapter = -1; }   // the first look below
+      else if (p.levelId && !flip) { var sqm = seqOf(p.levelId); if (sqm.world) w2.view = sqm.world === 2 ? 'sotto' : 'sopra'; }
+    }
+    var under = mapView() === 'sotto', R0 = under ? 3 : 0;
+    var list = levelList(), vlist = viewList();
     var chs = chapterList();
-    var nx = nextOpenLevel();
+    var nx = nextOpenLevel(under ? 2 : 1);
     var key = nx ? nx.id : '';
     var want = -1;
     if (p && p.levelId) want = chapterIndexOf(chs, p.levelId);
@@ -1151,17 +1238,21 @@
         c.levels.forEach(function (l) { var ls = levelSave(l.id); st += ls.stars || 0; if (ls.done) dn++; var bt = bossTypeOf(l); if (bt) { boss++; if (bossBeaten(bt)) bossWon++; } });
         var open = c.levels.some(function (l) { return isUnlocked(l.id); });
         return '<button class="chap-tab' + (open ? '' : ' locked') + '" data-act="chap" data-i="' + i + '">' +
-          '<span class="ct-n">' + (open ? esc(ROMAN[i] || (i + 1)) : ico('lock')) + '</span>' +
+          '<span class="ct-n">' + (open ? esc(ROMAN[i + R0] || (i + R0 + 1)) : ico('lock')) + '</span>' +
           '<span class="ct-txt"><b>' + esc(txt(c.name, 'it')) + '</b>' + de(txt(c.name, 'de')) + '</span>' +
           '<span class="ct-meta">' + ico('star') + st + '/' + (c.levels.length * 3) + (boss ? ' ' + ico('crest', bossWon >= boss ? 'on' : '') : '') + '</span></button>';
       }).join('') + '</nav>';
     }
-    ui.scr.innerHTML = topBar('La mappa', 'Die Karte', { right: '<div class="chip">' + ico('star') + '<b>' + totalStars() + '/' + (list.length * 3) + '</b></div>' }) +
-      '<div class="map-body">' +
-        '<div class="map-area"><div class="map-wrap"><div class="map-zoom">' + mapSVG(list) +
+    var wtog = world2Open() ? '<div class="world-toggle" role="group">' +
+      '<button class="wt-btn' + (under ? '' : ' on') + '" data-act="world" data-w="sopra">' + ico('map') + ' Sopra' + de('Oben') + '</button>' +
+      '<button class="wt-btn sotto' + (under ? ' on' : '') + '" data-act="world" data-w="sotto">' + ico('flame') + ' Sotto' + de('Unten') + '</button></div>' : '';
+    var vStars = 0; vlist.forEach(function (l) { vStars += levelSave(l.id).stars || 0; });
+    ui.scr.innerHTML = topBar(under ? 'Malta di Sotto' : 'La mappa', under ? 'Malta von unten' : 'Die Karte', { right: '<div class="chip">' + ico('star') + '<b>' + vStars + '/' + (vlist.length * 3) + '</b></div>' }) +
+      '<div class="map-body' + (under ? ' under' : '') + '">' +
+        '<div class="map-area"><div class="map-wrap' + (under ? ' under' : '') + (flip ? ' flip flip-' + flip : '') + '"><div class="map-zoom">' + (under ? mapSVGUnder(vlist) : mapSVG(list)) +
           '<svg class="map-over" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>' +
           '<div class="pins"></div></div></div></div>' +
-        '<div class="map-side">' + tabs + '<aside class="lvl-list plate scroll"></aside></div>' +
+        '<div class="map-side">' + wtog + tabs + '<aside class="lvl-list plate scroll"></aside></div>' +
       '</div>';
     renderMapChapter(false);
     fitMap();
@@ -1171,8 +1262,9 @@
     var chs = chapterList();
     if (!chs.length) return;
     var ci = clamp(mapState.chapter, 0, chs.length - 1), ch = chs[ci];
-    var nx = nextOpenLevel();
-    var off = officinaInfo(), offPos = posOf(off);
+    var under = mapView() === 'sotto', R0 = under ? 3 : 0;
+    var nx = nextOpenLevel(under ? 2 : 1);
+    var off = officinaInfo(), offPos = under ? null : posOf(off);   // the Officina is up on the surface
     var truePts = ch.levels.map(function (l) { return posOf(l) || { x: 50, y: 50 }; });
     var z = zoomFor(truePts);
     var win = { x0: -z.X / z.s, y0: -z.Y / z.s, x1: (100 - z.X) / z.s, y1: (100 - z.Y) / z.s };
@@ -1184,7 +1276,7 @@
     var disp = relaxPins(offVisible ? basePts.concat([offPos]) : basePts, 13 / z.s, win);
     var pins = '', rows = '', over = '';
     // other chapters: small dots so the whole journey stays readable
-    levelList().forEach(function (l) {
+    viewList().forEach(function (l) {
       if (chapterIndexOf([ch], l.id) >= 0) return;
       var mp = posOf(l); if (!mp) return;
       over += '<circle class="far-dot' + (levelSave(l.id).done ? ' done' : '') + '" cx="' + mp.x + '" cy="' + mp.y + '" r="' + (1.1 / z.s).toFixed(2) + '"/>';
@@ -1251,7 +1343,7 @@
       listEl.innerHTML =
         '<div class="map-status">' + statusStrip() + statusLegend() + '</div>' +
         officinaRow() + (RB.story && RB.story.mapRowHTML ? RB.story.mapRowHTML() : '') +
-        '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci] || (ci + 1)) + ' · ' : '') + esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) + '</div>' +
+        '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) + '</div>' +
         rows + (offRows ? '<div class="chap-head off-head"><b>Fuoristrada</b>' + de('Gelände') + '</div>' + offRows : '');
       var nextRow = q1('.lvl-row.next', listEl);
       listEl.scrollTop = (nextRow && !userPick) ? Math.max(0, nextRow.offsetTop - 150) : 0;
@@ -1297,7 +1389,10 @@
     vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' }, motocarro: { it: 'motocarri lanciabottiglie', de: 'Flaschenwerfer-Dreiräder' },
     catapulta: { it: 'catapulte', de: 'Katapulte' }, scudiero: { it: 'scudieri', de: 'Schildträger' },
     zattera: { it: 'zattere cannoniere', de: 'Kanonen-Flöße' },
-    tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur' }
+    tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur' },
+    talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
+    ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
+    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' }
   };
   var WEAPON_NAMES = {
     ram: { it: 'Speroni', de: 'Rammsporne' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer' }, pastizzi: { it: 'Cannone a pastizzi', de: 'Pastizzi-Kanone' },
@@ -2778,8 +2873,8 @@
   function showResults(r) {
     r = r || {};
     var def = levelById(r.levelId) || {};
-    var idx = levelIndex(r.levelId), list = levelList();
-    var next = idx >= 0 ? list[idx + 1] : null;
+    var sqr = seqOf(r.levelId), idx = sqr.i, list = sqr.list;
+    var next = idx >= 0 ? (list[idx + 1] || (r.levelId === 'grand_harbour' ? world2List()[0] : null)) : null;
     var stars = clamp(r.stars || 0, 0, 3);
     var quizz = r.quizzes || { asked: 0, correct: 0 };
     var acc = quizz.asked ? Math.round(quizz.correct / quizz.asked * 100) : null;
@@ -3197,6 +3292,8 @@
             '<div class="seg">' + seg('show', 'Mostra') + seg('tap', 'Al tocco') + seg('hide', 'Nascondi') + '</div>' +
             '<small class="muted">Mostra = sempre visibile · Al tocco = tocca per vedere · Nascondi = solo italiano</small></div>' +
         '</section>' +
+        (RB.story ? '<section class="plate set-card"><div class="set-row col"><span class="set-lbl"><b>La storia</b><span class="de always">Geschichte</span></span>' +
+          '<button class="btn btn-metal" data-act="story">' + ico('book') + ' Rivedi i filmati' + de('Zwischensequenzen nochmal ansehen') + '</button></div></section>' : '') +
         '<section class="plate set-card">' +
           '<div class="set-row col"><span class="set-lbl"><b>Progressi</b><span class="de always">Spielstand</span></span>' +
             '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' tappe · ' + ico('star') + totalStars() + ' stelle · ' + ico('gear') + ((RB.save && RB.save.scrap) || 0) + ' rottami</div>' +

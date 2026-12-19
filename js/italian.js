@@ -21,6 +21,7 @@
     emozioni:         { it: 'Emozioni e carattere',    de: 'Gefühle & Charakter',        kind: 'vocab' },
     azione:           { it: 'Azione e movimento',      de: 'Bewegung & Action',          kind: 'vocab' },
     numeri:           { it: 'Numeri e prezzi',         de: 'Zahlen & Preise',            kind: 'vocab' },
+    sottoterra:       { it: 'Sottoterra',              de: 'Unter der Erde',             kind: 'vocab', es: 'Bajo tierra' },
     articoli:         { it: 'Gli articoli',            de: 'Die Artikel',                kind: 'grammar' },
     presente:         { it: 'Il presente',             de: 'Das Präsens',                kind: 'grammar' },
     passato_prossimo: { it: 'Il passato prossimo',     de: 'Das Perfekt',                kind: 'grammar' },

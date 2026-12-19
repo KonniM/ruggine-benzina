@@ -102,7 +102,10 @@
     boss_cavaliere: { name: 'El Caballero Negro', title: 'Último de los caballeros corsarios', start: '¡En guardia! ¡Bájate de la bici y lucha!' },
     boss_tempesta: { name: 'La Bruja de la Tormenta', title: 'Reina del viento de arena', start: '¿Sientes el viento? ¡Vuelve atrás mientras puedas!' },
     boss_gigante: { name: 'El Gigante de Ġgantija', title: 'Guardián de los templos', start: '¡Hombrecito, no despiertes a las piedras!' },
-    boss_corsaro: { name: 'El Gran Corsario', title: 'Rey de los Corsarios del Óxido', start: '¡Bienvenido al infierno! ¡Dame todo lo que tienes!' }
+    boss_corsaro: { name: 'El Gran Corsario', title: 'Rey de los Corsarios del Óxido', start: '¡Bienvenido al infierno! ¡Dame todo lo que tienes!' },
+    boss_treno: { name: 'El Tren Fantasma', title: 'Locomotora del ferrocarril perdido', start: '¡Chuuu-chuuu! ¡Billete, por favor! ¿No tienes? ¡Entonces eres mi carbón!' },
+    boss_elefante: { name: 'El Elefante de Hierro de Għar Dalam', title: 'Guardián de los huesos antiguos', start: 'Mis huesos tienen cien mil años. ¡Los tuyos no!' },
+    boss_regina: { name: 'La Reina del Óxido', title: 'Señora del Óxido Madre', start: 'Bienvenido a mi casa. Todo lo que es de hierro, tarde o temprano, es mío.' }
   };
   var BOSS_FB = {
     boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern' }, start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!' } },
@@ -110,7 +113,10 @@
     boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter' }, title: { it: 'Ultimo dei cavalieri corsari', de: 'Letzter der Korsaren-Ritter' }, start: { it: 'In guardia! Scendi dalla bici e combatti!', de: 'En garde! Steig vom Rad und kämpfe!' } },
     boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe' }, title: { it: 'Regina del vento di sabbia', de: 'Königin des Sandwinds' }, start: { it: 'Senti il vento? Torna indietro, finché puoi!', de: 'Spürst du den Wind? Kehr um, solange du kannst!' } },
     boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija' }, title: { it: 'Guardiano dei templi', de: 'Wächter der Tempel' }, start: { it: 'Piccolo uomo, non svegliare le pietre!', de: 'Kleiner Mensch, weck die Steine nicht auf!' } },
-    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren' }, start: { it: 'Benvenuto all\'inferno! Dammi tutto quello che hai!', de: 'Willkommen in der Hölle! Gib mir alles, was du hast!' } }
+    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren' }, start: { it: 'Benvenuto all\'inferno! Dammi tutto quello che hai!', de: 'Willkommen in der Hölle! Gib mir alles, was du hast!' } },
+    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn' }, start: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
+    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen' }, start: { it: 'Le mie ossa hanno centomila anni. Le tue no!', de: 'Meine Knochen sind hunderttausend Jahre alt. Deine nicht!' } },
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' }, start: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } }
   };
   // name / title / opening taunt of a boss as {it,de,es} (enemies.js wins, Spanish comes from here)
   function bossText(type) {
@@ -124,8 +130,10 @@
       start: { it: start.it, de: start.de, es: es.start }
     };
   }
-  var BOSS_LEVEL = { boss_pescatore: 'st_pauls_bay', boss_rottame: 'ta_qali', boss_cavaliere: 'birgu', boss_tempesta: 'hal_far', boss_gigante: 'ggantija', boss_corsaro: 'grand_harbour' };
-  var BOSS_ORDER = ['boss_pescatore', 'boss_rottame', 'boss_cavaliere', 'boss_tempesta', 'boss_gigante', 'boss_corsaro'];
+  var BOSS_LEVEL = { boss_pescatore: 'st_pauls_bay', boss_rottame: 'ta_qali', boss_cavaliere: 'birgu', boss_tempesta: 'hal_far', boss_gigante: 'ggantija', boss_corsaro: 'grand_harbour',
+    boss_treno: 'galleria_mdina', boss_elefante: 'ghar_dalam_fondo', boss_regina: 'ruggine_madre' };
+  var BOSS_ORDER = ['boss_pescatore', 'boss_rottame', 'boss_cavaliere', 'boss_tempesta', 'boss_gigante', 'boss_corsaro', 'boss_treno', 'boss_elefante', 'boss_regina'];
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1 };
   var VICTORY = { it: 'VITTORIA!', de: 'SIEG!', es: '¡VICTORIA!' };
   function L3(it, de, es) { return { it: it, de: de, es: es }; }
 
@@ -268,10 +276,47 @@
         L3('Impossibile… battuto da una bici con un freno solo…', 'Unmöglich … besiegt von einem Fahrrad mit nur einer Bremse …', 'Imposible… vencido por una bici con un solo freno…'),
         L3('Tra le fiamme brilla qualcosa. È il Giunto!', 'In den Flammen glänzt etwas. Es ist das Verbindungsstück!', 'Entre las llamas brilla algo. ¡Es el Empalme!')
       ]
+    },
+    boss_treno: {
+      intro: [
+        L3('Mdina. Qui finiva la vecchia ferrovia di Malta, chiusa nel 1931.', 'Mdina. Hier endete Maltas alte Eisenbahn, stillgelegt 1931.', 'Mdina. Aquí terminaba el viejo ferrocarril de Malta, cerrado en 1931.'),
+        L3('La ruggine ha svegliato la locomotiva. Brucia carbone che non esiste e fischia di notte.', 'Der Rost hat die Lokomotive geweckt. Sie verbrennt Kohle, die es nicht gibt, und pfeift in der Nacht.', 'El óxido ha despertado la locomotora. Quema carbón que no existe y silba de noche.'),
+        L3('Vapore, carbone e vagoni impazziti. Quando la caldaia scotta, si ferma.', 'Dampf, Kohle und verrückt gewordene Waggons. Wenn der Kessel glüht, bleibt sie stehen.', 'Vapor, carbón y vagones enloquecidos. Cuando la caldera quema, se para.')
+      ],
+      defeat: [
+        L3('La caldaia si spegne con un ultimo sbuffo. Le ruote si fermano.', 'Der Kessel erlischt mit einem letzten Schnaufen. Die Räder bleiben stehen.', 'La caldera se apaga con un último resoplido. Las ruedas se paran.'),
+        L3('Capolinea… La ruggine che mi muoveva viene da sud… dalle grotte…', 'Endstation … Der Rost, der mich bewegt hat, kommt aus dem Süden … aus den Höhlen …', 'Final de línea… El óxido que me movía viene del sur… de las cuevas…'),
+        { who: 'guze', l: L3('Un treno fantasma! Mio nonno non ci crederebbe. Avanti, verso Għar Dalam!', 'Ein Geisterzug! Mein Großvater würde es nicht glauben. Weiter, nach Għar Dalam!', '¡Un tren fantasma! Mi abuelo no se lo creería. ¡Adelante, hacia Għar Dalam!') }
+      ]
+    },
+    boss_elefante: {
+      intro: [
+        L3('Il fondo di Għar Dalam. Qui sono finite le ossa rubate dal museo.', 'Der Grund von Għar Dalam. Hier sind die aus dem Museum gestohlenen Knochen gelandet.', 'El fondo de Għar Dalam. Aquí acabaron los huesos robados del museo.'),
+        L3('La ruggine le ha legate col ferro: un elefante nano… diventato gigante.', 'Der Rost hat sie mit Eisen verbunden: ein Zwergelefant … der zum Riesen wurde.', 'El óxido los ha unido con hierro: un elefante enano… que se ha vuelto gigante.'),
+        L3('Pesta, carica con le zanne e fa piovere ossa. Ma è vecchio, e si stanca.', 'Er stampft, greift mit den Stoßzähnen an und lässt Knochen regnen. Aber er ist alt und wird müde.', 'Pisa, embiste con los colmillos y hace llover huesos. Pero es viejo, y se cansa.')
+      ],
+      defeat: [
+        L3('L\'elefante si siede. Il ferro si stacca, le ossa restano.', 'Der Elefant setzt sich. Das Eisen fällt ab, die Knochen bleiben.', 'El elefante se sienta. El hierro se suelta, los huesos se quedan.'),
+        L3('Riportatemi al museo… La ruggine viene da Paola, dal tempio sotto terra…', 'Bringt mich zurück ins Museum … Der Rost kommt aus Paola, vom Tempel unter der Erde …', 'Devolvedme al museo… El óxido viene de Paola, del templo bajo tierra…'),
+        { who: 'nonna', l: L3('Povera bestia. Domani lo andiamo a trovare al museo, va bene?', 'Armes Tier. Morgen besuchen wir es im Museum, einverstanden?', 'Pobre animal. Mañana vamos a verlo al museo, ¿vale?') }
+      ]
+    },
+    boss_regina: {
+      intro: [
+        L3('Il fondo dell\'Ipogeo. Qui la roccia finisce e comincia un lago rosso.', 'Der Grund des Hypogäums. Hier endet der Fels und ein roter See beginnt.', 'El fondo del hipogeo. Aquí termina la roca y empieza un lago rojo.'),
+        L3('È la Ruggine Madre. Da qui la ruggine sale nei motori, nelle strade, nelle persone.', 'Das ist die Rostmutter. Von hier steigt der Rost in die Motoren, in die Straßen, in die Menschen.', 'Es el Óxido Madre. Desde aquí el óxido sube a los motores, a las calles, a las personas.'),
+        L3('Sopra il lago vola la sua Regina: canta con l\'eco, sparge spore, chiama i pipistrelli.', 'Über dem See fliegt seine Königin: Sie singt mit dem Echo, verstreut Sporen, ruft die Fledermäuse.', 'Sobre el lago vuela su Reina: canta con el eco, esparce esporas, llama a los murciélagos.')
+      ],
+      defeat: [
+        L3('La corona si spezza. La Regina cade nel lago rosso.', 'Die Krone zerbricht. Die Königin fällt in den roten See.', 'La corona se rompe. La Reina cae en el lago rojo.'),
+        L3('Il ferro… non è mio… Malta… è vostra…', 'Das Eisen … gehört nicht mir … Malta … gehört euch …', 'El hierro… no es mío… Malta… es vuestra…'),
+        { who: 'guze', l: L3('Ce l\'hai fatta! Il rosso si spegne! Torna su, campione!', 'Du hast es geschafft! Das Rot erlischt! Komm wieder hoch, Champion!', '¡Lo has conseguido! ¡El rojo se apaga! ¡Vuelve arriba, campeón!') }
+      ]
     }
+
   };
   BOSS_ORDER.forEach(function (type, bi) {
-    var Lns = BOSS_LINES[type], bt = bossText(type), big = bi % 2 === 1 || type === 'boss_corsaro';
+    var Lns = BOSS_LINES[type], bt = bossText(type), big = !!BOSS_BIG[type];
     scene(type + '_intro', 'boss', L3('Boss: ' + bt.name.it, 'Boss: ' + bt.name.de, 'Jefe: ' + bt.name.es), [
       { d: 3.4, paint: 'boss', p: { type: type, mode: 'bg' }, cam: [-30, 0, 1.08, 30, 0, 1.0], line: Lns.intro[0] },
       { d: 3.4, paint: 'boss', p: { type: type, mode: 'enter' }, cam: [0, 0, 1.0, 40, 10, 1.12], shake: 0.4, sfx: 'explode', line: Lns.intro[1] },
@@ -329,11 +374,79 @@
       card: { t: L3('FINE', 'ENDE', 'FIN'), s: L3('Grazie per aver giocato!', 'Danke fürs Spielen!', '¡Gracias por jugar!'), big: true } }
   ]);
 
+
+  // =================================================================== v12 WORLD 2: MALTA DI SOTTO
+  // After the ending: the quay of the Grand Harbour cracks and the bike falls into the tunnels under Malta.
+  // The rust did not come from the Corsari: it rises from the Ruggine Madre below the Hypogeum of Ħal Saflieni.
+  scene('crollo', 'chapter', L3('Il Crollo', 'Der Einsturz', 'El derrumbe'), [
+    { d: 3.4, paint: 'collapse', p: { phase: 'crack' }, cam: [0, 0, 1.0, 10, 0, 1.06], shake: 0.3, sfx: 'explode',
+      line: L3('La festa è finita. Sul molo del Grand Harbour qualcosa scricchiola.', 'Das Fest ist vorbei. Auf der Mole des Grand Harbour knirscht etwas.', 'La fiesta ha terminado. En el muelle del Grand Harbour algo cruje.') },
+    { d: 3.2, paint: 'collapse', p: { phase: 'split' }, cam: [0, 0, 1.06, 0, 10, 1.14], shake: 0.9, flash: 0.5, sfx: 'explode',
+      line: L3('Il molo si spacca. Sotto c\'è una luce rossa che respira.', 'Die Mole bricht auf. Darunter atmet ein rotes Licht.', 'El muelle se parte. Debajo hay una luz roja que respira.') },
+    { d: 3.4, paint: 'collapse', p: { phase: 'fall' }, cam: [0, -20, 1.0, 0, 30, 1.1], shake: 0.5,
+      line: L3('La bici cade, cade, cade… dentro le gallerie sotto l\'isola.', 'Das Rad fällt, fällt, fällt … in die Tunnel unter der Insel.', 'La bici cae, cae, cae… dentro de los túneles bajo la isla.') },
+    { d: 3.6, paint: 'under', p: { kind: 'rail', bike: true, land: true }, who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Qui Ġużè! Ti sento! Sei sotto Valletta, nelle vecchie gallerie della guerra.', 'Hier Ġużè! Ich höre dich! Du bist unter Valletta, in den alten Kriegstunneln.', '¡Aquí Ġużè! ¡Te oigo! Estás debajo de La Valeta, en los viejos túneles de la guerra.') },
+    { d: 3.6, paint: 'under', p: { kind: 'rail', veins: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.08],
+      line: L3('Guarda la ruggine sui muri: brilla. Non viene dai Corsari. Viene dal basso.', 'Schau dir den Rost an den Wänden an: Er leuchtet. Er kommt nicht von den Korsaren. Er kommt von unten.', 'Mira el óxido de las paredes: brilla. No viene de los Corsarios. Viene de abajo.') },
+    { d: 3.8, paint: 'under', p: { kind: 'lake', far: true }, who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.1], flash: 0.3,
+      line: L3('Tesoro, la nonna di mia nonna lo diceva: sotto Malta dorme la Ruggine Madre.', 'Schatz, die Großmutter meiner Großmutter hat es gesagt: Unter Malta schläft die Rostmutter.', 'Cariño, la abuela de mi abuela lo decía: bajo Malta duerme el Óxido Madre.'),
+      card: { k: L3('MONDO 2', 'WELT 2', 'MUNDO 2'), t: L3('MALTA DI SOTTO', 'MALTA VON UNTEN', 'MALTA SUBTERRÁNEA'), s: L3('Accendi il faro.', 'Schalte den Scheinwerfer ein.', 'Enciende el faro.'), big: true } }
+  ]);
+  scene('ch4', 'chapter', L3('Capitolo IV: Le Gallerie della Guerra', 'Kapitel IV: Die Kriegstunnel', 'Capítulo IV: Los túneles de la guerra'), [
+    { d: 3.6, paint: 'map', p: { ch: 3 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo quattro. Sotto Valletta, Floriana e Mosta ci sono chilometri di gallerie.', 'Kapitel vier. Unter Valletta, Floriana und Mosta liegen kilometerlange Tunnel.', 'Capítulo cuatro. Bajo La Valeta, Floriana y Mosta hay kilómetros de túneles.'),
+      card: { k: L3('CAPITOLO IV', 'KAPITEL IV', 'CAPÍTULO IV'), t: L3('LE GALLERIE DELLA GUERRA', 'DIE KRIEGSTUNNEL', 'LOS TÚNELES DE LA GUERRA') } },
+    { d: 3.6, paint: 'under', p: { kind: 'rail', lamps: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
+      line: L3('Durante la guerra la gente viveva qui sotto. Oggi ci vivono talpe e pipistrelli di ferro.', 'Im Krieg lebten die Leute hier unten. Heute leben hier eiserne Maulwürfe und Fledermäuse.', 'Durante la guerra la gente vivía aquí abajo. Hoy viven topos y murciélagos de hierro.') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_treno', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0],
+      line: L3('E nel tunnel della vecchia ferrovia fischia un treno che non esiste più.', 'Und im Tunnel der alten Eisenbahn pfeift ein Zug, den es nicht mehr gibt.', 'Y en el túnel del viejo ferrocarril silba un tren que ya no existe.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Ho rinforzato la radio. Finché senti la mia voce, non sei solo.', 'Ich habe das Funkgerät verstärkt. Solange du meine Stimme hörst, bist du nicht allein.', 'He reforzado la radio. Mientras oigas mi voz, no estás solo.') }
+  ]);
+  scene('ch5', 'chapter', L3('Capitolo V: Le Grotte Antiche', 'Kapitel V: Die uralten Höhlen', 'Capítulo V: Las cuevas antiguas'), [
+    { d: 3.6, paint: 'map', p: { ch: 4 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo cinque. Il treno ha parlato: la ruggine scende verso il sud, nelle grotte.', 'Kapitel fünf. Der Zug hat geredet: Der Rost zieht nach Süden, in die Höhlen.', 'Capítulo cinco. El tren ha hablado: el óxido baja hacia el sur, a las cuevas.'),
+      card: { k: L3('CAPITOLO V', 'KAPITEL V', 'CAPÍTULO V'), t: L3('LE GROTTE ANTICHE', 'DIE URALTEN HÖHLEN', 'LAS CUEVAS ANTIGUAS') } },
+    { d: 3.6, paint: 'under', p: { kind: 'cave', bones: true }, cam: [-20, 0, 1.04, 20, 0, 1.08],
+      line: L3('A Għar Dalam ci sono ossa di elefanti nani e ippopotami. Più vecchie di qualsiasi tempio.', 'In Għar Dalam liegen Knochen von Zwergelefanten und Flusspferden. Älter als jeder Tempel.', 'En Għar Dalam hay huesos de elefantes enanos e hipopótamos. Más viejos que cualquier templo.') },
+    { d: 3.6, paint: 'under', p: { kind: 'sea' }, cam: [20, 0, 1.0, -20, 0, 1.06],
+      line: L3('Sotto la Grotta Azzurra il mare entra nella roccia e accende i cristalli.', 'Unter der Blauen Grotte dringt das Meer in den Fels und lässt die Kristalle leuchten.', 'Bajo la Gruta Azul el mar entra en la roca y enciende los cristales.') },
+    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Nelle grotte fa freddo. Ti ho messo una sciarpa nella borsa. Usala!', 'In den Höhlen ist es kalt. Ich habe dir einen Schal in die Tasche gesteckt. Benutz ihn!', 'En las cuevas hace frío. Te he puesto una bufanda en la bolsa. ¡Úsala!') }
+  ]);
+  scene('ch6', 'chapter', L3('Capitolo VI: L\'Ipogeo', 'Kapitel VI: Das Hypogäum', 'Capítulo VI: El hipogeo'), [
+    { d: 3.6, paint: 'map', p: { ch: 5 }, cam: [0, 0, 1.0, 0, 0, 1.06],
+      line: L3('Capitolo sei. Sotto Paola c\'è un tempio scavato nella roccia cinquemila anni fa.', 'Kapitel sechs. Unter Paola liegt ein Tempel, der vor fünftausend Jahren in den Fels gehauen wurde.', 'Capítulo seis. Bajo Paola hay un templo excavado en la roca hace cinco mil años.'),
+      card: { k: L3('CAPITOLO VI', 'KAPITEL VI', 'CAPÍTULO VI'), t: L3('L\'IPOGEO', 'DAS HYPOGÄUM', 'EL HIPOGEO') } },
+    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true }, cam: [-20, 0, 1.04, 20, 0, 1.08],
+      line: L3('Spirali rosse sul soffitto. Una stanza dove la voce rimbomba come un tamburo.', 'Rote Spiralen an der Decke. Ein Raum, in dem die Stimme dröhnt wie eine Trommel.', 'Espirales rojas en el techo. Una sala donde la voz retumba como un tambor.') },
+    { d: 3.8, paint: 'boss', p: { type: 'boss_regina', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0], shake: 0.3,
+      line: L3('E nel punto più profondo aspetta la Regina della Ruggine.', 'Und an der tiefsten Stelle wartet die Königin des Rosts.', 'Y en el punto más profundo espera la Reina del Óxido.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Un ultimo sforzo. Io e Nonna non ci muoviamo dalla radio.', 'Eine letzte Anstrengung. Nonna und ich gehen nicht vom Funkgerät weg.', 'Un último esfuerzo. Nonna y yo no nos movemos de la radio.') }
+  ]);
+  scene('finale2', 'ending', L3('Finale: Malta respira', 'Finale: Malta atmet', 'Final: Malta respira'), [
+    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true }, cam: [0, 0, 1.06, 0, 0, 1.0], flash: 0.8, shake: 0.4, sfx: 'finish',
+      line: L3('La Regina cade nel lago. Il rosso si spegne, piano piano, come una brace.', 'Die Königin fällt in den See. Das Rot erlischt, ganz langsam, wie Glut.', 'La Reina cae en el lago. El rojo se apaga, poco a poco, como una brasa.') },
+    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true, dust: true }, cam: [0, 10, 1.0, 0, -10, 1.06],
+      line: L3('La Ruggine Madre torna polvere. E la polvere, finalmente, dorme.', 'Die Rostmutter wird wieder Staub. Und der Staub schläft endlich.', 'El Óxido Madre vuelve a ser polvo. Y el polvo, por fin, duerme.') },
+    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true, bike: true, calm: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.0], sfx: 'radio',
+      line: L3('Le spirali dell\'Ipogeo sono di nuovo solo ocra. Bellissime. E ferme.', 'Die Spiralen des Hypogäums sind wieder nur Ocker. Wunderschön. Und still.', 'Las espirales del hipogeo vuelven a ser solo ocre. Preciosas. Y quietas.') },
+    { d: 3.6, paint: 'sea_dawn', cam: [-30, 0, 1.0, 30, 0, 1.04],
+      line: L3('Sopra, le bici smettono di arrugginire. Il treno della ferrovia dorme nel suo museo.', 'Oben hören die Fahrräder auf zu rosten. Der Zug der Eisenbahn schläft in seinem Museum.', 'Arriba, las bicis dejan de oxidarse. El tren del ferrocarril duerme en su museo.') },
+    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, cam: [0, 20, 1.08, 0, 0, 1.0],
+      line: L3('Al Nativos tutti vogliono sapere com\'è Malta di sotto. Tu ordini un cortado e racconti.', 'Im Nativos wollen alle wissen, wie Malta von unten ist. Du bestellst einen Cortado und erzählst.', 'En Nativos todos quieren saber cómo es Malta subterránea. Tú pides un cortado y lo cuentas.') },
+    { d: 4.4, paint: 'fireworks', who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.05],
+      line: L3('Sopra e sotto, Malta è salva. Adesso basta gallerie: vieni a cena!', 'Oben und unten ist Malta gerettet. Jetzt Schluss mit Tunneln: Komm zum Abendessen!', 'Arriba y abajo, Malta está a salvo. Ya basta de túneles: ¡ven a cenar!'),
+      card: { t: L3('FINE · MONDO 2', 'ENDE · WELT 2', 'FIN · MUNDO 2'), s: L3('Grazie per aver guidato al buio!', 'Danke, dass du im Dunkeln gefahren bist!', '¡Gracias por conducir a oscuras!'), big: true } }
+  ]);
+
   var CH_FIRST = {};               // first level id of every chapter → chapter scene
   function chapterFirsts() {
-    var chs = (RB.levels && RB.levels.chapters) || [];
+    var chs = ((RB.levels && RB.levels.chapters) || []).slice(0, 3).concat(((RB.levels && RB.levels.chapters2) || []).slice(0, 3));
     CH_FIRST = {};
-    for (var i = 0; i < chs.length && i < 3; i++) if (chs[i].levels && chs[i].levels.length) CH_FIRST[chs[i].levels[0]] = 'ch' + (i + 1);
+    for (var i = 0; i < chs.length; i++) if (chs[i].levels && chs[i].levels.length) CH_FIRST[chs[i].levels[0]] = 'ch' + (i + 1);
     return CH_FIRST;
   }
 
@@ -824,6 +937,8 @@
       for (i = 0; i < 9; i++) { var bw = 90 + hash(i) * 60; block(c, W * 0.05 + i * 120, gy - 120 - hash(i + 2) * 70, bw, 130 + hash(i + 2) * 70, ['#b8914f', '#a8803f', '#c9a46a'][i % 3]); }
       block(c, W * 0.46, gy - 240, 40, 240, '#c9a46a'); block(c, W * 0.46 + 110, gy - 240, 40, 240, '#c9a46a'); block(c, W * 0.46 - 20, gy - 280, 190, 44, '#b8914f');
       ground(c, W, gy, '#9a6a3a', '#c08a52');
+    } else if (type === 'boss_treno' || type === 'boss_elefante' || type === 'boss_regina') {   // world 2: under the island
+      PAINT.under(c, { W: W, time: T, dt: dt, t: 0.5, p: { kind: type === 'boss_treno' ? 'rail' : (type === 'boss_elefante' ? 'cave' : 'lake'), gy: gy, bones: true } });
     } else {   // boss_corsaro — Grand Harbour at night, fire on the water
       sky(c, W, '#0a0820', '#4a1f3a', 470); stars(c, W, 31, 50, 0.6);
       glow(c, W * 0.5, 470, 520, '#ff6a1a', 0.35);
@@ -980,18 +1095,19 @@
     ['#d8342a', '#2a6fd8', '#f2c230'].forEach(function (col, k) { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(cx - 40 + k * 14, cy + 10); c.bezierCurveTo(cx - 120 + k * 30, cy + 200, cx + 100 - k * 20, cy + 160, cx + 60 + k * 30, H + 20); c.stroke(); });
   };
   PAINT.map = function (c, S) {
-    var W = S.W, ch = S.p.ch || 0;
-    sky(c, W, '#0f3a44', '#071a20');
-    var win = [[40, 40, 92, 76], [48, 58, 98, 96], [0, 4, 50, 48]][ch] || [0, 0, 100, 100];
+    var W = S.W, ch = S.p.ch || 0, under = ch >= 3;
+    if (under) sky(c, W, '#160e0c', '#07050a'); else sky(c, W, '#0f3a44', '#071a20');
+    var win = [[40, 40, 92, 76], [48, 58, 98, 96], [0, 4, 50, 48], [52, 50, 96, 74], [52, 62, 96, 96], [70, 58, 96, 84]][ch] || [0, 0, 100, 100];
     var sc = Math.min((W * 0.8) / (win[2] - win[0]), 560 / (win[3] - win[1])), ox = W * 0.5 - (win[0] + win[2]) / 2 * sc, oy = 380 - (win[1] + win[3]) / 2 * sc;
     function P(x, y) { return [ox + x * sc, oy + y * sc]; }
     c.strokeStyle = 'rgba(125,249,255,0.08)'; c.lineWidth = 1;
     for (var g = 0; g <= 100; g += 5) { var a = P(g, 0), b = P(g, 100); line(c, a[0], a[1], b[0], b[1], 'rgba(125,249,255,0.07)', 1); a = P(0, g); b = P(100, g); line(c, a[0], a[1], b[0], b[1], 'rgba(125,249,255,0.07)', 1); }
     [ISLE.malta, ISLE.gozo, ISLE.comino].forEach(function (pts) {
       c.beginPath(); pts.forEach(function (q, i) { var pp = P(q[0], q[1]); if (i) c.lineTo(pp[0], pp[1]); else c.moveTo(pp[0], pp[1]); }); c.closePath();
-      c.fillStyle = '#d9a55a'; c.fill(); c.strokeStyle = '#f3d08a'; c.lineWidth = 3; c.stroke();
+      if (under) { c.fillStyle = '#1c1412'; c.fill(); c.strokeStyle = '#6a3a22'; c.lineWidth = 3; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]); }
+      else { c.fillStyle = '#d9a55a'; c.fill(); c.strokeStyle = '#f3d08a'; c.lineWidth = 3; c.stroke(); }
     });
-    var chs = (RB.levels && RB.levels.chapters) || [], ids = (chs[ch] && chs[ch].levels) || [];
+    var chs = under ? ((RB.levels && RB.levels.chapters2) || []) : ((RB.levels && RB.levels.chapters) || []), ids = (chs[under ? ch - 3 : ch] && chs[under ? ch - 3 : ch].levels) || [];
     var pts = ids.map(function (id) { var d = RB.levels.get(id); return d && d.mapPos ? { p: P(d.mapPos.x, d.mapPos.y), boss: !!(RB.levels.bossAt && RB.levels.bossAt[d.n]) } : null; }).filter(Boolean);
     var prog = ease(S.t * 1.3) * Math.max(1, pts.length - 1);
     c.strokeStyle = '#ff8a1f'; c.lineWidth = 5; c.setLineDash([14, 10]); c.beginPath();
@@ -1064,7 +1180,7 @@
   PAINT.boss = function (c, S) {
     var W = S.W, p = S.p, T = S.time, gy = 560, type = p.type || 'boss_corsaro';
     bossBG(c, W, type, T, S.dt);
-    var big = type === 'boss_corsaro' ? 1 : 0;
+    var big = type === 'boss_corsaro' || type === 'boss_treno' ? 1 : 0;
     var s = p.close ? (big ? 30 : 34) : (big ? 22 : 26);
     if (type === 'boss_tempesta') s *= 0.95;
     var hx = W * 0.2, bx = W * (p.close ? 0.62 : 0.68) + (big ? W * 0.05 : 0);
@@ -1160,6 +1276,174 @@
       flashA = Math.max(flashA, 0.06);
     }
     heroBike(c, W * 0.5, 520, 20, { spin: 0, rider: true, fixed: true });
+  };
+
+
+  // ------------------------------------------------------------------ v12 world 2 painters
+  // a cave vault across the top with stalactites (cheap: one polygon), dark rock gradient behind
+  function caveVault(c, W, col, seed, depth) {
+    c.fillStyle = col; c.beginPath(); c.moveTo(-200, -200); c.lineTo(-200, 60);
+    for (var x = -200; x <= W + 200; x += 40) {
+      var k = hash(seed + x * 0.37), y = 60 + Math.sin(x * 0.01 + seed) * 22;
+      if (k > 0.55) { c.lineTo(x - 10, y); c.lineTo(x, y + (depth || 90) * (0.4 + k)); c.lineTo(x + 10, y); }
+      else c.lineTo(x, y + k * 20);
+    }
+    c.lineTo(W + 200, -200); c.closePath(); c.fill();
+  }
+  function rustVeins(c, W, seed, T, a) {
+    c.lineWidth = 3;
+    for (var i = 0; i < 9; i++) {
+      var x = hash(seed + i) * W, y = 140 + hash(seed + i * 2.3) * 340, pul = 0.5 + 0.5 * Math.sin(T * 2 + i);
+      c.strokeStyle = 'rgba(255,' + (90 + 40 * pul | 0) + ',40,' + ((0.35 + 0.4 * pul) * a).toFixed(3) + ')';
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 30, y + 14); c.lineTo(x + 46, y + 4); c.lineTo(x + 80, y + 22); c.stroke();
+      glow(c, x + 40, y + 10, 60, '#ff5a2a', 0.18 * pul * a);
+    }
+  }
+  function headlight(c, x, y, len, a) {
+    var g2 = c.createLinearGradient(x, y, x + len, y);
+    g2.addColorStop(0, 'rgba(255,240,190,' + (0.45 * a).toFixed(3) + ')'); g2.addColorStop(1, 'rgba(255,240,190,0)');
+    c.fillStyle = g2; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + len, y - len * 0.28); c.lineTo(x + len, y + len * 0.22); c.lineTo(x, y + 6); c.closePath(); c.fill();
+  }
+  function spiral(c, x, y, r, col, w, rot) {
+    c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+    for (var a = 0; a < 16; a += 0.25) { var rr = r * a / 16, px = x + Math.cos(a + (rot || 0)) * rr, py = y + Math.sin(a + (rot || 0)) * rr; if (a === 0) c.moveTo(px, py); else c.lineTo(px, py); }
+    c.stroke();
+  }
+  // p.kind: 'rail' (war tunnels, old railway) | 'cave' (Għar Dalam) | 'sea' (sea caves) | 'hypo' (Hypogeum) | 'lake' (Ruggine Madre)
+  PAINT.under = function (c, S) {
+    var W = S.W, p = S.p, T = S.time, gy = p.gy || 590, i, k = p.kind || 'rail';
+    var pal = { rail: ['#07060a', '#2a1c14', '#3a2c22', '#6a5442'], cave: ['#03080d', '#13303c', '#22404c', '#6a7a76'], sea: ['#02101a', '#0c4a60', '#123848', '#4a6a70'],
+      hypo: ['#0a0406', '#3a1410', '#4e241a', '#a8744a'], lake: ['#0c0204', '#4a0e0a', '#5e2014', '#6a3020'] }[k] || ['#07060a', '#2a1c14', '#3a2c22', '#6a5442'];
+    sky(c, W, pal[0], pal[1], gy);
+    hills(c, W, 470, 90, 3, pal[2], 50);
+    if (k === 'lake') {
+      var heal = !!p.heal, red = heal ? Math.max(0, 1 - S.t * 1.2) : 1;
+      glow(c, W * 0.5, gy - 40, 620, heal ? '#c8a070' : '#ff3a1a', 0.35 + 0.25 * red);
+      c.fillStyle = grad(c, gy - 60, H, [[0, heal ? lerpHex('#ff5a2a', '#6a6058', 1 - red) : '#ff5a2a'], [1, heal ? '#2a2420' : '#5a0e06']]);
+      c.fillRect(-200, gy - 60, W + 400, H);
+      for (i = 0; i < 14; i++) { var bx = hash(i * 3) * W, by = gy - 40 + hash(i * 7) * 120, pb = 0.5 + 0.5 * Math.sin(T * 3 + i); disc(c, bx, by, 4 + 6 * pb * red, 'rgba(255,200,120,' + (0.5 * red).toFixed(3) + ')'); }
+      if (p.dust || heal) rateEmit('dust', Math.random() * W, gy - 50, 30 * (1 - red) + 4, S.dt, { dir: -PI / 2, spread: 0.8, speed: 30, r: 26, life: 3, col: '170,150,130' });
+      else rateEmit('ember', Math.random() * W, gy - 50, 18, S.dt, { speed: 50, life: 2 });
+    } else if (k === 'sea') {
+      sea(c, W, gy - 30, '#0c6a88', '#06283a', T);
+      for (i = 0; i < 9; i++) { var cx = W * (0.08 + i * 0.11), cy = gy - 60 - hash(i) * 40; poly(c, [cx - 12, cy, cx, cy - 40 - hash(i + 3) * 30, cx + 12, cy], '#5af0ff'); glow(c, cx, cy - 20, 50, '#5af0ff', 0.35 + 0.15 * Math.sin(T * 3 + i)); }
+    } else {
+      ground(c, W, gy, pal[3], shade(pal[3], 0.2));
+      if (k === 'rail') {
+        for (i = 0; i < 26; i++) rect(c, ((i * 70 - T * (p.bike ? 160 : 20)) % (W + 140) + W + 140) % (W + 140) - 70, gy + 8, 44, 10, '#3a2a1e');
+        rect(c, -200, gy + 2, W + 400, 6, '#8a8a88'); rect(c, -200, gy + 20, W + 400, 6, '#7a7a78');
+        for (i = 0; i < 6; i++) { var ax = W * (0.05 + i * 0.19); rect(c, ax, 150, 16, gy - 150, '#4a3424'); rect(c, ax - 20, 150, 56, 14, '#5a4030'); }
+        if (p.lamps || true) for (i = 0; i < 4; i++) { var lx = W * (0.15 + i * 0.24); line(c, lx, 150, lx, 190, '#2a2420', 2); disc(c, lx, 196, 8, '#ffd27a'); glow(c, lx, 200, 110, '#ffb85a', 0.45 + 0.08 * Math.sin(T * 7 + i)); }
+      } else if (k === 'cave') {
+        for (i = 0; i < 7; i++) { var sx = W * (0.05 + i * 0.15), sh = 40 + hash(i) * 70; poly(c, [sx - 18, gy, sx, gy - sh, sx + 18, gy], '#4a5a5c'); }
+        for (i = 0; i < 6; i++) { var fx = W * (0.1 + i * 0.16); disc(c, fx, gy - 6, 9, '#7affc8'); glow(c, fx, gy - 8, 60, '#7affc8', 0.4 + 0.1 * Math.sin(T * 2 + i)); }
+        if (p.bones) for (i = 0; i < 5; i++) { var ox = W * (0.2 + i * 0.15); line(c, ox - 30, gy - 6, ox + 30, gy - 10, '#e9dcc0', 8); disc(c, ox - 32, gy - 6, 7, '#e9dcc0'); disc(c, ox + 32, gy - 10, 7, '#e9dcc0'); }
+      } else {   // hypo
+        for (i = 0; i < 5; i++) { var px = W * (0.1 + i * 0.2); rect(c, px - 22, 200, 44, gy - 200, '#7a4a30'); rect(c, px - 34, 186, 68, 18, '#8a5a3c'); }
+        if (p.spirals) for (i = 0; i < 6; i++) spiral(c, W * (0.08 + i * 0.17), 260 + (i % 2) * 60, 34, p.calm ? 'rgba(181,72,42,0.75)' : 'rgba(255,90,40,' + (0.6 + 0.3 * Math.sin(T * 3 + i)).toFixed(2) + ')', 4, p.calm ? 0 : T * 0.8 + i);
+      }
+    }
+    caveVault(c, W, '#050306', 7 + (k.length * 3), 110);
+    if (p.veins || k === 'rail' || k === 'hypo') rustVeins(c, W, 11, T, p.calm ? 0.2 : 1);
+    if (Math.random() < 0.25) emit('steam', Math.random() * W, 120, 1, { dir: PI / 2, spread: 0.1, speed: 160, r: 2, life: 1.2 });   // drips
+    if (p.bike) {
+      var hx = p.land ? lerp(W * 0.3, W * 0.42, easeOut(S.t)) : W * 0.4;
+      headlight(c, hx + 60, gy - 42, 520, 1);
+      heroBike(c, hx, gy, 26, { spin: T * 8, rider: true });
+      if (p.land && S.t < 0.25) rateEmit('dust', hx, gy - 4, 80, S.dt, { dir: -PI / 2, spread: 2.4, speed: 140, r: 22, life: 1.4, col: '140,110,90' });
+    }
+    if (p.far) { glow(c, W * 0.5, gy + 60, 340, '#ff3a1a', 0.3 + 0.15 * Math.sin(T * 1.6)); }
+  };
+  function lerpHex(a, b, t) {
+    var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), r = ((x >> 16) & 255) + (((y >> 16) & 255) - ((x >> 16) & 255)) * t,
+      g2 = ((x >> 8) & 255) + (((y >> 8) & 255) - ((x >> 8) & 255)) * t, b2 = (x & 255) + ((y & 255) - (x & 255)) * t;
+    return 'rgb(' + (r | 0) + ',' + (g2 | 0) + ',' + (b2 | 0) + ')';
+  }
+  // the quay of the Grand Harbour breaks and the bike drops into the glow below
+  PAINT.collapse = function (c, S) {
+    var W = S.W, p = S.p, T = S.time, t = S.t, gy = 500, i;
+    sky(c, W, '#0a0820', '#3a1a3a', 470); stars(c, W, 31, 50, 0.6);
+    skyline(c, W, 450, 91, '#1c1426', { lights: 0.6, lightCol: '#ffd27a' });
+    sea(c, W, 450, '#1a2448', '#0a0e20', T);
+    var ph = p.phase || 'crack', open = ph === 'crack' ? 0 : (ph === 'split' ? easeOut(t * 1.4) : 1);
+    var fall = ph === 'fall' ? t : 0;
+    c.save(); c.translate(0, -fall * 420);
+    // the quay: two slabs drifting apart over a red glowing hole
+    var mid = W * 0.5, gap = open * 220;
+    glow(c, mid, gy + 120, 200 + gap * 1.5, '#ff3a1a', 0.2 + 0.5 * open);
+    rect(c, mid - gap / 2 - 10, gy + 10, gap + 20, 900, '#120406');
+    for (i = 0; i < 5; i++) { var vy = gy + 80 + i * 120; line(c, mid - gap / 2, vy, mid + gap / 2, vy + 30, 'rgba(255,90,40,' + (0.4 * open).toFixed(2) + ')', 4); }
+    c.save(); c.translate(mid - gap / 2, gy); c.rotate(-open * 0.08); block(c, -W, 0, W, 260, '#5a4652'); rect(c, -W, 0, W, 8, '#7a6672'); c.restore();
+    c.save(); c.translate(mid + gap / 2, gy); c.rotate(open * 0.1); block(c, 0, 0, W, 260, '#5a4652'); rect(c, 0, 0, W, 8, '#7a6672'); c.restore();
+    if (ph === 'crack') { for (i = 0; i < 6; i++) line(c, mid + (hash(i) - 0.5) * 60 * t, gy, mid + (hash(i + 9) - 0.5) * 120, gy + 40 + 40 * hash(i + 2) * t * 3, '#1a0a0a', 4); }
+    if (open > 0.1 && ph !== 'fall') rateEmit('debris', mid, gy + 10, 40, S.dt, { dir: PI / 2, spread: 1.4, speed: 160, r: 12, life: 1.6, col: '#5a4652' });
+    c.restore();
+    // the bike: rides, wobbles on the edge, then falls tumbling through the glow
+    var bx = ph === 'crack' ? W * 0.34 : (ph === 'split' ? W * 0.45 : mid), by = ph === 'fall' ? 200 + t * 260 : gy;
+    c.save(); c.translate(bx, by); c.rotate(ph === 'fall' ? t * 5 : (ph === 'split' ? Math.sin(T * 14) * 0.08 * open : 0));
+    heroBike(c, 0, 0, 24, { spin: T * (ph === 'crack' ? 8 : 2), rider: true });
+    c.restore();
+    if (ph === 'fall') { glow(c, W * 0.5, H, 520, '#ff3a1a', 0.5); rateEmit('ember', Math.random() * W, H, 40, S.dt, { speed: 200, life: 1.4 }); }
+  };
+
+  // world-2 bosses (face LEFT, x,y = ground point, s = px per unit)
+  BOSS_DRAW.boss_treno = function (c, x, y, s, t, down) {
+    c.save(); c.translate(x, y); if (down) c.rotate(0.03);
+    var spin = down ? 0 : t * 6;
+    [-5.6, -4.2, 3.4, 4.9].forEach(function (k) { wheel(c, k * s, -0.6 * s, 0.6 * s, spin, '#141212', '#6a1c18', false); });
+    [-2.6, -0.6, 1.4].forEach(function (k) { wheel(c, k * s, -1.0 * s, 1.0 * s, spin, '#141212', '#8a2a20', false); });
+    line(c, -2.6 * s + Math.cos(spin) * 0.5 * s, -1.0 * s + Math.sin(spin) * 0.5 * s, 1.4 * s + Math.cos(spin) * 0.5 * s, -1.0 * s + Math.sin(spin) * 0.5 * s, '#b9b2a6', s * 0.18);
+    // boiler towards the hero (left), cab and tender at the back (right)
+    block(c, -6.2 * s, -4.4 * s, 6.8 * s, 2.8 * s, '#26282a', down ? null : '#7affc8');
+    for (var i = 0; i < 4; i++) rect(c, (-5.6 + i * 1.6) * s, -4.4 * s, 0.18 * s, 2.8 * s, '#3c3e40');
+    block(c, -5.4 * s, -6.4 * s, 0.9 * s, 2.0 * s, '#1d1e20'); block(c, -5.65 * s, -6.7 * s, 1.4 * s, 0.4 * s, '#3c3e40');
+    block(c, -2.8 * s, -5.0 * s, 1.0 * s, 0.6 * s, '#3c3e40');
+    poly(c, [-6.2 * s, -1.6 * s, -7.4 * s, -0.2 * s, -6.2 * s, -0.2 * s], '#5a2414');
+    block(c, 0.6 * s, -5.8 * s, 2.6 * s, 4.2 * s, '#2f2b2a'); block(c, 1.0 * s, -5.0 * s, 1.2 * s, 1.3 * s, down ? '#2a3a34' : '#7affc8');
+    glow(c, 1.6 * s, -4.4 * s, 2.4 * s, '#7affc8', down ? 0.1 : 0.5);
+    block(c, 3.2 * s, -3.8 * s, 3.0 * s, 2.4 * s, '#2c2a2c'); for (i = 0; i < 4; i++) disc(c, (3.6 + i * 0.7) * s, -3.9 * s, 0.3 * s, Math.sin(t * 5 + i) > 0 ? '#ff7a1a' : '#3a2a20');
+    // ghost headlamp
+    disc(c, -6.4 * s, -3.4 * s, 0.45 * s, down ? '#4a5a54' : '#c8fff0'); if (!down) glow(c, -7.4 * s, -3.4 * s, 4 * s, '#7affc8', 0.5);
+    if (!down) for (i = 0; i < 4; i++) { var u = (t * 0.6 + i / 4) % 1; c.fillStyle = 'rgba(200,255,235,' + (0.35 * (1 - u)).toFixed(3) + ')'; c.beginPath(); c.arc((-5.0 + u * 4) * s, (-7.2 - u * 3) * s, (0.5 + u * 1.2) * s, 0, TAU); c.fill(); }
+    c.restore();
+  };
+  BOSS_DRAW.boss_elefante = function (c, x, y, s, t, down) {
+    c.save(); c.translate(x, y);
+    var sit = down ? 1.2 : 0, walk = down ? 0 : Math.sin(t * 3) * 0.3;
+    [[-2.0, walk], [-0.9, -walk], [1.0, walk], [2.0, -walk]].forEach(function (L, i) {
+      block(c, (L[0] - 0.35 + L[1] * 0.2) * s, (-2.0 + sit * (i > 1 ? 0.8 : 0.2)) * s, 0.7 * s, (2.0 - sit * (i > 1 ? 0.8 : 0.2)) * s, i % 2 ? '#cdbd98' : '#e9dcc0');
+      rect(c, (L[0] - 0.38) * s, -1.2 * s, 0.76 * s, 0.18 * s, '#3a3634');
+    });
+    c.save(); c.translate(0, sit * 0.4 * s); c.rotate(down ? 0.12 : 0);
+    block(c, -2.6 * s, -5.0 * s, 5.0 * s, 3.0 * s, '#4a4442', '#ff6a2a');
+    for (var i = 0; i < 6; i++) line(c, (-1.9 + i * 0.7) * s, -5.0 * s, (-1.7 + i * 0.7) * s, -3.0 * s, '#e9dcc0', s * 0.2);
+    // head (left), ear, tusks, trunk
+    block(c, -4.0 * s, -5.4 * s, 1.6 * s, 1.9 * s, '#5c5450');
+    poly(c, [-2.6 * s, -5.6 * s, -1.4 * s, -6.2 * s, -1.2 * s, -4.4 * s, -2.4 * s, -3.8 * s], '#3c3634');
+    disc(c, -3.5 * s, -4.9 * s, 0.22 * s, down ? '#2a1a10' : '#ff8a3a'); if (!down) glow(c, -3.5 * s, -4.9 * s, 1.2 * s, '#ff6a2a', 0.5);
+    poly(c, [-3.6 * s, -3.8 * s, -5.6 * s, -3.2 * s, -6.0 * s, -4.0 * s, -5.6 * s, -3.6 * s, -3.8 * s, -3.4 * s], '#e9dcc0');
+    var tr = down ? 0 : Math.sin(t * 2) * 0.4;
+    line(c, -4.0 * s, -4.0 * s, (-4.6 - tr * 0.3) * s, -2.6 * s, '#4a4442', s * 0.5); line(c, (-4.6 - tr * 0.3) * s, -2.6 * s, (-4.2 + tr) * s, -1.4 * s, '#4a4442', s * 0.4);
+    c.restore();
+    c.restore();
+  };
+  BOSS_DRAW.boss_regina = function (c, x, y, s, t, down) {
+    c.save();
+    var fy = down ? y - 1.4 * s : y - 7.5 * s + Math.sin(t * 2) * 0.5 * s;
+    c.translate(x, fy); c.rotate(down ? 0.3 : 0);
+    glow(c, 0, 0, 6 * s, '#ff5a2a', down ? 0.15 : 0.45);
+    var fl = down ? 0.1 : Math.sin(t * 4) * 0.4;
+    [-1, 1].forEach(function (sd) {
+      poly(c, [0.3 * sd * s, -0.6 * s, 2.0 * sd * s, (-2.2 - fl) * s, 4.2 * sd * s, (-1.8 - fl) * s, 3.8 * sd * s, (-0.4 - fl) * s, 3.2 * sd * s, (0.2 - fl) * s, 2.4 * sd * s, (-0.2 - fl) * s, 1.6 * sd * s, (0.6 - fl) * s], sd < 0 ? '#6a2a1a' : '#7e3420');
+      spiral(c, 2.4 * sd * s, (-1.0 - fl) * s, 0.6 * s, 'rgba(216,120,58,0.8)', Math.max(1, s * 0.08), t * sd);
+    });
+    poly(c, [-0.6 * s, -0.4 * s, 0.6 * s, -0.4 * s, 1.6 * s, 2.8 * s, -1.6 * s, 2.8 * s], '#5a1e14');
+    block(c, -0.45 * s, -1.6 * s, 0.9 * s, 1.3 * s, '#4a2a24');
+    block(c, -0.35 * s, -2.5 * s, 0.7 * s, 0.85 * s, '#6a4a40');
+    rect(c, -0.25 * s, -2.15 * s, 0.18 * s, 0.1 * s, down ? '#3a2a20' : '#ffd34d'); rect(c, 0.06 * s, -2.15 * s, 0.18 * s, 0.1 * s, down ? '#3a2a20' : '#ffd34d');
+    for (var i = 0; i < 5; i++) poly(c, [(-0.4 + i * 0.2) * s, -2.6 * s, (-0.3 + i * 0.2) * s, (-3.1 - (i === 2 ? 0.3 : 0)) * s, (-0.2 + i * 0.2) * s, -2.6 * s], i === 2 ? '#d8783a' : '#8a4b2a');
+    disc(c, 0, -1.0 * s, 0.25 * s, down ? '#5a2a1a' : '#ff5a2a');
+    c.restore();
   };
 
   // silhouette of any drawing (dark fill + coloured rim), via a reusable offscreen canvas
@@ -1376,8 +1660,8 @@
     if (!story.cur && !story.cafeOpen && !replayOpen) return;
     var k = e.code || e.key;
     if (story.cur) {
-      if (k === 'Escape' || k === 'Backspace') skipAll();
-      else if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space' || k === ' ' || k === 'ArrowRight') advance();
+      // v4.4: the keyboard can no longer skip or fast-forward a scene (gas/brake keys kept flying through it).
+      // Keys are swallowed so they don't reach the ride either; tap/click still advances, "Salta" still skips.
     } else if (k === 'Escape') {
       if (replayOpen) closeReplay(); else if (story.cafeOpen) closeCafe();
     } else return;
@@ -1566,6 +1850,8 @@
     var ids = [];
     if (def.id === 'gzira') { var cs = cafeSave(); cs.visits++; persist(); if (!isSeen('cafe_arrive')) ids.push('cafe_arrive'); }
     if (def.id === 'grand_harbour' && !isSeen('ending')) ids.push('ending');
+    if (def.id === 'grand_harbour' && !isSeen('crollo')) ids.push('crollo');       // v12: the quay caves in → world 2
+    if (def.id === 'ruggine_madre' && !isSeen('finale2')) ids.push('finale2');
     if (!ids.length) return false;
     return playChain(ids, cb);
   }
@@ -1857,7 +2143,11 @@
     { t: L3('Prologo', 'Prolog', 'Prólogo'), ids: ['prologue'] },
     { t: L3('Capitolo I · Malta del Nord', 'Kapitel I · Maltas Norden', 'Capítulo I · El norte de Malta'), ids: ['ch1', 'boss_pescatore_intro', 'boss_pescatore_defeat', 'cafe_intro', 'cafe_arrive', 'boss_rottame_intro', 'boss_rottame_defeat'] },
     { t: L3('Capitolo II · Il Sud Bruciato', 'Kapitel II · Der verbrannte Süden', 'Capítulo II · El Sur Quemado'), ids: ['ch2', 'boss_cavaliere_intro', 'boss_cavaliere_defeat', 'boss_tempesta_intro', 'boss_tempesta_defeat'] },
-    { t: L3('Capitolo III · Gozo e il Grande Assedio', 'Kapitel III · Gozo und die Große Belagerung', 'Capítulo III · Gozo y el Gran Asedio'), ids: ['ch3', 'boss_gigante_intro', 'boss_gigante_defeat', 'boss_corsaro_intro', 'boss_corsaro_defeat', 'ending'] }
+    { t: L3('Capitolo III · Gozo e il Grande Assedio', 'Kapitel III · Gozo und die Große Belagerung', 'Capítulo III · Gozo y el Gran Asedio'), ids: ['ch3', 'boss_gigante_intro', 'boss_gigante_defeat', 'boss_corsaro_intro', 'boss_corsaro_defeat', 'ending'] },
+    { t: L3('Mondo 2 · Malta di Sotto', 'Welt 2 · Malta von unten', 'Mundo 2 · Malta subterránea'), ids: ['crollo'] },
+    { t: L3('Capitolo IV · Le Gallerie della Guerra', 'Kapitel IV · Die Kriegstunnel', 'Capítulo IV · Los túneles de la guerra'), ids: ['ch4', 'boss_treno_intro', 'boss_treno_defeat'] },
+    { t: L3('Capitolo V · Le Grotte Antiche', 'Kapitel V · Die uralten Höhlen', 'Capítulo V · Las cuevas antiguas'), ids: ['ch5', 'boss_elefante_intro', 'boss_elefante_defeat'] },
+    { t: L3('Capitolo VI · L\'Ipogeo', 'Kapitel VI · Das Hypogäum', 'Capítulo VI · El hipogeo'), ids: ['ch6', 'boss_regina_intro', 'boss_regina_defeat', 'finale2'] }
   ];
   function openReplay() {
     if (!HAS_DOM || !document.body) return false;

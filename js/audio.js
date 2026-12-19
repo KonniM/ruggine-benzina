@@ -750,9 +750,10 @@
   // The one sampled sound: a few seconds of the player's song, played when something crazy happens.
   // Change the file / excerpt only here: src (served path), start (s into the file), dur (s, null = to the end).
   // Quick version (single salto, x3 combo, perfect dodge): `short` seconds starting `shortStart` s into the excerpt;
-  // the full excerpt plays for big moments (boss, double/triple flips, 67 bonus, combo x4+). tiki.mp4 (4.1 s, audio only) is
-  // quiet build-up until the drop at 2.10 s (hits at 2.10 / 2.83 / 3.53 s), so the quick version is the drop.
-  var HYPE = { src: 'audio/tiki.mp4', start: 0, dur: null, short: 2.0, shortStart: 2.07, fade: 0.2, vol: 0.95, cooldown: 4.0, duck: 0.3 };
+  // the full excerpt plays for big moments (boss, double/triple flips, 67 bonus, combo x4+). tiki.mp4 (v4.4: 7.5 s, song
+  // 6.5–14.0 s, audio only) is quiet build-up until the drop at 2.10 s, then the "tiki tiki" part; the quick version
+  // starts at the drop and runs 4 s.
+  var HYPE = { src: 'audio/tiki.mp4', start: 0, dur: null, short: 4.0, shortStart: 2.07, fade: 0.3, vol: 0.95, cooldown: 4.0, duck: 0.3 };
   var hype_ = { buf: null, el: null, loading: false, failed: false, mode: null, lastAt: -1e9, until: 0, want: 0, why: null, timer: null, plays: 0, err: null };
   function hypeAllowed() { return soundOn() && settings().hype !== false; }
   function pageOk() {

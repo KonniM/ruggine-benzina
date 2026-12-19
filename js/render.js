@@ -193,11 +193,11 @@
       g1: P.ground
     };
     var th = themeOf(def), tags = sceneTags(def), txt = (String(def.id || '') + ' ' + String((def.name && def.name.it) || '')).toLowerCase();
-    L.theme = th; L.night = th === 'night'; L.trip = def.kind === 'trip'; L.tags = tags; L.props = {}; L.ceils = []; L.off = undefined;
+    L.theme = th; L.night = th === 'night'; L.under = !!UNDER_TH[th]; L.trip = def.kind === 'trip'; L.tags = tags; L.props = {}; L.ceils = []; L.off = undefined;
     L.stormy = th === 'storm' || !!(def.boss && /tempesta/.test(String(def.boss.type)));
     L.caveAbove = /catacomb|tunnel|cave|grott|sotterr|ipoge|hypog/.test(txt);
     L.cave = mix(mix(P.rock, P.ground, 0.2), '#070403', 0.8); L.mouth = null;
-    L.pDrum = ({ night: 0.5, storm: 0.3, desert: 0.25, harbour: 0.2, city: 0.14 }[th] || 0.08) + (tags.fire ? 0.14 : 0); L.pFlag = 0.3;
+    L.pDrum = ({ night: 0.5, storm: 0.3, desert: 0.25, harbour: 0.2, city: 0.14 }[th] || 0.08) + (tags.fire ? 0.14 : 0); L.pFlag = L.under ? 0.04 : 0.3;
     L.ember = ({ storm: 6, desert: 3, night: 2 }[th] || 0) + (tags.fire ? 2.5 : 0);
     L.dry = th === 'desert' || th === 'storm' || th === 'temple' || th === 'cliffs' || L.trip;
     L.windCol = L.night ? '#cfe0ff' : mix(P.groundTop, '#ffffff', 0.5);
@@ -1999,8 +1999,88 @@
   };
   THEMES.night = THEMES.city;
   THEMES.storm = function (P) { var a = THEMES.desert(P); a[0].ha = 0.62; a[1].ha = 0.4; a[2].ha = 0.16; return a; };
+  // v12 world 2 (Malta di Sotto): the 'sky' is a rock wall, the strips are cave walls with dark side galleries,
+  // timbering, stalagmites, megalith doorways. Glowing specks (lamps, crystals, red spirals) are painted unhazed.
+  var UNDER_TH = { mine: 1, cave: 1, hypogeum: 1 };
+  function lGlowDot(x, y, r, c) { var h = lHa; lHa = 0; lDisc(x, y, r * 2.4, 0, TAU, rgba(c, 0.18)); lDisc(x, y, r, 0, TAU, c); lHa = h; }
+  function caveWall(P, top0, top1, col, glow, nGlow) {
+    var x = -6, y, pts = [-6, LBY + 2], i, ax;
+    while (x < lDW + 6) { y = LBY - top0 - lr() * (top1 - top0); pts.push(x, y); x += 18 + lr() * 40; }
+    pts.push(lDW + 6, LBY - top0, lDW + 6, LBY + 2);
+    lPoly(pts, col);
+    for (i = 0; i < pts.length - 4; i += 2) if (lr() < 0.35) lPoly([pts[i], pts[i + 1] - 1, pts[i] + 6 + lr() * 8, pts[i + 1] + 14 + lr() * 26, pts[i] + 14, pts[i + 1] - 1], shade(col, -0.12));
+    for (i = 0; i < 3 + (lr() * 3 | 0); i++) {
+      ax = (i + 0.2 + lr() * 0.6) * lDW / 5.5; y = 26 + lr() * 34;
+      lRect(ax - y * 0.45, LBY - y, y * 0.9, y, shade(col, -0.55)); lDisc(ax, LBY - y, y * 0.45, PI, TAU, shade(col, -0.55));
+      lRect(ax - y * 0.45, LBY - y, y * 0.9, 2, shade(col, 0.12));
+    }
+    for (i = 0; i < nGlow; i++) lGlowDot(lr() * lDW, LBY - 8 - lr() * (top0 - 14), 0.9 + lr() * 1.4, pick(glow));
+  }
+  function lTimber(x, s, c) {
+    lRect(x - 14 * s, LBY - 42 * s, 3.4 * s, 42 * s, c); lRect(x + 11 * s, LBY - 42 * s, 3.4 * s, 42 * s, shade(c, -0.12));
+    lRect(x - 17 * s, LBY - 46 * s, 34 * s, 4.4 * s, shade(c, 0.08)); lLine([x - 11 * s, LBY - 34 * s, x - 3 * s, LBY - 42 * s], 1.4 * s, shade(c, -0.2));
+  }
+  function lStalag(x, s, c) { lPoly([x - 7 * s, LBY, x - 2 * s, LBY - 26 * s, x, LBY - 34 * s, x + 2.4 * s, LBY - 22 * s, x + 8 * s, LBY], c); lLine([x - 1 * s, LBY - 4 * s, x - 0.5 * s, LBY - 28 * s], 0.9 * s, shade(c, 0.14)); }
+  function lSpiralSlab(x, s, c) {
+    var i, a, r, pts = [];
+    lRect(x - 9 * s, LBY - 22 * s, 18 * s, 22 * s, c); lRect(x - 9 * s, LBY - 22 * s, 18 * s, 1.6 * s, shade(c, 0.2));
+    for (i = 0; i <= 18; i++) { a = i * 0.62; r = i * 0.36 * s; pts.push(x - 3.4 * s + cos(a) * r, LBY - 11 * s + sin(a) * r); }
+    var h = lHa; lHa = 0; lLine(pts, 1.1 * s, '#c2341c'); pts.length = 0;
+    for (i = 0; i <= 18; i++) { a = -i * 0.62; r = i * 0.36 * s; pts.push(x + 3.4 * s + cos(a) * r, LBY - 11 * s - sin(a) * r); }
+    lLine(pts, 1.1 * s, '#c2341c'); lHa = h;
+  }
+  THEMES.mine = function (P) {
+    var g1 = mix(P.mid, P.ground, 0.3), g2 = shade(mix(P.ground, P.rock, 0.4), -0.3), wood = '#5a3e26';
+    return [
+      { f: 0.03, off: 0, ha: 0.3, below: P.far, paint: function () { caveWall(P, 150, 230, P.far, ['#ffcf7a', '#ffb04a'], 9); } },
+      { f: 0.1, off: 0.65, ha: 0.2, below: g1, paint: function () {
+        caveWall(P, 70, 120, g1, ['#ffcf7a'], 5);
+        var x = 20 + lr() * 40; while (x < lDW - 40) { lTimber(x, 0.9 + lr() * 0.3, wood); if (lr() < 0.5) lGlowDot(x + 5, LBY - 36, 1.4, '#ffd27a'); x += 70 + lr() * 60; }
+        groundStrip(8, g1);
+      } },
+      { f: 0.25, off: 1.12, ha: 0.05, below: g2, paint: function () {
+        var x;
+        for (x = 4; x < lDW; x += 9) lRect(x, LBY - 4, 6, 2.2, '#3a2a1c');
+        lLine([-6, LBY - 4.4, lDW + 6, LBY - 4.4], 1.1, '#8a8f96');
+        scatter([function (x2, s) { lTimber(x2, s * 1.25, shade(wood, 0.06)); }, function (x2, s) { lRock(x2, s, mix(P.rock, P.ground, 0.3)); },
+          function (x2, s) { lRect(x2, LBY - 12 * s, 18 * s, 9 * s, '#4a3a2e'); lRect(x2 - 1, LBY - 13 * s, 20 * s, 2, '#7a5a3a'); lDisc(x2 + 4 * s, LBY - 3, 3 * s, 0, TAU, '#1d1611'); lDisc(x2 + 14 * s, LBY - 3, 3 * s, 0, TAU, '#1d1611'); }], 60, 150, 0.8, 1.2);
+        groundStrip(5, g2);
+      } }
+    ];
+  };
+  THEMES.cave = function (P) {
+    var g1 = mix(P.mid, P.ground, 0.3), g2 = shade(mix(P.ground, P.rock, 0.4), -0.3), st = mix(P.rock, '#c9bfa5', 0.3);
+    return [
+      { f: 0.03, off: 0, ha: 0.3, below: P.far, paint: function () { caveWall(P, 160, 240, P.far, ['#9ff3ff', '#62f1ff', '#aaff78'], 14); } },
+      { f: 0.1, off: 0.65, ha: 0.2, below: g1, paint: function () {
+        caveWall(P, 60, 110, g1, ['#62f1ff', '#aaff78'], 7);
+        scatter([function (x, s) { lStalag(x, s * 1.4, shade(st, -0.1)); }, function (x, s) { lStalag(x, s, st); lStalag(x + 9 * s, s * 0.6, shade(st, 0.05)); }], 30, 90, 0.8, 1.3);
+        groundStrip(8, g1);
+      } },
+      { f: 0.25, off: 1.12, ha: 0.05, below: g2, paint: function () {
+        scatter([function (x, s) { lStalag(x, s * 1.6, st); }, function (x, s) { lRock(x, s, mix(P.rock, P.ground, 0.3)); },
+          function (x, s) { lGlowDot(x, LBY - 3 * s, 1.6 * s, '#62f1ff'); lGlowDot(x + 4 * s, LBY - 2 * s, 1.2 * s, '#9ff3ff'); }], 40, 120, 0.8, 1.3);
+        groundStrip(5, g2);
+      } }
+    ];
+  };
+  THEMES.hypogeum = function (P) {
+    var g1 = mix(P.mid, P.ground, 0.3), g2 = shade(mix(P.ground, P.rock, 0.4), -0.3), mc = mix(P.rock, '#d2b080', 0.45);
+    return [
+      { f: 0.03, off: 0, ha: 0.3, below: P.far, paint: function () { caveWall(P, 150, 220, P.far, ['#ff5a2a', '#ff8a4a'], 8); } },
+      { f: 0.1, off: 0.65, ha: 0.2, below: g1, paint: function () {
+        caveWall(P, 70, 110, g1, ['#ff5a2a'], 4);
+        var x = 30 + lr() * 60; while (x < lDW - 100) { lTril(x, 0.9 + lr() * 0.4, mc); x += 110 + lr() * 90; if (lr() < 0.6) lSpiralSlab(x - 40, 0.9, shade(mc, -0.05)); }
+        groundStrip(8, g1);
+      } },
+      { f: 0.25, off: 1.12, ha: 0.05, below: g2, paint: function () {
+        scatter([function (x, s) { lSpiralSlab(x, s * 1.2, mc); }, function (x, s) { lMegalith(x, s * 0.7, mc); }, function (x, s) { lRock(x, s, mix(P.rock, P.ground, 0.3)); }], 60, 150, 0.8, 1.2);
+        groundStrip(5, g2);
+      } }
+    ];
+  };
   // theme names other modules might use for the new places fall back to the closest painted theme
-  var THEME_ALIAS = { catacomb: 'night', catacombs: 'night', tunnel: 'night', underground: 'night', cave: 'night', festa: 'night', gozo: 'cliffs', quarry: 'desert',
+  var THEME_ALIAS = { catacomb: 'night', catacombs: 'night', tunnel: 'mine', underground: 'cave', mine: 'mine', grotto: 'cave', hypogeum: 'hypogeum', ipogeo: 'hypogeum', festa: 'night', gozo: 'cliffs', quarry: 'desert',
     airfield: 'desert', wasteland: 'desert', dunes: 'desert', salt: 'coast', beach: 'coast', bay: 'coast', port: 'harbour', docks: 'harbour', fort: 'city',
     village: 'city', town: 'city', ruins: 'temple', tempest: 'storm', sandstorm: 'storm' };
   function themeOf(def) {
@@ -2146,6 +2226,69 @@
     } else if (theme !== 'temple' && (tags.fire || theme === 'desert' || theme === 'storm')) lBurnWreck(D * 0.3, 1.7, '#6b3a1e');
   }
 
+  // underground backdrop: a dark rock vault instead of the sky, crystal/lamp specks that twinkle (S.stars),
+  // and a cached strip of cave ceiling with stalactites (visual only: it lives in screen space, never in the physics)
+  function buildUnderSky(S, c, P, rnd, hz) {
+    var i, x, y, grd = c.createLinearGradient(0, 0, 0, hz), cols = S.theme === 'cave' ? ['159,243,255', '170,255,120'] : S.theme === 'hypogeum' ? ['255,90,42', '255,170,90'] : ['255,207,122', '255,170,80'];
+    grd.addColorStop(0, P.skyTop); grd.addColorStop(1, P.skyBottom);
+    c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2);
+    for (i = 0; i < 26; i++) {           // strata and cracks in the far vault
+      y = rnd() * hz; c.fillStyle = rgba(i % 3 ? P.far : '#000000', 0.18 + rnd() * 0.2);
+      c.fillRect(0, y, W, max(1, DPR * (1 + rnd() * 3)));
+    }
+    for (i = 0; i < 40; i++) {
+      x = rnd() * W; y = rnd() * hz * 0.95;
+      c.fillStyle = 'rgba(' + cols[i % 2] + ',' + (0.2 + rnd() * 0.5).toFixed(2) + ')'; c.fillRect(x, y, DPR * (rnd() < 0.2 ? 2 : 1), DPR * (rnd() < 0.2 ? 2 : 1));
+      if (i < 12) S.stars.push([x, y]);
+    }
+    S.speck = 'rgb(' + cols[0] + ')';
+    // ceiling strip: tileable horizontally (all shapes are drawn at x and x - CW)
+    var CW = min(2048, max(256, round(W * 1.25))), CH = max(24, round(H * 0.2)), cc, k, sx0, w, h, base = CH * 0.32, rock = mix(P.rock, '#000000', 0.55), edge = shade(mix(P.rock, P.far, 0.5), -0.2);
+    S.ceil = mk(CW, CH); S.cw = CW; cc = c2d(S.ceil);
+    if (!cc) { S.ceil = null; return; }
+    cc.fillStyle = rock; cc.beginPath(); cc.moveTo(0, 0); cc.lineTo(CW, 0);
+    var ph1 = rnd() * TAU, ph2 = rnd() * TAU;
+    function edgeY(xx) { return base + CH * 0.07 * sin(xx / CW * TAU * 3 + ph1) + CH * 0.04 * sin(xx / CW * TAU * 8 + ph2); }
+    for (x = CW; x >= 0; x -= CW / 64) cc.lineTo(x, edgeY(x));
+    cc.closePath(); cc.fill();
+    cc.strokeStyle = edge; cc.lineWidth = max(1, 1.5 * DPR); cc.beginPath();
+    for (x = 0; x <= CW; x += CW / 64) { if (x === 0) cc.moveTo(x, edgeY(x)); else cc.lineTo(x, edgeY(x)); } cc.stroke();
+    for (i = 0; i < 22; i++) {
+      sx0 = rnd() * CW; w = (6 + rnd() * 14) * DPR; h = CH * (0.25 + rnd() * 0.6); y = edgeY(sx0) - 2;
+      if (y + h > CH - 2) h = CH - 2 - y;
+      for (k = 0; k < 2; k++) {
+        x = sx0 - k * CW;
+        cc.fillStyle = rock; cc.beginPath(); cc.moveTo(x - w / 2, y); cc.lineTo(x + w * 0.08, y + h); cc.lineTo(x + w / 2, y); cc.closePath(); cc.fill();
+        cc.fillStyle = edge; cc.fillRect(x - w * 0.18, y, max(1, DPR), h * 0.7);
+      }
+      if (i < 10) S.tips.push([sx0, y + h]);
+    }
+    for (i = 0; i < 5; i++) S.drips.push({ on: false, x: 0, y: 0, v: 0, t: 0 });
+  }
+  function drawCeiling(S, camX, ppmRef) {
+    var off = (camX * ppmRef * 0.4) % S.cw, i, d, tp, X, u = max(1, DPR), dt = frameDt;
+    if (off < 0) off += S.cw;
+    off = round(off);
+    ctx.drawImage(S.ceil, -off, 0);
+    if (S.cw - off < W) ctx.drawImage(S.ceil, S.cw - off, 0);
+    // water drips from the stalactite tips (screen space, a handful of rects)
+    ctx.fillStyle = S.theme === 'hypogeum' ? '#ffb090' : '#bfefff';
+    for (i = 0; i < S.drips.length; i++) {
+      d = S.drips[i];
+      if (!d.on) {
+        if (dt > 0 && S.tips.length && Math.random() < dt * 0.5) { tp = S.tips[(Math.random() * S.tips.length) | 0]; d.on = true; d.x = tp[0]; d.y = tp[1]; d.v = 0; d.t = 0; }
+        continue;
+      }
+      d.t += dt;
+      if (d.t > 0.7) { d.v += H * 2.2 * dt; d.y += d.v * dt; }
+      X = d.x - off; if (X < -4) X += S.cw;
+      ctx.globalAlpha = d.t < 0.7 ? 0.35 + d.t * 0.6 : 0.7;
+      ctx.fillRect(X - u, d.y, 2 * u, (d.t > 0.7 ? 5 : 2.5) * u);
+      if (d.y > H * 0.9) d.on = false;
+    }
+    ctx.globalAlpha = 1;
+  }
+
   var scenes = {};
   function getScene(def, hzFrac, band) {
     var key = (def.id || def.theme || 'x') + '|' + (def.seed | 0) + '|' + W + 'x' + H + '|' + hzFrac + '|' + band, s = scenes[key], k, old = null, n = 0;
@@ -2157,29 +2300,31 @@
   }
   function freeScene(S) {
     if (!S) return;
-    freeCv(S.sky); freeCv(S.haze); freeCv(S.rays); S.sky = S.haze = S.rays = null;
+    freeCv(S.sky); freeCv(S.haze); freeCv(S.rays); freeCv(S.ceil); S.sky = S.haze = S.rays = S.ceil = null;
     for (var i = 0; S.layers && i < S.layers.length; i++) { freeCv(S.layers[i].cv); S.layers[i].cv = null; }
     S.layers = [];
   }
   function dropScenes() { for (var k in scenes) freeScene(scenes[k]); scenes = {}; }
   function buildScene(def, hzFrac, band) {
-    var P = palOf(def), theme = themeOf(def), night = theme === 'night', storm = theme === 'storm', tags = sceneTags(def),
+    var P = palOf(def), theme = themeOf(def), night = theme === 'night', storm = theme === 'storm', tags = sceneTags(def), under = !!UNDER_TH[theme],
       seed = (def.seed | 0) || 7, hz = round(H * hzFrac), i, rnd = rng(seed * 13 + 77);
     var S = { band: band * H, P: P, theme: theme, night: night, storm: storm, hot: theme === 'desert' || theme === 'storm' || theme === 'temple', rays: null,
       hz: hz, sky: mk(W, H), layers: [], haze: mk(4, 64), stars: [], glints: [],
-      sunX: W * 0.72, sunY: night ? H * 0.16 : hz - H * 0.09, sea: !!P.sea };
+      sunX: W * 0.72, sunY: night ? H * 0.16 : hz - H * 0.09, sea: !!P.sea, under: under, ceil: null, cw: 0, tips: [], drips: [] };
     var c = c2d(S.sky), grd, sr = min(W, H) * (night ? 0.05 : 0.085), sunX = S.sunX, sunY = S.sunY;
     if (!c) return S;
     grd = c.createLinearGradient(0, 0, 0, hz);
     grd.addColorStop(0, P.skyTop); grd.addColorStop(0.6, mix(P.skyTop, P.skyBottom, 0.62)); grd.addColorStop(1, P.skyBottom);
     c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2);
-    if (night) {
+    if (under) buildUnderSky(S, c, P, rnd, hz);
+    else if (night) {
       for (i = 0; i < 150; i++) {
         var stx = rnd() * W, sty = rnd() * hz * 0.85, ss = (rnd() < 0.15 ? 2 : 1) * DPR;
         c.fillStyle = 'rgba(255,244,220,' + (0.25 + rnd() * 0.65).toFixed(2) + ')'; c.fillRect(stx, sty, ss, ss);
         if (i < 10) S.stars.push([stx, sty]);
       }
     }
+    if (!under) {
     grd = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, H * (night ? 0.3 : 0.6));
     grd.addColorStop(0, rgba(P.sun, night ? 0.35 : 0.6)); grd.addColorStop(0.35, rgba(P.sun, night ? 0.1 : 0.22)); grd.addColorStop(1, rgba(P.sun, 0));
     c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2);
@@ -2197,6 +2342,7 @@
         c.fillStyle = j === 2 ? rgba(mix(P.skyTop, '#3a1a2a', 0.3), night ? 0.3 : 0.32) : rgba(mix(P.skyBottom, '#ffffff', night ? 0.05 : 0.32), night ? 0.18 : 0.5);
         c.fillRect(cx - cw / 2 + rnd() * cw * 0.22 * j, cy + j * chh * 0.95, cw * (1 - j * 0.22), chh);
       }
+    }
     }
     // below the horizon: sea or hazy land
     grd = c.createLinearGradient(0, hz, 0, H);
@@ -2241,7 +2387,7 @@
     }
     lc = null; lFires = null;
     // sun shafts: a quarter-resolution fan of soft beams, blended additively every frame
-    if (!night && !storm) {
+    if (!night && !storm && !under) {
       var rw = max(8, round(W / 4)), rh = max(8, round(H / 4)), rc, a0, wd, len = rh * 1.7, qx = sunX / 4, qy = sunY / 4;
       S.rays = mk(rw, rh); rc = c2d(S.rays);
       if (rc) {
@@ -2319,10 +2465,10 @@
   function drawScene(S, camX, ppmRef, vshift) {
     var i, l, off, y, t = clock, hz = S.hz;
     ctx.drawImage(S.sky, 0, 0);
-    if (S.night) {
+    if (S.night || S.under) {
       for (i = 0; i < S.stars.length; i++) {
         ctx.globalAlpha = 0.35 + 0.65 * abs(sin(t * (1.3 + i * 0.37) + i));
-        ctx.fillStyle = '#fff6dc'; ctx.fillRect(S.stars[i][0] - DPR, S.stars[i][1] - DPR, 3 * DPR, 3 * DPR);
+        ctx.fillStyle = S.under ? S.speck : '#fff6dc'; ctx.fillRect(S.stars[i][0] - DPR, S.stars[i][1] - DPR, 3 * DPR, 3 * DPR);
       }
       ctx.globalAlpha = 1;
     }
@@ -2370,6 +2516,7 @@
         ctx.globalAlpha = 1;
       } else if (i === 1) { ctx.globalAlpha = 0.4; ctx.drawImage(S.haze, 0, hz + S.band * 0.65 - H * 0.12, W, H * 0.13); ctx.globalAlpha = 1; }
     }
+    if (S.ceil) drawCeiling(S, camX, ppmRef);
     if (S.storm) {
       ctx.fillStyle = rgba(mix(S.P.groundTop, '#ffffff', 0.2), 1);
       for (i = 0; i < 16; i++) {
@@ -2534,6 +2681,69 @@
       B(-1.3, 3.0, 2.6, 0.62, shade(c, 0.08)); B(-0.9, 3.62, 1.8, 0.3, c);
     } }
   };
+  // v12 underground props (metres, y up). Glows are added live in drawObjects (UNDER_GLOW)
+  function Spi(cx, cy, r, turns, lw, c, dir) {
+    var i, n = 28, a, rr; g.strokeStyle = c; g.lineWidth = lw; g.beginPath();
+    for (i = 0; i <= n; i++) { a = (dir || 1) * i / n * turns * TAU; rr = r * i / n; if (i) g.lineTo(cx + cos(a) * rr, cy + sin(a) * rr); else g.moveTo(cx, cy); }
+    g.stroke();
+  }
+  DECO.mine_lamp = { w: 1.5, h: 3.1, ax: 0.5, ay: 0.05, paint: function () {
+    B(-0.11, 0, 0.22, 2.75, '#5a3e26'); Bf(-0.11, 0, 0.06, 2.75, '#6e4c2e'); B(-0.12, 2.62, 0.82, 0.12, '#4a321e'); T(-0.05, 2.1, 0.4, 2.66, 0.07, '#4a321e');
+    Ln([0.62, 2.62, 0.62, 2.42], 0.03, '#2a2a2a'); B(0.44, 2.36, 0.36, 0.08, '#2a2a2a');
+    g.globalAlpha = 0.18; Ci(0.62, 2.1, 0.5, '#ffcd78'); g.globalAlpha = 1;
+    Gl(0.5, 1.92, 0.24, 0.42, '#ffe2a0'); Bf(0.47, 1.88, 0.3, 0.06, '#2a2a2a'); Bf(0.6, 1.92, 0.03, 0.42, '#2a2a2a');
+  } };
+  DECO.timber = { w: 3.8, h: 3.5, ax: 1.9, ay: 0.05, paint: function () {
+    var c = '#6b4a2c', d = '#4f3520';
+    B(-1.6, 0, 0.3, 3.05, c); B(1.3, 0, 0.3, 3.05, d); B(-1.8, 3.0, 3.6, 0.34, shade(c, 0.06)); Bf(-1.8, 3.0, 3.6, 0.06, d);
+    T(-1.3, 2.3, -0.6, 3.0, 0.14, d); T(1.3, 2.3, 0.6, 3.0, 0.14, d);
+    for (var i = 0; i < 4; i++) Bf(-1.55 + (i % 2) * 2.9, 0.6 + i * 0.6, 0.2, 0.04, '#2e2014');
+  } };
+  DECO.minecart = { w: 2.2, h: 1.6, ax: 1.1, ay: 0.02, paint: function () {
+    Pg([-0.95, 1.15, 0.95, 1.15, 0.78, 0.3, -0.78, 0.3], '#6a4a36'); Bf(-1.0, 1.1, 2.0, 0.1, '#8a6a4a'); Bf(-0.8, 0.62, 1.6, 0.06, '#4a3426');
+    Bf(-0.5, 0.35, 0.05, 0.78, '#4a3426'); Bf(0.45, 0.35, 0.05, 0.78, '#4a3426');
+    Ci(-0.45, 1.25, 0.22, '#3a3632'); Ci(0.05, 1.3, 0.25, '#4a4640'); Ci(0.5, 1.24, 0.2, '#3a3632'); Ci(0.12, 1.42, 0.12, '#d0783a');
+    Ci(-0.55, 0.22, 0.22, '#1d1a18'); Ci(0.55, 0.22, 0.22, '#1d1a18'); Ci(-0.55, 0.22, 0.08, '#8a8f96'); Ci(0.55, 0.22, 0.08, '#8a8f96');
+  } };
+  DECO.stalagmite = { w: 1.8, h: 2.8, ax: 0.9, ay: 0.05, paint: function () {
+    var c = mix(L ? L.P.rock : '#5a5048', '#c9bfa5', 0.35), d = shade(c, -0.18);
+    Pg([-0.75, 0, -0.3, 1.5, -0.08, 2.6, 0.12, 1.7, 0.7, 0], c); Pg([0.05, 0, 0.12, 1.7, 0.7, 0], d);
+    Pg([0.45, 0, 0.6, 0.9, 0.85, 0], shade(c, 0.05)); Bf(-0.22, 0.2, 0.05, 1.3, shade(c, 0.22));
+    for (var i = 0; i < 4; i++) Bf(-0.6 + i * 0.12, 0.3 + i * 0.4, 0.9 - i * 0.2, 0.04, d);
+  } };
+  DECO.crystal = { w: 1.8, h: 2.0, ax: 0.9, ay: 0.05, paint: function () {
+    var cs = [[-0.4, 0, 0.22, 1.2, 0.35], [0.05, 0, 0.28, 1.75, -0.05], [0.42, 0, 0.2, 1.05, -0.4], [-0.15, 0, 0.16, 0.8, 0.7]], i, q, ca, sa;
+    El(0, 0.05, 0.8, 0.16, 0, '#2a3236');
+    for (i = 0; i < cs.length; i++) {
+      q = cs[i]; ca = cos(q[4]); sa = sin(q[4]);
+      g.save(); g.translate(q[0], q[1]); g.rotate(q[4]);
+      Pg([-q[2], 0, -q[2], q[3] * 0.8, 0, q[3], q[2], q[3] * 0.8, q[2], 0], i % 2 ? '#3fc8e8' : '#5fe3ff');
+      Pg([0, 0, 0, q[3], q[2], q[3] * 0.8, q[2], 0], i % 2 ? '#2a9cc0' : '#3fb8dc'); Bf(-q[2] * 0.6, q[3] * 0.15, q[2] * 0.25, q[3] * 0.55, 'rgba(230,255,255,0.7)');
+      g.restore();
+    }
+  } };
+  DECO.fungus = { w: 1.8, h: 1.5, ax: 0.9, ay: 0.05, paint: function () {
+    var ms = [[-0.45, 0.75, 0.32], [0.2, 1.1, 0.42], [0.62, 0.5, 0.22]], i, m;
+    for (i = 0; i < ms.length; i++) {
+      m = ms[i]; B(m[0] - 0.05, 0, 0.1, m[1], '#d8e8c8');
+      g.fillStyle = i === 1 ? '#8cf06a' : '#a8ff86'; g.beginPath(); g.ellipse(m[0], m[1], m[2], m[2] * 0.55, 0, PI, TAU); g.fill();
+      Bf(m[0] - m[2], m[1] - 0.02, m[2] * 2, 0.05, '#4e8a3a'); Ci(m[0] - m[2] * 0.4, m[1] + m[2] * 0.25, m[2] * 0.12, '#f4ffd8'); Ci(m[0] + m[2] * 0.3, m[1] + m[2] * 0.32, m[2] * 0.09, '#f4ffd8');
+    }
+  } };
+  DECO.bones = { w: 2.2, h: 0.9, ax: 1.1, ay: 0.02, paint: function () {
+    var c = '#d8d0b8', d = '#a89e86', i;
+    for (i = 0; i < 4; i++) Ar(-0.2 + i * 0.22, 0.05, 0.42 - i * 0.04, 0.25, PI - 0.25, 0.06, i % 2 ? d : c);
+    Bf(-0.7, 0.03, 1.3, 0.07, d); T(0.55, 0.08, 1.0, 0.18, 0.08, c); Ci(0.53, 0.09, 0.07, c); Ci(1.0, 0.18, 0.07, c);
+    El(-0.78, 0.2, 0.22, 0.17, 0, c); Ci(-0.85, 0.22, 0.045, '#2a2420'); Ci(-0.7, 0.22, 0.045, '#2a2420'); Bf(-0.9, 0.05, 0.22, 0.06, d);
+  } };
+  DECO.spiral_stone = { w: 1.9, h: 2.2, ax: 0.95, ay: 0.05, paint: function () {
+    var c = mix(L ? L.P.rock : '#5c3121', '#d2b080', 0.5);
+    B(-0.8, 0, 1.6, 1.9, c); Bf(-0.8, 1.82, 1.6, 0.08, shade(c, 0.2)); Bf(0.62, 0, 0.18, 1.9, shade(c, -0.18));
+    Spi(-0.34, 0.95, 0.4, 2.2, 0.08, '#b8321e', 1); Spi(0.34, 0.95, 0.4, 2.2, 0.08, '#b8321e', -1);
+    Bf(-0.7, 0.25, 1.4, 0.05, shade(c, -0.15));
+  } };
+  // live glows of the underground props: [dx, dy, radius, alpha, glow colour index]
+  var UNDER_GLOW = { mine_lamp: [0.62, 2.1, 3.4, 0.55, 0], crystal: [0, 0.9, 2.8, 0.5, 1], fungus: [0.1, 0.9, 2.4, 0.45, 2], spiral_stone: [0, 1.0, 2.4, 0.35, 3] };
   function decoSprite(kind, variant) {
     var d = DECO[kind] || DECO.prickly_pear, key = 'd|' + kind + '|' + variant;
     return spr[key] || sprite(key, d.w, d.h, d.ax, d.ay, kind === 'balcony'
@@ -2905,8 +3115,8 @@
   }
 
   // ------------------------------------------------------------------ live world dressing: fire, light pools, cloth in the wind
-  var lights = [], nLights = 0, glowCv = [null, null, null], GLOWC = ['255,150,60', '98,241,255', '170,255,120'];
-  (function () { for (var i = 0; i < 14; i++) lights.push({ x: 0, y: 0, r: 1, a: 0, c: 0 }); })();
+  var lights = [], nLights = 0, glowCv = [null, null, null, null], GLOWC = ['255,150,60', '98,241,255', '170,255,120', '255,60,36'];
+  (function () { for (var i = 0; i < 22; i++) lights.push({ x: 0, y: 0, r: 1, a: 0, c: 0 }); })();
   function addLight(x, y, r, a, c) {
     if (nLights >= lights.length) return;
     var l = lights[nLights++]; l.x = x; l.y = y; l.r = r; l.a = a; l.c = c || 0;
@@ -3059,6 +3269,42 @@
       ctx.drawImage(e, X1 - 1, Yc, 3 * p, H - Yc);
       ctx.save(); ctx.translate(X0 + 1, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, Yc, 3 * p, H - Yc); ctx.restore();
     }
+  }
+  // mine levels: sleepers and a rail along the road (visual only, sampled every 1.1 m in view)
+  function drawRails() {
+    var p = view.ppm, wx0 = view.x - (W * view.ax + view.ox) / p - 2, wx1 = wx0 + W / p + 4, x, gy, prev = null, on = false, sl = 1.1;
+    ctx.fillStyle = '#2e2218';
+    for (x = floor(wx0 / sl) * sl; x < wx1; x += sl) { gy = groundY(x); if (gy != null && abs(groundAng(x)) < 0.5) ctx.fillRect(sx(x) - 0.34 * p, sy(gy + 0.07), 0.68 * p, max(1, 0.1 * p)); }
+    ctx.strokeStyle = '#8a8f96'; ctx.lineWidth = max(1, 0.06 * p); ctx.beginPath();
+    for (x = floor(wx0 / 0.55) * 0.55; x < wx1; x += 0.55) {
+      gy = groundY(x);
+      if (gy == null || (prev != null && abs(gy - prev) > 0.5)) { on = false; prev = gy; continue; }
+      if (on) ctx.lineTo(sx(x), sy(gy + 0.12)); else { ctx.moveTo(sx(x), sy(gy + 0.12)); on = true; }
+      prev = gy;
+    }
+    ctx.stroke();
+  }
+  // underground: the screen goes dark except for the headlight cone, a halo round the bike and the light pools.
+  // Rendered into a tiny canvas (2 gradients + a few sprites per frame) and stretched over the screen.
+  var DARK = { mine: ['5,3,2', 0.6], cave: ['1,4,7', 0.56], hypogeum: ['8,2,2', 0.6] }, darkCv = null;
+  function drawDark(theme) {
+    var D = DARK[theme]; if (!D) return;
+    var dw = 128, dh = max(8, round(128 * H / W)), c, k = dw / W, bx = gp.x * k, by = gp.y * k, a = gp.angle || 0, ca = cos(a), sa = -sin(a), R, gr, i, l, len, hx, hy, ex, ey, nx, ny, wd;
+    if (!darkCv) darkCv = mk(dw, dh); else if (darkCv.width !== dw || darkCv.height !== dh) { darkCv.width = dw; darkCv.height = dh; }
+    c = c2d(darkCv); if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, dw, dh);
+    c.fillStyle = 'rgba(' + D[0] + ',' + D[1] + ')'; c.fillRect(0, 0, dw, dh);
+    c.globalCompositeOperation = 'destination-out';
+    R = 3.4 * view.ppm * k;
+    gr = c.createRadialGradient(bx, by, 0, bx, by, R); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(bx - R, by - R, 2 * R, 2 * R);
+    hx = bx + ca * 0.75 * view.ppm * k; hy = by + sa * 0.75 * view.ppm * k - 0.6 * view.ppm * k * ca;
+    len = dw * 0.62; ex = hx + ca * len; ey = hy + sa * len; nx = -sa; ny = ca; wd = len * 0.36;
+    gr = c.createLinearGradient(hx, hy, ex, ey); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(hx - nx * 1.5, hy - ny * 1.5); c.lineTo(ex - nx * wd, ey - ny * wd); c.lineTo(ex + nx * wd * 0.8, ey + ny * wd * 0.8); c.lineTo(hx + nx * 1.5, hy + ny * 1.5); c.closePath(); c.fill();
+    for (i = 0; i < nLights; i++) { l = lights[i]; R = l.r * 1.4 * view.ppm * k; c.globalAlpha = min(1, l.a * 1.6); c.drawImage(glowSprite(l.c), sx(l.x) * k - R, sy(l.y) * k - R, 2 * R, 2 * R); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    ctx.drawImage(darkCv, 0, 0, W, H);
   }
   function drawTorches(dt) {
     var c = L.ceils, i, sp, p = view.ppm, wx0, wx1, k, x, gy, ty;
@@ -3480,7 +3726,7 @@
   }
 
   // ------------------------------------------------------------------ world objects
-  var FLIPPABLE = { palm: 1, prickly_pear: 1, wreck: 1, cactus: 1, skull_rock: 1, luzzu: 1, cart: 1, garrigue: 1, rubble_wall: 1, carob: 1 };
+  var FLIPPABLE = { palm: 1, prickly_pear: 1, wreck: 1, cactus: 1, skull_rock: 1, luzzu: 1, cart: 1, garrigue: 1, rubble_wall: 1, carob: 1, minecart: 1, stalagmite: 1, crystal: 1, fungus: 1, bones: 1 };
   var SWAY = { palm: 1, prickly_pear: 0.22, cactus: 0.1, garrigue: 0.3, carob: 0.25 };
   // deco kinds other modules might add: drawn live (fire, flags) or mapped onto the closest painted sprite
   var DECO_ALIAS = { megalith: 'temple', dolmen: 'temple', trilithon: 'temple', ruin: 'temple', burning_wreck: 'wreck', wreck_fire: 'wreck', fire_wreck: 'wreck', car_wreck: 'wreck',
@@ -3505,7 +3751,8 @@
     garrigue: [0.9, 0], carob: [0.4, 0], rubble_wall: [1.9, 1],
     luzzu: [1.8, 1], cart: [0.85, 1], wreck: [1.8, 1],
     statue: [0.78, 2], balcony: [2.25, 2], church: [4.3, 2], tower: [2.05, 2], windmill: [2.35, 2], temple: [3.6, 2],
-    officina: [6.3, 2], garage: [6.3, 2], nativos_cafe: [3.1, 2], nativo: [3.1, 2], cafe: [3.1, 2] };
+    officina: [6.3, 2], garage: [6.3, 2], nativos_cafe: [3.1, 2], nativo: [3.1, 2], cafe: [3.1, 2],
+    mine_lamp: [0.15, 0], timber: [1.6, 0], stalagmite: [0.6, 0], crystal: [0.6, 0], fungus: [0.6, 0], spiral_stone: [0.8, 0], minecart: [0.85, 1], bones: [0.9, 1] };
   function plantDeco(o, kind) {
     var d = DGND[kind] || DGND.prickly_pear, hw = d[0], gy = groundY(o.x);
     o._gB = (gy != null ? gy : (typeof o.gy === 'number' ? o.gy : (o.y || 0))) - 0.04; o._gR = 0; o._gPh = false;
@@ -3678,6 +3925,7 @@
               ctx.drawImage(ds.cv, -ds.ax * p, -(ds.h - ds.ay) * p, ds.w * p, ds.h * p); ctx.restore();
             }
           } else drawSprite(decoSprite(dk, o._v), o.x, base, rot, FLIPPABLE[dk] && (o._v & 1));
+          if (UNDER_GLOW[dk]) { var ug = UNDER_GLOW[dk], ugx = FLIPPABLE[dk] && (o._v & 1) ? -ug[0] : ug[0]; addLight(o.x + ugx, base + ug[1], ug[2], ug[3] * (0.85 + 0.15 * sin(t * 2.3 + o.x)), ug[4]); }
           if (DECO_BURN[o.kind]) { flameAt(o.x - 0.3, base + 1.3, 1.3, o.x); flameAt(o.x + 0.9, base + 0.8, 0.8, o.x + 2); addLight(o.x, base + 1.6, L.night ? 5 : 3, L.night ? 0.5 : 0.22, 0); }
           if (dk === 'windmill') {
             ctx.save(); ctx.translate(sx(o.x), sy(base + 6.0)); ctx.rotate(spin + o.x);
@@ -3896,7 +4144,10 @@
     temple: ['255,190,90,0.10', '110,50,10,0.10', '26,12,4', 0.55],
     desert: ['255,110,40,0.12', '120,40,0,0.12', '30,10,2', 0.6],
     night: ['40,60,150,0.14', '10,0,50,0.20', '2,3,12', 0.72],
-    storm: ['170,90,30,0.16', '70,30,5,0.20', '24,10,2', 0.72]
+    storm: ['170,90,30,0.16', '70,30,5,0.20', '24,10,2', 0.72],
+    mine: ['255,170,80,0.06', '30,14,0,0.18', '4,3,2', 0.78],
+    cave: ['60,200,255,0.06', '0,30,40,0.18', '1,4,6', 0.78],
+    hypogeum: ['255,80,40,0.08', '60,0,0,0.18', '8,1,1', 0.8]
   };
   var vigCv = null, vigKey = '', hurtCv = null;
   function drawVignette(theme) {
@@ -4185,6 +4436,8 @@
     drawObjects(sim, 0);
     drawProps(st, dt);
     drawTerrain();
+    if (L.theme === 'mine') drawRails();
+    if (L.under) drawDark(L.theme);
     drawTorches(dt);
     drawObjects(sim, 1);
     drawRocks(sim, dt);
