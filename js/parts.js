@@ -1,0 +1,1343 @@
+/* parts.js — RB.parts: part catalogue (v2 "Massif"), loadout → physics Stats (with upgrades & wear),
+ * compatibility, ratings, the Officina shop (buy / upgrade / repair, gated by RB.save.atOfficina) */
+(function () {
+  'use strict';
+  var root = (typeof window !== 'undefined') ? window : global;
+  var RB = root.RB = root.RB || {};
+
+  // ------------------------------------------------------------------ slots
+  var SLOTS = ['frame', 'motor', 'energy', 'tires', 'brakes', 'suspension', 'armor', 'weapon', 'extra'];
+  var SLOT_INFO = {
+    frame:      { id: 'frame',      name: { it: 'Telaio',      de: 'Rahmen' } },
+    motor:      { id: 'motor',      name: { it: 'Motore',      de: 'Motor' } },
+    energy:     { id: 'energy',     name: { it: 'Energia',     de: 'Energie' } },
+    tires:      { id: 'tires',      name: { it: 'Gomme',       de: 'Reifen' } },
+    brakes:     { id: 'brakes',     name: { it: 'Freni',       de: 'Bremsen' } },
+    suspension: { id: 'suspension', name: { it: 'Sospensioni', de: 'Federung' } },
+    armor:      { id: 'armor',      name: { it: 'Corazza',     de: 'Panzerung' } },
+    weapon:     { id: 'weapon',     name: { it: 'Arma',        de: 'Waffe' } },
+    extra:      { id: 'extra',      name: { it: 'Extra',       de: 'Extra' } }
+  };
+
+  var STARTER = {
+    frame: 'frame_citybike', motor: 'motor_friction_dc', energy: 'energy_lead', tires: 'tires_old',
+    brakes: 'brakes_left_only', suspension: 'susp_rigid', armor: 'armor_none', weapon: 'weapon_none', extra: 'extra_none'
+  };
+
+  var RIDER_MASS = 70;        // kg, rider + helmet + backpack full of pastizzi
+  var MAX_UPGRADE = 5;
+  var STEW_BASE = 5;          // Nonna cooks at most 5 stews (contract) — the stew pot adds room
+
+  // Levels are referenced by their position (1..30) because levels.js orders them by geography;
+  // `unlockLevel` (a level id, as in v1) is resolved lazily from RB.levels.list (see unlockLevelId).
+  var V1_LEVEL_IDS = ['sliema', 'valletta', 'mdina', 'dingli', 'marsaxlokk', 'blue_grotto', 'hagar_qim', 'ta_qali',
+    'golden_bay', 'mosta', 'anchor_bay', 'victoria', 'dwejra', 'comino', 'grand_harbour'];
+  var LEVEL_COUNT = 30;
+
+  // `acc` = German accusative (for "Besiege …"); names match enemies.js / ui.js
+  var BOSSES = {
+    boss_pescatore: { level: 5,  name: { it: 'il Pescatore Pazzo',          de: 'der verrückte Fischer' },    acc: 'den verrückten Fischer' },
+    boss_rottame:   { level: 10, name: { it: 'il Re dei Rottami',           de: 'der Schrottkönig' },         acc: 'den Schrottkönig' },
+    boss_cavaliere: { level: 15, name: { it: 'il Cavaliere Nero',           de: 'der Schwarze Ritter' },      acc: 'den Schwarzen Ritter' },
+    boss_tempesta:  { level: 20, name: { it: 'la Strega della Tempesta',    de: 'die Sturmhexe' },            acc: 'die Sturmhexe' },
+    boss_gigante:   { level: 25, name: { it: 'il Gigante di Ġgantija',      de: 'der Riese von Ġgantija' },   acc: 'den Riesen von Ġgantija' },
+    boss_corsaro:   { level: 30, name: { it: 'il Gran Corsaro',             de: 'der Große Korsar' },         acc: 'den Großen Korsaren' }
+  };
+
+  /*
+   * part fields: id, slot, tier 1..6, price, unlockAt (level position 1..30 or null), unlockBoss (boss type or
+   *   undefined), name{it,de}, desc{it,de}, stats, visual{kind,color}; derived: unlockLevel (getter → level id),
+   *   maxUpgrade (0..5).
+   * part.stats keys (all optional):
+   *   additive numbers   : mass, power, topSpeed, grip, brake, energyMax, hpMax, airControl, wheelRadius, armorReduce
+   *   frame only         : powerMul (× total power), awd (true → "awdCapable" motors become 'awd')
+   *   motor only         : energyUse (base units/s), fuel 'battery'|'petrol', drive 'front'|'rear', sound, awdCapable
+   *   energy only        : energyType 'battery'|'petrol'|'hybrid', useMul (× energyUse)
+   *   brakes only        : brakeFrontOnly
+   *   suspension only    : suspStiffness, suspDamping, suspTravel (set, not added)
+   *   weapon only        : weapon {kind, dmg, rate, range, energy}
+   *   extra              : stewSlots (+stew capacity), stewHeal (× heal of a stew)
+   *   any                : extras [..], boost {force,max,regen}
+   */
+  var LIST = [
+    // =============================================================== FRAMES
+    {
+      id: 'frame_citybike', slot: 'frame', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'La bici da città verde oliva', de: 'Das olivgrüne Stadtrad' },
+      desc: { it: 'La tua vecchia bici: verde oliva, un po\' arrugginita, con il portapacchi. Non è veloce, ma è tua.',
+              de: 'Dein altes Rad: olivgrün, etwas rostig, mit Gepäckträger. Nicht schnell, aber deins.' },
+      stats: { mass: 16, hpMax: 70, airControl: 25, wheelRadius: 0.35, powerMul: 1.0 },
+      visual: { kind: 'citybike_olive', color: '#6f7f4f' }
+    },
+    {
+      id: 'frame_bmx', slot: 'frame', tier: 2, price: 50, unlockAt: 2,
+      name: { it: 'La BMX arrugginita', de: 'Das rostige BMX' },
+      desc: { it: 'Leggera e agile: perfetta per saltare e fare le capriole in aria.',
+              de: 'Leicht und wendig: perfekt zum Springen und für Saltos in der Luft.' },
+      stats: { mass: 11, hpMax: 65, airControl: 42, wheelRadius: 0.34, topSpeed: 0.5, powerMul: 1.05 },
+      visual: { kind: 'bmx_rust', color: '#a4532b' }
+    },
+    {
+      id: 'frame_chopper', slot: 'frame', tier: 3, price: 110, unlockAt: 5,
+      name: { it: 'Il chopper di rottami', de: 'Der Schrott-Chopper' },
+      desc: { it: 'Saldato con tre lavatrici e un vecchio cancello. Lungo, robusto e con le borse per l\'energia.',
+              de: 'Geschweißt aus drei Waschmaschinen und einem alten Tor. Lang, robust und mit Taschen für Energie.' },
+      stats: { mass: 22, hpMax: 95, airControl: 24, wheelRadius: 0.36, topSpeed: 1, energyMax: 10, powerMul: 1.08, armorReduce: 0.03 },
+      visual: { kind: 'chopper_scrap', color: '#8c8f96' }
+    },
+    {
+      id: 'frame_raider', slot: 'frame', tier: 3, price: 160, unlockAt: 9,
+      name: { it: 'Il telaio da predone', de: 'Der Plünderer-Rahmen' },
+      desc: { it: 'Rubato a un predone che dormiva: tubi saldati, punte dappertutto e un teschio di capra sul manubrio. Fa paura anche a te.',
+              de: 'Einem schlafenden Plünderer geklaut: geschweißte Rohre, überall Stacheln und ein Ziegenschädel am Lenker. Macht sogar dir Angst.' },
+      stats: { mass: 20, hpMax: 105, airControl: 34, wheelRadius: 0.37, topSpeed: 1.5, energyMax: 5, powerMul: 1.12, armorReduce: 0.05 },
+      visual: { kind: 'raider_frame', color: '#7a3b22' }
+    },
+    {
+      id: 'frame_moto', slot: 'frame', tier: 4, price: 190, unlockAt: 12,
+      name: { it: 'Il telaio da moto', de: 'Der Motorradrahmen' },
+      desc: { it: 'Un vero telaio da motocross. Regge motori forti e atterraggi duri.',
+              de: 'Ein echter Motocross-Rahmen. Hält starke Motoren und harte Landungen aus.' },
+      stats: { mass: 28, hpMax: 115, airControl: 38, wheelRadius: 0.38, topSpeed: 2, energyMax: 10, powerMul: 1.15, armorReduce: 0.04 },
+      visual: { kind: 'moto_frame', color: '#c2402a' }
+    },
+    {
+      id: 'frame_bmx_festa', slot: 'frame', tier: 4, price: 180, unlockAt: 14,
+      name: { it: 'La BMX della festa', de: 'Das Dorffest-BMX' },
+      desc: { it: 'Dipinta con i colori della festa del paese e leggerissima. È nata per i salti mortali: un doppio salto all\'indietro? Facile!',
+              de: 'In den Farben des Dorffests bemalt und federleicht. Für Saltos geboren: ein doppelter Rückwärtssalto? Kinderspiel!' },
+      stats: { mass: 10, hpMax: 80, airControl: 62, wheelRadius: 0.35, topSpeed: 1, powerMul: 1.1 },
+      visual: { kind: 'bmx_rust', color: '#e2368a' }
+    },
+    {
+      id: 'frame_knight', slot: 'frame', tier: 5, price: 200, unlockAt: 15, unlockBoss: 'boss_cavaliere',
+      name: { it: 'Il destriero del Cavaliere Nero', de: 'Das Ross des Schwarzen Ritters' },
+      desc: { it: 'Trofeo! Il telaio corazzato del Cavaliere Nero, con la croce di Malta sullo scudo. Ora è tuo: trattalo con rispetto.',
+              de: 'Trophäe! Der gepanzerte Rahmen des Schwarzen Ritters, mit dem Malteserkreuz auf dem Schild. Jetzt gehört er dir: Behandle ihn mit Respekt.' },
+      stats: { mass: 30, hpMax: 150, airControl: 40, wheelRadius: 0.39, topSpeed: 2, energyMax: 15, powerMul: 1.2, armorReduce: 0.1 },
+      visual: { kind: 'knight_frame', color: '#23232b' }
+    },
+    {
+      id: 'frame_rally', slot: 'frame', tier: 5, price: 240, unlockAt: 18,
+      name: { it: 'Il telaio da rally', de: 'Der Rallye-Rahmen' },
+      desc: { it: 'Un telaio da rally del deserto, saldato in un hangar di Ħal Far. Veloce, stabile e pieno di adesivi.',
+              de: 'Ein Wüstenrallye-Rahmen, in einem Hangar in Ħal Far geschweißt. Schnell, stabil und voller Aufkleber.' },
+      stats: { mass: 27, hpMax: 135, airControl: 48, wheelRadius: 0.4, topSpeed: 2.5, energyMax: 20, powerMul: 1.22, armorReduce: 0.05 },
+      visual: { kind: 'moto_frame', color: '#e6c229' }
+    },
+    {
+      id: 'frame_warrig', slot: 'frame', tier: 5, price: 290, unlockAt: 22,
+      name: { it: 'Il Mostro del Deserto', de: 'Das Wüstenmonster' },
+      desc: { it: 'Un carro da guerra su due ruote, con trazione integrale e un serbatoio in più. I Corsari hanno paura!',
+              de: 'Ein Kriegswagen auf zwei Rädern, mit Allradantrieb und Extratank. Die Korsaren haben Angst!' },
+      stats: { mass: 34, hpMax: 150, airControl: 50, wheelRadius: 0.41, topSpeed: 3, energyMax: 30, grip: 0.05,
+               powerMul: 1.3, awd: true, armorReduce: 0.08 },
+      visual: { kind: 'warrig_frame', color: '#5b5248' }
+    },
+    {
+      id: 'frame_corsaro', slot: 'frame', tier: 6, price: 380, unlockAt: 30, unlockBoss: 'boss_corsaro',
+      name: { it: 'Il carro del Gran Corsaro', de: 'Der Kriegswagen des Großen Korsaren' },
+      desc: { it: 'Trofeo finale! Un pezzo del convoglio del Gran Corsaro, ridotto a due ruote (più o meno). Enorme, corazzato, a trazione integrale. Adesso il re della strada sei tu.',
+              de: 'Finale Trophäe! Ein Stück vom Konvoi des Großen Korsaren, auf zwei Räder geschrumpft (mehr oder weniger). Riesig, gepanzert, Allradantrieb. Jetzt bist du der König der Straße.' },
+      stats: { mass: 38, hpMax: 190, airControl: 56, wheelRadius: 0.43, topSpeed: 3.5, energyMax: 40, grip: 0.08,
+               powerMul: 1.35, awd: true, armorReduce: 0.12 },
+      visual: { kind: 'corsaro_rig', color: '#3b2a1e' }
+    },
+
+    // =============================================================== MOTORS
+    {
+      id: 'motor_friction_dc', slot: 'motor', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Il motore a rullo', de: 'Der Reibrollenmotor' },
+      desc: { it: 'Un piccolo motore nero che spinge la gomma davanti. Fatto in casa, con tanto nastro adesivo.',
+              de: 'Ein kleiner schwarzer Motor, der den Vorderreifen antreibt. Selbstgebaut, mit viel Klebeband.' },
+      stats: { mass: 3, power: 28, topSpeed: 7, energyUse: 1.6, fuel: 'battery', drive: 'front', sound: 'electric_weak' },
+      visual: { kind: 'friction_dc', color: '#1c1c1c' }
+    },
+    {
+      id: 'motor_hub', slot: 'motor', tier: 1, price: 35, unlockAt: 1,
+      name: { it: 'Il motore nel mozzo', de: 'Der Nabenmotor' },
+      desc: { it: 'Un motore elettrico dentro la ruota davanti. Niente più gomma che slitta!',
+              de: 'Ein Elektromotor in der Vorderradnabe. Kein rutschender Reifen mehr!' },
+      stats: { mass: 5, power: 44, topSpeed: 10.5, energyUse: 1.45, fuel: 'battery', drive: 'front', sound: 'electric' },
+      visual: { kind: 'hub_electric', color: '#2b2f36' }
+    },
+    {
+      id: 'motor_gokart', slot: 'motor', tier: 2, price: 80, unlockAt: 3,
+      name: { it: 'Il motore elettrico da go-kart', de: 'Der Elektro-Gokart-Motor' },
+      desc: { it: 'Un blocco blu da go-kart con la catena alla ruota dietro. Finalmente la trazione posteriore!',
+              de: 'Ein blauer Gokart-Motorblock mit Kette zum Hinterrad. Endlich Hinterradantrieb!' },
+      stats: { mass: 9, power: 72, topSpeed: 14.5, energyUse: 1.9, airControl: 2, fuel: 'battery', drive: 'rear', sound: 'electric' },
+      visual: { kind: 'gokart_electric', color: '#1f6fd1' }
+    },
+    {
+      id: 'motor_twostroke', slot: 'motor', tier: 3, price: 130, unlockAt: 5,
+      name: { it: 'Il motore a due tempi', de: 'Der Zweitaktmotor' },
+      desc: { it: 'Fa un rumore terribile e puzza di benzina. Ma va forte! Ha bisogno di benzina.',
+              de: 'Macht einen schrecklichen Lärm und stinkt nach Benzin. Aber er ist schnell! Braucht Benzin.' },
+      stats: { mass: 12, power: 100, topSpeed: 19, energyUse: 2.2, airControl: 4, fuel: 'petrol', drive: 'rear', sound: 'twostroke' },
+      visual: { kind: 'twostroke', color: '#c9ced6' }
+    },
+    {
+      id: 'motor_brushless', slot: 'motor', tier: 3, price: 140, unlockAt: 7,
+      name: { it: 'Il motore del drone abbattuto', de: 'Der Motor der abgeschossenen Drohne' },
+      desc: { it: 'Hai abbattuto un gabbiano meccanico e gli hai rubato il motore. Silenzioso, potente e a batteria.',
+              de: 'Du hast eine mechanische Möwe abgeschossen und ihr den Motor geklaut. Leise, kräftig und mit Akku.' },
+      stats: { mass: 8, power: 96, topSpeed: 18.5, energyUse: 1.95, airControl: 5, fuel: 'battery', drive: 'rear', sound: 'electric' },
+      visual: { kind: 'gokart_electric', color: '#2fd47a' }
+    },
+    {
+      id: 'motor_twostroke_race', slot: 'motor', tier: 4, price: 160, unlockAt: 11,
+      name: { it: 'Il due tempi da corsa', de: 'Der Renn-Zweitakter' },
+      desc: { it: 'Marmitta a espansione, cilindro lucidato e un adesivo «NON TOCCARE». Urla come un gabbiano arrabbiato.',
+              de: 'Resonanzauspuff, polierter Zylinder und ein Aufkleber „NICHT ANFASSEN“. Kreischt wie eine wütende Möwe.' },
+      stats: { mass: 13, power: 120, topSpeed: 21.5, energyUse: 2.4, airControl: 5, fuel: 'petrol', drive: 'rear', sound: 'twostroke' },
+      visual: { kind: 'twostroke', color: '#e8b84a' }
+    },
+    {
+      id: 'motor_vtwin', slot: 'motor', tier: 4, price: 200, unlockAt: 13,
+      name: { it: 'Il bicilindrico a V', de: 'Der V2-Motor' },
+      desc: { it: 'Due cilindri cromati, rubati ai Corsari della Ruggine. Ruggisce come un leone.',
+              de: 'Zwei verchromte Zylinder, den Rostkorsaren geklaut. Brüllt wie ein Löwe.' },
+      stats: { mass: 18, power: 138, topSpeed: 24.5, energyUse: 2.7, airControl: 6, fuel: 'petrol', drive: 'rear',
+               sound: 'vtwin', awdCapable: true },
+      visual: { kind: 'vtwin', color: '#d7dbe2' }
+    },
+    {
+      id: 'motor_tram', slot: 'motor', tier: 5, price: 240, unlockAt: 17,
+      name: { it: 'Il motore del vecchio tram', de: 'Der Motor der alten Straßenbahn' },
+      desc: { it: 'Malta aveva un tram elettrico fino al 1929. Il suo motore dormiva in un vecchio deposito... finché non l\'hai trovato tu.',
+              de: 'Malta hatte bis 1929 eine elektrische Straßenbahn. Ihr Motor schlief in einem alten Depot... bis du ihn gefunden hast.' },
+      stats: { mass: 16, power: 150, topSpeed: 24, energyUse: 2.5, airControl: 6, fuel: 'battery', drive: 'rear',
+               sound: 'electric', awdCapable: true },
+      visual: { kind: 'gokart_electric', color: '#c9a227' }
+    },
+    {
+      id: 'motor_jet', slot: 'motor', tier: 5, price: 260, unlockAt: 19,
+      name: { it: 'La turbina a reazione', de: 'Die Düsenturbine' },
+      desc: { it: 'La turbina di un vecchio aereo, con il postbruciatore. È una pessima idea. Ti piacerà tantissimo.',
+              de: 'Die Turbine eines alten Flugzeugs, mit Nachbrenner. Eine furchtbare Idee. Sie wird dir riesig gefallen.' },
+      stats: { mass: 18, power: 170, topSpeed: 29, energyUse: 3.3, airControl: 22, fuel: 'petrol', drive: 'rear',
+               sound: 'jet', awdCapable: true, boost: { force: 1250, max: 4, regen: 0.3 } },
+      visual: { kind: 'jet', color: '#ff7a1a' }
+    },
+    {
+      id: 'motor_rocket', slot: 'motor', tier: 6, price: 260, unlockAt: 20, unlockBoss: 'boss_tempesta',
+      name: { it: 'Il razzo della Strega', de: 'Die Rakete der Hexe' },
+      desc: { it: 'Trofeo! Il motore a razzo della Strega della Tempesta. Non ha un freno. Non ha senso. È perfetto.',
+              de: 'Trophäe! Der Raketenmotor der Sturmhexe. Er hat keine Bremse. Er hat keinen Sinn. Er ist perfekt.' },
+      stats: { mass: 17, power: 176, topSpeed: 31, energyUse: 3.4, airControl: 26, fuel: 'petrol', drive: 'rear',
+               sound: 'jet', awdCapable: true, boost: { force: 1500, max: 5, regen: 0.35 } },
+      visual: { kind: 'rocket', color: '#9b4dff' }
+    },
+    {
+      id: 'motor_v8', slot: 'motor', tier: 6, price: 320, unlockAt: 24,
+      name: { it: 'Il V8 con il compressore', de: 'Der V8 mit Kompressor' },
+      desc: { it: 'Otto cilindri e un compressore che fischia sopra il motore. Beve come una nave e spinge come una tempesta.',
+              de: 'Acht Zylinder und ein pfeifender Kompressor obendrauf. Säuft wie ein Schiff und schiebt wie ein Sturm.' },
+      stats: { mass: 21, power: 186, topSpeed: 28, energyUse: 3.2, airControl: 10, fuel: 'petrol', drive: 'rear',
+               sound: 'vtwin', awdCapable: true },
+      visual: { kind: 'supercharged_v8', color: '#b51f1f' }
+    },
+
+    // =============================================================== ENERGY
+    {
+      id: 'energy_lead', slot: 'energy', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'La batteria al piombo', de: 'Die Bleibatterie' },
+      desc: { it: 'Vecchia, piccola e pesante. Finisce presto, come i pastizzi caldi al bar.',
+              de: 'Alt, klein und schwer. Schnell leer, wie die warmen Pastizzi in der Bar.' },
+      stats: { mass: 6, energyMax: 45, energyType: 'battery', useMul: 1.0 },
+      visual: { kind: 'lead_battery', color: '#1e1e1e' }
+    },
+    {
+      id: 'energy_lithium', slot: 'energy', tier: 2, price: 40, unlockAt: 1,
+      name: { it: 'La batteria al litio', de: 'Der Lithium-Akku' },
+      desc: { it: 'Leggera, blu e luminosa. Il doppio dell\'energia e meno peso.',
+              de: 'Leicht, blau und leuchtend. Doppelte Energie und weniger Gewicht.' },
+      stats: { mass: 4, energyMax: 95, energyType: 'battery', useMul: 0.92 },
+      visual: { kind: 'lithium_pack', color: '#29b6ff' }
+    },
+    {
+      id: 'energy_jerrycan', slot: 'energy', tier: 2, price: 25, unlockAt: 5,
+      name: { it: 'La tanica di benzina', de: 'Der Benzinkanister' },
+      desc: { it: 'Una tanica rossa sul portapacchi. Per i motori a benzina. Vietato fumare!',
+              de: 'Ein roter Kanister auf dem Gepäckträger. Für Benzinmotoren. Rauchen verboten!' },
+      stats: { mass: 7, energyMax: 85, energyType: 'petrol', useMul: 1.0 },
+      visual: { kind: 'jerrycan', color: '#d22b1f' }
+    },
+    {
+      id: 'energy_tank_big', slot: 'energy', tier: 3, price: 90, unlockAt: 7,
+      name: { it: 'Il serbatoio grande', de: 'Der große Tank' },
+      desc: { it: 'Un serbatoio enorme sul tubo del telaio. Puoi attraversare tutta Malta senza fermarti. Solo benzina!',
+              de: 'Ein riesiger Tank auf dem Rahmenrohr. Du kannst ganz Malta ohne Pause durchqueren. Nur Benzin!' },
+      stats: { mass: 12, energyMax: 170, energyType: 'petrol', useMul: 0.97 },
+      visual: { kind: 'fuel_tank_big', color: '#b8321f' }
+    },
+    {
+      id: 'energy_lithium_xl', slot: 'energy', tier: 3, price: 100, unlockAt: 8,
+      name: { it: 'Il pacco di batterie dei monopattini', de: 'Der E-Scooter-Akkupack' },
+      desc: { it: 'Venti batterie di monopattini abbandonati a Sliema, legate con il nastro adesivo. Tanta energia, poco peso.',
+              de: 'Zwanzig Akkus von verlassenen E-Scootern aus Sliema, mit Klebeband zusammengebunden. Viel Energie, wenig Gewicht.' },
+      stats: { mass: 6, energyMax: 140, energyType: 'battery', useMul: 0.9 },
+      visual: { kind: 'lithium_pack', color: '#5b6bff' }
+    },
+    {
+      id: 'energy_hybrid', slot: 'energy', tier: 4, price: 150, unlockAt: 14,
+      name: { it: 'La cella ibrida', de: 'Die Hybridzelle' },
+      desc: { it: 'Funziona con tutti i motori: elettrici, a benzina e anche con la turbina. E ti dà un piccolo turbo.',
+              de: 'Funktioniert mit allen Motoren: elektrisch, Benzin und sogar mit der Turbine. Und gibt dir einen kleinen Turbo.' },
+      stats: { mass: 10, energyMax: 150, energyType: 'hybrid', useMul: 0.85, boost: { force: 450, max: 2, regen: 0.2 } },
+      visual: { kind: 'hybrid_cell', color: '#38e8a0' }
+    },
+    {
+      id: 'energy_supercap', slot: 'energy', tier: 5, price: 190, unlockAt: 20,
+      name: { it: 'Il supercondensatore del faro', de: 'Der Superkondensator vom Leuchtturm' },
+      desc: { it: 'Viene dal vecchio faro di Gozo. Si carica in un lampo e ti regala anche un piccolo turbo.',
+              de: 'Stammt vom alten Leuchtturm auf Gozo. Lädt blitzschnell und schenkt dir auch einen kleinen Turbo.' },
+      stats: { mass: 8, energyMax: 205, energyType: 'battery', useMul: 0.85, boost: { force: 520, max: 2, regen: 0.25 } },
+      visual: { kind: 'lithium_pack', color: '#b06bff' }
+    },
+    {
+      id: 'energy_war_tank', slot: 'energy', tier: 5, price: 200, unlockAt: 23,
+      name: { it: 'Il serbatoio corazzato', de: 'Der gepanzerte Tank' },
+      desc: { it: 'Un serbatoio gigante con piastre d\'acciaio intorno. Se ti sparano, non esplode. Quasi mai.',
+              de: 'Ein riesiger Tank mit Stahlplatten drumherum. Wenn auf dich geschossen wird, explodiert er nicht. Fast nie.' },
+      stats: { mass: 15, energyMax: 215, energyType: 'petrol', useMul: 0.9, hpMax: 10, armorReduce: 0.03 },
+      visual: { kind: 'fuel_tank_big', color: '#3d3d3d' }
+    },
+    {
+      id: 'energy_hybrid_fico', slot: 'energy', tier: 6, price: 260, unlockAt: 26,
+      name: { it: 'La cella al fico d\'India', de: 'Die Kaktusfeigen-Zelle' },
+      desc: { it: 'Nonna dice che funziona con la marmellata di fichi d\'India. Nessuno ha il coraggio di chiederle come. Va bene per tutti i motori.',
+              de: 'Nonna sagt, sie läuft mit Kaktusfeigenmarmelade. Niemand traut sich zu fragen, wie. Passt zu allen Motoren.' },
+      stats: { mass: 9, energyMax: 210, energyType: 'hybrid', useMul: 0.8, boost: { force: 620, max: 2.5, regen: 0.3 } },
+      visual: { kind: 'hybrid_cell', color: '#e0399a' }
+    },
+
+    // =============================================================== TIRES
+    {
+      id: 'tires_old', slot: 'tires', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Le gomme vecchie', de: 'Die alten Reifen' },
+      desc: { it: 'Sottili, lisce e un po\' sgonfie. Sulla sabbia scivolano.',
+              de: 'Dünn, glatt und etwas platt. Auf Sand rutschen sie weg.' },
+      stats: { mass: 0, grip: 0.75, wheelRadius: 0 },
+      visual: { kind: 'old_city', color: '#2a2a2a' }
+    },
+    {
+      id: 'tires_knobby', slot: 'tires', tier: 1, price: 15, unlockAt: 1,
+      name: { it: 'Le gomme tassellate', de: 'Die Stollenreifen' },
+      desc: { it: 'Con i tasselli per la terra e la polvere. Tengono bene in salita.',
+              de: 'Mit Stollen für Erde und Staub. Guter Halt bergauf.' },
+      stats: { mass: 1, grip: 0.93, wheelRadius: 0.01 },
+      visual: { kind: 'knobby', color: '#262626' }
+    },
+    {
+      id: 'tires_fat', slot: 'tires', tier: 2, price: 35, unlockAt: 4,
+      name: { it: 'Le gomme larghe', de: 'Die Fatbike-Reifen' },
+      desc: { it: 'Larghissime! Galleggiano sulla sabbia e atterrano morbide. Un po\' più lente.',
+              de: 'Superbreit! Sie schweben über Sand und landen weich. Etwas langsamer.' },
+      stats: { mass: 3, grip: 1.1, wheelRadius: 0.03, topSpeed: -0.4, hpMax: 5 },
+      visual: { kind: 'fat', color: '#303030' }
+    },
+    {
+      id: 'tires_cross', slot: 'tires', tier: 2, price: 55, unlockAt: 6,
+      name: { it: 'Le gomme da cross', de: 'Die Crossreifen' },
+      desc: { it: 'Tasselli alti e mescola morbida. Più presa e più velocità sullo sterrato.',
+              de: 'Hohe Stollen und weiche Gummimischung. Mehr Halt und mehr Tempo auf Schotter.' },
+      stats: { mass: 2, grip: 1.02, wheelRadius: 0.02, topSpeed: 0.6 },
+      visual: { kind: 'knobby', color: '#ff8c1a' }
+    },
+    {
+      id: 'tires_spiked', slot: 'tires', tier: 3, price: 95, unlockAt: 9,
+      name: { it: 'Le gomme chiodate', de: 'Die Spikereifen' },
+      desc: { it: 'Con chiodi d\'acciaio: si attaccano alla roccia, e le trappole di chiodi non ti fanno niente.',
+              de: 'Mit Stahlspikes: Sie krallen sich in den Fels, und Nagelfallen machen dir nichts.' },
+      stats: { mass: 4, grip: 1.25, wheelRadius: 0.03, topSpeed: -0.3, extras: ['spikes'] },
+      visual: { kind: 'spiked', color: '#3a3a3a' }
+    },
+    {
+      id: 'tires_chain', slot: 'tires', tier: 4, price: 135, unlockAt: 15,
+      name: { it: 'Le gomme con le catene', de: 'Die Reifen mit Schneeketten' },
+      desc: { it: 'Catene d\'acciaio intorno alle gomme (a Malta non nevica, ma a chi importa?). Mordono la roccia e niente le buca.',
+              de: 'Stahlketten um die Reifen (auf Malta schneit es nie, aber egal). Sie beißen sich in den Fels, und nichts sticht sie kaputt.' },
+      stats: { mass: 6, grip: 1.32, wheelRadius: 0.04, topSpeed: -0.4, hpMax: 10, extras: ['spikes'] },
+      visual: { kind: 'spiked', color: '#9aa3ad' }
+    },
+    {
+      id: 'tires_tractor', slot: 'tires', tier: 5, price: 180, unlockAt: 21,
+      name: { it: 'Le gomme del trattore di Gozo', de: 'Die Traktorreifen aus Gozo' },
+      desc: { it: 'Prese da un trattore di Gozo che non ne aveva più bisogno (così dicono). Enormi, morbide e attaccate al terreno.',
+              de: 'Von einem Traktor auf Gozo, der sie nicht mehr brauchte (sagt man). Riesig, weich, und sie kleben am Boden.' },
+      stats: { mass: 8, grip: 1.38, wheelRadius: 0.06, topSpeed: -0.6, hpMax: 20 },
+      visual: { kind: 'fat', color: '#1d1d1d' }
+    },
+    {
+      id: 'tires_war', slot: 'tires', tier: 6, price: 230, unlockAt: 25,
+      name: { it: 'Le gomme da guerra', de: 'Die Kriegsreifen' },
+      desc: { it: 'Gomme piene con chiodi d\'acciaio temperato. Non si bucano, non scivolano, non perdonano.',
+              de: 'Vollgummireifen mit gehärteten Stahlspikes. Sie platzen nicht, rutschen nicht, verzeihen nichts.' },
+      stats: { mass: 7, grip: 1.44, wheelRadius: 0.05, hpMax: 15, extras: ['spikes'] },
+      visual: { kind: 'spiked', color: '#b0302a' }
+    },
+    {
+      // v5 "Fuoristrada": tank tracks. Physics (stats.tracks): the belt couples both wheels (all-wheel drive),
+      // road wheels along the bottom run carry the bike over boulders instead of the frame; heavy, slow, thirsty.
+      id: 'tires_tracks', slot: 'tires', tier: 5, price: 240, unlockAt: 8,
+      name: { it: 'I cingoli', de: 'Die Kettenraupen', es: 'Las orugas' },
+      desc: { it: 'Cingoli d\'acciaio smontati da un vecchio escavatore di Ħal Far. Salgono su qualsiasi masso e non scivolano mai. Però sono pesanti, lenti e bevono energia, e in aria la bici vola come un frigorifero.',
+              de: 'Stahlketten von einem alten Bagger aus Ħal Far. Sie klettern über jeden Felsbrocken und rutschen nie. Aber sie sind schwer, langsam und durstig, und in der Luft fliegt das Rad wie ein Kühlschrank.',
+              es: 'Orugas de acero de una vieja excavadora de Ħal Far. Suben por cualquier roca y nunca resbalan. Pero pesan, son lentas y beben energía, y en el aire la bici vuela como una nevera.' },
+      stats: { mass: 16, grip: 1.42, wheelRadius: 0.02, topSpeed: -3, hpMax: 20, airControl: -12, useMul: 1.3, tracks: true },
+      visual: { kind: 'tracks', color: '#7a5233' }
+    },
+
+    // =============================================================== BRAKES
+    {
+      id: 'brakes_left_only', slot: 'brakes', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Solo freno sinistro', de: 'Nur die linke Bremse' },
+      desc: { it: 'La leva destra si è rotta. Freni solo davanti... e preghi.',
+              de: 'Der rechte Hebel ist abgebrochen. Du bremst nur vorne... und betest.' },
+      stats: { mass: 0, brake: 18, brakeFrontOnly: true },
+      visual: { kind: 'left_only', color: '#111111' }
+    },
+    {
+      id: 'brakes_vbrake', slot: 'brakes', tier: 1, price: 15, unlockAt: null,
+      name: { it: 'Leva del freno destro (nuova!)', de: 'Rechter Bremshebel (neu!)' },
+      desc: { it: 'Finalmente! Una leva nuova anche a destra: ora freni con tutte e due le ruote. Costa poco e cambia tutto.',
+              de: 'Endlich! Ein neuer Hebel auch rechts: Jetzt bremst du mit beiden Rädern. Kostet wenig und ändert alles.' },
+      stats: { mass: 0.5, brake: 38, brakeFrontOnly: false },
+      visual: { kind: 'vbrake', color: '#c0c4ca' }
+    },
+    {
+      id: 'brakes_disc', slot: 'brakes', tier: 2, price: 55, unlockAt: 3,
+      name: { it: 'I freni a disco', de: 'Die Scheibenbremsen' },
+      desc: { it: 'Due dischi d\'acciaio. Ti fermi prima del bordo della scogliera.',
+              de: 'Zwei Stahlscheiben. Du hältst vor der Klippenkante an.' },
+      stats: { mass: 1.5, brake: 68, brakeFrontOnly: false },
+      visual: { kind: 'disc', color: '#9aa1aa' }
+    },
+    {
+      id: 'brakes_hydraulic', slot: 'brakes', tier: 3, price: 110, unlockAt: 10,
+      name: { it: 'I freni idraulici', de: 'Die hydraulischen Bremsen' },
+      desc: { it: 'Potenti e precisi. Basta un dito e la moto si ferma subito.',
+              de: 'Stark und präzise. Ein Finger genügt, und die Maschine steht sofort.' },
+      stats: { mass: 2, brake: 112, brakeFrontOnly: false },
+      visual: { kind: 'hydraulic', color: '#e0b23a' }
+    },
+    {
+      id: 'brakes_ceramic', slot: 'brakes', tier: 4, price: 140, unlockAt: 16,
+      name: { it: 'I freni in ceramica', de: 'Die Keramikbremsen' },
+      desc: { it: 'Dischi in ceramica che diventano rossi come il tramonto quando freni forte.',
+              de: 'Keramikscheiben, die beim harten Bremsen rot glühen wie der Sonnenuntergang.' },
+      stats: { mass: 1.5, brake: 126, brakeFrontOnly: false },
+      visual: { kind: 'disc', color: '#ff6a3d' }
+    },
+    {
+      id: 'brakes_crane', slot: 'brakes', tier: 5, price: 190, unlockAt: 24,
+      name: { it: 'I freni della gru del porto', de: 'Die Bremsen vom Hafenkran' },
+      desc: { it: 'Pinze enormi prese da una gru del Porto Grande. Ti fermi così forte che il casco continua da solo.',
+              de: 'Riesige Bremssättel von einem Kran im Grand Harbour. Du bremst so hart, dass der Helm allein weiterfährt.' },
+      stats: { mass: 3, brake: 140, brakeFrontOnly: false },
+      visual: { kind: 'hydraulic', color: '#ffcf33' }
+    },
+
+    // =============================================================== SUSPENSION
+    {
+      id: 'susp_rigid', slot: 'suspension', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'La forcella rigida', de: 'Die Starrgabel' },
+      desc: { it: 'Nessuna sospensione. Senti ogni sasso nella schiena.',
+              de: 'Keine Federung. Du spürst jeden Stein im Rücken.' },
+      stats: { mass: 0, suspStiffness: 0.95, suspDamping: 0.2, suspTravel: 0.03 },
+      visual: { kind: 'rigid', color: '#6f7f4f' }
+    },
+    {
+      id: 'susp_spring', slot: 'suspension', tier: 1, price: 30, unlockAt: 2,
+      name: { it: 'La forcella a molla', de: 'Die Federgabel' },
+      desc: { it: 'Una molla davanti. Gli scalini di Valletta fanno meno male.',
+              de: 'Eine Feder vorne. Die Treppenstufen von Valletta tun weniger weh.' },
+      stats: { mass: 2, grip: 0.03, hpMax: 5, suspStiffness: 0.72, suspDamping: 0.45, suspTravel: 0.1 },
+      visual: { kind: 'spring_fork', color: '#d9a441' }
+    },
+    {
+      id: 'susp_dual', slot: 'suspension', tier: 2, price: 80, unlockAt: 5,
+      name: { it: 'La sospensione doppia', de: 'Die Vollfederung' },
+      desc: { it: 'Molle davanti e dietro. Atterri più morbido e le ruote restano a terra.',
+              de: 'Federn vorne und hinten. Du landest weicher und die Räder bleiben am Boden.' },
+      stats: { mass: 4, grip: 0.06, hpMax: 10, suspStiffness: 0.6, suspDamping: 0.6, suspTravel: 0.17 },
+      visual: { kind: 'dual', color: '#e07a2a' }
+    },
+    {
+      id: 'susp_air', slot: 'suspension', tier: 3, price: 120, unlockAt: 10,
+      name: { it: 'La sospensione ad aria', de: 'Die Luftfederung' },
+      desc: { it: 'Ammortizzatori ad aria di un vecchio autobus maltese. Morbidi e un po\' rumorosi: pssst!',
+              de: 'Luftdämpfer aus einem alten maltesischen Bus. Weich und ein bisschen laut: pssst!' },
+      stats: { mass: 4, grip: 0.07, hpMax: 12, airControl: 2, suspStiffness: 0.56, suspDamping: 0.66, suspTravel: 0.21 },
+      visual: { kind: 'dual', color: '#3fbfa8' }
+    },
+    {
+      id: 'susp_long', slot: 'suspension', tier: 4, price: 150, unlockAt: 13,
+      name: { it: 'La sospensione da deserto', de: 'Die Wüstenfederung' },
+      desc: { it: 'Lunghissima, come nei rally del deserto. Salti altissimi, atterraggi morbidi.',
+              de: 'Superlang, wie bei Wüstenrallyes. Riesige Sprünge, weiche Landungen.' },
+      stats: { mass: 5, grip: 0.08, hpMax: 15, airControl: 4, suspStiffness: 0.5, suspDamping: 0.75, suspTravel: 0.28 },
+      visual: { kind: 'long_travel', color: '#ffb02e' }
+    },
+    {
+      id: 'susp_rally', slot: 'suspension', tier: 5, price: 210, unlockAt: 22,
+      name: { it: 'La sospensione da rally', de: 'Die Rallye-Federung' },
+      desc: { it: 'Lunga, regolabile e con i serbatoi separati. Atterri da dieci metri come su un cuscino.',
+              de: 'Lang, einstellbar und mit Ausgleichsbehältern. Du landest aus zehn Metern wie auf einem Kissen.' },
+      stats: { mass: 5, grip: 0.1, hpMax: 25, airControl: 8, suspStiffness: 0.48, suspDamping: 0.85, suspTravel: 0.28 },
+      visual: { kind: 'long_travel', color: '#ff4f2e' }
+    },
+
+    // =============================================================== ARMOR
+    {
+      id: 'armor_none', slot: 'armor', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Nessuna corazza', de: 'Keine Panzerung' },
+      desc: { it: 'Solo tu, il casco e un po\' di fortuna.',
+              de: 'Nur du, der Helm und ein bisschen Glück.' },
+      stats: { mass: 0 },
+      visual: { kind: 'none' }
+    },
+    {
+      id: 'armor_scrap', slot: 'armor', tier: 2, price: 40, unlockAt: 3,
+      name: { it: 'Le piastre di rottami', de: 'Die Schrottplatten' },
+      desc: { it: 'Pezzi di lamiera legati con il fil di ferro. Brutti ma utili.',
+              de: 'Blechstücke, mit Draht festgebunden. Hässlich, aber nützlich.' },
+      stats: { mass: 7, hpMax: 30, armorReduce: 0.06 },
+      visual: { kind: 'scrap_plates', color: '#8a6a4a' }
+    },
+    {
+      id: 'armor_shutters', slot: 'armor', tier: 2, price: 80, unlockAt: 6,
+      name: { it: 'Le persiane di Valletta', de: 'Die Fensterläden aus Valletta' },
+      desc: { it: 'Vecchie persiane di legno verde, inchiodate al telaio. Fermano i sassi e sono molto eleganti.',
+              de: 'Alte grüne Holzfensterläden, an den Rahmen genagelt. Halten Steine ab und sehen sehr elegant aus.' },
+      stats: { mass: 8, hpMax: 42, armorReduce: 0.09 },
+      visual: { kind: 'scrap_plates', color: '#2f7d4a' }
+    },
+    {
+      id: 'armor_cage', slot: 'armor', tier: 3, price: 120, unlockAt: 8,
+      name: { it: 'La gabbia con le punte', de: 'Der Stachelkäfig' },
+      desc: { it: 'Una gabbia di tubi con punte di ferro. Ora le trappole di chiodi non ti fanno niente.',
+              de: 'Ein Rohrkäfig mit Eisenstacheln. Jetzt können dir Nagelfallen nichts mehr anhaben.' },
+      stats: { mass: 11, hpMax: 55, armorReduce: 0.11, extras: ['spikes'] },
+      visual: { kind: 'spiked_cage', color: '#6d6d6d' }
+    },
+    {
+      id: 'armor_full', slot: 'armor', tier: 4, price: 170, unlockAt: 14,
+      name: { it: 'La corazza completa', de: 'Die Vollpanzerung' },
+      desc: { it: 'Acciaio dappertutto. Pesa tanto, ma i barili esplosivi ti fanno il solletico.',
+              de: 'Überall Stahl. Sehr schwer, aber Sprengfässer kitzeln dich nur.' },
+      stats: { mass: 16, hpMax: 100, armorReduce: 0.18 },
+      visual: { kind: 'full_armor', color: '#4a4d52' }
+    },
+    {
+      id: 'armor_knight', slot: 'armor', tier: 5, price: 220, unlockAt: 18,
+      name: { it: 'Le piastre del Cavaliere', de: 'Die Ritterplatten' },
+      desc: { it: 'L\'armatura dei Cavalieri di Malta, lucidata e rinforzata. È pesante, ma i colpi rimbalzano.',
+              de: 'Die Rüstung der Malteserritter, poliert und verstärkt. Sie ist schwer, aber Treffer prallen ab.' },
+      stats: { mass: 14, hpMax: 110, armorReduce: 0.25 },
+      visual: { kind: 'knight_plate', color: '#c9ccd2' }
+    },
+    {
+      id: 'armor_luzzu', slot: 'armor', tier: 6, price: 290, unlockAt: 27,
+      name: { it: 'La corazza del luzzu', de: 'Die Luzzu-Panzerung' },
+      desc: { it: 'Fatta con lo scafo di un luzzu, con l\'occhio dipinto davanti. Ti protegge... e ti guarda le spalle.',
+              de: 'Aus dem Rumpf eines Luzzu gebaut, mit dem aufgemalten Auge vorne. Sie schützt dich... und hält dir den Rücken frei.' },
+      stats: { mass: 18, hpMax: 135, armorReduce: 0.3 },
+      visual: { kind: 'full_armor', color: '#1f6fd1' }
+    },
+
+    // =============================================================== WEAPONS
+    {
+      id: 'weapon_none', slot: 'weapon', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Nessuna arma', de: 'Keine Waffe' },
+      desc: { it: 'Solo il campanello... che non hai. Scappa veloce!',
+              de: 'Nur die Klingel... die du nicht hast. Flieh schnell!' },
+      stats: { mass: 0 },
+      visual: { kind: 'none' }
+    },
+    {
+      id: 'weapon_ram', slot: 'weapon', tier: 1, price: 40, unlockAt: 2,
+      name: { it: 'Il rostro di ferro', de: 'Der eiserne Rammsporn' },
+      desc: { it: 'Punte di ferro saldate davanti. Se tamponi un predone più veloce di lui, gli fai male. Tanto male.',
+              de: 'Vorne angeschweißte Eisenspitzen. Wenn du einen Plünderer schneller rammst, als er fährt, tut ihm das weh. Sehr weh.' },
+      stats: { mass: 3, weapon: { kind: 'ram', dmg: 18, rate: 2, range: 0.8, energy: 0 } },
+      visual: { kind: 'ram_spikes', color: '#8d8f93' }
+    },
+    {
+      id: 'weapon_pastizzi', slot: 'weapon', tier: 2, price: 90, unlockAt: 4,
+      name: { it: 'Il cannone a pastizzi', de: 'Die Pastizzi-Kanone' },
+      desc: { it: 'Spara pastizzi bollenti alla ricotta. Esplodono come granate e profumano di forno. I Corsari piangono (di fame).',
+              de: 'Schießt kochend heiße Ricotta-Pastizzi. Sie explodieren wie Granaten und duften nach Backofen. Die Korsaren weinen (vor Hunger).' },
+      stats: { mass: 5, weapon: { kind: 'pastizzi', dmg: 30, rate: 1, range: 14, energy: 0.8 } },
+      visual: { kind: 'pastizzi_cannon', color: '#e8b04a' }
+    },
+    {
+      id: 'weapon_scrap', slot: 'weapon', tier: 3, price: 130, unlockAt: 8,
+      name: { it: 'La doppietta di rottami', de: 'Die Schrottflinte' },
+      desc: { it: 'Spara bulloni, viti e tappi di bottiglia. Da vicino fa malissimo, da lontano fa solo rumore.',
+              de: 'Schießt Bolzen, Schrauben und Kronkorken. Aus der Nähe tut das höllisch weh, von weitem macht es nur Lärm.' },
+      stats: { mass: 5, weapon: { kind: 'scrap', dmg: 40, rate: 1.3, range: 9, energy: 0.6 } },
+      visual: { kind: 'scrap_cannon', color: '#7b6a55' }
+    },
+    {
+      id: 'weapon_ram_shield', slot: 'weapon', tier: 3, price: 120, unlockAt: 10,
+      name: { it: 'Lo scudo con gli speroni', de: 'Der Schild mit Spornen' },
+      desc: { it: 'Uno scudo di lamiera con tre speroni enormi. Protegge il motore e travolge i predoni.',
+              de: 'Ein Blechschild mit drei riesigen Spornen. Schützt den Motor und walzt Plünderer nieder.' },
+      stats: { mass: 6, hpMax: 10, armorReduce: 0.03, weapon: { kind: 'ram', dmg: 34, rate: 2, range: 1, energy: 0 } },
+      visual: { kind: 'ram_spikes', color: '#b33a2a' }
+    },
+    {
+      id: 'weapon_flamer', slot: 'weapon', tier: 3, price: 170, unlockAt: 12,
+      name: { it: 'Il lanciafiamme da battaglia', de: 'Der Kampf-Flammenwerfer' },
+      desc: { it: 'Un cono di fuoco di quattro metri. Brucia predoni, gabbiani meccanici, barili e, per sbaglio, le sopracciglia.',
+              de: 'Ein vier Meter langer Feuerkegel. Verbrennt Plünderer, mechanische Möwen, Fässer und aus Versehen die Augenbrauen.' },
+      stats: { mass: 6, extras: ['flamer'], weapon: { kind: 'flamer', dmg: 6, rate: 10, range: 4, energy: 0.12 } },
+      visual: { kind: 'flamer_gun', color: '#ff5a1f' }
+    },
+    {
+      id: 'weapon_harpoon', slot: 'weapon', tier: 4, price: 210, unlockAt: 16,
+      name: { it: 'L\'arpione del luzzu', de: 'Die Luzzu-Harpune' },
+      desc: { it: 'Preso da un peschereccio di Marsaxlokk. Agganci il nemico, tiri forte e lui perde i pezzi.',
+              de: 'Von einem Fischerboot aus Marsaxlokk. Du hakst den Gegner ein, ziehst kräftig, und er verliert seine Teile.' },
+      stats: { mass: 6, weapon: { kind: 'harpoon', dmg: 55, rate: 0.6, range: 16, energy: 1.2 } },
+      visual: { kind: 'harpoon', color: '#4a6a7a' }
+    },
+    {
+      id: 'weapon_tesla', slot: 'weapon', tier: 5, price: 280, unlockAt: 22,
+      name: { it: 'La bobina di Tesla', de: 'Die Tesla-Spule' },
+      desc: { it: 'Fulmini a catena da un nemico all\'altro. Consuma tanta energia, e sotto il casco ti si rizzano i capelli.',
+              de: 'Kettenblitze von einem Gegner zum nächsten. Frisst viel Energie, und unter dem Helm stehen dir die Haare zu Berge.' },
+      stats: { mass: 7, weapon: { kind: 'tesla', dmg: 32, rate: 2, range: 10, energy: 1 } },
+      visual: { kind: 'tesla_coil', color: '#7df9ff' }
+    },
+    {
+      id: 'weapon_pastizzi_double', slot: 'weapon', tier: 6, price: 340, unlockAt: 26,
+      name: { it: 'Il cannone a pastizzi doppio', de: 'Die doppelte Pastizzi-Kanone' },
+      desc: { it: 'Due canne: una alla ricotta, una ai piselli. Nonna dice che è uno spreco di pastizzi. Ha ragione.',
+              de: 'Zwei Läufe: einer mit Ricotta, einer mit Erbsen. Nonna sagt, das ist Pastizzi-Verschwendung. Sie hat recht.' },
+      stats: { mass: 8, weapon: { kind: 'pastizzi', dmg: 48, rate: 1.5, range: 17, energy: 1 } },
+      visual: { kind: 'pastizzi_cannon', color: '#ffcf5a' }
+    },
+
+    // =============================================================== EXTRA
+    {
+      id: 'extra_none', slot: 'extra', tier: 1, price: 0, unlockAt: null,
+      name: { it: 'Niente', de: 'Nichts' },
+      desc: { it: 'Nessun extra. Neanche il campanello: si è rotto insieme alla leva.',
+              de: 'Kein Extra. Nicht mal die Klingel: Die ist mit dem Hebel kaputtgegangen.' },
+      stats: { mass: 0 },
+      visual: { kind: 'none' }
+    },
+    {
+      id: 'extra_horn', slot: 'extra', tier: 1, price: 10, unlockAt: null,
+      name: { it: 'La trombetta', de: 'Die Tröte' },
+      desc: { it: 'Una tromba che suona una melodia allegra a tutto volume. Non serve a niente. La vuoi.',
+              de: 'Eine Tröte, die in voller Lautstärke eine fröhliche Melodie spielt. Völlig nutzlos. Du willst sie.' },
+      stats: { mass: 1, extras: ['horn'] },
+      visual: { kind: 'horn', color: '#ffcc33' }
+    },
+    {
+      id: 'extra_magnet', slot: 'extra', tier: 2, price: 45, unlockAt: 2,
+      name: { it: 'La calamita', de: 'Der Magnet' },
+      desc: { it: 'Una grossa calamita da gru. Attira i rottami, le casse e i jackfruit da lontano.',
+              de: 'Ein großer Kranmagnet. Zieht Schrott, Kisten und Jackfruits von weitem an.' },
+      stats: { mass: 3, extras: ['magnet'] },
+      visual: { kind: 'magnet', color: '#d83a2e' }
+    },
+    {
+      id: 'extra_nitro', slot: 'extra', tier: 2, price: 85, unlockAt: 4,
+      name: { it: 'La bombola di nitro', de: 'Die Nitroflasche' },
+      desc: { it: 'Premi BOOST e voli! La bombola si ricarica piano piano.',
+              de: 'Drück BOOST und flieg! Die Flasche lädt sich langsam wieder auf.' },
+      stats: { mass: 4, extras: ['nitro'], boost: { force: 950, max: 3.5, regen: 0.15 } },
+      visual: { kind: 'nitro_tank', color: '#3fd0ff' }
+    },
+    {
+      id: 'extra_stewpot', slot: 'extra', tier: 2, price: 60, unlockAt: 6,
+      name: { it: 'La pentola di Nonna', de: 'Nonnas Kochtopf' },
+      desc: { it: 'La pentola di terracotta di Nonna Carmela, legata al portapacchi. Tiene caldo lo stuffat di jackfruit (vegano, niente coniglio!): tre porzioni in più, e cura di più.',
+              de: 'Nonna Carmelas Tontopf, auf den Gepäckträger geschnallt. Hält Nonnas Jackfruit-Eintopf warm (vegan, kein Kaninchen!): drei Portionen mehr, und er heilt stärker.' },
+      stats: { mass: 3, stewSlots: 3, stewHeal: 1.25 },
+      visual: { kind: 'stew_pot', color: '#b5562b' }
+    },
+    {
+      id: 'extra_flamer', slot: 'extra', tier: 3, price: 100, unlockAt: 10,
+      name: { it: 'Il lanciafiamme', de: 'Der Flammenwerfer' },
+      desc: { it: 'Brucia i barili davanti a te prima che esplodano. E scalda i pastizzi.',
+              de: 'Verbrennt die Fässer vor dir, bevor sie explodieren. Und wärmt die Pastizzi.' },
+      stats: { mass: 5, extras: ['flamer'] },
+      visual: { kind: 'flamer', color: '#ff5a1f' }
+    },
+    {
+      id: 'extra_wings', slot: 'extra', tier: 3, price: 140, unlockAt: 11,
+      name: { it: 'Le ali di lamiera', de: 'Die Blechflügel' },
+      desc: { it: 'Due ali di un vecchio aereo. In aria, con il gas, cadi più piano.',
+              de: 'Zwei Flügel von einem alten Flugzeug. In der Luft fällst du mit Gas langsamer.' },
+      stats: { mass: 5, airControl: 22, extras: ['wings'] },
+      visual: { kind: 'wings', color: '#b9a27a' }
+    },
+    {
+      id: 'extra_nitro_twin', slot: 'extra', tier: 4, price: 180, unlockAt: 17,
+      name: { it: 'Le bombole gemelle', de: 'Die Zwillingsflaschen' },
+      desc: { it: 'Due bombole di nitro collegate con un tubo da giardino. Più spinta, più durata, più paura.',
+              de: 'Zwei Nitroflaschen, mit einem Gartenschlauch verbunden. Mehr Schub, länger, mehr Angst.' },
+      stats: { mass: 6, extras: ['nitro'], boost: { force: 1200, max: 4.5, regen: 0.22 } },
+      visual: { kind: 'nitro_tank', color: '#ff3df0' }
+    },
+    {
+      id: 'extra_wings_big', slot: 'extra', tier: 5, price: 230, unlockAt: 23,
+      name: { it: 'Le ali dell\'idrovolante', de: 'Die Flügel des Wasserflugzeugs' },
+      desc: { it: 'Le ali di un vecchio idrovolante di Kalafrana. Con il vento delle scogliere voli davvero.',
+              de: 'Die Flügel eines alten Wasserflugzeugs aus Kalafrana. Mit dem Klippenwind fliegst du wirklich.' },
+      stats: { mass: 6, airControl: 34, extras: ['wings'] },
+      visual: { kind: 'wings', color: '#d9c38a' }
+    }
+  ];
+
+  // ------------------------------------------------------------------ helpers
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function round(v, d) { var m = Math.pow(10, d); return Math.round(v * m) / m; }
+  function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : 0; }
+  function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function saveObj() { return RB.save || null; }
+  function persist() { try { if (RB.store && RB.store.save) RB.store.save(); } catch (e) { /* ignore */ } }
+
+  function levelList() {
+    try { var L = RB.levels && RB.levels.list; return (L && L.length) ? L : null; } catch (e) { return null; }
+  }
+  // level position (1..30) → level id; with fewer levels (v1 data) the 30 positions are spread proportionally
+  function levelIdAt(n) {
+    if (!n) return null;
+    var L = levelList();
+    var ids = L ? null : V1_LEVEL_IDS;
+    var len = L ? L.length : ids.length;
+    var idx = len >= LEVEL_COUNT ? Math.min(n, len) - 1 : Math.round((clamp(n, 1, LEVEL_COUNT) - 1) * (len - 1) / (LEVEL_COUNT - 1));
+    idx = clamp(idx, 0, len - 1);
+    return L ? L[idx].id : ids[idx];
+  }
+  function levelDone(id) {
+    var s = saveObj();
+    var lv = id && s && s.levels ? s.levels[id] : null;
+    return !!(lv && lv.done);
+  }
+  function levelDef(id) {
+    try { return (RB.levels && RB.levels.get) ? RB.levels.get(id) : null; } catch (e) { return null; }
+  }
+  function levelName(levelId) {
+    var d = levelDef(levelId);
+    if (d && d.name) return d.name;
+    return { it: levelId, de: levelId };
+  }
+
+  // derived fields: unlockLevel (lazy getter so it follows levels.js order), maxUpgrade
+  LIST.forEach(function (p) {
+    Object.defineProperty(p, 'unlockLevel', {
+      enumerable: true, configurable: true,
+      get: function () { return p.unlockAt ? levelIdAt(p.unlockAt) : null; }
+    });
+  });
+
+  var BY_ID = {};
+  for (var i = 0; i < LIST.length; i++) BY_ID[LIST[i].id] = LIST[i];
+
+  function get(id) { return (id && has(BY_ID, id)) ? BY_ID[id] : null; }
+
+  function bySlot(slot) {
+    var out = [];
+    for (var k = 0; k < LIST.length; k++) if (LIST[k].slot === slot) out.push(LIST[k]);
+    return out;
+  }
+
+  // resolve a loadout to part objects; invalid / missing / wrong-slot ids fall back to the starter part
+  function resolve(loadout) {
+    var lo = (loadout && typeof loadout === 'object') ? loadout : {};
+    var parts = {};
+    for (var k = 0; k < SLOTS.length; k++) {
+      var slot = SLOTS[k];
+      var p = get(lo[slot]);
+      if (!p || p.slot !== slot) p = BY_ID[STARTER[slot]];
+      parts[slot] = p;
+    }
+    return parts;
+  }
+
+  function fuelOk(motorFuel, energyType) {
+    if (energyType === 'hybrid') return true;
+    return motorFuel === energyType;
+  }
+
+  // ------------------------------------------------------------------ upgrades
+  /*
+   * Each upgrade level multiplies the part's own contribution to its main stats:
+   *   frame      hpMax +10 %, airControl +8 %, armorReduce +10 %
+   *   motor      power +10 %, topSpeed +4 %, airControl +8 %, afterburner force +6 %
+   *   energy     energyMax +10 %, consumption −2 %, boost duration +8 %
+   *   tires      grip +5 %, hpMax +10 %
+   *   brakes     brake +10 %
+   *   suspension hpMax +10 %, grip +10 %, airControl +10 %, damping +0.02, travel +3 %
+   *   armor      hpMax +10 %, armorReduce +10 %
+   *   weapon     damage +10 %, fire rate +5 %, range +3 % (and hp/armour of the shield +10 %)
+   *   extra      airControl +10 %, boost force +8 % and duration +8 %, stew heal +5 %
+   * Global clamps (power ≤ 240, topSpeed ≤ 34, grip ≤ 1.5 …) keep a maxed end-game bike sane.
+   */
+  var UPG = {
+    frame:      { hpMax: 0.10, airControl: 0.08, armorReduce: 0.10 },
+    motor:      { power: 0.10, topSpeed: 0.04, airControl: 0.08, boostForce: 0.06 },
+    energy:     { energyMax: 0.10, useMul: -0.02, boostMax: 0.08, hpMax: 0.10, armorReduce: 0.10 },
+    tires:      { grip: 0.05, hpMax: 0.10 },
+    brakes:     { brake: 0.10 },
+    suspension: { hpMax: 0.10, grip: 0.10, airControl: 0.10, suspDamping: 0.02, suspTravel: 0.03 },
+    armor:      { hpMax: 0.10, armorReduce: 0.10 },
+    weapon:     { dmg: 0.10, rate: 0.05, range: 0.03, hpMax: 0.10, armorReduce: 0.10 },
+    extra:      { airControl: 0.10, boostForce: 0.08, boostMax: 0.08, stewHeal: 0.05 }
+  };
+
+  // can this part be upgraded at all? (parts with nothing to improve — "none", horn, magnet — cannot)
+  function computeMaxUpgrade(p) {
+    var u = UPG[p.slot] || {}, st = p.stats || {};
+    if (p.price === 0 && p.visual && p.visual.kind === 'none') return 0;
+    for (var k in u) {
+      if (!has(u, k)) continue;
+      if (k === 'boostForce' || k === 'boostMax') { if (st.boost) return MAX_UPGRADE; continue; }
+      if (k === 'dmg' || k === 'rate' || k === 'range') { if (st.weapon) return MAX_UPGRADE; continue; }
+      if (k === 'useMul') continue;                     // efficiency alone is not worth a pip
+      if (k === 'suspDamping' || k === 'suspTravel') { if (p.slot === 'suspension' && p.id !== 'susp_rigid') return MAX_UPGRADE; continue; }
+      if (num(st[k]) > 0) return MAX_UPGRADE;
+    }
+    return 0;
+  }
+  LIST.forEach(function (p) { p.maxUpgrade = computeMaxUpgrade(p); });
+
+  // upgrade basis: the sticker price, but never below a tier floor (so the free starter parts are not dirt cheap)
+  var TIER_BASIS = [0, 40, 60, 90, 130, 180, 240];
+  var UPG_COST_MUL = [0, 0.25, 0.35, 0.5, 0.7, 0.95];  // sum 2.75 × basis to max a part
+  function upgradeBasis(p) { return Math.max(num(p.price), TIER_BASIS[clamp(p.tier || 1, 1, 6)]); }
+  function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
+
+  function upgradesSrc(opt) {
+    if (opt && typeof opt === 'object') return opt;
+    var s = saveObj();
+    return (s && s.upgrades && typeof s.upgrades === 'object') ? s.upgrades : {};
+  }
+  function levelOf(p, ups) {
+    if (!p) return 0;
+    var l = Math.floor(num(ups[p.id]));
+    return clamp(l, 0, p.maxUpgrade || 0);
+  }
+  function upgradeLevel(id) { return levelOf(get(id), upgradesSrc(null)); }
+
+  function upgradeCost(id, toLevel) {
+    var p = get(id);
+    if (!p || !p.maxUpgrade) return null;
+    var to = (toLevel == null) ? upgradeLevel(id) + 1 : Math.floor(num(toLevel));
+    if (to < 1 || to > p.maxUpgrade) return null;
+    return round5(upgradeBasis(p) * UPG_COST_MUL[to]);
+  }
+  // total scrap to take a part from level `from` (default 0) to `to` (default max)
+  function upgradeCostTotal(id, from, to) {
+    var p = get(id); if (!p || !p.maxUpgrade) return 0;
+    var a = from == null ? 0 : from, b = to == null ? p.maxUpgrade : to, t = 0;
+    for (var l = a + 1; l <= b; l++) t += upgradeCost(id, l) || 0;
+    return t;
+  }
+
+  // the part's stats with upgrade level L applied (fresh objects, original untouched)
+  function upgradedStats(p, L) {
+    var st = p.stats || {}, out = {}, k;
+    for (k in st) if (has(st, k)) out[k] = st[k];
+    if (!L) return out;
+    var u = UPG[p.slot] || {};
+    ['hpMax', 'airControl', 'armorReduce', 'power', 'topSpeed', 'energyMax', 'grip', 'brake'].forEach(function (key) {
+      if (has(u, key) && num(st[key]) > 0) out[key] = st[key] * (1 + u[key] * L);
+    });
+    if (has(u, 'useMul') && has(st, 'useMul')) out.useMul = st.useMul * (1 + u.useMul * L);
+    if (has(u, 'suspDamping') && has(st, 'suspDamping')) out.suspDamping = st.suspDamping + u.suspDamping * L;
+    if (has(u, 'suspTravel') && has(st, 'suspTravel')) out.suspTravel = st.suspTravel * (1 + u.suspTravel * L);
+    if (has(u, 'stewHeal') && has(st, 'stewHeal')) out.stewHeal = st.stewHeal * (1 + u.stewHeal * L);
+    if (st.boost) {
+      out.boost = {
+        force: num(st.boost.force) * (1 + num(u.boostForce) * L),
+        max: num(st.boost.max) * (1 + num(u.boostMax) * L),
+        regen: num(st.boost.regen)
+      };
+    }
+    if (st.weapon) {
+      out.weapon = {
+        kind: st.weapon.kind,
+        dmg: st.weapon.dmg * (1 + num(u.dmg) * L),
+        rate: st.weapon.rate * (1 + num(u.rate) * L),
+        range: st.weapon.range * (1 + num(u.range) * L),
+        energy: st.weapon.energy
+      };
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ wear
+  var WEAR_ZONES = ['motor', 'wheels', 'frame'];
+  function wearSrc(opt) {
+    var src = opt;
+    if (src === undefined) { var s = saveObj(); src = s && s.wear; }
+    var w = {};
+    WEAR_ZONES.forEach(function (z) { w[z] = clamp(num(src && src[z]), 0, 1); });
+    return w;
+  }
+
+  // ------------------------------------------------------------------ compatibility
+  var MSG_OK = { it: 'Tutto compatibile. Si parte!', de: 'Alles passt zusammen. Los geht\'s!' };
+
+  function compat(loadout) {
+    var P = resolve(loadout);
+    var fuel = P.motor.stats.fuel || 'battery';
+    var et = P.energy.stats.energyType || 'battery';
+    if (fuelOk(fuel, et)) return { ok: true, code: 'ok', msg: MSG_OK };
+    if (fuel === 'petrol' && (P.motor.visual.kind === 'jet' || P.motor.visual.kind === 'rocket')) {
+      return {
+        ok: false, code: 'jet_on_battery',
+        msg: { it: P.motor.visual.kind === 'rocket'
+                 ? 'Il razzo vuole carburante, non una batteria! Monta una tanica, un serbatoio o una cella ibrida.'
+                 : 'La turbina vuole carburante, non una batteria! Monta una tanica, un serbatoio o una cella ibrida.',
+               de: P.motor.visual.kind === 'rocket'
+                 ? 'Die Rakete will Treibstoff, keine Batterie! Bau einen Kanister, einen Tank oder eine Hybridzelle ein.'
+                 : 'Die Turbine will Treibstoff, keine Batterie! Bau einen Kanister, einen Tank oder eine Hybridzelle ein.' }
+      };
+    }
+    if (fuel === 'petrol') {
+      return {
+        ok: false, code: 'petrol_on_battery',
+        msg: { it: 'Il motore a benzina non funziona con la batteria! Monta una tanica, un serbatoio o una cella ibrida.',
+               de: 'Der Benzinmotor läuft nicht mit der Batterie! Bau einen Kanister, einen Tank oder eine Hybridzelle ein.' }
+      };
+    }
+    return {
+      ok: false, code: 'electric_on_petrol',
+      msg: { it: 'Il motore elettrico non va a benzina! Monta una batteria o una cella ibrida.',
+             de: 'Der Elektromotor fährt nicht mit Benzin! Bau eine Batterie oder eine Hybridzelle ein.' }
+    };
+  }
+
+  // ------------------------------------------------------------------ stats
+  // wrong fuel: the engine only coughs and sputters — always clearly worse than the stock bike
+  var MISMATCH = { power: 0.2, powerCap: 18, topSpeed: 0.45, topSpeedCap: 6, energyUse: 1.8 };
+
+  // v5 "Fuoristrada": grip multiplier per terrain surface (physics: surface zones 'rock' | 'gravel' | 'mud' and
+  // boulder / rock solids) and how deep the tyre sinks into mud (1 = a thin city tyre, slows the bike most).
+  // Parts may override with stats.surf; otherwise the tyre's visual kind decides.
+  var SURF = {
+    old_city: { rock: 0.45, gravel: 0.42, mud: 0.38, sink: 1 },
+    knobby:   { rock: 0.86, gravel: 0.96, mud: 0.8, sink: 0.6 },
+    fat:      { rock: 0.88, gravel: 0.98, mud: 0.95, sink: 0.35 },
+    spiked:   { rock: 1.0, gravel: 0.88, mud: 0.74, sink: 0.55 },
+    tracks:   { rock: 1.25, gravel: 1.2, mud: 1.15, sink: 0.15 }
+  };
+  function surfaceGrip(tirePart, tireStats, susp) {
+    var base = (tireStats && tireStats.surf) || SURF[tirePart.visual && tirePart.visual.kind] || SURF.old_city;
+    // a suspension that keeps the tyre on the ground helps on broken rock and scree (up to +8 %)
+    var sb = 0.08 * clamp((num(susp && susp.suspTravel) - 0.03) / 0.25, 0, 1);
+    return { rock: round(base.rock * (1 + sb), 3), gravel: round(base.gravel * (1 + sb), 3), mud: round(base.mud, 3), sink: base.sink };
+  }
+
+  function combineBoosts(list) {
+    if (!list.length) return null;
+    var forces = list.map(function (b) { return num(b.force); }).sort(function (a, b) { return b - a; });
+    var force = forces[0];
+    for (var k = 1; k < forces.length; k++) force += forces[k] * 0.25;
+    var max = 0, regen = 0;
+    list.forEach(function (b) { max += num(b.max); regen += num(b.regen); });
+    return {
+      force: Math.round(clamp(force, 300, 1600)),
+      max: round(clamp(max, 1.5, 6), 2),
+      regen: round(clamp(regen, 0.05, 1), 3)
+    };
+  }
+
+  // opts: {upgrades:{partId:lvl}, wear:{motor,wheels,frame}} — default to RB.save.upgrades / RB.save.wear;
+  // pass {upgrades:{}, wear:null} for the pristine catalogue numbers.
+  function computeStats(loadout, opts) {
+    opts = opts || {};
+    var P = resolve(loadout);
+    var ups = upgradesSrc(opts.upgrades);
+    var wear = wearSrc(has(opts, 'wear') ? opts.wear : undefined);
+
+    var S = {}, L = {};
+    for (var q = 0; q < SLOTS.length; q++) {
+      var sl = SLOTS[q];
+      L[sl] = levelOf(P[sl], ups);
+      S[sl] = upgradedStats(P[sl], L[sl]);
+    }
+    var frame = S.frame, motor = S.motor, energy = S.energy;
+
+    var sum = { mass: RIDER_MASS, power: 0, topSpeed: 0, grip: 0, brake: 0, energyMax: 0, hpMax: 0, airControl: 0, wheelRadius: 0, armorReduce: 0 };
+    var extras = [], boosts = [];
+    var ok = fuelOk(motor.fuel || 'battery', energy.energyType || 'battery');
+    var stewSlots = 0, stewHeal = 1;
+
+    for (var k = 0; k < SLOTS.length; k++) {
+      var st = S[SLOTS[k]];
+      for (var key in sum) if (has(sum, key)) sum[key] += num(st[key]);
+      if (st.extras) st.extras.forEach(function (e) { if (extras.indexOf(e) < 0) extras.push(e); });
+      if (st.boost) {
+        // an engine's afterburner does nothing when it is starved of the right fuel
+        if (!(SLOTS[k] === 'motor' && !ok)) boosts.push(st.boost);
+      }
+      stewSlots += num(st.stewSlots);
+      if (st.stewHeal) stewHeal *= st.stewHeal;
+    }
+
+    var power = sum.power * (frame.powerMul || 1);
+    var topSpeed = sum.topSpeed;
+    var energyUse = num(motor.energyUse) * (energy.useMul || 1) * (S.tires.useMul || 1);   // v5: tracks are thirsty
+    if (!ok) {
+      power = Math.min(power * MISMATCH.power, MISMATCH.powerCap);
+      topSpeed = Math.min(topSpeed * MISMATCH.topSpeed, MISMATCH.topSpeedCap);
+      energyUse *= MISMATCH.energyUse;
+    }
+
+    var drive = motor.drive || 'front';
+    if (frame.awd && motor.awdCapable) drive = 'awd';
+
+    // pristine (unworn) values, then persistent wear: motor → power, wheels → grip, frame → hpMax
+    var powerU = clamp(power, 6, 240), gripU = clamp(sum.grip, 0.6, 1.5), hpU = clamp(sum.hpMax, 60, 300);
+    var powerW = Math.max(5, powerU * (1 - 0.5 * wear.motor));
+    var gripW = Math.max(0.42, gripU * (1 - 0.3 * wear.wheels));
+    var hpW = Math.max(39, hpU * (1 - 0.35 * wear.frame));
+
+    var susp = S.suspension;
+    var visual = {}, colors = {}, ids = {};
+    for (var s = 0; s < SLOTS.length; s++) {
+      var v = P[SLOTS[s]].visual || {};
+      visual[SLOTS[s]] = v.kind || 'none';
+      colors[SLOTS[s]] = v.color || null;
+      ids[SLOTS[s]] = P[SLOTS[s]].id;
+    }
+
+    var weapon = null;
+    if (S.weapon.weapon) {
+      var w = S.weapon.weapon;
+      weapon = { kind: w.kind, dmg: round(w.dmg, 1), rate: round(w.rate, 2), range: round(w.range, 2), energy: round(num(w.energy), 2),
+                 level: L.weapon };
+    }
+
+    return {
+      drive: drive,
+      power: round(powerW, 1),
+      topSpeed: round(clamp(topSpeed, 4, 34), 2),
+      mass: round(clamp(sum.mass, 75, 170), 1),
+      wheelRadius: round(clamp(sum.wheelRadius, 0.34, 0.46), 3),
+      grip: round(gripW, 3),
+      suspStiffness: clamp(num(susp.suspStiffness), 0, 1),
+      suspDamping: round(clamp(num(susp.suspDamping), 0, 1), 3),
+      suspTravel: round(clamp(num(susp.suspTravel) || 0.03, 0.03, 0.28), 3),
+      brake: round(clamp(sum.brake, 10, 180), 1),
+      brakeFrontOnly: !!P.brakes.stats.brakeFrontOnly,
+      energyType: energy.energyType || 'battery',
+      energyMax: Math.round(clamp(sum.energyMax, 20, 300)),
+      energyUse: round(clamp(energyUse, 0.9, 3.5), 3),
+      boost: combineBoosts(boosts),
+      hpMax: Math.round(hpW),
+      airControl: round(clamp(sum.airControl, 20, 140), 1),
+      extras: extras,
+      sound: motor.sound || 'electric_weak',
+      visual: visual,
+      // --- v2 ---
+      armorReduce: round(clamp(sum.armorReduce, 0, 0.6), 3),   // fraction of all damage absorbed
+      weapon: weapon,                                          // null | {kind,dmg,rate,range,energy,level}
+      stewMax: STEW_BASE + stewSlots,                          // stew capacity (stew pot adds room)
+      stewHeal: round(stewHeal, 3),                            // × heal of one stew (45 hp, wear 0.25)
+      upgrades: L,                                             // upgrade level per slot (render/ui pips)
+      wear: wear,                                              // persistent wear applied here
+      unworn: { power: round(powerU, 1), grip: round(gripU, 3), hpMax: Math.round(hpU) },  // before wear
+      // --- extensions (v1) ---
+      colors: colors,              // optional tint per slot (render may use)
+      ids: ids,                    // resolved part ids per slot
+      fuelOk: ok,                  // false → motor/energy mismatch (audio/render may sputter)
+      motorFuel: motor.fuel || 'battery',
+      // --- v5 "Fuoristrada" ---
+      tracks: !!S.tires.tracks,                                // tank tracks: belt rollers + coupled wheels (physics)
+      surfaceGrip: surfaceGrip(P.tires, S.tires, susp)         // {rock, gravel, mud, sink} grip × per surface
+    };
+  }
+
+  // ------------------------------------------------------------------ ratings (0..10 for UI bars)
+  function lin(v, a, b) { return clamp((v - a) / (b - a) * 10, 0, 10); }
+  function rating(stats) {
+    var s = stats || computeStats(null);
+    var pw = s.power / Math.max(1, s.mass);                 // power-to-weight (N·m per kg)
+    var boostBonus = s.boost ? s.boost.force / 1600 * 1.0 : 0;
+    var brakeScore = lin(s.brake, 0, 120) * (s.brakeFrontOnly ? 0.6 : 1);
+    var gripScore = lin(s.grip, 0.6, 1.5) * 0.6 + brakeScore * 0.25 + lin(s.suspTravel, 0, 0.28) * 0.15;
+    var rangeSec = s.energyMax / Math.max(0.1, s.energyUse);
+    var effHp = s.hpMax / (1 - clamp(num(s.armorReduce), 0, 0.6));   // hp the bike can really soak
+    var dps = s.weapon ? s.weapon.dmg * s.weapon.rate * (s.weapon.kind === 'tesla' ? 1.5 : 1) : 0;
+    return {
+      speed: round(lin(s.topSpeed, 4, 32), 1),
+      accel: round(clamp(lin(pw, 0.15, 1.45) + boostBonus, 0, 10), 1),
+      grip: round(clamp(gripScore, 0, 10), 1),
+      armor: round(lin(effHp, 50, 380), 1),
+      range: round(lin(rangeSec, 10, 85), 1),
+      firepower: round(lin(dps, 0, 110), 1),
+      air: round(lin(s.airControl, 20, 120), 1)
+    };
+  }
+
+  // ------------------------------------------------------------------ unlocks
+  function bossDefeated(type) {
+    if (!type) return true;
+    var s = saveObj();
+    if (s && s.bosses && s.bosses[type]) return true;
+    // finishing the boss level requires beating its boss (finishLocked), so a cleared boss level counts too
+    var L = levelList();
+    if (L) {
+      for (var k = 0; k < L.length; k++) {
+        var d = L[k];
+        if (d && d.boss && d.boss.type === type && levelDone(d.id)) return true;
+      }
+    }
+    return false;
+  }
+  function bossName(type) { return (BOSSES[type] && BOSSES[type].name) || { it: type, de: type }; }
+
+  function isOwned(id) {
+    var s = saveObj();
+    if (!s || !s.owned) return false;
+    return s.owned.indexOf(id) >= 0;
+  }
+
+  function isUnlocked(idOrPart) {
+    var p = typeof idOrPart === 'string' ? get(idOrPart) : idOrPart;
+    if (!p) return false;
+    if (p.unlockBoss) return bossDefeated(p.unlockBoss);
+    if (!p.unlockAt) return true;
+    return levelDone(p.unlockLevel);
+  }
+
+  // why is it locked? → {it,de} or null
+  function lockReason(idOrPart) {
+    var p = typeof idOrPart === 'string' ? get(idOrPart) : idOrPart;
+    if (!p || isUnlocked(p)) return null;
+    if (p.unlockBoss) {
+      var b = bossName(p.unlockBoss);
+      var acc = (BOSSES[p.unlockBoss] && BOSSES[p.unlockBoss].acc) || b.de;
+      return { it: 'Trofeo: sconfiggi ' + b.it + '.', de: 'Trophäe: Besiege ' + acc + '.' };
+    }
+    var n = levelName(p.unlockLevel);
+    return { it: 'Bloccato: finisci prima «' + n.it + '».', de: 'Gesperrt: Schaffe zuerst „' + n.de + '“.' };
+  }
+
+  // ------------------------------------------------------------------ the Officina gate
+  var NEED_OFFICINA = {
+    it: 'Qui puoi solo guardare. Per comprare, potenziare e riparare vai all\'Officina di Ġużè!',
+    de: 'Hier kannst du nur schauen. Zum Kaufen, Aufrüsten und Reparieren fahr zu Ġużès Werkstatt!'
+  };
+  function atOfficina() { var s = saveObj(); return !!(s && s.atOfficina); }
+  function fail(code, msg, extra) {
+    var r = { ok: false, code: code, msg: msg, reason: msg };
+    if (extra) for (var k in extra) if (has(extra, k)) r[k] = extra[k];
+    return r;
+  }
+  function scrapOf() { var s = saveObj(); return s ? num(s.scrap) : 0; }
+  function missingMsg(miss) {
+    return { it: 'Ti mancano ' + miss + ' rottami.', de: 'Dir fehlen ' + miss + ' Schrottteile.' };
+  }
+
+  // → {ok, code:'ok'|'unknown'|'owned'|'locked'|'scrap'|'officina', msg:{it,de}, reason, price, affordable}
+  // ('officina' is reported last, so a shop window still knows whether the part would be affordable)
+  function canBuy(id) {
+    var p = get(id);
+    if (!p) return fail('unknown', { it: 'Pezzo sconosciuto.', de: 'Unbekanntes Teil.' });
+    if (isOwned(id)) return fail('owned', { it: 'Ce l\'hai già!', de: 'Hast du schon!' });
+    if (!isUnlocked(p)) return fail('locked', lockReason(p), { price: p.price });
+    var have = scrapOf();
+    if (have < p.price) return fail('scrap', missingMsg(p.price - have), { price: p.price, affordable: false });
+    if (!atOfficina()) return fail('officina', NEED_OFFICINA, { price: p.price, affordable: true });
+    return { ok: true, code: 'ok', msg: { it: 'Comprato!', de: 'Gekauft!' }, price: p.price, affordable: true };
+  }
+
+  // deducts scrap, adds to owned, persists. Does not equip. Only at the Officina.
+  function buy(id) {
+    var r = canBuy(id);
+    if (!r.ok) return r;
+    var s = saveObj();
+    s.scrap -= get(id).price;
+    s.owned.push(id);
+    persist();
+    RB.bus && RB.bus.emit && RB.bus.emit('partBought', { id: id, price: get(id).price });
+    return r;
+  }
+
+  // equips an owned part into the current save loadout (works anywhere); returns compat() of the new loadout
+  function equip(id) {
+    var p = get(id), s = saveObj();
+    if (!p || !s) return { ok: false, code: 'unknown', msg: { it: 'Pezzo sconosciuto.', de: 'Unbekanntes Teil.' } };
+    if (!isOwned(id) && p.price > 0) return { ok: false, code: 'not_owned', msg: { it: 'Prima devi comprarlo.', de: 'Du musst es zuerst kaufen.' } };
+    s.loadout = withPart(s.loadout || STARTER, null);
+    s.loadout[p.slot] = id;
+    persist();
+    return compat(s.loadout);
+  }
+
+  // → {ok, code:'ok'|'unknown'|'not_owned'|'max'|'scrap'|'officina', msg, reason, cost, level, max}
+  function canUpgrade(id) {
+    var p = get(id);
+    if (!p) return fail('unknown', { it: 'Pezzo sconosciuto.', de: 'Unbekanntes Teil.' });
+    var lvl = upgradeLevel(id);
+    var info = { level: lvl, max: p.maxUpgrade || 0 };
+    if (!p.maxUpgrade) return fail('max', { it: 'Questo pezzo non si può potenziare.', de: 'Dieses Teil kann man nicht aufrüsten.' }, info);
+    if (!isOwned(id) && p.price > 0) return fail('not_owned', { it: 'Prima devi comprarlo.', de: 'Du musst es zuerst kaufen.' }, info);
+    if (lvl >= p.maxUpgrade) return fail('max', { it: 'Livello massimo! Ġużè non può fare di più.', de: 'Höchststufe! Ġużè kann nicht mehr herausholen.' }, info);
+    var cost = upgradeCost(id, lvl + 1);
+    info.cost = cost;
+    var have = scrapOf();
+    if (have < cost) return fail('scrap', missingMsg(cost - have), info);
+    if (!atOfficina()) return fail('officina', NEED_OFFICINA, info);
+    return { ok: true, code: 'ok', msg: { it: 'Potenziato al livello ' + (lvl + 1) + '!', de: 'Auf Stufe ' + (lvl + 1) + ' aufgerüstet!' },
+             cost: cost, level: lvl, max: p.maxUpgrade };
+  }
+
+  function upgrade(id) {
+    var r = canUpgrade(id);
+    if (!r.ok) return r;
+    var s = saveObj();
+    if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = {};
+    s.scrap -= r.cost;
+    s.upgrades[id] = r.level + 1;
+    r.level = r.level + 1;
+    persist();
+    RB.bus && RB.bus.emit && RB.bus.emit('partUpgraded', { id: id, level: r.level, cost: r.cost });
+    return r;
+  }
+
+  // stat & rating differences of the next upgrade level of `id` (assumed equipped in `loadout`)
+  function upgradeDelta(loadout, id) {
+    var p = get(id); if (!p) return null;
+    var lo = withPart(loadout || (saveObj() && saveObj().loadout) || STARTER, id);
+    var ups = {}, src = upgradesSrc(null), k;
+    for (k in src) if (has(src, k)) ups[k] = src[k];
+    var cur = levelOf(p, ups);
+    var a = computeStats(lo, { upgrades: ups, wear: null });
+    ups[id] = Math.min(cur + 1, p.maxUpgrade || 0);
+    var b = computeStats(lo, { upgrades: ups, wear: null });
+    return diffStats(a, b);
+  }
+
+  // ------------------------------------------------------------------ repairs
+  // scrap per zone for a fully wrecked zone; scales with the tier of the parts in that zone
+  function repairBase(zone, P) {
+    if (zone === 'motor') return 30 + 15 * (P.motor.tier || 1);
+    if (zone === 'wheels') return 20 + 10 * (P.tires.tier || 1);
+    return 25 + 15 * (P.frame.tier || 1);
+  }
+  // → {motor, wheels, frame, all} scrap ("all" = 10 % discount for a full service)
+  function repairCost(wear, loadout) {
+    var w = wearSrc(wear === undefined ? undefined : wear);
+    var s = saveObj();
+    var P = resolve(loadout || (s && s.loadout) || STARTER);
+    var out = { motor: 0, wheels: 0, frame: 0, all: 0 };
+    var n = 0, sum = 0;
+    WEAR_ZONES.forEach(function (z) {
+      var c = w[z] < 0.01 ? 0 : Math.max(2, Math.ceil(w[z] * repairBase(z, P)));
+      out[z] = c; sum += c; if (c) n++;
+    });
+    out.all = n > 1 ? Math.max(2, Math.floor(sum * 0.9)) : sum;
+    return out;
+  }
+
+  function canRepair(zone) {
+    var z = zone || 'all';
+    if (z !== 'all' && WEAR_ZONES.indexOf(z) < 0) return fail('unknown', { it: 'Zona sconosciuta.', de: 'Unbekannter Bereich.' });
+    var cost = repairCost()[z];
+    if (!cost) return fail('none', { it: 'Non c\'è niente da riparare!', de: 'Da gibt es nichts zu reparieren!' }, { cost: 0 });
+    var have = scrapOf();
+    if (have < cost) return fail('scrap', missingMsg(cost - have), { cost: cost });
+    if (!atOfficina()) return fail('officina', NEED_OFFICINA, { cost: cost });
+    return { ok: true, code: 'ok', cost: cost, zone: z,
+             msg: { it: 'Riparato! Ġużè dice: «Come nuova!»', de: 'Repariert! Ġużè sagt: „Wie neu!“' } };
+  }
+
+  function repair(zone) {
+    var r = canRepair(zone);
+    if (!r.ok) return r;
+    var s = saveObj();
+    if (!s.wear || typeof s.wear !== 'object') s.wear = { motor: 0, wheels: 0, frame: 0 };
+    s.scrap -= r.cost;
+    (r.zone === 'all' ? WEAR_ZONES : [r.zone]).forEach(function (z) { s.wear[z] = 0; });
+    persist();
+    RB.bus && RB.bus.emit && RB.bus.emit('repaired', { zone: r.zone, cost: r.cost });
+    return r;
+  }
+
+  // ------------------------------------------------------------------ loadout helpers
+  // copy of loadout with one part swapped in (id may be null → plain copy); fills missing slots (v1 saves: weapon)
+  function withPart(loadout, id) {
+    var out = {}, src = loadout || STARTER;
+    for (var k = 0; k < SLOTS.length; k++) {
+      var cur = get(src[SLOTS[k]]);
+      out[SLOTS[k]] = (cur && cur.slot === SLOTS[k]) ? cur.id : STARTER[SLOTS[k]];
+    }
+    var p = get(id);
+    if (p) out[p.slot] = p.id;
+    return out;
+  }
+
+  var DELTA_KEYS = ['power', 'topSpeed', 'mass', 'grip', 'brake', 'energyMax', 'energyUse', 'hpMax', 'airControl', 'wheelRadius', 'suspTravel', 'armorReduce'];
+  function diffStats(a, b) {
+    var d = {};
+    DELTA_KEYS.forEach(function (k) { d[k] = round(num(b[k]) - num(a[k]), 3); });
+    var wa = a.weapon, wb = b.weapon;
+    d.weaponDps = round((wb ? wb.dmg * wb.rate : 0) - (wa ? wa.dmg * wa.rate : 0), 1);
+    var ra = rating(a), rb = rating(b), dr = {};
+    for (var k in ra) if (has(ra, k)) dr[k] = round(rb[k] - ra[k], 1);
+    return { stats: d, rating: dr, before: a, after: b };
+  }
+  // stat & rating differences if part `id` replaced the current part of its slot in `loadout`
+  function delta(loadout, id) {
+    var r = diffStats(computeStats(loadout), computeStats(withPart(loadout, id)));
+    r.compat = compat(withPart(loadout, id));
+    return r;
+  }
+
+  // ------------------------------------------------------------------ export
+  RB.parts = {
+    list: LIST,
+    slots: SLOTS,
+    slotInfo: SLOT_INFO,
+    starterLoadout: STARTER,
+    riderMass: RIDER_MASS,
+    maxUpgrade: MAX_UPGRADE,
+    stewBase: STEW_BASE,
+    wearZones: WEAR_ZONES,
+    bosses: BOSSES,
+    get: get,
+    bySlot: bySlot,
+    computeStats: computeStats,
+    rating: rating,
+    compat: compat,
+    // shop / Officina
+    atOfficina: atOfficina,
+    needOfficinaMsg: NEED_OFFICINA,
+    isOwned: isOwned,
+    isUnlocked: isUnlocked,
+    lockReason: lockReason,
+    bossDefeated: bossDefeated,
+    bossName: bossName,
+    canBuy: canBuy,
+    buy: buy,
+    equip: equip,
+    upgradeLevel: upgradeLevel,
+    upgradeCost: upgradeCost,
+    upgradeCostTotal: upgradeCostTotal,
+    canUpgrade: canUpgrade,
+    upgrade: upgrade,
+    upgradeDelta: upgradeDelta,
+    repairCost: repairCost,
+    canRepair: canRepair,
+    repair: repair,
+    // helpers
+    levelIdAt: levelIdAt,
+    withPart: withPart,
+    delta: delta
+  };
+})();
