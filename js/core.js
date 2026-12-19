@@ -80,8 +80,10 @@
       // learn: 'it' = learn Italian (German help) | 'de' = learn German (Italian help) | 'es' = learn Spanish
       // (German help); learnChosen: the
       // language chooser was answered (old saves get it once, with Italian preselected)
-      settings: { sound: true, music: true, tts: true, german: 'show', haptics: true, learn: 'it', learnChosen: false, hype: true },
-      stats: { crashes: 0, distance: 0, quizOk: 0, quizKo: 0, wordsCollected: 0, playTime: 0, kills: 0, stewEaten: 0 },
+      // v13: difficulty ('facile'|'normale'|'difficile'|'estremo'|'ultra'); difficultyChosen is left out on purpose:
+      // normalize() derives it for old saves (they already answered the language chooser → no new chooser)
+      settings: { sound: true, music: true, tts: true, german: 'show', haptics: true, learn: 'it', learnChosen: false, hype: true, difficulty: 'normale' },
+      stats: { crashes: 0, distance: 0, quizOk: 0, quizKo: 0, wordsCollected: 0, playTime: 0, kills: 0, stewEaten: 0, ultraBosses: 0 },
       upgrades: {},
       wear: { motor: 0, wheels: 0, frame: 0 },
       inventory: { jackfruit: 0, stew: 0 },
@@ -123,10 +125,12 @@
     for (k in d.settings) if (s.settings[k] === undefined) s.settings[k] = d.settings[k];
     if (s.settings.learn !== 'de' && s.settings.learn !== 'es') s.settings.learn = 'it';
     s.settings.learnChosen = s.settings.learnChosen === true;
+    if (DIFF_IDS.indexOf(s.settings.difficulty) < 0) s.settings.difficulty = 'normale';
+    s.settings.difficultyChosen = s.settings.difficultyChosen === undefined ? s.settings.learnChosen : s.settings.difficultyChosen === true;
     for (k in d.stats) s.stats[k] = num(s.stats[k], 0);
     for (k in s.upgrades) {
       if (!Object.prototype.hasOwnProperty.call(s.upgrades, k)) continue;
-      s.upgrades[k] = Math.min(5, nonNegInt(s.upgrades[k]));
+      s.upgrades[k] = Math.min(10, nonNegInt(s.upgrades[k]));      // v13: Follia levels 6..10
       if (!s.upgrades[k]) delete s.upgrades[k];
     }
     s.wear = { motor: clamp01(s.wear.motor), wheels: clamp01(s.wear.wheels), frame: clamp01(s.wear.frame) };
@@ -219,10 +223,61 @@
     }
   };
 
+  // ------------------------------------------------------------------ v13 difficulty modes
+  // Normale is all 1 (plays exactly as before). Harder = more, tougher, angrier raiders, thirstier bikes, dearer
+  // repairs — and bigger rewards. ULTRA BOSS TUNG TUNG SAHUR: harder than Estremo everywhere, Tung Tung Sahur
+  // chases you in every level, bosses summon him, ×3 rewards.
+  var DIFF = {
+    facile:    { color: '#5fd08a', icon: '🌱', enemyCount: 0.7, enemyHp: 0.75, enemyDmg: 0.6, aggression: 0.8, bossHp: 0.75, bossDmg: 0.6,
+                 energyUse: 0.8, energyMax: 1.25, reward: 0.8, repair: 0.6, tungtung: false,
+                 name: { it: 'Facile', de: 'Leicht', es: 'Fácil' }, short: { it: 'Facile', de: 'Leicht', es: 'Fácil' },
+                 desc: { it: 'Più energia, colpi più deboli, meno predoni. Per imparare con calma.', de: 'Mehr Energie, schwächere Treffer, weniger Plünderer. Zum Lernen in Ruhe.', es: 'Más energía, golpes más débiles, menos saqueadores. Para aprender con calma.' } },
+    normale:   { color: '#7df9ff', icon: '⚙', enemyCount: 1, enemyHp: 1, enemyDmg: 1, aggression: 1, bossHp: 1, bossDmg: 1,
+                 energyUse: 1, energyMax: 1, reward: 1, repair: 1, tungtung: false,
+                 name: { it: 'Normale', de: 'Normal', es: 'Normal' }, short: { it: 'Normale', de: 'Normal', es: 'Normal' },
+                 desc: { it: 'Il gioco come è stato pensato.', de: 'Das Spiel, wie es gedacht ist.', es: 'El juego tal como fue pensado.' } },
+    difficile: { color: '#ffb347', icon: '🔥', enemyCount: 1.25, enemyHp: 1.2, enemyDmg: 1.25, aggression: 1.15, bossHp: 1.2, bossDmg: 1.25,
+                 energyUse: 1.1, energyMax: 1, reward: 1.3, repair: 1.2, tungtung: false,
+                 name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: { it: 'Difficile', de: 'Schwer', es: 'Difícil' },
+                 desc: { it: 'Più predoni, più forti e più cattivi. Più rottami.', de: 'Mehr Plünderer, stärker und gemeiner. Mehr Schrott.', es: 'Más saqueadores, más fuertes y más malos. Más chatarra.' } },
+    estremo:   { color: '#ff4d4d', icon: '💀', enemyCount: 1.5, enemyHp: 1.45, enemyDmg: 1.5, aggression: 1.3, bossHp: 1.45, bossDmg: 1.5,
+                 energyUse: 1.2, energyMax: 0.95, reward: 1.7, repair: 1.5, tungtung: false,
+                 name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: { it: 'Estremo', de: 'Extrem', es: 'Extremo' },
+                 desc: { it: 'Solo per piloti veri: ogni colpo fa male. Molti più rottami.', de: 'Nur für echte Fahrer: Jeder Treffer tut weh. Viel mehr Schrott.', es: 'Solo para pilotos de verdad: cada golpe duele. Mucha más chatarra.' } },
+    ultra:     { color: '#ff3df0', icon: '🥁', enemyCount: 1.8, enemyHp: 1.75, enemyDmg: 1.9, aggression: 1.5, bossHp: 1.8, bossDmg: 1.9,
+                 energyUse: 1.3, energyMax: 0.9, reward: 3, repair: 1.8, tungtung: true,
+                 name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' },
+                 short: { it: 'ULTRA', de: 'Ultra', es: 'Ultra' },
+                 desc: { it: 'Più duro di Estremo in tutto. Tung Tung Sahur ti insegue in ogni livello e i boss lo chiamano. Rottami ×3.', de: 'Härter als Extrem in allem. Tung Tung Sahur jagt dich in jedem Level und die Bosse rufen ihn. Schrott ×3.', es: 'Más duro que Extremo en todo. Tung Tung Sahur te persigue en cada nivel y los jefes lo llaman. Chatarra ×3.' } }
+  };
+  var DIFF_IDS = ['facile', 'normale', 'difficile', 'estremo', 'ultra'];
+  RB.difficulty = {
+    ids: DIFF_IDS,
+    table: DIFF,
+    get: function () { var d = RB.save && RB.save.settings && RB.save.settings.difficulty; return DIFF[d] ? d : 'normale'; },
+    // a fresh copy (callers may keep it); unknown id → the current mode
+    profile: function (id) {
+      var k = DIFF[id] ? id : RB.difficulty.get(), src = DIFF[k], out = { id: k, index: DIFF_IDS.indexOf(k) };
+      for (var f in src) if (Object.prototype.hasOwnProperty.call(src, f)) out[f] = src[f];
+      return out;
+    },
+    set: function (id) {
+      if (!DIFF[id]) return false;
+      var prev = RB.difficulty.get();
+      RB.save.settings.difficulty = id;
+      RB.store.save();
+      if (RB.bus && RB.bus.emit) RB.bus.emit('difficulty', { id: id, prev: prev });
+      return true;
+    },
+    reward: function () { return DIFF[RB.difficulty.get()].reward; },
+    isUltra: function () { return RB.difficulty.get() === 'ultra'; }
+  };
+
   // ------------------------------------------------------------------ input
   // v4: dodge (Q/K or the touch button) and `keyboard` (true from the first keydown: ui shows key hints)
-  RB.input = { gas: 0, brake: 0, boost: false, fire: false, dodge: false, keyboard: false,
-    _touchGas: 0, _touchBrake: 0, _touchBoost: false, _touchFire: false, _touchDodge: false };
+  // v13: fury (R or the touch button) = trigger FURIA TOTALE when the meter is full
+  RB.input = { gas: 0, brake: 0, boost: false, fire: false, dodge: false, fury: false, keyboard: false,
+    _touchGas: 0, _touchBrake: 0, _touchBoost: false, _touchFire: false, _touchDodge: false, _touchFury: false };
   var keys = {};
   function applyKeys() {
     RB.input.gas = (keys.ArrowRight || keys.KeyD || keys.ArrowUp || keys.KeyW) ? 1 : (RB.input._touchGas || 0);
@@ -230,6 +285,7 @@
     RB.input.boost = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || RB.input._touchBoost);
     RB.input.fire = !!(keys.KeyF || keys.Enter || keys.NumpadEnter || keys.KeyJ || RB.input._touchFire);
     RB.input.dodge = !!(keys.KeyQ || keys.KeyK || RB.input._touchDodge);
+    RB.input.fury = !!(keys.KeyR || RB.input._touchFury);
   }
   RB.input.set = function (name, v) {        // used by ui touch controls: set('gas',1)
     if (name === 'gas') RB.input._touchGas = v ? 1 : 0;
@@ -237,17 +293,18 @@
     else if (name === 'boost') RB.input._touchBoost = !!v;
     else if (name === 'fire') RB.input._touchFire = !!v;
     else if (name === 'dodge') RB.input._touchDodge = !!v;
+    else if (name === 'fury') RB.input._touchFury = !!v;
     applyKeys();
   };
   RB.input.clear = function () {
-    keys = {}; RB.input._touchGas = 0; RB.input._touchBrake = 0; RB.input._touchBoost = false; RB.input._touchFire = false; RB.input._touchDodge = false; applyKeys();
+    keys = {}; RB.input._touchGas = 0; RB.input._touchBrake = 0; RB.input._touchBoost = false; RB.input._touchFire = false; RB.input._touchDodge = false; RB.input._touchFury = false; applyKeys();
   };
   // v4: the key handler as a function (tests feed it fake events; boot wires it to window)
   RB.input.key = function (code, down) {
     if (down) RB.input.keyboard = true;
     keys[code] = !!down; applyKeys();
   };
-  var NO_INPUT = { gas: 0, brake: 0, boost: false, fire: false, dodge: false };
+  var NO_INPUT = { gas: 0, brake: 0, boost: false, fire: false, dodge: false, fury: false };
 
   // ------------------------------------------------------------------ texts (fallbacks when data has no such phrase kind)
   var TEXT = {
@@ -314,6 +371,8 @@
   function wearSum(st) { var w = st && st.wear; return w ? num(w.motor, 0) + num(w.wheels, 0) + num(w.frame, 0) : 0; }
   function copyWear(w) { return { motor: clamp01(w && w.motor), wheels: clamp01(w && w.wheels), frame: clamp01(w && w.frame) }; }
 
+  // FURIA TOTALE tuning: seconds of rage, and how much each deed fills the meter (1 = full)
+  var FURY = { dur: 6, trick: 0.06, trickBig: 0.14, comboPer1000: 0.1, kill: 0.1, nearMiss: 0.06, sahur: 0.4 };
   var BOSS_REWARD = { boss_pescatore: 60, boss_cavaliere: 100, boss_gigante: 140, boss_rottame: 150, boss_tempesta: 250, boss_corsaro: 400,
     boss_treno: 300, boss_elefante: 260, boss_regina: 500 };
 
@@ -416,7 +475,10 @@
         ended: false, robbed: null, cooked: 0,
         wearStart: copyWear(sim.state.wear || RB.save.wear),
         _slowT: 0, _slowK: 1, _stew: null, _tauntT: 0,
-        six7: { got: {}, paid: 0, n: 0, scrap: 0 }, _s7: { speedT: 0, air: false, x0: 0, t0: 0, lastScrap: 0 }
+        six7: { got: {}, paid: 0, n: 0, scrap: 0 }, _s7: { speedT: 0, air: false, x0: 0, t0: 0, lastScrap: 0 },
+        // v13 FURIA TOTALE: meter 0..1 (tricks, combos, kills, near misses), ready when full, then t seconds left
+        fury: { meter: 0, active: false, t: 0, dur: FURY.dur, ready: false, count: 0 }, _furyKey: false,
+        difficulty: RB.difficulty.get()
       };
       if (RB.enemies && typeof RB.enemies.create === 'function') {
         try { s.enemies = RB.enemies.create(runtime, sim, stats) || null; } catch (e) { s.enemies = null; if (root.console) console.error('[enemies]', e); }
@@ -645,7 +707,12 @@
       var sdt = dt * s.timeScale * k;
       var inp = (st.crashed || s.over) ? NO_INPUT : RB.input;
       s._hpPrev = num(st.hp, 0); s._wearPrev = wearSum(st);
+      // FURIA TOTALE: a fresh press of R / the fury button fires it when the meter is full
+      var fk = !!(inp && inp.fury);
+      if (fk && !s._furyKey) game.fury();
+      s._furyKey = fk;
       s.sim.step(sdt, inp);
+      game._furyTick(s, sdt);
       if (s.enemies && s.enemies.update) s.enemies.update(sdt, inp);
       if (s.tricks && s.tricks.update) s.tricks.update(sdt, inp);
       game._six7Tick(s, dt);
@@ -657,6 +724,44 @@
       if (s._tauntT > 0) s._tauntT -= dt;
       if (!s.over && !st.crashed && !s.quiz) s.time += sdt;
       RB.save.stats.playTime += dt;
+    },
+
+    // ---- v13 FURIA TOTALE
+    // fill the meter (only while not raging); emits furyMeter and, when it tops out, furyReady
+    furyAdd: function (amount, why) {
+      var s = game.session; if (!s || s.over || !s.fury) return 0;
+      var f = s.fury;
+      if (f.active || !(amount > 0)) return f.meter;
+      var was = f.meter;
+      f.meter = Math.min(1, f.meter + amount);
+      if (f.meter !== was) RB.bus.emit('furyMeter', { meter: f.meter, why: why || null });
+      if (f.meter >= 1 && !f.ready) { f.ready = true; RB.bus.emit('furyReady', {}); sfx('boost'); }
+      return f.meter;
+    },
+    // trigger it (R key / touch button / tests). true when it started.
+    fury: function () {
+      var s = game.session; if (!s || s.over || s.paused || !s.fury) return false;
+      var f = s.fury, st = s.sim.state;
+      if (!f.ready || f.active || st.crashed || st.finished) return false;
+      f.active = true; f.ready = false; f.t = f.dur; f.count++;
+      if (s.sim.setFury) s.sim.setFury(true, f.dur);
+      RB.bus.emit('furyStart', { dur: f.dur });
+      if (RB.audio && RB.audio.hype) { try { RB.audio.hype(true, 'furia'); } catch (e) { } }
+      haptic(80);
+      return true;
+    },
+    _furyTick: function (s, dt) {
+      var f = s && s.fury; if (!f || !f.active) return;
+      var st = s.sim.state;
+      f.t -= dt;
+      if (f.t <= 0 || st.crashed || st.finished || s.over) game._furyEnd(s);
+    },
+    _furyEnd: function (s) {
+      var f = s && s.fury; if (!f || !f.active) return;
+      f.active = false; f.t = 0; f.meter = 0; f.ready = false;
+      if (s.sim && s.sim.setFury) s.sim.setFury(false);
+      RB.bus.emit('furyEnd', {});
+      RB.bus.emit('furyMeter', { meter: 0, why: 'end' });
     },
 
     _finish: function () {
@@ -682,7 +787,9 @@
       if (six7Time(s.time)) game.six7('time', { s: s });
       var finishBonus = 10 + (def.difficulty || 1) * 10;
       var starBonus = Math.max(0, stars - (prev.stars || 0)) * 15;
-      var total = s.scrap + finishBonus + starBonus;
+      var diffMul = RB.difficulty.reward();
+      var scrapBase = s.scrap + finishBonus + starBonus;
+      var total = Math.round(scrapBase * diffMul);        // v13: harder modes pay more (Normale ×1)
       RB.save.scrap += total;
       var firstClear = !prev.done;
       var trickBest = Math.max(nonNegInt(prev.trick), s.trickScore || 0);
@@ -696,6 +803,7 @@
         kind: 'level',
         levelId: def.id, time: s.time, parTime: def.parTime, stars: stars, newBest: prev.best == null || s.time < prev.best,
         scrapRide: s.scrap, finishBonus: finishBonus, starBonus: starBonus, scrapTotal: total,
+        diff: RB.difficulty.get(), diffMul: diffMul, scrapBase: scrapBase, furies: s.fury ? s.fury.count : 0,
         crates: s.crates.slice(), crateTotal: crateTotal,
         quizzes: { asked: s.quizzes.asked, correct: s.quizzes.correct }, firstClear: firstClear,
         trickPoints: s.trickScore || 0, bestCombo: s.bestCombo, trickBest: trickBest,
@@ -715,6 +823,8 @@
     },
 
     _finishTrip: function (s) {
+      var tripMul = RB.difficulty.reward();
+      if (tripMul !== 1) s.scrap = Math.round(s.scrap * tripMul);
       RB.save.scrap += s.scrap;
       RB.save.trips++;
       RB.save.atOfficina = true;
@@ -900,6 +1010,7 @@
       else if (/front|avanti/.test(id)) s.flips.front += n;
       var pts = num(e.points, 0), mult = num(e.mult, 1);
       if (pts >= 800 || mult >= 4 || n >= 2) { game.slowmo(0.22, 0.45); haptic(25); }
+      game.furyAdd((pts >= 800 || n >= 2) ? FURY.trickBig : FURY.trick, 'trick');
     });
     RB.bus.on('comboEnd', function (e) {
       var s = live(); if (!s || !e) return;
@@ -908,6 +1019,7 @@
       if (pts > s.bestCombo) s.bestCombo = pts;
       if (sc > 0) { s.scrap += sc; sfx('scrap'); floatText('+' + sc + ' ⚙', s, 3.1, '#7df9ff'); }
       if (pts > 0 && String(pts).indexOf('67') >= 0) game.six7('combo', { s: s, value: pts });
+      if (pts > 0) game.furyAdd(Math.min(0.35, pts / 1000 * FURY.comboPer1000), 'combo');
     });
 
     // ---- enemies & bosses
@@ -918,13 +1030,16 @@
       if (sc > 0) s.scrap += sc;
       haptic(20);
       if (e && e.airborne) game.slowmo(0.18, 0.45);
+      game.furyAdd(FURY.kill, 'kill');
     });
+    RB.bus.on('nearMiss', function () { if (live()) game.furyAdd(FURY.nearMiss, 'nearMiss'); });
     RB.bus.on('playerHit', function (e) { if (live()) haptic(e && e.dmg > 15 ? 45 : 25); });
     // Tung Tung Tung Sahur (enemies.js easter egg): seen / beaten -> the meme pays 67
     RB.bus.on('sahurSpawn', function () { if (live()) RB.save.meme.sahurSeen++; });
     RB.bus.on('sahurDefeated', function () {
       var s = live(); if (!s) return;
       RB.save.meme.sahurBeaten++;
+      game.furyAdd(FURY.sahur, 'sahur');
       game.six7('sahur', { s: s, free: true });
       game.slowmo(0.5, 0.35);
     });
@@ -940,6 +1055,7 @@
       var b = e && e.boss;
       var type = (b && (b.type || (typeof b === 'string' ? b : null))) || s.boss || (s.def.boss && s.def.boss.type) || null;
       var reward = nonNegInt(e && e.scrap) || BOSS_REWARD[type] || 60;
+      if (RB.difficulty.isUltra()) RB.save.stats.ultraBosses = nonNegInt(RB.save.stats.ultraBosses) + 1;   // "Leggenda del Sahur"
       s.boss = type;
       s.bossDefeated = true;
       s.bossReward = reward;
@@ -1032,9 +1148,9 @@
         if (e._rbUI) return;                 // ui's menu / overlay / quiz keys took it (test DOMs lack stopImmediatePropagation)
         if (e.code === 'Escape' || e.code === 'KeyP') { if (game.screen === 'play') game.pause(); return; }
         if (e.code === 'KeyE') { if (game.screen === 'play' && !e.repeat) game.eatStew(); return; }
-        if (/^(Arrow|Space|Shift|Key[WASDFJQK]$|Enter|NumpadEnter)/.test(e.code)) {
+        if (/^(Arrow|Space|Shift|Key[WASDFJQKR]$|Enter|NumpadEnter)/.test(e.code)) {
           var onPlay = game.screen === 'play';
-          if (!onPlay && /Enter|Key[FJQK]/.test(e.code)) return;     // fire / dodge keys only matter while riding
+          if (!onPlay && /Enter|Key[FJQKR]/.test(e.code)) return;    // fire / dodge / fury keys only matter while riding
           RB.input.key(e.code, true); if (onPlay) e.preventDefault();
         }
       });

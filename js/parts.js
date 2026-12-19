@@ -25,7 +25,12 @@
   };
 
   var RIDER_MASS = 70;        // kg, rider + helmet + backpack full of pastizzi
-  var MAX_UPGRADE = 5;
+  var MAX_UPGRADE = 10;       // v13 "Follia": levels 6..10 above the old maximum 5
+  var MAX_NORMAL = 5;
+  var FOLLIA_FROM = 6;
+  // effect of an upgrade level: 1..5 as before, every Follia level counts double (10 → 15 normal steps)
+  function levelFactor(L) { L = L > 0 ? L : 0; return L <= MAX_NORMAL ? L : MAX_NORMAL + 2 * (L - MAX_NORMAL); }
+  function isFollia(L) { return L >= FOLLIA_FROM; }
   var STEW_BASE = 5;          // Nonna cooks at most 5 stews (contract) — the stew pot adds room
 
   // Levels are referenced by their position (1..30) because levels.js orders them by geography;
@@ -41,7 +46,11 @@
     boss_cavaliere: { level: 15, name: { it: 'il Cavaliere Nero',           de: 'der Schwarze Ritter' },      acc: 'den Schwarzen Ritter' },
     boss_tempesta:  { level: 20, name: { it: 'la Strega della Tempesta',    de: 'die Sturmhexe' },            acc: 'die Sturmhexe' },
     boss_gigante:   { level: 25, name: { it: 'il Gigante di Ġgantija',      de: 'der Riese von Ġgantija' },   acc: 'den Riesen von Ġgantija' },
-    boss_corsaro:   { level: 30, name: { it: 'il Gran Corsaro',             de: 'der Große Korsar' },         acc: 'den Großen Korsaren' }
+    boss_corsaro:   { level: 30, name: { it: 'il Gran Corsaro',             de: 'der Große Korsar', es: 'el Gran Corsario' },  acc: 'den Großen Korsaren' },
+    // v13: world 2 ("Malta di Sotto") bosses — their trophies are world-2 parts
+    boss_treno:     { level: 35, name: { it: 'il Treno Fantasma',           de: 'der Geisterzug', es: 'el Tren Fantasma' },     acc: 'den Geisterzug' },
+    boss_elefante:  { level: 40, name: { it: 'l\'Elefante di Ferro',        de: 'der Eiserne Elefant', es: 'el Elefante de Hierro' }, acc: 'den Eisernen Elefanten' },
+    boss_regina:    { level: 45, name: { it: 'la Regina della Ruggine',     de: 'die Königin des Rosts', es: 'la Reina del Óxido' }, acc: 'die Königin des Rosts' }
   };
 
   /*
@@ -72,9 +81,9 @@
     {
       id: 'frame_bmx', slot: 'frame', tier: 2, price: 50, unlockAt: 2,
       name: { it: 'La BMX arrugginita', de: 'Das rostige BMX' },
-      desc: { it: 'Leggera e agile: perfetta per saltare e fare le capriole in aria.',
-              de: 'Leicht und wendig: perfekt zum Springen und für Saltos in der Luft.' },
-      stats: { mass: 11, hpMax: 65, airControl: 42, wheelRadius: 0.34, topSpeed: 0.5, powerMul: 1.05 },
+      desc: { it: 'Leggera e agile, più robusta della bici da città. Per i primi salti va benissimo.',
+              de: 'Leicht und wendig, robuster als das Stadtrad. Für die ersten Sprünge genau richtig.' },
+      stats: { mass: 14, hpMax: 72, airControl: 27, wheelRadius: 0.35, topSpeed: 0.3, powerMul: 1.03 },
       visual: { kind: 'bmx_rust', color: '#a4532b' }
     },
     {
@@ -82,15 +91,15 @@
       name: { it: 'Il chopper di rottami', de: 'Der Schrott-Chopper' },
       desc: { it: 'Saldato con tre lavatrici e un vecchio cancello. Lungo, robusto e con le borse per l\'energia.',
               de: 'Geschweißt aus drei Waschmaschinen und einem alten Tor. Lang, robust und mit Taschen für Energie.' },
-      stats: { mass: 22, hpMax: 95, airControl: 24, wheelRadius: 0.36, topSpeed: 1, energyMax: 10, powerMul: 1.08, armorReduce: 0.03 },
+      stats: { mass: 22, hpMax: 95, airControl: 28, wheelRadius: 0.36, topSpeed: 1, energyMax: 10, powerMul: 1.08, armorReduce: 0.03 },
       visual: { kind: 'chopper_scrap', color: '#8c8f96' }
     },
     {
-      id: 'frame_raider', slot: 'frame', tier: 3, price: 160, unlockAt: 9,
+      id: 'frame_raider', slot: 'frame', tier: 3, price: 170, unlockAt: 9,
       name: { it: 'Il telaio da predone', de: 'Der Plünderer-Rahmen' },
       desc: { it: 'Rubato a un predone che dormiva: tubi saldati, punte dappertutto e un teschio di capra sul manubrio. Fa paura anche a te.',
               de: 'Einem schlafenden Plünderer geklaut: geschweißte Rohre, überall Stacheln und ein Ziegenschädel am Lenker. Macht sogar dir Angst.' },
-      stats: { mass: 20, hpMax: 105, airControl: 34, wheelRadius: 0.37, topSpeed: 1.5, energyMax: 5, powerMul: 1.12, armorReduce: 0.05 },
+      stats: { mass: 25, hpMax: 108, airControl: 34, wheelRadius: 0.37, topSpeed: 1.6, energyMax: 10, powerMul: 1.14, armorReduce: 0.04 },
       visual: { kind: 'raider_frame', color: '#7a3b22' }
     },
     {
@@ -102,11 +111,12 @@
       visual: { kind: 'moto_frame', color: '#c2402a' }
     },
     {
-      id: 'frame_bmx_festa', slot: 'frame', tier: 4, price: 180, unlockAt: 14,
+      id: 'frame_bmx_festa', slot: 'frame', tier: 4, price: 150, unlockAt: 14,
       name: { it: 'La BMX della festa', de: 'Das Dorffest-BMX' },
-      desc: { it: 'Dipinta con i colori della festa del paese e leggerissima. È nata per i salti mortali: un doppio salto all\'indietro? Facile!',
-              de: 'In den Farben des Dorffests bemalt und federleicht. Für Saltos geboren: ein doppelter Rückwärtssalto? Kinderspiel!' },
-      stats: { mass: 10, hpMax: 80, airControl: 62, wheelRadius: 0.35, topSpeed: 1, powerMul: 1.1 },
+      desc: { it: 'Dipinta con i colori della festa del paese e rinforzata con i tubi delle luminarie. Più forte del chopper e fatta per i salti mortali.',
+              de: 'In den Farben des Dorffests bemalt und mit den Rohren der Festbeleuchtung verstärkt. Stärker als der Chopper und für Saltos gemacht.' },
+      stats: { mass: 21, hpMax: 100, airControl: 31, wheelRadius: 0.36, topSpeed: 1.25, energyMax: 10, powerMul: 1.12, armorReduce: 0.03 },
+      geo: 'festa_geo',
       visual: { kind: 'bmx_rust', color: '#e2368a' }
     },
     {
@@ -114,7 +124,7 @@
       name: { it: 'Il destriero del Cavaliere Nero', de: 'Das Ross des Schwarzen Ritters' },
       desc: { it: 'Trofeo! Il telaio corazzato del Cavaliere Nero, con la croce di Malta sullo scudo. Ora è tuo: trattalo con rispetto.',
               de: 'Trophäe! Der gepanzerte Rahmen des Schwarzen Ritters, mit dem Malteserkreuz auf dem Schild. Jetzt gehört er dir: Behandle ihn mit Respekt.' },
-      stats: { mass: 30, hpMax: 150, airControl: 40, wheelRadius: 0.39, topSpeed: 2, energyMax: 15, powerMul: 1.2, armorReduce: 0.1 },
+      stats: { mass: 30, hpMax: 138, airControl: 40, wheelRadius: 0.39, topSpeed: 2.1, energyMax: 15, powerMul: 1.2, armorReduce: 0.08 },
       visual: { kind: 'knight_frame', color: '#23232b' }
     },
     {
@@ -122,7 +132,8 @@
       name: { it: 'Il telaio da rally', de: 'Der Rallye-Rahmen' },
       desc: { it: 'Un telaio da rally del deserto, saldato in un hangar di Ħal Far. Veloce, stabile e pieno di adesivi.',
               de: 'Ein Wüstenrallye-Rahmen, in einem Hangar in Ħal Far geschweißt. Schnell, stabil und voller Aufkleber.' },
-      stats: { mass: 27, hpMax: 135, airControl: 48, wheelRadius: 0.4, topSpeed: 2.5, energyMax: 20, powerMul: 1.22, armorReduce: 0.05 },
+      stats: { mass: 30, hpMax: 142, airControl: 48, wheelRadius: 0.4, topSpeed: 2.5, energyMax: 20, powerMul: 1.22, armorReduce: 0.08 },
+      geo: 'rally_geo',
       visual: { kind: 'moto_frame', color: '#e6c229' }
     },
     {
@@ -139,8 +150,8 @@
       name: { it: 'Il carro del Gran Corsaro', de: 'Der Kriegswagen des Großen Korsaren' },
       desc: { it: 'Trofeo finale! Un pezzo del convoglio del Gran Corsaro, ridotto a due ruote (più o meno). Enorme, corazzato, a trazione integrale. Adesso il re della strada sei tu.',
               de: 'Finale Trophäe! Ein Stück vom Konvoi des Großen Korsaren, auf zwei Räder geschrumpft (mehr oder weniger). Riesig, gepanzert, Allradantrieb. Jetzt bist du der König der Straße.' },
-      stats: { mass: 38, hpMax: 190, airControl: 56, wheelRadius: 0.43, topSpeed: 3.5, energyMax: 40, grip: 0.08,
-               powerMul: 1.35, awd: true, armorReduce: 0.12 },
+      stats: { mass: 36, hpMax: 190, airControl: 56, wheelRadius: 0.43, topSpeed: 3.5, energyMax: 40, grip: 0.08,
+               powerMul: 1.38, awd: true, armorReduce: 0.12 },
       visual: { kind: 'corsaro_rig', color: '#3b2a1e' }
     },
 
@@ -178,11 +189,11 @@
       visual: { kind: 'twostroke', color: '#c9ced6' }
     },
     {
-      id: 'motor_brushless', slot: 'motor', tier: 3, price: 140, unlockAt: 7,
+      id: 'motor_brushless', slot: 'motor', tier: 3, price: 125, unlockAt: 7,
       name: { it: 'Il motore del drone abbattuto', de: 'Der Motor der abgeschossenen Drohne' },
       desc: { it: 'Hai abbattuto un gabbiano meccanico e gli hai rubato il motore. Silenzioso, potente e a batteria.',
               de: 'Du hast eine mechanische Möwe abgeschossen und ihr den Motor geklaut. Leise, kräftig und mit Akku.' },
-      stats: { mass: 8, power: 96, topSpeed: 18.5, energyUse: 1.95, airControl: 5, fuel: 'battery', drive: 'rear', sound: 'electric' },
+      stats: { mass: 8, power: 96, topSpeed: 18.5, energyUse: 1.95, airControl: 4, fuel: 'battery', drive: 'rear', sound: 'electric' },
       visual: { kind: 'gokart_electric', color: '#2fd47a' }
     },
     {
@@ -207,7 +218,7 @@
       name: { it: 'Il motore del vecchio tram', de: 'Der Motor der alten Straßenbahn' },
       desc: { it: 'Malta aveva un tram elettrico fino al 1929. Il suo motore dormiva in un vecchio deposito... finché non l\'hai trovato tu.',
               de: 'Malta hatte bis 1929 eine elektrische Straßenbahn. Ihr Motor schlief in einem alten Depot... bis du ihn gefunden hast.' },
-      stats: { mass: 16, power: 150, topSpeed: 24, energyUse: 2.5, airControl: 6, fuel: 'battery', drive: 'rear',
+      stats: { mass: 16, power: 150, topSpeed: 25, energyUse: 2.5, airControl: 7, fuel: 'battery', drive: 'rear',
                sound: 'electric', awdCapable: true },
       visual: { kind: 'gokart_electric', color: '#c9a227' }
     },
@@ -221,21 +232,21 @@
       visual: { kind: 'jet', color: '#ff7a1a' }
     },
     {
-      id: 'motor_rocket', slot: 'motor', tier: 6, price: 260, unlockAt: 20, unlockBoss: 'boss_tempesta',
+      id: 'motor_rocket', slot: 'motor', tier: 6, price: 290, unlockAt: 20, unlockBoss: 'boss_tempesta',
       name: { it: 'Il razzo della Strega', de: 'Die Rakete der Hexe' },
       desc: { it: 'Trofeo! Il motore a razzo della Strega della Tempesta. Non ha un freno. Non ha senso. È perfetto.',
               de: 'Trophäe! Der Raketenmotor der Sturmhexe. Er hat keine Bremse. Er hat keinen Sinn. Er ist perfekt.' },
-      stats: { mass: 17, power: 176, topSpeed: 31, energyUse: 3.4, airControl: 26, fuel: 'petrol', drive: 'rear',
+      stats: { mass: 17, power: 180, topSpeed: 31, energyUse: 3.4, airControl: 26, fuel: 'petrol', drive: 'rear',
                sound: 'jet', awdCapable: true, boost: { force: 1500, max: 5, regen: 0.35 } },
       visual: { kind: 'rocket', color: '#9b4dff' }
     },
     {
-      id: 'motor_v8', slot: 'motor', tier: 6, price: 320, unlockAt: 24,
+      id: 'motor_v8', slot: 'motor', tier: 6, price: 330, unlockAt: 24,
       name: { it: 'Il V8 con il compressore', de: 'Der V8 mit Kompressor' },
-      desc: { it: 'Otto cilindri e un compressore che fischia sopra il motore. Beve come una nave e spinge come una tempesta.',
-              de: 'Acht Zylinder und ein pfeifender Kompressor obendrauf. Säuft wie ein Schiff und schiebt wie ein Sturm.' },
-      stats: { mass: 21, power: 186, topSpeed: 28, energyUse: 3.2, airControl: 10, fuel: 'petrol', drive: 'rear',
-               sound: 'vtwin', awdCapable: true },
+      desc: { it: 'Otto cilindri e un compressore che fischia sopra il motore: premi BOOST e il compressore urla. Beve come una nave e spinge come una tempesta.',
+              de: 'Acht Zylinder und ein pfeifender Kompressor obendrauf: Drück BOOST und der Kompressor kreischt. Säuft wie ein Schiff und schiebt wie ein Sturm.' },
+      stats: { mass: 21, power: 198, topSpeed: 32, energyUse: 3.3, airControl: 28, fuel: 'petrol', drive: 'rear',
+               sound: 'vtwin', awdCapable: true, boost: { force: 1550, max: 5.2, regen: 0.35, cap: 1 } },
       visual: { kind: 'supercharged_v8', color: '#b51f1f' }
     },
 
@@ -273,7 +284,7 @@
       visual: { kind: 'fuel_tank_big', color: '#b8321f' }
     },
     {
-      id: 'energy_lithium_xl', slot: 'energy', tier: 3, price: 100, unlockAt: 8,
+      id: 'energy_lithium_xl', slot: 'energy', tier: 3, price: 70, unlockAt: 8,
       name: { it: 'Il pacco di batterie dei monopattini', de: 'Der E-Scooter-Akkupack' },
       desc: { it: 'Venti batterie di monopattini abbandonati a Sliema, legate con il nastro adesivo. Tanta energia, poco peso.',
               de: 'Zwanzig Akkus von verlassenen E-Scootern aus Sliema, mit Klebeband zusammengebunden. Viel Energie, wenig Gewicht.' },
@@ -299,9 +310,9 @@
     {
       id: 'energy_war_tank', slot: 'energy', tier: 5, price: 200, unlockAt: 23,
       name: { it: 'Il serbatoio corazzato', de: 'Der gepanzerte Tank' },
-      desc: { it: 'Un serbatoio gigante con piastre d\'acciaio intorno. Se ti sparano, non esplode. Quasi mai.',
-              de: 'Ein riesiger Tank mit Stahlplatten drumherum. Wenn auf dich geschossen wird, explodiert er nicht. Fast nie.' },
-      stats: { mass: 15, energyMax: 215, energyType: 'petrol', useMul: 0.9, hpMax: 10, armorReduce: 0.03 },
+      desc: { it: 'Un serbatoio gigante con piastre d\'acciaio intorno e una valvola per il turbo d\'emergenza. Se ti sparano, non esplode. Quasi mai.',
+              de: 'Ein riesiger Tank mit Stahlplatten drumherum und einem Notfall-Turboventil. Wenn auf dich geschossen wird, explodiert er nicht. Fast nie.' },
+      stats: { mass: 15, energyMax: 225, energyType: 'petrol', useMul: 0.88, hpMax: 10, armorReduce: 0.03, boost: { force: 540, max: 2, regen: 0.22 } },
       visual: { kind: 'fuel_tank_big', color: '#3d3d3d' }
     },
     {
@@ -309,7 +320,7 @@
       name: { it: 'La cella al fico d\'India', de: 'Die Kaktusfeigen-Zelle' },
       desc: { it: 'Nonna dice che funziona con la marmellata di fichi d\'India. Nessuno ha il coraggio di chiederle come. Va bene per tutti i motori.',
               de: 'Nonna sagt, sie läuft mit Kaktusfeigenmarmelade. Niemand traut sich zu fragen, wie. Passt zu allen Motoren.' },
-      stats: { mass: 9, energyMax: 210, energyType: 'hybrid', useMul: 0.8, boost: { force: 620, max: 2.5, regen: 0.3 } },
+      stats: { mass: 9, energyMax: 215, energyType: 'hybrid', useMul: 0.8, hpMax: 12, armorReduce: 0.03, boost: { force: 620, max: 2.5, regen: 0.3 } },
       visual: { kind: 'hybrid_cell', color: '#e0399a' }
     },
 
@@ -333,9 +344,9 @@
     {
       id: 'tires_fat', slot: 'tires', tier: 2, price: 35, unlockAt: 4,
       name: { it: 'Le gomme larghe', de: 'Die Fatbike-Reifen' },
-      desc: { it: 'Larghissime! Galleggiano sulla sabbia e atterrano morbide. Un po\' più lente.',
-              de: 'Superbreit! Sie schweben über Sand und landen weich. Etwas langsamer.' },
-      stats: { mass: 3, grip: 1.1, wheelRadius: 0.03, topSpeed: -0.4, hpMax: 5 },
+      desc: { it: 'Larghissime! Galleggiano sulla sabbia e nel fango e atterrano morbide.',
+              de: 'Superbreit! Sie schweben über Sand und Schlamm und landen weich.' },
+      stats: { mass: 1.5, grip: 1.1, wheelRadius: 0.03, hpMax: 5 },
       visual: { kind: 'fat', color: '#303030' }
     },
     {
@@ -343,7 +354,7 @@
       name: { it: 'Le gomme da cross', de: 'Die Crossreifen' },
       desc: { it: 'Tasselli alti e mescola morbida. Più presa e più velocità sullo sterrato.',
               de: 'Hohe Stollen und weiche Gummimischung. Mehr Halt und mehr Tempo auf Schotter.' },
-      stats: { mass: 2, grip: 1.02, wheelRadius: 0.02, topSpeed: 0.6 },
+      stats: { traction: 0.05, mass: 1.5, grip: 1.12, wheelRadius: 0.03, topSpeed: 0.3, hpMax: 5, surf: { rock: 0.9, gravel: 0.99, mud: 0.96, sink: 0.33 } },
       visual: { kind: 'knobby', color: '#ff8c1a' }
     },
     {
@@ -351,7 +362,7 @@
       name: { it: 'Le gomme chiodate', de: 'Die Spikereifen' },
       desc: { it: 'Con chiodi d\'acciaio: si attaccano alla roccia, e le trappole di chiodi non ti fanno niente.',
               de: 'Mit Stahlspikes: Sie krallen sich in den Fels, und Nagelfallen machen dir nichts.' },
-      stats: { mass: 4, grip: 1.25, wheelRadius: 0.03, topSpeed: -0.3, extras: ['spikes'] },
+      stats: { mass: 1.5, grip: 1.25, wheelRadius: 0.03, topSpeed: 0.3, hpMax: 5, extras: ['spikes'], surf: { rock: 1.0, gravel: 1.0, mud: 0.97, sink: 0.32 } },
       visual: { kind: 'spiked', color: '#3a3a3a' }
     },
     {
@@ -359,15 +370,15 @@
       name: { it: 'Le gomme con le catene', de: 'Die Reifen mit Schneeketten' },
       desc: { it: 'Catene d\'acciaio intorno alle gomme (a Malta non nevica, ma a chi importa?). Mordono la roccia e niente le buca.',
               de: 'Stahlketten um die Reifen (auf Malta schneit es nie, aber egal). Sie beißen sich in den Fels, und nichts sticht sie kaputt.' },
-      stats: { mass: 6, grip: 1.32, wheelRadius: 0.04, topSpeed: -0.4, hpMax: 10, extras: ['spikes'] },
+      stats: { traction: 0.075, mass: 2, grip: 1.32, wheelRadius: 0.04, topSpeed: 0.4, hpMax: 10, extras: ['spikes'], surf: { rock: 1.05, gravel: 1.02, mud: 0.98, sink: 0.3 } },
       visual: { kind: 'spiked', color: '#9aa3ad' }
     },
     {
       id: 'tires_tractor', slot: 'tires', tier: 5, price: 180, unlockAt: 21,
       name: { it: 'Le gomme del trattore di Gozo', de: 'Die Traktorreifen aus Gozo' },
-      desc: { it: 'Prese da un trattore di Gozo che non ne aveva più bisogno (così dicono). Enormi, morbide e attaccate al terreno.',
-              de: 'Von einem Traktor auf Gozo, der sie nicht mehr brauchte (sagt man). Riesig, weich, und sie kleben am Boden.' },
-      stats: { mass: 8, grip: 1.38, wheelRadius: 0.06, topSpeed: -0.6, hpMax: 20 },
+      desc: { it: 'Prese da un trattore di Gozo che non ne aveva più bisogno (così dicono). Enormi, con i chiodi, attaccate al terreno anche nel fango.',
+              de: 'Von einem Traktor auf Gozo, der sie nicht mehr brauchte (sagt man). Riesig, mit Spikes, und sie kleben sogar im Schlamm am Boden.' },
+      stats: { traction: 0.09, mass: 2.5, grip: 1.38, wheelRadius: 0.05, topSpeed: 0.5, hpMax: 20, extras: ['spikes'], surf: { rock: 1.08, gravel: 1.05, mud: 1.05, sink: 0.25 } },
       visual: { kind: 'fat', color: '#1d1d1d' }
     },
     {
@@ -375,18 +386,18 @@
       name: { it: 'Le gomme da guerra', de: 'Die Kriegsreifen' },
       desc: { it: 'Gomme piene con chiodi d\'acciaio temperato. Non si bucano, non scivolano, non perdonano.',
               de: 'Vollgummireifen mit gehärteten Stahlspikes. Sie platzen nicht, rutschen nicht, verzeihen nichts.' },
-      stats: { mass: 7, grip: 1.44, wheelRadius: 0.05, hpMax: 15, extras: ['spikes'] },
+      stats: { traction: 0.105, mass: 2.5, grip: 1.44, wheelRadius: 0.05, topSpeed: 0.6, hpMax: 22, extras: ['spikes'], surf: { rock: 1.12, gravel: 1.08, mud: 1.06, sink: 0.22 } },
       visual: { kind: 'spiked', color: '#b0302a' }
     },
     {
       // v5 "Fuoristrada": tank tracks. Physics (stats.tracks): the belt couples both wheels (all-wheel drive),
       // road wheels along the bottom run carry the bike over boulders instead of the frame; heavy, slow, thirsty.
-      id: 'tires_tracks', slot: 'tires', tier: 5, price: 240, unlockAt: 8,
+      id: 'tires_tracks', slot: 'tires', tier: 5, price: 300, unlockAt: 8,
       name: { it: 'I cingoli', de: 'Die Kettenraupen', es: 'Las orugas' },
-      desc: { it: 'Cingoli d\'acciaio smontati da un vecchio escavatore di Ħal Far. Salgono su qualsiasi masso e non scivolano mai. Però sono pesanti, lenti e bevono energia, e in aria la bici vola come un frigorifero.',
-              de: 'Stahlketten von einem alten Bagger aus Ħal Far. Sie klettern über jeden Felsbrocken und rutschen nie. Aber sie sind schwer, langsam und durstig, und in der Luft fliegt das Rad wie ein Kühlschrank.',
-              es: 'Orugas de acero de una vieja excavadora de Ħal Far. Suben por cualquier roca y nunca resbalan. Pero pesan, son lentas y beben energía, y en el aire la bici vuela como una nevera.' },
-      stats: { mass: 16, grip: 1.42, wheelRadius: 0.02, topSpeed: -3, hpMax: 20, airControl: -12, useMul: 1.3, tracks: true },
+      desc: { it: 'Cingoli d\'acciaio smontati da un vecchio escavatore di Ħal Far e rifatti da Ġużè. Salgono su qualsiasi masso, non scivolano mai e sull\'asfalto vanno veloci come le gomme da guerra. Bevono solo un po\' di più.',
+              de: 'Stahlketten von einem alten Bagger aus Ħal Far, von Ġużè neu gebaut. Sie klettern über jeden Felsbrocken, rutschen nie und sind auf Asphalt so schnell wie die Kriegsreifen. Sie trinken nur etwas mehr.',
+              es: 'Orugas de acero de una vieja excavadora de Ħal Far, rehechas por Ġużè. Suben por cualquier roca, nunca resbalan y en el asfalto van tan rápido como los neumáticos de guerra. Solo beben un poco más.' },
+      stats: { traction: 0.06, mass: 8, grip: 1.48, wheelRadius: 0.02, topSpeed: 0.9, hpMax: 25, useMul: 1.08, tracks: true, extras: ['spikes'] },
       visual: { kind: 'tracks', color: '#7a5233' }
     },
 
@@ -528,7 +539,7 @@
       name: { it: 'La corazza completa', de: 'Die Vollpanzerung' },
       desc: { it: 'Acciaio dappertutto. Pesa tanto, ma i barili esplosivi ti fanno il solletico.',
               de: 'Überall Stahl. Sehr schwer, aber Sprengfässer kitzeln dich nur.' },
-      stats: { mass: 16, hpMax: 100, armorReduce: 0.18 },
+      stats: { mass: 16, hpMax: 100, armorReduce: 0.18, extras: ['spikes'] },
       visual: { kind: 'full_armor', color: '#4a4d52' }
     },
     {
@@ -536,7 +547,7 @@
       name: { it: 'Le piastre del Cavaliere', de: 'Die Ritterplatten' },
       desc: { it: 'L\'armatura dei Cavalieri di Malta, lucidata e rinforzata. È pesante, ma i colpi rimbalzano.',
               de: 'Die Rüstung der Malteserritter, poliert und verstärkt. Sie ist schwer, aber Treffer prallen ab.' },
-      stats: { mass: 14, hpMax: 110, armorReduce: 0.25 },
+      stats: { mass: 14, hpMax: 110, armorReduce: 0.25, extras: ['spikes'] },
       visual: { kind: 'knight_plate', color: '#c9ccd2' }
     },
     {
@@ -544,7 +555,7 @@
       name: { it: 'La corazza del luzzu', de: 'Die Luzzu-Panzerung' },
       desc: { it: 'Fatta con lo scafo di un luzzu, con l\'occhio dipinto davanti. Ti protegge... e ti guarda le spalle.',
               de: 'Aus dem Rumpf eines Luzzu gebaut, mit dem aufgemalten Auge vorne. Sie schützt dich... und hält dir den Rücken frei.' },
-      stats: { mass: 18, hpMax: 135, armorReduce: 0.3 },
+      stats: { mass: 18, hpMax: 135, armorReduce: 0.3, extras: ['spikes'] },
       visual: { kind: 'full_armor', color: '#1f6fd1' }
     },
 
@@ -582,7 +593,7 @@
       visual: { kind: 'scrap_cannon', color: '#7b6a55' }
     },
     {
-      id: 'weapon_ram_shield', slot: 'weapon', tier: 3, price: 120, unlockAt: 10,
+      id: 'weapon_ram_shield', slot: 'weapon', tier: 3, price: 60, unlockAt: 10,
       name: { it: 'Lo scudo con gli speroni', de: 'Der Schild mit Spornen' },
       desc: { it: 'Uno scudo di lamiera con tre speroni enormi. Protegge il motore e travolge i predoni.',
               de: 'Ein Blechschild mit drei riesigen Spornen. Schützt den Motor und walzt Plünderer nieder.' },
@@ -594,7 +605,7 @@
       name: { it: 'Il lanciafiamme da battaglia', de: 'Der Kampf-Flammenwerfer' },
       desc: { it: 'Un cono di fuoco di quattro metri. Brucia predoni, gabbiani meccanici, barili e, per sbaglio, le sopracciglia.',
               de: 'Ein vier Meter langer Feuerkegel. Verbrennt Plünderer, mechanische Möwen, Fässer und aus Versehen die Augenbrauen.' },
-      stats: { mass: 6, extras: ['flamer'], weapon: { kind: 'flamer', dmg: 6, rate: 10, range: 4, energy: 0.12 } },
+      stats: { mass: 6, extras: ['flamer'], weapon: { kind: 'flamer', dmg: 5.3, rate: 10, range: 4, energy: 0.12 } },
       visual: { kind: 'flamer_gun', color: '#ff5a1f' }
     },
     {
@@ -618,7 +629,7 @@
       name: { it: 'Il cannone a pastizzi doppio', de: 'Die doppelte Pastizzi-Kanone' },
       desc: { it: 'Due canne: una alla ricotta, una ai piselli. Nonna dice che è uno spreco di pastizzi. Ha ragione.',
               de: 'Zwei Läufe: einer mit Ricotta, einer mit Erbsen. Nonna sagt, das ist Pastizzi-Verschwendung. Sie hat recht.' },
-      stats: { mass: 8, weapon: { kind: 'pastizzi', dmg: 48, rate: 1.5, range: 17, energy: 1 } },
+      stats: { mass: 8, weapon: { kind: 'pastizzi', dmg: 57, rate: 1.5, range: 17, energy: 1 } },
       visual: { kind: 'pastizzi_cannon', color: '#ffcf5a' }
     },
 
@@ -642,41 +653,41 @@
     {
       id: 'extra_magnet', slot: 'extra', tier: 2, price: 45, unlockAt: 2,
       name: { it: 'La calamita', de: 'Der Magnet' },
-      desc: { it: 'Una grossa calamita da gru. Attira i rottami, le casse e i jackfruit da lontano.',
-              de: 'Ein großer Kranmagnet. Zieht Schrott, Kisten und Jackfruits von weitem an.' },
-      stats: { mass: 3, extras: ['magnet'] },
+      desc: { it: 'Una grossa calamita da gru, montata accanto alla pentola di Nonna (e alla trombetta). Attira i rottami, le casse e i jackfruit da lontano.',
+              de: 'Ein großer Kranmagnet, neben Nonnas Topf (und der Tröte) montiert. Zieht Schrott, Kisten und Jackfruits von weitem an.' },
+      stats: { mass: 4, stewSlots: 3, stewHeal: 1.25, extras: ['horn', 'magnet'] },
       visual: { kind: 'magnet', color: '#d83a2e' }
     },
     {
       id: 'extra_nitro', slot: 'extra', tier: 2, price: 85, unlockAt: 4,
       name: { it: 'La bombola di nitro', de: 'Die Nitroflasche' },
-      desc: { it: 'Premi BOOST e voli! La bombola si ricarica piano piano.',
-              de: 'Drück BOOST und flieg! Die Flasche lädt sich langsam wieder auf.' },
-      stats: { mass: 4, extras: ['nitro'], boost: { force: 950, max: 3.5, regen: 0.15 } },
+      desc: { it: 'Premi BOOST e voli! La bombola si ricarica piano piano. Ġużè l\'ha montata sul portapacchi insieme alla calamita e alla pentola di Nonna.',
+              de: 'Drück BOOST und flieg! Die Flasche lädt sich langsam wieder auf. Ġużè hat sie mit dem Magneten und Nonnas Topf auf den Gepäckträger geschraubt.' },
+      stats: { mass: 4, stewSlots: 3, stewHeal: 1.25, extras: ['horn', 'magnet', 'nitro'], boost: { force: 950, max: 3.5, regen: 0.15 } },
       visual: { kind: 'nitro_tank', color: '#3fd0ff' }
     },
     {
-      id: 'extra_stewpot', slot: 'extra', tier: 2, price: 60, unlockAt: 6,
+      id: 'extra_stewpot', slot: 'extra', tier: 2, price: 30, unlockAt: 6,
       name: { it: 'La pentola di Nonna', de: 'Nonnas Kochtopf' },
       desc: { it: 'La pentola di terracotta di Nonna Carmela, legata al portapacchi. Tiene caldo lo stuffat di jackfruit (vegano, niente coniglio!): tre porzioni in più, e cura di più.',
               de: 'Nonna Carmelas Tontopf, auf den Gepäckträger geschnallt. Hält Nonnas Jackfruit-Eintopf warm (vegan, kein Kaninchen!): drei Portionen mehr, und er heilt stärker.' },
-      stats: { mass: 3, stewSlots: 3, stewHeal: 1.25 },
+      stats: { mass: 3, stewSlots: 3, stewHeal: 1.25, extras: ['horn'] },
       visual: { kind: 'stew_pot', color: '#b5562b' }
     },
     {
-      id: 'extra_flamer', slot: 'extra', tier: 3, price: 100, unlockAt: 10,
+      id: 'extra_flamer', slot: 'extra', tier: 3, price: 110, unlockAt: 10,
       name: { it: 'Il lanciafiamme', de: 'Der Flammenwerfer' },
-      desc: { it: 'Brucia i barili davanti a te prima che esplodano. E scalda i pastizzi.',
-              de: 'Verbrennt die Fässer vor dir, bevor sie explodieren. Und wärmt die Pastizzi.' },
-      stats: { mass: 5, extras: ['flamer'] },
+      desc: { it: 'Bombola di nitro più lanciafiamme: brucia i barili davanti a te prima che esplodano. E scalda i pastizzi (e la pentola di Nonna).',
+              de: 'Nitroflasche plus Flammenwerfer: Verbrennt die Fässer vor dir, bevor sie explodieren. Und wärmt die Pastizzi (und Nonnas Topf).' },
+      stats: { mass: 8, stewSlots: 3, stewHeal: 1.3, extras: ['horn', 'magnet', 'nitro', 'flamer'], boost: { force: 980, max: 3.6, regen: 0.16 } },
       visual: { kind: 'flamer', color: '#ff5a1f' }
     },
     {
       id: 'extra_wings', slot: 'extra', tier: 3, price: 140, unlockAt: 11,
       name: { it: 'Le ali di lamiera', de: 'Die Blechflügel' },
-      desc: { it: 'Due ali di un vecchio aereo. In aria, con il gas, cadi più piano.',
-              de: 'Zwei Flügel von einem alten Flugzeug. In der Luft fällst du mit Gas langsamer.' },
-      stats: { mass: 5, airControl: 22, extras: ['wings'] },
+      desc: { it: 'Due ali di un vecchio aereo sopra tutto il resto (nitro, fiamme, calamita, pentola). In aria, con il gas, cadi più piano.',
+              de: 'Zwei Flügel von einem alten Flugzeug über allem anderen (Nitro, Flammen, Magnet, Topf). In der Luft fällst du mit Gas langsamer.' },
+      stats: { mass: 10, airControl: 22, stewSlots: 3, stewHeal: 1.3, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings'], boost: { force: 1000, max: 3.8, regen: 0.17 } },
       visual: { kind: 'wings', color: '#b9a27a' }
     },
     {
@@ -684,7 +695,7 @@
       name: { it: 'Le bombole gemelle', de: 'Die Zwillingsflaschen' },
       desc: { it: 'Due bombole di nitro collegate con un tubo da giardino. Più spinta, più durata, più paura.',
               de: 'Zwei Nitroflaschen, mit einem Gartenschlauch verbunden. Mehr Schub, länger, mehr Angst.' },
-      stats: { mass: 6, extras: ['nitro'], boost: { force: 1200, max: 4.5, regen: 0.22 } },
+      stats: { mass: 11, airControl: 24, stewSlots: 3, stewHeal: 1.3, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings'], boost: { force: 1200, max: 4.5, regen: 0.22 } },
       visual: { kind: 'nitro_tank', color: '#ff3df0' }
     },
     {
@@ -692,8 +703,219 @@
       name: { it: 'Le ali dell\'idrovolante', de: 'Die Flügel des Wasserflugzeugs' },
       desc: { it: 'Le ali di un vecchio idrovolante di Kalafrana. Con il vento delle scogliere voli davvero.',
               de: 'Die Flügel eines alten Wasserflugzeugs aus Kalafrana. Mit dem Klippenwind fliegst du wirklich.' },
-      stats: { mass: 6, airControl: 34, extras: ['wings'] },
+      stats: { mass: 12, airControl: 34, stewSlots: 4, stewHeal: 1.3, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings'], boost: { force: 1250, max: 4.6, regen: 0.24 } },
       visual: { kind: 'wings', color: '#d9c38a' }
+    },
+    // =============================================================== v13 "FOLLIA": crazy parts
+    // (every one is better than every cheaper part of its slot — test/partrating.js checks it in the harness)
+    {
+      id: 'frame_luzzu', slot: 'frame', tier: 6, price: 420, unlockAt: 26,
+      name: { it: 'Il Luzzu Volante', de: 'Das fliegende Luzzu', es: 'El Luzzu Volador' },
+      desc: { it: 'Lo scafo di un luzzu di Marsaxlokk, con l\'occhio di Osiride sulla prua, su due ruote. Se vai abbastanza veloce, plani sull\'acqua invece di affondare!',
+              de: 'Der Rumpf eines Luzzu aus Marsaxlokk, mit dem Auge des Osiris am Bug, auf zwei Rädern. Wenn du schnell genug bist, gleitest du übers Wasser statt zu versinken!',
+              es: 'El casco de un luzzu de Marsaxlokk, con el ojo de Osiris en la proa, sobre dos ruedas. Si vas lo bastante rápido, planeas sobre el agua en vez de hundirte.' },
+      stats: { mass: 36, hpMax: 200, airControl: 58, wheelRadius: 0.43, topSpeed: 3.7, energyMax: 45, grip: 0.08,
+               powerMul: 1.41, awd: true, armorReduce: 0.13, waterSkim: true },
+      visual: { kind: 'luzzu_boat', color: '#2b6cb0' }
+    },
+    {
+      id: 'frame_cattedrale', slot: 'frame', tier: 6, price: 480, unlockAt: 28,
+      name: { it: 'La Cattedrale', de: 'Die Kathedrale', es: 'La Catedral' },
+      desc: { it: 'Una moto da festa con un campanile, le campane, le luci della festa e i tubi dei fuochi d\'artificio. Quando arrivi, tutto il paese lo sente.',
+              de: 'Ein Festmotorrad mit Glockenturm, Glocken, Festbeleuchtung und Feuerwerksrohren. Wenn du kommst, hört es das ganze Dorf.',
+              es: 'Una moto de fiesta con campanario, campanas, luces de fiesta y tubos de fuegos artificiales. Cuando llegas, todo el pueblo lo oye.' },
+      stats: { mass: 37, hpMax: 215, airControl: 60, wheelRadius: 0.43, topSpeed: 3.9, energyMax: 50, grip: 0.09,
+               powerMul: 1.44, awd: true, armorReduce: 0.14, extras: ['horn'] },
+      visual: { kind: 'cattedrale_festa', color: '#e8c25a' }
+    },
+    {
+      id: 'frame_drago', slot: 'frame', tier: 6, price: 560, unlockAt: 29,
+      name: { it: 'Il Drago di Mdina', de: 'Der Drache von Mdina', es: 'El Dragón de Mdina' },
+      desc: { it: 'Un chopper lunghissimo con una testa di drago di ferro davanti. Quando dai gas, il drago sputa fuoco e brucia i barili.',
+              de: 'Ein superlanger Chopper mit einem eisernen Drachenkopf vorne. Wenn du Gas gibst, spuckt der Drache Feuer und verbrennt die Fässer.',
+              es: 'Un chopper larguísimo con una cabeza de dragón de hierro delante. Cuando aceleras, el dragón escupe fuego y quema los barriles.' },
+      stats: { mass: 37, hpMax: 225, airControl: 62, wheelRadius: 0.43, topSpeed: 4.2, energyMax: 55, grip: 0.1,
+               powerMul: 1.48, awd: true, armorReduce: 0.15, extras: ['flamer'] },
+      visual: { kind: 'drago_chopper', color: '#7a1f1f' }
+    },
+    {
+      id: 'frame_veliero', slot: 'frame', tier: 6, price: 650, unlockAt: 32, world: 2,
+      name: { it: 'Il Veliero delle Dune', de: 'Der Dünensegler', es: 'El Velero de las Dunas' },
+      desc: { it: 'Un albero e una grande vela sopra la moto. MODALITÀ DUNA: la vela prende il vento da qualsiasi parte e lo trasforma in spinta. Più vento c\'è, più voli.',
+              de: 'Ein Mast und ein großes Segel über dem Motorrad. DÜNENMODUS: Das Segel fängt den Wind von jeder Seite und macht daraus Schub. Je mehr Wind, desto schneller.',
+              es: 'Un mástil y una gran vela sobre la moto. MODO DUNA: la vela atrapa el viento de cualquier lado y lo convierte en empuje. Cuanto más viento, más vuelas.' },
+      stats: { mass: 36, hpMax: 235, airControl: 66, wheelRadius: 0.43, topSpeed: 4.4, energyMax: 60, grip: 0.1,
+               powerMul: 1.54, awd: true, armorReduce: 0.15, sail: 1 },
+      visual: { kind: 'veliero_sail', color: '#e9dcc0' }
+    },
+    {
+      id: 'frame_talpa', slot: 'frame', tier: 6, price: 720, unlockAt: 33, world: 2,
+      name: { it: 'La Talpa d\'Acciaio', de: 'Der Stahlmaulwurf', es: 'El Topo de Acero' },
+      desc: { it: 'Una moto da miniera con una trivella che gira sul muso. Buca i nemici, non teme le rocce e sotto terra si sente a casa.',
+              de: 'Ein Grubenmotorrad mit einem drehenden Bohrer an der Nase. Durchbohrt Gegner, fürchtet keine Felsen und fühlt sich unter der Erde zu Hause.',
+              es: 'Una moto minera con un taladro que gira en el morro. Perfora enemigos, no teme a las rocas y bajo tierra está como en casa.' },
+      stats: { mass: 38, hpMax: 250, airControl: 66, wheelRadius: 0.43, topSpeed: 4.6, energyMax: 65, grip: 0.11,
+               powerMul: 1.56, awd: true, armorReduce: 0.17, extras: ['spikes', 'drill'] },
+      visual: { kind: 'talpa_drill', color: '#8a8f96' }
+    },
+    {
+      id: 'frame_draisina', slot: 'frame', tier: 6, price: 780, unlockAt: null, unlockBoss: 'boss_treno', world: 2,
+      name: { it: 'La Draisina Fantasma', de: 'Die Geister-Draisine', es: 'La Draisina Fantasma' },
+      desc: { it: 'Trofeo del Treno Fantasma: un carrello da binario che brilla di verde. Va dritto come un treno e non si ferma mai.',
+              de: 'Trophäe des Geisterzugs: eine Schienendraisine, die grün leuchtet. Fährt geradeaus wie ein Zug und hält nie an.',
+              es: 'Trofeo del Tren Fantasma: una draisina que brilla en verde. Va recta como un tren y nunca se para.' },
+      stats: { mass: 37, hpMax: 255, airControl: 68, wheelRadius: 0.43, topSpeed: 4.8, energyMax: 70, grip: 0.11,
+               powerMul: 1.59, awd: true, armorReduce: 0.17 },
+      visual: { kind: 'draisina_ghost', color: '#7fffd4' }
+    },
+    {
+      id: 'frame_monociclo', slot: 'frame', tier: 6, price: 860, unlockAt: 37, world: 2,
+      name: { it: 'Il Monociclo Atomico', de: 'Das Atom-Einrad', es: 'El Monociclo Atómico' },
+      desc: { it: 'Un enorme cerchio di ferro intorno a te, con un nucleo che brilla al centro. Nessuno sa come stia in piedi. Ġużè dice: «Non toccare il nucleo.»',
+              de: 'Ein riesiger Eisenreifen um dich herum, mit einem leuchtenden Kern in der Mitte. Keiner weiß, wie er aufrecht bleibt. Ġużè sagt: „Fass den Kern nicht an.“',
+              es: 'Un enorme aro de hierro a tu alrededor, con un núcleo que brilla en el centro. Nadie sabe cómo se mantiene. Ġużè dice: «No toques el núcleo.»' },
+      stats: { mass: 36, hpMax: 265, airControl: 72, wheelRadius: 0.43, topSpeed: 5.1, energyMax: 75, grip: 0.12,
+               powerMul: 1.68, awd: true, armorReduce: 0.18 },
+      visual: { kind: 'monociclo', color: '#39ff88' }
+    },
+    {
+      id: 'frame_elefante', slot: 'frame', tier: 6, price: 950, unlockAt: null, unlockBoss: 'boss_elefante', world: 2,
+      name: { it: 'Lo Scheletro dell\'Elefante di Ferro', de: 'Das Skelett des Eisernen Elefanten', es: 'El Esqueleto del Elefante de Hierro' },
+      desc: { it: 'Trofeo dell\'Elefante di Ferro: le sue costole e il suo cranio con le zanne diventano la tua corazza. Il telaio più forte di Malta.',
+              de: 'Trophäe des Eisernen Elefanten: Seine Rippen und sein Schädel mit Stoßzähnen werden zu deinem Panzer. Der stärkste Rahmen Maltas.',
+              es: 'Trofeo del Elefante de Hierro: sus costillas y su cráneo con colmillos se convierten en tu coraza. El chasis más fuerte de Malta.' },
+      stats: { mass: 40, hpMax: 300, airControl: 74, wheelRadius: 0.43, topSpeed: 5.3, energyMax: 80, grip: 0.12,
+               powerMul: 1.74, awd: true, armorReduce: 0.2, extras: ['spikes'] },
+      visual: { kind: 'elefante_exo', color: '#6b6258' }
+    },
+    {
+      id: 'motor_atomico', slot: 'motor', tier: 6, price: 620, unlockAt: 39, world: 2,
+      name: { it: 'Il Motore Atomico di Delimara', de: 'Der Atommotor von Delimara', es: 'El Motor Atómico de Delimara' },
+      desc: { it: 'Un motore verde che ronza come una centrale. Non si sa cosa bruci, ma spinge più del V8 e il boost non finisce mai.',
+              de: 'Ein grüner Motor, der brummt wie ein Kraftwerk. Keiner weiß, was er verbrennt, aber er schiebt mehr als der V8 und der Boost hört nie auf.',
+              es: 'Un motor verde que zumba como una central. Nadie sabe qué quema, pero empuja más que el V8 y el turbo no se acaba nunca.' },
+      stats: { mass: 20, power: 220, topSpeed: 34, energyUse: 3.3, airControl: 30, fuel: 'petrol', drive: 'rear',
+               sound: 'jet', awdCapable: true, boost: { force: 1700, max: 5.6, regen: 0.45 } },
+      visual: { kind: 'supercharged_v8', color: '#39ff88' }
+    },
+    {
+      id: 'motor_cuore', slot: 'motor', tier: 6, price: 900, unlockAt: null, unlockBoss: 'boss_regina', world: 2,
+      name: { it: 'Il Cuore della Ruggine', de: 'Das Herz des Rosts', es: 'El Corazón del Óxido' },
+      desc: { it: 'Trofeo della Regina della Ruggine: un cuore di ferro rosso che batte. Più dai gas, più batte forte. Il motore più potente del gioco.',
+              de: 'Trophäe der Königin des Rosts: ein rotes Eisenherz, das schlägt. Je mehr Gas, desto stärker schlägt es. Der stärkste Motor im Spiel.',
+              es: 'Trofeo de la Reina del Óxido: un corazón de hierro rojo que late. Cuanto más aceleras, más fuerte late. El motor más potente del juego.' },
+      stats: { mass: 20, power: 245, topSpeed: 36, energyUse: 3.3, airControl: 34, fuel: 'petrol', drive: 'rear',
+               sound: 'vtwin', awdCapable: true, boost: { force: 1850, max: 6, regen: 0.5 } },
+      visual: { kind: 'cuore_ruggine', color: '#b7410e' }
+    },
+    {
+      id: 'energy_ipogeo', slot: 'energy', tier: 6, price: 480, unlockAt: 42, world: 2,
+      name: { it: 'La pietra dell\'Ipogeo', de: 'Der Stein des Hypogäums', es: 'La piedra del Hipogeo' },
+      desc: { it: 'Un blocco di pietra con le spirali dell\'Ipogeo che brilla d\'ocra. Va con tutto, non finisce quasi mai e ricarica il boost.',
+              de: 'Ein Steinblock mit den Spiralen des Hypogäums, der ockerfarben leuchtet. Passt zu allem, ist fast nie leer und lädt den Boost.',
+              es: 'Un bloque de piedra con las espirales del Hipogeo que brilla color ocre. Va con todo, casi nunca se acaba y recarga el turbo.' },
+      stats: { mass: 9, energyMax: 300, energyType: 'hybrid', useMul: 0.72, hpMax: 18, armorReduce: 0.04, boost: { force: 700, max: 3, regen: 0.35 } },
+      visual: { kind: 'hypogeum_cell', color: '#d9a441' }
+    },
+    {
+      id: 'tires_cog', slot: 'tires', tier: 6, price: 380, unlockAt: 34, world: 2,
+      name: { it: 'Le ruote dentate della miniera', de: 'Die Zahnräder aus dem Bergwerk', es: 'Las ruedas dentadas de la mina' },
+      desc: { it: 'Ruote dentate di ottone da un vecchio montacarichi, legate da una catena da miniera. Si aggrappano a tutto, meglio dei cingoli, e sono anche più veloci.',
+              de: 'Messing-Zahnräder aus einem alten Lastenaufzug, mit einer Grubenkette verbunden. Sie krallen sich an alles, besser als die Ketten, und sind sogar schneller.',
+              es: 'Ruedas dentadas de latón de un viejo montacargas, unidas por una cadena de mina. Se agarran a todo, mejor que las orugas, y además son más rápidas.' },
+      stats: { traction: 0.12, mass: 8, grip: 1.56, wheelRadius: 0.02, topSpeed: 1.2, hpMax: 30, useMul: 1.05, tracks: true, extras: ['spikes'],
+               surf: { rock: 1.35, gravel: 1.28, mud: 1.22, sink: 0.12 } },
+      visual: { kind: 'cog_wheels', color: '#b08d57' }
+    },
+    {
+      id: 'brakes_ancora', slot: 'brakes', tier: 6, price: 260, unlockAt: 27,
+      name: { it: 'L\'àncora', de: 'Der Anker', es: 'El ancla' },
+      desc: { it: 'Pinze a forma di àncora e una vera àncora di un dgħajsa appesa dietro. Frenano più forte di tutto, anche in discesa a Dingli.',
+              de: 'Ankerförmige Bremssättel und ein echter Anker einer Dgħajsa hinten dran. Bremsen stärker als alles andere, sogar bergab in Dingli.',
+              es: 'Pinzas con forma de ancla y un ancla de verdad de una dgħajsa colgada detrás. Frenan más que nada, incluso cuesta abajo en Dingli.' },
+      stats: { mass: 4, brake: 155 },
+      visual: { kind: 'anchor', color: '#4a5560' }
+    },
+    {
+      id: 'susp_balestre', slot: 'suspension', tier: 6, price: 320, unlockAt: 32, world: 2,
+      name: { it: 'Le balestre del treno', de: 'Die Blattfedern vom Zug', es: 'Las ballestas del tren' },
+      desc: { it: 'Molle a balestra di un vecchio vagone della ferrovia di Malta. Assorbono qualsiasi salto e tengono le ruote incollate a terra.',
+              de: 'Blattfedern eines alten Waggons der maltesischen Eisenbahn. Schlucken jeden Sprung und halten die Räder am Boden.',
+              es: 'Ballestas de un viejo vagón del ferrocarril de Malta. Absorben cualquier salto y mantienen las ruedas pegadas al suelo.' },
+      stats: { mass: 6, grip: 0.12, hpMax: 34, airControl: 10, suspStiffness: 0.55, suspDamping: 0.85, suspTravel: 0.29 },
+      visual: { kind: 'leaf_springs', color: '#5b5f66' }
+    },
+    {
+      id: 'armor_catene', slot: 'armor', tier: 6, price: 360, unlockAt: 28,
+      name: { it: 'La corazza di catene', de: 'Der Kettenpanzer', es: 'La coraza de cadenas' },
+      desc: { it: 'Catene d\'ancora del porto e piastre con le punte. Fanno un rumore tremendo e i colpi rimbalzano.',
+              de: 'Ankerketten aus dem Hafen und Platten mit Spitzen. Sie machen einen Höllenlärm und Treffer prallen ab.',
+              es: 'Cadenas de ancla del puerto y placas con pinchos. Hacen un ruido tremendo y los golpes rebotan.' },
+      stats: { mass: 18, hpMax: 150, armorReduce: 0.34, extras: ['spikes'] },
+      visual: { kind: 'chain_armor', color: '#7d7f84' }
+    },
+    {
+      id: 'armor_ossa', slot: 'armor', tier: 6, price: 460, unlockAt: 36, world: 2,
+      name: { it: 'Le ossa di Għar Dalam', de: 'Die Knochen von Għar Dalam', es: 'Los huesos de Għar Dalam' },
+      desc: { it: 'Ossa fossili di elefanti nani e ippopotami di Għar Dalam (copie! Ġużè giura). Leggere, durissime, e fanno paura a tutti.',
+              de: 'Fossile Knochen von Zwergelefanten und Flusspferden aus Għar Dalam (Kopien! schwört Ġużè). Leicht, steinhart, und alle fürchten sich.',
+              es: 'Huesos fósiles de elefantes enanos e hipopótamos de Għar Dalam (¡copias!, jura Ġużè). Ligeros, durísimos, y dan miedo a todos.' },
+      stats: { mass: 16, hpMax: 175, armorReduce: 0.38, extras: ['spikes'] },
+      visual: { kind: 'bone_armor', color: '#e6dcc4' }
+    },
+    {
+      id: 'weapon_seghe', slot: 'weapon', tier: 6, price: 400, unlockAt: 27,
+      name: { it: 'Le seghe circolari', de: 'Die Kreissägen', es: 'Las sierras circulares' },
+      desc: { it: 'Due seghe circolari su due bracci che girano davanti alla moto. Tagliano tutto quello che ti si avvicina.',
+              de: 'Zwei Kreissägen an zwei Armen, die sich vor dem Motorrad drehen. Sie schneiden alles, was dir zu nahe kommt.',
+              es: 'Dos sierras circulares en dos brazos que giran delante de la moto. Cortan todo lo que se te acerca.' },
+      stats: { mass: 7, weapon: { kind: 'saw', dmg: 24, rate: 4.5, range: 3, energy: 0.2 } },
+      visual: { kind: 'saw_blades', color: '#c9ccd1' }
+    },
+    {
+      id: 'weapon_gatling', slot: 'weapon', tier: 6, price: 480, unlockAt: 29,
+      name: { it: 'La gatling dei pastizzi', de: 'Die Pastizzi-Gatling', es: 'La gatling de pastizzi' },
+      desc: { it: 'Sei canne che girano e sparano pastizzi a raffica. Ġużè dice che sono quelli di ieri.',
+              de: 'Sechs Läufe, die sich drehen und Pastizzi im Dauerfeuer schießen. Ġużè sagt, die sind von gestern.',
+              es: 'Seis cañones que giran y disparan pastizzi a ráfagas. Ġużè dice que son los de ayer.' },
+      stats: { mass: 8, weapon: { kind: 'gatling', dmg: 14, rate: 10, range: 15, energy: 0.12 } },
+      visual: { kind: 'gatling_pastizzi', color: '#d4a017' }
+    },
+    {
+      id: 'weapon_fuochi', slot: 'weapon', tier: 6, price: 560, unlockAt: null, unlockBoss: 'boss_corsaro',
+      name: { it: 'Il lanciafuochi della festa', de: 'Der Festfeuerwerk-Werfer', es: 'El lanzafuegos de la fiesta' },
+      desc: { it: 'Trofeo del Gran Corsaro: una rastrelliera di tubi da fuochi d\'artificio. Ogni razzo cerca un nemico ed esplode in mille colori.',
+              de: 'Trophäe des Großen Korsaren: ein Gestell voller Feuerwerksrohre. Jede Rakete sucht sich einen Gegner und explodiert in tausend Farben.',
+              es: 'Trofeo del Gran Corsario: un soporte lleno de tubos de fuegos artificiales. Cada cohete busca un enemigo y explota en mil colores.' },
+      stats: { mass: 8, weapon: { kind: 'fuochi', dmg: 70, rate: 2, range: 18, energy: 1 } },
+      visual: { kind: 'fuochi_launcher', color: '#ff3df0' }
+    },
+    {
+      id: 'weapon_fulmine', slot: 'weapon', tier: 6, price: 720, unlockAt: 41, world: 2,
+      name: { it: 'Il cannone fulmine', de: 'Die Blitzkanone', es: 'El cañón relámpago' },
+      desc: { it: 'La bobina di Tesla, ma enorme: un fulmine che salta da un nemico all\'altro fino a cinque volte.',
+              de: 'Die Tesla-Spule, aber riesig: ein Blitz, der bis zu fünfmal von Gegner zu Gegner springt.',
+              es: 'La bobina de Tesla, pero enorme: un rayo que salta de un enemigo a otro hasta cinco veces.' },
+      stats: { mass: 9, weapon: { kind: 'fulmine', dmg: 60, rate: 2.2, range: 13, energy: 1.2, chain: 5 } },
+      visual: { kind: 'fulmine_cannon', color: '#8ad8ff' }
+    },
+    {
+      id: 'extra_razzi', slot: 'extra', tier: 6, price: 300, unlockAt: 26,
+      name: { it: 'Lo zaino di razzi della festa', de: 'Der Festraketen-Rucksack', es: 'La mochila de cohetes de la fiesta' },
+      desc: { it: 'Un mazzo di razzi della festa legato dietro, sopra tutto il resto (ali, nitro, fiamme, calamita, pentola). Premi BOOST e parti come un fuoco d\'artificio.',
+              de: 'Ein Bündel Festraketen hinten festgebunden, über allem anderen (Flügel, Nitro, Flammen, Magnet, Topf). Drück BOOST und du startest wie ein Feuerwerk.',
+              es: 'Un manojo de cohetes de fiesta atado detrás, encima de todo lo demás (alas, nitro, llamas, imán, olla). Pulsa TURBO y sales como un fuego artificial.' },
+      stats: { mass: 13, airControl: 36, stewSlots: 4, stewHeal: 1.32, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings'], boost: { force: 1500, max: 5, regen: 0.3 } },
+      visual: { kind: 'rocket_pack', color: '#ff7a1a' }
+    },
+    {
+      id: 'extra_lanterna', slot: 'extra', tier: 6, price: 420, unlockAt: 43, world: 2,
+      name: { it: 'La lanterna dell\'Ipogeo', de: 'Die Laterne des Hypogäums', es: 'La linterna del Hipogeo' },
+      desc: { it: 'Una lanterna antica che non si spegne mai, appesa a un palo sopra razzi, ali e pentola. Nel buio dell\'Ipogeo ti guida, e Nonna dice che porta fortuna.',
+              de: 'Eine uralte Laterne, die nie ausgeht, an einer Stange über Raketen, Flügeln und Topf. Im Dunkel des Hypogäums führt sie dich, und Nonna sagt, sie bringt Glück.',
+              es: 'Una linterna antigua que nunca se apaga, colgada de un palo sobre cohetes, alas y olla. En la oscuridad del Hipogeo te guía, y Nonna dice que trae suerte.' },
+      stats: { mass: 13, airControl: 40, stewSlots: 5, stewHeal: 1.36, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings', 'lantern'], boost: { force: 1600, max: 5.6, regen: 0.34 } },
+      visual: { kind: 'lantern', color: '#ffcf6b' }
     }
   ];
 
@@ -711,6 +933,12 @@
   // level position (1..30) → level id; with fewer levels (v1 data) the 30 positions are spread proportionally
   function levelIdAt(n) {
     if (!n) return null;
+    if (n > LEVEL_COUNT) {                       // v13: positions 31..45 = world 2 ("Malta di Sotto")
+      var W2 = null;
+      try { W2 = RB.levels && RB.levels.world2; } catch (e) { W2 = null; }
+      if (W2 && W2.length) return W2[clamp(n - LEVEL_COUNT, 1, W2.length) - 1].id;
+      return null;
+    }
     var L = levelList();
     var ids = L ? null : V1_LEVEL_IDS;
     var len = L ? L.length : ids.length;
@@ -787,7 +1015,7 @@
     frame:      { hpMax: 0.10, airControl: 0.08, armorReduce: 0.10 },
     motor:      { power: 0.10, topSpeed: 0.04, airControl: 0.08, boostForce: 0.06 },
     energy:     { energyMax: 0.10, useMul: -0.02, boostMax: 0.08, hpMax: 0.10, armorReduce: 0.10 },
-    tires:      { grip: 0.05, hpMax: 0.10 },
+    tires:      { grip: 0.05, hpMax: 0.10, traction: 0.02, surf: 0.04 },
     brakes:     { brake: 0.10 },
     suspension: { hpMax: 0.10, grip: 0.10, airControl: 0.10, suspDamping: 0.02, suspTravel: 0.03 },
     armor:      { hpMax: 0.10, armorReduce: 0.10 },
@@ -813,7 +1041,8 @@
 
   // upgrade basis: the sticker price, but never below a tier floor (so the free starter parts are not dirt cheap)
   var TIER_BASIS = [0, 40, 60, 90, 130, 180, 240];
-  var UPG_COST_MUL = [0, 0.25, 0.35, 0.5, 0.7, 0.95];  // sum 2.75 × basis to max a part
+  var UPG_COST_MUL = [0, 0.25, 0.35, 0.5, 0.7, 0.95,   // sum 2.75 × basis to max a part (levels 1..5)
+                      1.5, 2.2, 3.0, 4.0, 5.5];        // Follia 6..10: another 16.2 × basis — very expensive
   function upgradeBasis(p) { return Math.max(num(p.price), TIER_BASIS[clamp(p.tier || 1, 1, 6)]); }
   function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
 
@@ -850,6 +1079,9 @@
     for (k in st) if (has(st, k)) out[k] = st[k];
     if (!L) return out;
     var u = UPG[p.slot] || {};
+    L = levelFactor(L);
+    if (has(u, 'surf')) out.surfUp = u.surf * L;                                   // tyres: better bite on rock / gravel / mud
+    if (has(u, 'traction')) out.traction = num(st.traction) + u.traction * L;   // tyres bite harder: + power at the road
     ['hpMax', 'airControl', 'armorReduce', 'power', 'topSpeed', 'energyMax', 'grip', 'brake'].forEach(function (key) {
       if (has(u, key) && num(st[key]) > 0) out[key] = st[key] * (1 + u[key] * L);
     });
@@ -870,7 +1102,8 @@
         dmg: st.weapon.dmg * (1 + num(u.dmg) * L),
         rate: st.weapon.rate * (1 + num(u.rate) * L),
         range: st.weapon.range * (1 + num(u.range) * L),
-        energy: st.weapon.energy
+        energy: st.weapon.energy,
+        chain: st.weapon.chain || 0
       };
     }
     return out;
@@ -937,7 +1170,9 @@
     var base = (tireStats && tireStats.surf) || SURF[tirePart.visual && tirePart.visual.kind] || SURF.old_city;
     // a suspension that keeps the tyre on the ground helps on broken rock and scree (up to +8 %)
     var sb = 0.08 * clamp((num(susp && susp.suspTravel) - 0.03) / 0.25, 0, 1);
-    return { rock: round(base.rock * (1 + sb), 3), gravel: round(base.gravel * (1 + sb), 3), mud: round(base.mud, 3), sink: base.sink };
+    var up = num(tireStats && tireStats.surfUp);                     // v13: tyre upgrades bite harder off-road
+    return { rock: round(Math.min(2, base.rock * (1 + sb) * (1 + up)), 3), gravel: round(Math.min(2, base.gravel * (1 + sb) * (1 + up)), 3),
+             mud: round(Math.min(2, base.mud * (1 + up)), 3), sink: round(base.sink / (1 + up), 3) };
   }
 
   function combineBoosts(list) {
@@ -948,8 +1183,8 @@
     var max = 0, regen = 0;
     list.forEach(function (b) { max += num(b.max); regen += num(b.regen); });
     return {
-      force: Math.round(clamp(force, 300, 1600)),
-      max: round(clamp(max, 1.5, 6), 2),
+      force: Math.round(clamp(force, 300, 2600)),
+      max: round(clamp(max, 1.5, 9), 2),
       regen: round(clamp(regen, 0.05, 1), 3)
     };
   }
@@ -987,7 +1222,7 @@
       if (st.stewHeal) stewHeal *= st.stewHeal;
     }
 
-    var power = sum.power * (frame.powerMul || 1);
+    var power = sum.power * (frame.powerMul || 1) * (1 + num(S.tires.traction));   // v13: tyres put power down
     var topSpeed = sum.topSpeed;
     var energyUse = num(motor.energyUse) * (energy.useMul || 1) * (S.tires.useMul || 1);   // v5: tracks are thirsty
     if (!ok) {
@@ -1000,7 +1235,7 @@
     if (frame.awd && motor.awdCapable) drive = 'awd';
 
     // pristine (unworn) values, then persistent wear: motor → power, wheels → grip, frame → hpMax
-    var powerU = clamp(power, 6, 240), gripU = clamp(sum.grip, 0.6, 1.5), hpU = clamp(sum.hpMax, 60, 300);
+    var powerU = clamp(power, 6, 600), gripU = clamp(sum.grip, 0.6, 2), hpU = clamp(sum.hpMax, 60, 900);
     var powerW = Math.max(5, powerU * (1 - 0.5 * wear.motor));
     var gripW = Math.max(0.42, gripU * (1 - 0.3 * wear.wheels));
     var hpW = Math.max(39, hpU * (1 - 0.35 * wear.frame));
@@ -1018,32 +1253,32 @@
     if (S.weapon.weapon) {
       var w = S.weapon.weapon;
       weapon = { kind: w.kind, dmg: round(w.dmg, 1), rate: round(w.rate, 2), range: round(w.range, 2), energy: round(num(w.energy), 2),
-                 level: L.weapon };
+                 level: L.weapon, chain: w.chain || 0 };
     }
 
     return {
       drive: drive,
       power: round(powerW, 1),
-      topSpeed: round(clamp(topSpeed, 4, 34), 2),
-      mass: round(clamp(sum.mass, 75, 170), 1),
-      wheelRadius: round(clamp(sum.wheelRadius, 0.34, 0.46), 3),
+      topSpeed: round(clamp(topSpeed, 4, 50), 2),
+      mass: round(clamp(sum.mass, 75, 260), 1),
+      wheelRadius: round(clamp(sum.wheelRadius, 0.34, 0.5), 3),
       grip: round(gripW, 3),
       suspStiffness: clamp(num(susp.suspStiffness), 0, 1),
       suspDamping: round(clamp(num(susp.suspDamping), 0, 1), 3),
-      suspTravel: round(clamp(num(susp.suspTravel) || 0.03, 0.03, 0.28), 3),
-      brake: round(clamp(sum.brake, 10, 180), 1),
+      suspTravel: round(clamp(num(susp.suspTravel) || 0.03, 0.03, 0.4), 3),
+      brake: round(clamp(sum.brake, 10, 400), 1),
       brakeFrontOnly: !!P.brakes.stats.brakeFrontOnly,
       energyType: energy.energyType || 'battery',
-      energyMax: Math.round(clamp(sum.energyMax, 20, 300)),
-      energyUse: round(clamp(energyUse, 0.9, 3.5), 3),
+      energyMax: Math.round(clamp(sum.energyMax, 20, 1200)),
+      energyUse: round(clamp(energyUse, 0.3, 6), 3),
       boost: combineBoosts(boosts),
       hpMax: Math.round(hpW),
-      airControl: round(clamp(sum.airControl, 20, 140), 1),
+      airControl: round(clamp(sum.airControl, 20, 200), 1),
       extras: extras,
       sound: motor.sound || 'electric_weak',
       visual: visual,
       // --- v2 ---
-      armorReduce: round(clamp(sum.armorReduce, 0, 0.6), 3),   // fraction of all damage absorbed
+      armorReduce: round(clamp(sum.armorReduce, 0, 0.75), 3),   // fraction of all damage absorbed
       weapon: weapon,                                          // null | {kind,dmg,rate,range,energy,level}
       stewMax: STEW_BASE + stewSlots,                          // stew capacity (stew pot adds room)
       stewHeal: round(stewHeal, 3),                            // × heal of one stew (45 hp, wear 0.25)
@@ -1056,12 +1291,23 @@
       fuelOk: ok,                  // false → motor/energy mismatch (audio/render may sputter)
       motorFuel: motor.fuel || 'battery',
       // --- v5 "Fuoristrada" ---
+      frameGeo: P.frame.geo || null,
+      sail: num(frame.sail),                                   // v13: Il Veliero — wind → thrust (physics)
+      waterSkim: !!frame.waterSkim,                            // v13: Il Luzzu Volante — skims over water (physics)
+      tireLift: round(clamp(num(S.tires.wheelRadius), 0, 0.12), 3),   // v13: tyre height (physics keeps the frame low)                           // v13: physics geometry override (else the frame's visual kind)
       tracks: !!S.tires.tracks,                                // tank tracks: belt rollers + coupled wheels (physics)
       surfaceGrip: surfaceGrip(P.tires, S.tires, susp)         // {rock, gravel, mud, sink} grip × per surface
     };
   }
 
   // ------------------------------------------------------------------ ratings (0..10 for UI bars)
+  // effective fire power of a weapon (dmg × rate × what the kind does on top: splash, chains, stun, contact only)
+  var KIND_K = { ram: 0.5, flamer: 1.0, pastizzi: 1.3, scrap: 1.0, harpoon: 1.65, tesla: 1.5, saw: 1.2, gatling: 1.1, fuochi: 1.3, fulmine: 1.6 };
+  function firePower(w) {
+    if (!w) return 0;
+    var k = KIND_K[w.kind] || 1, chain = (w.kind === 'tesla' || w.kind === 'fulmine') ? 1 + 0.15 * (num(w.chain) || 3) / 3 : 1;
+    return num(w.dmg) * num(w.rate) * k * chain;
+  }
   function lin(v, a, b) { return clamp((v - a) / (b - a) * 10, 0, 10); }
   function rating(stats) {
     var s = stats || computeStats(null);
@@ -1070,16 +1316,16 @@
     var brakeScore = lin(s.brake, 0, 120) * (s.brakeFrontOnly ? 0.6 : 1);
     var gripScore = lin(s.grip, 0.6, 1.5) * 0.6 + brakeScore * 0.25 + lin(s.suspTravel, 0, 0.28) * 0.15;
     var rangeSec = s.energyMax / Math.max(0.1, s.energyUse);
-    var effHp = s.hpMax / (1 - clamp(num(s.armorReduce), 0, 0.6));   // hp the bike can really soak
-    var dps = s.weapon ? s.weapon.dmg * s.weapon.rate * (s.weapon.kind === 'tesla' ? 1.5 : 1) : 0;
+    var effHp = s.hpMax / (1 - clamp(num(s.armorReduce), 0, 0.75));   // hp the bike can really soak
+    var dps = firePower(s.weapon);
     return {
-      speed: round(lin(s.topSpeed, 4, 32), 1),
+      speed: round(lin(s.topSpeed, 4, 40), 1),             // v13: scales leave room for the Follia parts
       accel: round(clamp(lin(pw, 0.15, 1.45) + boostBonus, 0, 10), 1),
       grip: round(clamp(gripScore, 0, 10), 1),
       armor: round(lin(effHp, 50, 380), 1),
       range: round(lin(rangeSec, 10, 85), 1),
-      firepower: round(lin(dps, 0, 110), 1),
-      air: round(lin(s.airControl, 20, 120), 1)
+      firepower: round(lin(dps, 0, 250), 1),
+      air: round(lin(s.airControl, 20, 160), 1)
     };
   }
 
@@ -1121,11 +1367,23 @@
     if (p.unlockBoss) {
       var b = bossName(p.unlockBoss);
       var acc = (BOSSES[p.unlockBoss] && BOSSES[p.unlockBoss].acc) || b.de;
-      return { it: 'Trofeo: sconfiggi ' + b.it + '.', de: 'Trophäe: Besiege ' + acc + '.' };
+      return { it: 'Trofeo: sconfiggi ' + b.it + '.', de: 'Trophäe: Besiege ' + acc + '.', es: 'Trofeo: derrota a ' + (b.es || b.it) + '.' };
     }
     var n = levelName(p.unlockLevel);
-    return { it: 'Bloccato: finisci prima «' + n.it + '».', de: 'Gesperrt: Schaffe zuerst „' + n.de + '“.' };
+    if (p.unlockAt > LEVEL_COUNT) {               // world 2 ("Malta di Sotto")
+      return { it: 'Bloccato: Malta di Sotto, finisci prima «' + n.it + '».', de: 'Gesperrt: Malta di Sotto, schaffe zuerst „' + n.de + '“.',
+               es: 'Bloqueado: Malta di Sotto, termina primero «' + (n.es || n.it) + '».' };
+    }
+    return { it: 'Bloccato: finisci prima «' + n.it + '».', de: 'Gesperrt: Schaffe zuerst „' + n.de + '“.', es: 'Bloqueado: termina primero «' + (n.es || n.it) + '».' };
   }
+
+  // ------------------------------------------------------------------ Follia (upgrade levels 6..10)
+  var FOLLIA_LOCKED = {
+    it: 'FOLLIA bloccata: Ġużè osa i livelli 6-10 solo dopo che hai sconfitto il Gran Corsaro.',
+    de: 'FOLLIA gesperrt: Ġużè wagt die Stufen 6-10 erst, wenn du den Großen Korsaren besiegt hast.',
+    es: 'FOLLIA bloqueada: Ġużè solo se atreve con los niveles 6-10 cuando hayas vencido al Gran Corsario.'
+  };
+  function folliaOpen() { return bossDefeated('boss_corsaro'); }
 
   // ------------------------------------------------------------------ the Officina gate
   var NEED_OFFICINA = {
@@ -1190,11 +1448,15 @@
     if (lvl >= p.maxUpgrade) return fail('max', { it: 'Livello massimo! Ġużè non può fare di più.', de: 'Höchststufe! Ġużè kann nicht mehr herausholen.' }, info);
     var cost = upgradeCost(id, lvl + 1);
     info.cost = cost;
+    info.follia = isFollia(lvl + 1);
+    if (info.follia && !folliaOpen()) return fail('follia', FOLLIA_LOCKED, info);
     var have = scrapOf();
     if (have < cost) return fail('scrap', missingMsg(cost - have), info);
     if (!atOfficina()) return fail('officina', NEED_OFFICINA, info);
-    return { ok: true, code: 'ok', msg: { it: 'Potenziato al livello ' + (lvl + 1) + '!', de: 'Auf Stufe ' + (lvl + 1) + ' aufgerüstet!' },
-             cost: cost, level: lvl, max: p.maxUpgrade };
+    return { ok: true, code: 'ok', msg: info.follia
+               ? { it: 'FOLLIA ' + (lvl + 1) + '! Ġużè ride come un pazzo.', de: 'FOLLIA ' + (lvl + 1) + '! Ġużè lacht wie ein Verrückter.', es: '¡FOLLIA ' + (lvl + 1) + '! Ġużè se ríe como un loco.' }
+               : { it: 'Potenziato al livello ' + (lvl + 1) + '!', de: 'Auf Stufe ' + (lvl + 1) + ' aufgerüstet!', es: '¡Mejorado al nivel ' + (lvl + 1) + '!' },
+             cost: cost, level: lvl, max: p.maxUpgrade, follia: info.follia };
   }
 
   function upgrade(id) {
@@ -1206,7 +1468,7 @@
     s.upgrades[id] = r.level + 1;
     r.level = r.level + 1;
     persist();
-    RB.bus && RB.bus.emit && RB.bus.emit('partUpgraded', { id: id, level: r.level, cost: r.cost });
+    RB.bus && RB.bus.emit && RB.bus.emit('partUpgraded', { id: id, level: r.level, cost: r.cost, follia: isFollia(r.level) });
     return r;
   }
 
@@ -1236,9 +1498,10 @@
     var s = saveObj();
     var P = resolve(loadout || (s && s.loadout) || STARTER);
     var out = { motor: 0, wheels: 0, frame: 0, all: 0 };
-    var n = 0, sum = 0;
+    var n = 0, sum = 0, rm = 1;
+    try { if (RB.difficulty && RB.difficulty.profile) rm = num(RB.difficulty.profile().repair) || 1; } catch (e) { rm = 1; }   // v13 difficulty
     WEAR_ZONES.forEach(function (z) {
-      var c = w[z] < 0.01 ? 0 : Math.max(2, Math.ceil(w[z] * repairBase(z, P)));
+      var c = w[z] < 0.01 ? 0 : Math.max(2, Math.ceil(w[z] * repairBase(z, P) * rm));
       out[z] = c; sum += c; if (c) n++;
     });
     out.all = n > 1 ? Math.max(2, Math.floor(sum * 0.9)) : sum;
@@ -1307,6 +1570,14 @@
     starterLoadout: STARTER,
     riderMass: RIDER_MASS,
     maxUpgrade: MAX_UPGRADE,
+    maxNormal: MAX_NORMAL,
+    FOLLIA_FROM: FOLLIA_FROM,
+    isFollia: isFollia,
+    folliaOpen: folliaOpen,
+    folliaLockedMsg: FOLLIA_LOCKED,
+    levelFactor: levelFactor,
+    partStats: function (id, L) { var p = get(id); return p ? upgradedStats(p, Math.max(0, Math.min(MAX_UPGRADE, Math.floor(num(L))))) : null; },
+    firePower: firePower,
     stewBase: STEW_BASE,
     wearZones: WEAR_ZONES,
     bosses: BOSSES,

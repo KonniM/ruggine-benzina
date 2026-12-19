@@ -65,10 +65,24 @@
   // per frame kind: wheelbase + centre of mass (chassis reference frame). Short/high = wheelie-happy, long/low = planted.
   var FRAMES = {
     citybike_olive: { wb: 1.08, cx: 0.02, cy: 0.10 },
-    bmx_rust:       { wb: 1.00, cx: -0.08, cy: 0.16 },
+    bmx_rust:       { wb: 1.10, cx: 0.00, cy: 0.09 },
     chopper_scrap:  { wb: 1.28, cx: -0.10, cy: 0.03 },
     moto_frame:     { wb: 1.22, cx: -0.02, cy: 0.02 },
-    warrig_frame:   { wb: 1.36, cx: 0.00, cy: -0.02 }
+    warrig_frame:   { wb: 1.36, cx: 0.00, cy: -0.02 },
+    // v13 "Follia": every frame gets its own long, low geometry (pricier frames sit lower and longer)
+    raider_frame:     { wb: 1.24, cx: -0.04, cy: 0.03 },
+    festa_geo:        { wb: 1.24, cx: -0.05, cy: 0.03 },      // (stats.frameGeo) the festa BMX: a stretched BMX
+    rally_geo:        { wb: 1.30, cx: -0.02, cy: 0.00 },      // (stats.frameGeo) the rally raid: moto look, longer
+    knight_frame:     { wb: 1.26, cx: -0.02, cy: 0.01 },
+    corsaro_rig:      { wb: 1.38, cx: 0.00, cy: -0.03 },
+    luzzu_boat:       { wb: 1.40, cx: 0.00, cy: -0.04 },
+    cattedrale_festa: { wb: 1.42, cx: 0.00, cy: -0.04 },
+    drago_chopper:    { wb: 1.44, cx: 0.00, cy: -0.05 },
+    veliero_sail:     { wb: 1.48, cx: 0.00, cy: -0.05 },
+    talpa_drill:      { wb: 1.48, cx: 0.02, cy: -0.05 },
+    monociclo:        { wb: 1.54, cx: 0.00, cy: -0.06 },
+    draisina_ghost:   { wb: 1.50, cx: 0.00, cy: -0.05 },
+    elefante_exo:     { wb: 1.56, cx: 0.00, cy: -0.06 }
   };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -79,7 +93,7 @@
   function geometry(stats) {
     stats = stats || {};
     var r = clamp(num(stats.wheelRadius, 0.35), 0.2, 0.7);
-    var kind = stats.visual && stats.visual.frame;
+    var kind = (typeof stats.frameGeo === 'string' && FRAMES[stats.frameGeo]) ? stats.frameGeo : (stats.visual && stats.visual.frame);
     var fr = FRAMES[kind] || FRAMES.citybike_olive;
     var wb = Math.max(fr.wb, 2 * r + 0.22);
     var cx = fr.cx, cy = fr.cy;
@@ -87,7 +101,9 @@
     var travel = clamp(num(stats.suspTravel, 0.03), 0.015, 0.45);
     return {
       wheelRadius: r, wheelbase: wb, travel: travel,
-      axleY: -0.25,                                   // wheel rest height in the chassis reference frame
+      // wheel rest height in the chassis reference frame. v13: taller tyres (stats.tireLift) sit higher in the
+      // fork instead of lifting the whole bike, so a bigger tyre never makes the bike more wheelie-prone
+      axleY: -0.25 + clamp(num(stats.tireLift, 0), 0, 0.12),
       com: { x: cx, y: cy },
       hip: { x: -0.22, y: 0.42 },
       head: { x: 0.04, y: 1.02, r: 0.15 },
@@ -251,12 +267,24 @@
     var driveMax = Math.max(0, num(stats.power, 28)) * K_TORQUE;
     var brakeMax = Math.max(0, num(stats.brake, 18)) * K_BRAKE;
     var brakeFrontOnly = !!stats.brakeFrontOnly;
-    var energyMax = Math.max(1, num(stats.energyMax, 45));
-    var energyUse = Math.max(0, num(stats.energyUse, 0.9));
+    // v13 difficulty: opts.difficulty (profile or id) or the current RB.difficulty; Normale = 1 everywhere
+    var dprof = null;
+    try {
+      if (opts.difficulty && typeof opts.difficulty === 'object') dprof = opts.difficulty;
+      else if (RB.difficulty && RB.difficulty.profile) dprof = RB.difficulty.profile(typeof opts.difficulty === 'string' ? opts.difficulty : undefined);
+    } catch (e) { dprof = null; }
+    var dEnergyMax = clamp(num(dprof && dprof.energyMax, 1), 0.3, 3), dEnergyUse = clamp(num(dprof && dprof.energyUse, 1), 0.3, 3);
+    var energyMax = Math.max(1, num(stats.energyMax, 45) * dEnergyMax);
+    var energyUse = Math.max(0, num(stats.energyUse, 0.9) * dEnergyUse);
+    // v13 "Follia" frames: a sail that turns any wind into thrust, a boat hull that skims over water
+    var sailK = clamp(num(stats.sail, 0), 0, 3), skim = !!stats.waterSkim, skimming = false, skimT = 0;
+    // v13 FURIA TOTALE: × power, × top speed, no damage (set from core via sim.setFury)
+    var furyOn = false, furyT = 0, furyDur = 0;
+    var FURY_POWER = 1.8, FURY_SPEED = 1.35;
     var hpMaxStat = Math.max(1, num(stats.hpMax, 70));
     var hpMax = hpMaxStat;
     var airControl = Math.max(0, num(stats.airControl, 25));
-    var armorReduce = clamp(num(stats.armorReduce, 0), 0, 0.6);
+    var armorReduce = clamp(num(stats.armorReduce, 0), 0, 0.75);
     // flips: a deliberate "pull" (fresh gas / brake press around or after take-off) spins the whole bike towards
     // a target rate. Stock 25 -> 14.5 rad/s^2 up to 5.3 rad/s, mid 65 -> 31 / 8.3, top 140 -> 62 / 12.5.
     // v3: quicker flips (stock 25 -> 33 rad/s^2 up to 10 rad/s): a 0.8 s jump fits a full backflip
@@ -553,6 +581,7 @@
     }
     function fullReset() {
       var i;
+      furyOn = false; furyT = 0; skimming = false; skimT = 0;
       for (i = 0; i < objects.length; i++) {
         var o = objects[i]; if (!o) continue;
         if (o.dead) o.dead = false;
@@ -593,6 +622,7 @@
     // zone: 'motor' | 'wheels' | 'frame' | 'rider' (where it hit -> which wear zone suffers); armour reduces everything
     function damage(amount, zone, source, x, y) {
       if (crashed || finished || !(amount > 0) || !isFinite(amount)) return 0;
+      if (furyOn) return 0;                                   // FURIA TOTALE: nothing hurts
       amount *= (1 - armorReduce);
       zone = zone || 'frame';
       hp -= amount;
@@ -806,6 +836,7 @@
       var sp = Math.sqrt(C.vx * C.vx + C.vy * C.vy);
       // aero drag relative to the moving air: strong in the air (the rider is a sail), modest on the ground
       var wax = windX * (airborne ? (exWings ? 2.1 : WIND_AIR) : WIND_GROUND);
+      if (sailK > 0 && windX * C.vx < 0) wax *= Math.max(0.2, 1 - 0.35 * sailK);   // the sail feathers into a headwind
       var way = windY * (airborne ? (exWings ? 2.6 : 1.4) : 0.25);
       var rvx = wax - C.vx, rvy = way - C.vy, rsp = Math.sqrt(rvx * rvx + rvy * rvy);
       var dragF = Math.min(0.2, DRAG * rsp / totalMass * h);
@@ -819,10 +850,19 @@
         var bf = boostForce * clamp((1.5 * topSpeed + 3 - (C.vx * cs + C.vy * sn)) / (0.35 * topSpeed + 3), 0.1, 1) / totalMass * h;
         bax = cs * bf; bay = sn * bf;
       }
+      if (sailK > 0 && active && !airborne) {
+        // "Full Dune Mode": the sail tacks, so wind from any side becomes forward thrust (more with gas)
+        var sa = sailK * Math.min(Math.abs(windX), WIND_MAX) * (gas > 0.1 ? 0.42 : 0.15) * clamp((1.3 * topSpeed - Math.abs(C.vx)) / (0.4 * topSpeed), 0, 1) * h;
+        bax += cs * sa; bay += sn * sa;
+      }
       for (i = 0; i < 3; i++) {
         b = bodies[i];
         b.vy -= G * gScale * h;
         b.vx += (wax - b.vx) * dragF + bax; b.vy += (way - b.vy) * dragF + bay;
+        if (skimming && i > 0 && waterY !== null) {              // luzzu hull: the wheels plane on the water
+          var dep = waterY - (b.y - R);
+          if (dep > 0) { b.vy = Math.max(b.vy, dep * 9); b.vx *= (1 - Math.min(0.2, 0.25 * h)); if (gas > 0.1 && C.vx < topSpeed * 0.9) b.vx += gas * 7 * h; }
+        }
         if (inWater && waterY !== null && b.y < waterY) {       // sink slowly
           b.vy += G * 0.86 * h;
           var wd = 1 - Math.min(0.5, 3.5 * h);
@@ -931,15 +971,16 @@
       }
 
       // ----- drive / brake torques (worn motor: less power, sputtering, overheating)
-      var drvMul = powerMul * (sputter ? 0.15 : 1) * (overheat ? 0.6 : 1) * (dizzy > 0.6 ? 0.7 : 1);
+      var drvMul = powerMul * (sputter ? 0.15 : 1) * (overheat ? 0.6 : 1) * (dizzy > 0.6 ? 0.7 : 1) * (furyOn ? FURY_POWER : 1);
+      var tsDrive = furyOn ? topSpeed * FURY_SPEED : topSpeed;
       for (i = 0; i < 2; i++) {
         Wb = wheelsB[i]; j = joints[i];
         var driven = (drive === 'awd') || (drive === 'rear' ? i === 0 : i === 1);
-        var share = drive === 'awd' ? 0.5 : 1;
+        var share = drive === 'awd' ? (i === 0 ? 0.7 : 0.45) : 1;   // v13: AWD = most torque at the rear plus a helping front wheel (x1.15)
         var ws = -Wb.w * R;
         var tau = 0;
         if (driven && throttle > 0 && active) {
-          tau = driveMax * drvMul * share * throttle * clamp((1.06 - ws / topSpeed) / 0.36, 0, 1);
+          tau = driveMax * drvMul * share * throttle * clamp((1.06 - ws / tsDrive) / 0.36, 0, 1);
           if (i === 0) tau = tc >= 0 ? tau * tc : driveMax * drvMul * share * throttle * tc;   // tc < 0: motor-brakes the wheelie down
         } else if (driven && reverseMode && active) {
           tau = -driveMax * 0.4 * share * brk * clamp((ws + 3.0) / 1.5, 0, 1);
@@ -1234,7 +1275,11 @@
           else stuckT = Math.max(0, stuckT - h);
         }
         var ry = refY();
-        if (waterY !== null && (ry < waterY || W0.y < waterY - 0.05 || W1.y < waterY - 0.05)) { inWater = true; setCrash('water'); }
+        // luzzu hull: skims while it is fast enough (it drives on, slowly); below 3 m/s it sinks like any bike
+        var nearW = waterY !== null && Math.min(W0.y, W1.y) - R < waterY + 0.15;
+        skimming = skim && nearW && !crashed && (skimming ? sp > 2.2 : sp > 3) && ry > waterY - 1.2;
+        if (skimming) skimT += h;
+        if (!skimming && waterY !== null && (ry < waterY || W0.y < waterY - 0.05 || W1.y < waterY - 0.05)) { inWater = true; setCrash('water'); }
         else if (ry < killY) setCrash('fall');
       }
     }
@@ -1615,6 +1660,7 @@
       }
       s.rider.lean = lean;
       s.energy = energy; s.energyMax = energyMax; s.boost = boost; s.boostMax = boostMax; s.boosting = boosting;
+      s.fury = furyOn; s.furyT = furyOn ? Math.max(0, furyT) : 0; s.furyDur = furyDur; s.skimming = skimming; s.sail = sailK;
       s.hp = hp; s.hpMax = hpMax; s.throttle = throttle;
       var wsr = Math.abs(W0.w), wsf = Math.abs(W1.w);
       var wsd = drive === 'rear' ? wsr : (drive === 'front' ? wsf : Math.max(wsr, wsf));
@@ -1655,6 +1701,7 @@
       if (dodgeCd > 0) dodgeCd -= dt;
 
       if (frozen) { t += dt; writeState(); flush(); return; }
+      if (furyOn) { furyT -= dt; if (furyT <= 0 || crashed) setFury(false); }
 
       computeWind(dt, refX(), refY());
       // worn motor: sputtering and overheating
@@ -1771,9 +1818,21 @@
       state.boost = boost;
     }
 
+    // FURIA TOTALE (core decides when): on → dur seconds of ×power, ×top speed and no damage
+    function setFury(on, dur) {
+      if (on) {
+        if (crashed || finished) return false;
+        furyOn = true; furyDur = Math.max(0.5, num(+dur, 6)); furyT = furyDur;
+      } else if (furyOn) { furyOn = false; furyT = 0; }
+      state.fury = furyOn; state.furyT = furyOn ? furyT : 0; state.furyDur = furyDur;
+      return true;
+    }
+
     fullReset();
 
     api = {
+      setFury: function (on, dur) { var r = setFury(on, dur); flush(); return r; },
+      difficulty: dprof ? dprof.id || null : null,
       state: state, objects: objects, level: level, stats: stats, geometry: geo,
       step: step, respawn: respawn, reset: reset, addEnergy: addEnergy, addBoost: addBoost,
       groundY: function (x) { return world.groundAt(x); },

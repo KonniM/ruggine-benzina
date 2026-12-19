@@ -81,6 +81,7 @@
   var view = { x: 0, y: 0, ppm: 60, ax: 0.38, ay: 0.6, ox: 0, oy: 0, vis: 22, init: false };
   var clock = 0, frameNo = 0, mode = '', frameDt = 0;
   var HURT_CAP = 0.45;        // hit pulses stay a thin edge vignette; full red only below 30 % hp
+  var SHAKE_MAX = 26, furyK = 0, furyOn = false;   // v6: camera shake cap (css px × DPR); FURIA TOTALE fade 0..1
   var shake = 0, flash = 0, flashCol = '255,214,150', punch = 0, hurt = 0, impact = 0, impactCol = '#62f1ff', tunnelK = 0, spin = 0;
   var wind = { x: 0, y: 0, v: 0, abs: 0 };          // x/y = real wind (m/s), v = visual wind (never quite calm), abs = |v|
   var SLOW = 0.3501, slowmo = { sess: null, until: 0, last: 0 }, fireT = -9;
@@ -627,7 +628,17 @@
   // ------------------------------------------------------------------ bike (design space: metres, y up,
   // origin = midpoint between the two axles at rest, at axle height; +x = forward)
   var STARTER_VIS = { frame: 'citybike_olive', motor: 'friction_dc', energy: 'lead_battery', tires: 'old_city', brakes: 'left_only', suspension: 'rigid', armor: 'none', weapon: 'none', extra: 'none' };
-  var FRAME_WB = { citybike_olive: 1.08, bmx_rust: 1.0, chopper_scrap: 1.28, moto_frame: 1.22, warrig_frame: 1.36, raider_frame: 1.24, knight_frame: 1.3, corsaro_rig: 1.5 };
+  var FRAME_WB = { citybike_olive: 1.08, bmx_rust: 1.0, chopper_scrap: 1.28, moto_frame: 1.22, warrig_frame: 1.36, raider_frame: 1.24, knight_frame: 1.3, corsaro_rig: 1.5,
+    // v6 "Follia" frames
+    luzzu_boat: 1.4, cattedrale_festa: 1.42, drago_chopper: 1.44, veliero_sail: 1.48, monociclo: 1.54, talpa_drill: 1.48, draisina_ghost: 1.5, elefante_exo: 1.56 };   // = the physics wheelbases
+  // v6: per-slot upgrade levels 0..10 (1..5 normal, 6..10 "Follia"), optional slot tints, fury flag — set by bikeBody from the pose
+  var bU = null, bCols = null, bFury = false, bBoost = false, bWind = 0, bVx = 0, bWa0 = 0;
+  var UPG_SLOTS = ['frame', 'motor', 'energy', 'tires', 'brakes', 'suspension', 'armor', 'weapon', 'extra'];
+  function UL(slot) { var v = bU ? +bU[slot] : 0; return v > 0 ? (v > 10 ? 10 : floor(v)) : 0; }
+  var HEXRE = /^#[0-9a-fA-F]{6}$/;
+  function tc(slot, def) { var c = bCols ? bCols[slot] : null; return (typeof c === 'string' && HEXRE.test(c)) ? c : def; }
+  var FESTA = ['#ff3b3b', '#ffd34d', '#62f1ff', '#7dff9a', '#ff7ad9'];
+  var HEAT = []; (function () { for (var i = 0; i <= 10; i++) HEAT.push(i < 2 ? '#b4b8be' : i < 6 ? mix('#b4b8be', '#ff7a1a', (i - 1) / 5) : mix('#ff7a1a', '#fff1c0', (i - 6) * 0.2)); })();
   var visIn = null, visOut = null;
   function normVis(v) {
     if (v && v === visIn) return visOut;
@@ -677,6 +688,36 @@
       G.bb = [-0.3, -0.04]; G.st = [-0.32, 0.6]; G.ht = [hw - 0.36, 0.8]; G.hb = [hw - 0.3, 0.54];
       G.seat = [-0.3, 0.74]; G.grip = [hw - 0.54, 1.02]; G.rack = [-hw - 0.02, r + 0.24]; G.eng = [-0.02, 0.22];
       G.peg = [0.0, -0.03]; G.shock = [-0.34, 0.54];
+    } else if (kind === 'luzzu_boat' || kind === 'veliero_sail' || kind === 'cattedrale_festa') {
+      G.col = kind === 'luzzu_boat' ? '#2a63b8' : kind === 'veliero_sail' ? '#6a4a2b' : '#d8c08a'; G.th = 0.06;
+      G.bb = [-0.22, -0.03]; G.st = [-0.26, 0.5]; G.ht = [hw - 0.32, 0.72]; G.hb = [hw - 0.26, 0.5];
+      G.seat = [-0.22, 0.65]; G.grip = [hw - 0.48, 0.94]; G.rack = [-hw + 0.04, r + 0.2]; G.eng = [0.0, 0.18];
+      G.peg = [-0.04, -0.02]; G.shock = [-0.26, 0.46];
+    } else if (kind === 'drago_chopper') {
+      G.col = '#2f6b3a'; G.th = 0.06;
+      G.bb = [0.0, -0.05]; G.st = [-hw + 0.16, 0.36]; G.ht = [hw - 0.38, 0.72]; G.hb = [hw - 0.32, 0.52];
+      G.seat = [-hw + 0.34, 0.42]; G.grip = [hw - 0.46, 1.0]; G.rack = [-hw + 0.0, r + 0.14]; G.eng = [-0.02, 0.17];
+      G.peg = [0.24, -0.03]; G.shock = [-hw + 0.22, 0.34];
+    } else if (kind === 'monociclo') {
+      G.col = '#c9a227'; G.th = 0.05;
+      G.bb = [-0.08, -0.02]; G.st = [-0.2, 0.45]; G.ht = [hw - 0.3, 0.62]; G.hb = [hw - 0.24, 0.44];
+      G.seat = [-0.2, 0.58]; G.grip = [hw - 0.42, 0.82]; G.rack = [-hw + 0.1, r + 0.12]; G.eng = [0.02, 0.16];
+      G.peg = [-0.06, -0.02]; G.shock = [-0.2, 0.4];
+    } else if (kind === 'talpa_drill') {
+      G.col = '#7a5a3a'; G.th = 0.07;
+      G.bb = [-0.24, -0.05]; G.st = [-0.27, 0.52]; G.ht = [hw - 0.36, 0.7]; G.hb = [hw - 0.3, 0.48];
+      G.seat = [-0.24, 0.64]; G.grip = [hw - 0.52, 0.92]; G.rack = [-hw + 0.02, r + 0.18]; G.eng = [-0.02, 0.2];
+      G.peg = [-0.04, -0.03]; G.shock = [-0.28, 0.48];
+    } else if (kind === 'draisina_ghost') {
+      G.col = '#3a4a48'; G.th = 0.05;
+      G.bb = [-0.1, 0.0]; G.st = [-0.22, 0.42]; G.ht = [hw - 0.28, 0.62]; G.hb = [hw - 0.22, 0.42];
+      G.seat = [-0.2, 0.52]; G.grip = [hw - 0.44, 0.84]; G.rack = [-hw + 0.06, r + 0.1]; G.eng = [0.02, 0.16];
+      G.peg = [-0.06, 0.0]; G.shock = [-0.2, 0.38];
+    } else if (kind === 'elefante_exo') {
+      G.col = '#4a4f57'; G.th = 0.08;
+      G.bb = [-0.28, -0.04]; G.st = [-0.3, 0.56]; G.ht = [hw - 0.4, 0.78]; G.hb = [hw - 0.34, 0.52];
+      G.seat = [-0.28, 0.7]; G.grip = [hw - 0.56, 1.0]; G.rack = [-hw + 0.0, r + 0.22]; G.eng = [-0.02, 0.2];
+      G.peg = [0.0, -0.03]; G.shock = [-0.32, 0.52];
     } else {
       G.kind = 'citybike_olive'; G.col = '#7f8b5c'; G.th = 0.048; G.pedals = true;
       G.bb = [-0.12, -0.03]; G.st = [-0.25, 0.50]; G.ht = [hw - 0.24, 0.62]; G.hb = [hw - 0.19, 0.43];
@@ -696,14 +737,27 @@
     ikT[2] = ax + ux * dd; ikT[3] = ay + uy * dd;
   }
 
-  function wheel(x, y, r, ang, tire, brake, hubMotor, wob) {
-    var old = tire === 'old_city', fat = tire === 'fat', knob = tire === 'knobby', spk = tire === 'spiked';
-    var tw = fat ? 0.125 : knob ? 0.078 : spk ? 0.088 : 0.05, i, a, n;
+  // ut / ub = tyre / brake upgrade level 0..10 (0 = the plain look)
+  function wheel(x, y, r, ang, tire, brake, hubMotor, wob, ut, ub) {
+    var old = tire === 'old_city', fat = tire === 'fat', knob = tire === 'knobby', spk = tire === 'spiked', cog = tire === 'cog_wheels';
+    var tw = fat ? 0.125 : knob ? 0.078 : spk ? 0.088 : cog ? 0.07 : 0.05, i, a, n;
+    ut = ut > 0 ? ut : 0; ub = ub > 0 ? ub : 0;
     g.save(); g.translate(x, y); g.rotate(ang);
     if (wob > 0.02) { g.translate(wob * 0.014, 0); g.scale(1 + wob * 0.04, 1 - wob * 0.1); }   // buckled rim: an egg that rolls
-    Ri(0, 0, r - tw / 2, tw, old ? '#2b2927' : '#19181a');
+    if (cog) {
+      // brass gear: square teeth all round, a dark tyre band inside them
+      g.fillStyle = tc('tires', '#9a6f24'); g.beginPath();
+      for (i = 0; i < 16; i++) {
+        a = i * TAU / 16;
+        g.moveTo(cos(a - 0.1) * (r - 0.05), sin(a - 0.1) * (r - 0.05)); g.lineTo(cos(a - 0.085) * (r + 0.012), sin(a - 0.085) * (r + 0.012));
+        g.lineTo(cos(a + 0.085) * (r + 0.012), sin(a + 0.085) * (r + 0.012)); g.lineTo(cos(a + 0.1) * (r - 0.05), sin(a + 0.1) * (r - 0.05));
+      }
+      g.fill();
+      Ri(0, 0, r - 0.06, 0.05, '#c9a24a'); Ri(0, 0, r - 0.085, 0.012, '#6b4a1a');
+    } else Ri(0, 0, r - tw / 2, tw, old ? '#2b2927' : '#19181a');
     g.lineCap = 'butt';
-    if (old) Ri(0, 0, r - tw - 0.004, 0.012, '#7b6a52');
+    if (cog) { for (i = 0; i < 8; i++) { a = i * TAU / 8 + 0.2; Ci(cos(a) * (r - 0.06), sin(a) * (r - 0.06), 0.011, '#5a3f14'); } }
+    else if (old) Ri(0, 0, r - tw - 0.004, 0.012, '#7b6a52');
     else if (spk) {
       g.fillStyle = '#cfc9bc'; g.beginPath();
       for (i = 0; i < 12; i++) {
@@ -716,21 +770,45 @@
       g.setLineDash([0.03, 0.06]); Ri(0, 0, r - 0.014, 0.026, '#050505'); g.setLineDash([]);
     } else { g.setLineDash([0.045, 0.05]); Ri(0, 0, r - 0.014, fat ? 0.036 : 0.028, '#050505'); g.setLineDash([]); }
     var ri = r - tw - 0.018;
-    Ri(0, 0, ri, 0.03, old ? '#a39c8e' : fat ? '#2c2d31' : spk ? '#5b554d' : '#c4bdaa');
+    if (cog) ri = r - 0.11;
+    Ri(0, 0, ri, 0.03, old ? '#a39c8e' : fat ? '#2c2d31' : spk ? '#5b554d' : cog ? '#7a5a22' : '#c4bdaa');
     if (fat) Ri(0, 0, ri - 0.03, 0.012, ORANGE);
     if (knob) Ri(0, 0, ri - 0.028, 0.01, CYAN);
-    n = old ? 12 : knob ? 8 : fat ? 5 : 6;
-    g.strokeStyle = old ? '#b9b3a7' : knob ? '#d6d0c0' : fat ? '#3a3c42' : '#77716a';
-    g.lineWidth = old ? 0.008 : knob ? 0.014 : fat ? 0.055 : 0.03; g.beginPath();
+    n = old ? 12 : knob ? 8 : fat ? 5 : cog ? 4 : 6;
+    g.strokeStyle = old ? '#b9b3a7' : knob ? '#d6d0c0' : fat ? '#3a3c42' : cog ? '#8a6320' : '#77716a';
+    g.lineWidth = old ? 0.008 : knob ? 0.014 : fat ? 0.055 : cog ? 0.05 : 0.03; g.beginPath();
     for (i = 0; i < n; i++) {
       a = i * TAU / n;
       g.moveTo(cos(a) * 0.03, sin(a) * 0.03);
       g.lineTo(cos(a + (old ? 0.45 : 0)) * ri, sin(a + (old ? 0.45 : 0)) * ri);
     }
     g.stroke();
-    if (brake === 'disc' || brake === 'hydraulic') {
+    if (brake === 'disc' || brake === 'hydraulic' || ub > 0) {
       var dr = r * (brake === 'hydraulic' ? 0.5 : 0.42);
-      Ri(0, 0, dr, 0.045, '#b4b8be'); g.setLineDash([0.02, 0.045]); Ri(0, 0, dr, 0.02, '#5d6066'); g.setLineDash([]);
+      Ri(0, 0, dr, 0.045 + (ub > 5 ? 0.012 : 0), HEAT[ub]); g.setLineDash([0.02, 0.045]); Ri(0, 0, dr, 0.02, ub > 3 ? '#3a2a22' : '#5d6066'); g.setLineDash([]);
+      if (ub > 5) { g.globalAlpha = 0.25 + 0.12 * (ub - 5) * (0.75 + 0.25 * sin(bT * 13)); Ri(0, 0, dr, 0.1, '#ff5a1a'); g.globalAlpha = 1; }
+    }
+    if (ut > 0) {
+      // upgraded tyres: deeper lugs → spikes → glowing rims (sparks come from the emitter)
+      var lu = ut > 5 ? 5 : ut;
+      g.setLineDash([0.03, 0.045]); Ri(0, 0, r - 0.004 + lu * 0.002, 0.014 + lu * 0.006, '#0b0b0b'); g.setLineDash([]);
+      if (ut >= 3) {
+        var ns = 6 + 2 * min(ut, 7), sl = 0.025 + 0.012 * min(ut - 2, 6);
+        for (var pass = 0; pass < (ut >= 8 ? 2 : 1); pass++) {
+          g.fillStyle = pass ? '#ff7a1a' : '#cfc9bc'; g.beginPath();
+          for (i = 0; i < ns; i++) {
+            a = (i + 0.5) * TAU / ns;
+            var r0 = pass ? r + sl * 0.55 : r - 0.01, r1 = r + sl, aw = pass ? 0.03 : 0.07;
+            g.moveTo(cos(a - aw) * r0, sin(a - aw) * r0); g.lineTo(cos(a) * r1, sin(a) * r1); g.lineTo(cos(a + aw) * r0, sin(a + aw) * r0);
+          }
+          g.fill();
+        }
+      }
+      if (ut >= 6) {
+        g.globalAlpha = 0.55 + 0.35 * sin(bT * 8);
+        Ri(0, 0, ri, 0.026 + (ut - 6) * 0.004, ut >= 9 ? '#ff3bd0' : ut >= 8 ? '#ff7a1a' : CYAN);
+        g.globalAlpha = 1;
+      }
     }
     if (hubMotor) {
       Ci(0, 0, 0.135, '#22252b'); Ri(0, 0, 0.1, 0.018, CYAN);
@@ -1011,6 +1089,190 @@
       T(E[0], E[1], G.peg[0], G.peg[1], 0.035, '#777777');
     }
   };
+  // ------------------------------------------------------------------ v6 "Follia" frames
+  // shared skeleton: tubes, saddle, bars, peg (the special bodywork is painted around it)
+  function coreFrame(G, c, d, sc, bc) {
+    var bb = G.bb, st = G.st, ht = G.ht, hb = G.hb, th = G.th;
+    T(bb[0], bb[1], bR[0], bR[1], th * 0.9, d); T(st[0], st[1], bR[0], bR[1], th * 0.7, d);
+    T(bb[0], bb[1], st[0], st[1], th, c); T(st[0], st[1] - 0.02, ht[0], ht[1] - 0.05, th, c); T(bb[0], bb[1], hb[0], hb[1], th * 1.1, c);
+    T(hb[0], hb[1], ht[0], ht[1] + 0.02, th * 1.25, d);
+    B(G.seat[0] - 0.16, G.seat[1] - 0.04, 0.3, 0.07, sc);
+    T(ht[0], ht[1], ht[0] - 0.04, ht[1] + 0.13, 0.035, bc); T(G.grip[0] + 0.02, G.grip[1], ht[0] - 0.04, ht[1] + 0.13, 0.03, bc);
+    T(G.grip[0] - 0.07, G.grip[1], G.grip[0] + 0.03, G.grip[1], 0.046, '#101010');
+    if (G.peg) T(bb[0], bb[1], G.peg[0], G.peg[1], 0.03, '#777777');
+  }
+  function lamp(G, c) { B(G.ht[0] + 0.03, G.ht[1] - 0.12, 0.1, 0.1, c); Gl(G.ht[0] + 0.1, G.ht[1] - 0.1, 0.026, 0.06, '#ffe9a8'); }
+  // painted wooden hull (luzzu / galleon): returns nothing, draws around the axles
+  function hull(G, c, top, band, keel) {
+    var hw = G.hw, i;
+    Pg([-hw - 0.3, 0.62, -hw - 0.16, 0.14, hw - 0.05, 0.1, hw + 0.2, 0.36, hw + 0.3, 0.8, hw + 0.17, 0.5], c);
+    for (i = 1; i < 4; i++) Ln([-hw - 0.29 + i * 0.03, 0.62 - i * 0.12, hw + 0.17 + i * 0.012, 0.5 - i * 0.1], 0.008, shade(c, -0.25));
+    Ln([-hw - 0.29, 0.6, hw + 0.17, 0.49, hw + 0.29, 0.78], 0.04, top);
+    Ln([-hw - 0.26, 0.53, hw + 0.15, 0.43], 0.018, band);
+    Ln([-hw - 0.17, 0.16, hw - 0.05, 0.13, hw + 0.19, 0.37], 0.04, keel);
+  }
+  function bone(x1, y1, x2, y2, w, c) {
+    T(x1, y1, x2, y2, w, c);
+    var dx = x2 - x1, dy = y2 - y1, l = sqrt(dx * dx + dy * dy) || 1, nx = -dy / l * w * 0.45, ny = dx / l * w * 0.45;
+    Ci(x1 + nx, y1 + ny, w * 0.62, c); Ci(x1 - nx, y1 - ny, w * 0.62, c); Ci(x2 + nx, y2 + ny, w * 0.62, c); Ci(x2 - nx, y2 - ny, w * 0.62, c);
+  }
+  FRAMES.luzzu_boat = function (G, vis) {
+    var c = tc('frame', G.col), hw = G.hw;
+    hull(G, c, '#f2c21e', '#c62828', '#2e8b57');
+    // the eye of Osiris on the bow, stem and stern posts
+    El(hw + 0.07, 0.31, 0.065, 0.036, -0.15, '#f4f1e8'); Ci(hw + 0.08, 0.31, 0.022, '#1b1b1b'); Ln([hw - 0.0, 0.36, hw + 0.13, 0.355], 0.012, '#1b1b1b');
+    T(hw + 0.18, 0.5, hw + 0.33, 0.9, 0.05, '#f2c21e'); Ci(hw + 0.33, 0.9, 0.03, '#c62828');
+    T(-hw - 0.28, 0.6, -hw - 0.36, 0.86, 0.05, '#c62828');
+    coreFrame(G, shade(c, -0.35), '#1d2a3a', '#3a2518', '#55585e');
+    lamp(G, '#2b2d31');
+  };
+  FRAMES.cattedrale_festa = function (G, vis) {
+    var st0 = tc('frame', G.col), sd = shade(st0, -0.22), hw = G.hw, i, ph = floor(bT * 3), x, y, t2;
+    Ci(0.06, 0.5, 0.16, '#b3261e'); Ar(0.06, 0.5, 0.16, 0.2, 2.9, 0.012, '#7a1a14'); Bf(0.04, 0.64, 0.04, 0.08, st0); Ci(0.06, 0.74, 0.02, '#d8b04a');
+    B(-hw - 0.08, 0.06, 0.17, 0.92, st0); Pg([-hw - 0.1, 0.98, -hw + 0.005, 1.12, -hw + 0.11, 0.98], sd); Bf(-hw - 0.03, 0.74, 0.07, 0.1, '#3a2a1f'); Ci(-hw + 0.005, 0.77, 0.028, '#d8b04a');
+    B(-0.46, 0.06, 0.76, 0.34, st0); Pg([-0.48, 0.4, -0.08, 0.56, 0.32, 0.4], sd);
+    Bf(-0.13, 0.06, 0.12, 0.15, '#3a2a1f'); Ci(-0.07, 0.21, 0.06, '#3a2a1f'); Ci(-0.08, 0.47, 0.035, '#2a6fe0');
+    for (i = 0; i < 3; i++) Bf(-0.44 + i * 0.26, 0.08, 0.03, 0.3, sd);
+    B(0.24, 0.06, 0.13, 0.6, st0); Pg([0.22, 0.66, 0.305, 0.78, 0.39, 0.66], sd); Bf(0.27, 0.48, 0.07, 0.08, '#3a2a1f');
+    coreFrame(G, '#8a6a4a', '#5f4a36', '#3a1c14', '#77736b');
+    // festa light strings: bulbs chase along the wire
+    var ax = -hw, ay = 1.1, bx = G.ht[0], by = G.ht[1] + 0.14;
+    g.strokeStyle = '#2a2a2a'; g.lineWidth = 0.008; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - 0.24, bx, by); g.stroke();
+    for (i = 0; i < 8; i++) {
+      t2 = (i + 0.5) / 8; x = lerp(ax, bx, t2); y = lerp(ay, by, t2) - sin(t2 * PI) * 0.12;
+      Ci(x, y - 0.02, 0.024, FESTA[(i + ph) % 5]);
+    }
+    for (i = 0; i < 6; i++) Ci(-0.44 + i * 0.145, 0.41 + (i % 2) * 0.01, 0.02, FESTA[(i + ph + 2) % 5]);
+    pennant(-hw, 1.12, 0.26, 0.13, '#f4f1e8', '#c62828', 3);
+    lamp(G, '#55585e');
+  };
+  FRAMES.drago_chopper = function (G, vis) {
+    var c = tc('frame', G.col), d = shade(c, -0.32), belly = '#c9a24a', st = G.st, ht = G.ht, hw = G.hw, i, x, y;
+    // tail curling off the back, folded wing
+    var sw = sin(bT * 4) * 0.05;
+    Ln([st[0], st[1], -hw - 0.08, 0.5, -hw - 0.32, 0.6 + sw, -hw - 0.42, 0.8 + sw * 1.5], 0.06, c);
+    Pg([-hw - 0.42, 0.8 + sw * 1.5, -hw - 0.56, 0.86 + sw * 1.5, -hw - 0.45, 0.98 + sw * 1.5, -hw - 0.36, 0.88 + sw * 1.5], d);
+    var fl = 0.06 * sin(bT * 5) + min(0.12, abs(bSpd) * 0.008);
+    Pg([st[0] + 0.06, st[1] + 0.08, st[0] - 0.5, st[1] + 0.42 + fl, st[0] - 0.36, st[1] + 0.22 + fl * 0.6, st[0] - 0.22, st[1] + 0.25 + fl * 0.4, st[0] - 0.1, st[1] + 0.1], shade(c, -0.15));
+    Ln([st[0] + 0.06, st[1] + 0.08, st[0] - 0.5, st[1] + 0.42 + fl], 0.016, d);
+    coreFrame(G, c, d, '#2a1c14', '#77736b');
+    Pg([G.bb[0] - 0.2, 0.05, G.hb[0] - 0.05, G.hb[1] - 0.1, G.hb[0] - 0.12, 0.0, G.bb[0], -0.08], belly);
+    for (i = 0; i < 5; i++) { x = lerp(st[0], ht[0], 0.12 + i * 0.18); y = lerp(st[1], ht[1], 0.12 + i * 0.18); Pg([x - 0.04, y + 0.02, x, y + 0.1, x + 0.04, y + 0.02], d); }
+    // head on a neck over the head tube; the jaw drops when it breathes fire
+    var hx = ht[0] + 0.2, hy = ht[1] + 0.1, br = bFury || bBoost || bThr > 0.6, jo = br ? 0.06 : 0.01;
+    T(ht[0] - 0.02, ht[1], hx, hy, 0.09, c);
+    Pg([hx - 0.02, hy - 0.06, hx + 0.24, hy - 0.08 - jo, hx + 0.21, hy - 0.12 - jo, hx - 0.02, hy - 0.11], d);
+    Pg([hx - 0.1, hy + 0.1, hx + 0.24, hy + 0.04, hx + 0.29, hy - 0.04, hx + 0.05, hy - 0.06, hx - 0.1, hy - 0.03], c);
+    for (i = 0; i < 3; i++) Pg([hx + 0.08 + i * 0.06, hy - 0.05, hx + 0.1 + i * 0.06, hy - 0.09, hx + 0.12 + i * 0.06, hy - 0.05], '#f4f1e8');
+    Pg([hx - 0.06, hy + 0.08, hx - 0.24, hy + 0.24, hx - 0.02, hy + 0.11], '#e9dfc4'); Pg([hx + 0.0, hy + 0.08, hx - 0.12, hy + 0.26, hx + 0.05, hy + 0.09], '#d8cfb8');
+    Gl(hx + 0.06, hy + 0.015, 0.04, 0.026, br ? '#ff5a1a' : '#ffcf3a');
+    if (br) {
+      var mx = hx + 0.27, my = hy - 0.08, f = 0.22 + 0.08 * sin(bT * 41) * sin(bT * 17) + (bFury ? 0.35 : 0) + (bBoost ? 0.18 : 0);
+      Pg([mx, my + 0.03, mx + f * 1.1, my + 0.1, mx + f * 1.7, my - 0.02 + 0.03 * sin(bT * 23), mx + f * 1.0, my - 0.14, mx, my - 0.05], 'rgba(255,122,26,0.85)');
+      Pg([mx, my + 0.015, mx + f * 0.8, my + 0.05, mx + f * 1.1, my - 0.01, mx + f * 0.7, my - 0.07, mx, my - 0.035], '#ffe9a8');
+    }
+  };
+  FRAMES.veliero_sail = function (G, vis) {
+    var c = tc('frame', G.col), hw = G.hw, m = -hw + 0.18, belly = clamp((bWind - bVx) * 0.02, -0.24, 0.24), i;
+    // mast + square sail that bellies with the apparent wind
+    T(m, 0.5, m, 1.92, 0.05, '#5a3a22');
+    Ln([m, 1.9, hw + 0.3, 0.8], 0.008, '#2a1c14'); Ln([m, 1.9, -hw - 0.34, 0.84], 0.008, '#2a1c14');
+    T(m - 0.36, 1.8, m + 0.36, 1.8, 0.035, '#5a3a22'); T(m - 0.33, 1.0, m + 0.33, 1.0, 0.03, '#5a3a22');
+    g.fillStyle = '#efe6cf'; g.beginPath(); g.moveTo(m - 0.34, 1.79); g.lineTo(m + 0.34, 1.79);
+    g.quadraticCurveTo(m + 0.34 + belly * 1.8, 1.4, m + 0.31, 1.01); g.lineTo(m - 0.31, 1.01);
+    g.quadraticCurveTo(m - 0.34 + belly * 1.8, 1.4, m - 0.34, 1.79); g.closePath(); g.fill();
+    g.globalAlpha = 0.18; Bf(m - 0.3 + belly * 0.9, 1.05, 0.12, 0.7, '#5a4a30'); g.globalAlpha = 1;
+    maltCross(m + belly * 0.8, 1.4, 0.13, '#c62828');
+    pennant(m, 1.98, 0.3, 0.12, '#c62828', '#f4f1e8', 4);
+    hull(G, c, '#d8a52b', '#1b1410', shade(c, -0.3));
+    for (i = 0; i < 3; i++) { Ci(-0.3 + i * 0.3, 0.3, 0.04, '#d8a52b'); Ci(-0.3 + i * 0.3, 0.3, 0.025, '#1b1410'); }
+    T(hw + 0.17, 0.5, hw + 0.6, 0.62, 0.03, '#5a3a22');
+    coreFrame(G, shade(c, -0.25), shade(c, -0.45), '#5a1a14', '#55585e');
+    lamp(G, '#3a2a1f');
+  };
+  FRAMES.monociclo = function (G, vis) {
+    var c = tc('frame', G.col), hw = G.hw, r = G.r, rx = hw + r + 0.1, ry = 0.72, cy = 0.3, i, a, k;
+    // the giant hoop (behind the rider) with studs that roll with the wheels
+    g.beginPath(); g.ellipse(0, cy, rx, ry, 0, 0, TAU); g.strokeStyle = '#26282d'; g.lineWidth = 0.1; g.stroke();
+    g.strokeStyle = c; g.lineWidth = 0.045; g.stroke();
+    g.setLineDash([0.05, 0.16]); g.lineDashOffset = bWa0 * r; g.strokeStyle = '#f1e3c0'; g.lineWidth = 0.06; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
+    for (i = 0; i < 4; i++) { a = i * PI / 2 + PI / 4; T(-0.05, 0.28, cos(a) * rx * 0.96, cy + sin(a) * ry * 0.96, 0.025, '#55585e'); }
+    coreFrame(G, c, shade(c, -0.35), '#1d1d1f', '#9aa0a6');
+    // atomic core: pulsing nucleus, three tilted electron orbits
+    var ax = -0.05, ay = 0.28, pu = 0.5 + 0.5 * sin(bT * 7);
+    Ci(ax, ay, 0.12, '#1b1d22'); g.globalAlpha = 0.5 + 0.4 * pu; Ci(ax, ay, 0.075, '#7dff9a'); g.globalAlpha = 1; Ci(ax, ay, 0.035, '#eaffff');
+    g.strokeStyle = CYAN; g.lineWidth = 0.009;
+    for (k = 0; k < 3; k++) { g.beginPath(); g.ellipse(ax, ay, 0.19, 0.06, k * PI / 3, 0, TAU); g.stroke(); }
+    for (k = 0; k < 3; k++) {
+      a = bT * (5 + k) + k * 2.1; var ox = cos(a) * 0.19, oy = sin(a) * 0.06, rr = k * PI / 3;
+      Ci(ax + ox * cos(rr) - oy * sin(rr), ay + ox * sin(rr) + oy * cos(rr), 0.02, '#ffffff');
+    }
+  };
+  FRAMES.talpa_drill = function (G, vis) {
+    var c = tc('frame', G.col), hw = G.hw, i, x0 = hw - 0.02, spin = bT * (3 + abs(bSpd) * 0.5 + bThr * 5), u, x, hh;
+    // armoured capsule body with rivets
+    B(-hw - 0.12, 0.12, 2 * hw - 0.02, 0.36, c); Ci(-hw - 0.12, 0.3, 0.18, c);
+    Bf(-hw - 0.1, 0.42, 2 * hw - 0.05, 0.04, shade(c, 0.2)); Bf(-hw - 0.1, 0.13, 2 * hw - 0.05, 0.04, shade(c, -0.3));
+    for (i = 0; i < 6; i++) Ci(-hw + 0.02 + i * (2 * hw - 0.16) / 5, 0.38, 0.014, '#d8c9a8');
+    Ci(hw - 0.22, 0.32, 0.03, '#1b1410'); Ci(hw - 0.215, 0.33, 0.01, '#ffffff');
+    // spinning drill nose: flutes travel along the cone
+    B(x0 - 0.05, 0.26, 0.07, 0.46, '#3a3d42');
+    Pg([x0, 0.7, x0 + 0.64, 0.48, x0, 0.28], '#9aa0a6'); Pg([x0, 0.7, x0 + 0.64, 0.48, x0, 0.56], '#c9ccd2');
+    g.strokeStyle = '#55585e'; g.lineWidth = 0.028; g.beginPath();
+    for (i = 0; i < 5; i++) {
+      u = (((i / 5 + spin * 0.2) % 1) + 1) % 1; x = x0 + u * 0.58; hh = 0.21 * (1 - (x - x0) / 0.64);
+      g.moveTo(x, 0.49 + hh); g.lineTo(x + 0.07, 0.49 - hh);
+    }
+    g.stroke();
+    // digging claws
+    Pg([hw - 0.3, 0.14, hw - 0.12, 0.02, hw - 0.2, 0.0, hw - 0.36, 0.1], '#c9c2b0');
+    coreFrame(G, shade(c, -0.2), shade(c, -0.4), '#2a1c14', '#55585e');
+    lamp(G, '#2b2d31');
+  };
+  FRAMES.draisina_ghost = function (G, vis) {
+    var c = tc('frame', G.col), glow = '#7dffd0', hw = G.hw, i, ph, a = sin(bT * (3 + abs(bSpd) * 0.6)) * 0.35;
+    // ghostly wisps trailing behind
+    for (i = 0; i < 3; i++) {
+      ph = (bT * 0.7 + i / 3) % 1;
+      g.globalAlpha = (1 - ph) * 0.28; El(-hw - 0.2 - ph * 0.7, 0.4 + ph * 0.35 + sin(bT * 3 + i) * 0.05, 0.14 * (1 - ph * 0.4), 0.05, 0.2, glow);
+    }
+    g.globalAlpha = 1;
+    // rail bogie deck + pump handle see-saw
+    T(bR[0], bR[1], -hw + 0.1, 0.2, 0.05, c); T(bF[0], bF[1], hw - 0.1, 0.2, 0.05, c);
+    B(-hw - 0.14, 0.17, 2 * hw + 0.28, 0.08, '#4a3a2e'); Bf(-hw - 0.14, 0.17, 2 * hw + 0.28, 0.02, '#2a1c14');
+    g.globalAlpha = 0.45 + 0.25 * sin(bT * 4); Ln([-hw - 0.12, 0.16, hw + 0.12, 0.16], 0.02, glow); g.globalAlpha = 1;
+    T(0.08, 0.24, 0.08, 0.78, 0.04, '#2b2d31');
+    T(0.08 - cos(a) * 0.4, 0.78 - sin(a) * 0.4, 0.08 + cos(a) * 0.4, 0.78 + sin(a) * 0.4, 0.035, '#55585e');
+    Bf(0.08 - cos(a) * 0.4 - 0.03, 0.78 - sin(a) * 0.4 - 0.02, 0.06, 0.04, '#1b1b1b'); Bf(0.08 + cos(a) * 0.4 - 0.03, 0.78 + sin(a) * 0.4 - 0.02, 0.06, 0.04, '#1b1b1b');
+    Ci(0.08, 0.78, 0.03, '#9aa0a6');
+    coreFrame(G, c, shade(c, -0.3), '#1d1b18', '#55585e');
+    // ghost lamp on a pole
+    T(-hw + 0.02, 0.25, -hw - 0.04, 1.06, 0.03, '#2b2d31');
+    g.globalAlpha = 0.22 + 0.12 * sin(bT * 5); Ci(-hw - 0.04, 1.02, 0.16, glow); g.globalAlpha = 1;
+    B(-hw - 0.1, 0.94, 0.12, 0.16, '#2b2d31'); Gl(-hw - 0.075, 0.97, 0.07, 0.1, glow);
+  };
+  FRAMES.elefante_exo = function (G, vis) {
+    var iron = tc('frame', G.col), d = shade(iron, -0.3), bn = '#c9c2b0', hw = G.hw, i, x, sx0 = hw + 0.04, sy0 = 0.74;
+    // legs to the axles, ribs hanging from the spine
+    T(-hw + 0.05, 0.62, bR[0], bR[1], 0.11, d); T(hw - 0.12, 0.66, bF[0], bF[1], 0.11, d);
+    for (i = 0; i < 5; i++) { x = -0.44 + i * 0.17; Ln([x, 0.78 - i * 0.004, x + 0.12, 0.5, x + 0.05, 0.16], 0.03, iron); }
+    Ln([-hw - 0.16, 0.55, -0.2, 0.8, hw - 0.2, 0.74], 0.07, iron);
+    for (i = 0; i < 6; i++) Ci(-hw - 0.08 + i * 0.22, 0.6 + sin(i * 0.6) * 0.13 + (i > 1 ? 0.06 : 0), 0.022, '#7a4322');
+    Pg([-hw - 0.2, 0.62, -hw + 0.12, 0.66, -hw + 0.06, 0.38, -hw - 0.14, 0.4], d);
+    coreFrame(G, iron, d, '#3a1c14', '#55585e');
+    // ear plate, skull, tusks, a swinging trunk
+    Pg([sx0 - 0.16, 0.88, sx0 - 0.44, 0.98, sx0 - 0.47, 0.52, sx0 - 0.2, 0.56], shade(iron, -0.15));
+    Ci(sx0 - 0.4, 0.9, 0.014, '#d8c9a8'); Ci(sx0 - 0.42, 0.6, 0.014, '#d8c9a8');
+    El(sx0, sy0, 0.2, 0.17, 0, iron); Bf(sx0 - 0.15, sy0 + 0.1, 0.24, 0.03, shade(iron, 0.15));
+    Ci(sx0 + 0.06, sy0 + 0.03, 0.04, '#140f0c'); Gl(sx0 + 0.05, sy0 + 0.02, 0.025, 0.02, bFury ? '#ff3a1a' : '#ff8a2a');
+    var sw = sin(bT * 3) * 0.2 + clamp(bSpd * 0.012, -0.3, 0.3), px = sx0 + 0.16, py = sy0 - 0.08, nx, ny, k;
+    for (k = 0; k < 5; k++) {
+      nx = px + 0.035 + sin(sw * (k + 1) * 0.5) * 0.04; ny = py - 0.085;
+      T(px, py, nx, ny, 0.075 - k * 0.01, k % 2 ? d : iron); px = nx; py = ny;
+    }
+    Ar(px + 0.03, py, 0.03, PI, TAU + 0.6, 0.025, d);
+    Ln([sx0 + 0.1, sy0 - 0.12, sx0 + 0.32, sy0 - 0.2, sx0 + 0.46, sy0 - 0.1], 0.045, bn);
+  };
   // white eight-pointed cross (four arrowheads meeting at the centre)
   function maltCross(x, y, s, col) {
     g.save(); g.translate(x, y); g.fillStyle = col; g.beginPath();
@@ -1028,6 +1290,15 @@
     if (c2) Ln([penA[0], penA[1] - h * 0.5, penA[4], penA[5] - h * 0.46, penA[8], penA[9] - h * 0.4], h * 0.2, c2);
   }
 
+  // stacked steel leaves (cart springs) between two points, longest on top, clamped in the middle
+  function leafStack(x1, y1, x2, y2, n, c) {
+    var dx = x2 - x1, dy = y2 - y1, l = sqrt(dx * dx + dy * dy) || 1e-3, i, w;
+    g.save(); g.translate(x1, y1); g.rotate(atan2(dy, dx));
+    for (i = 0; i < n; i++) { w = l * (0.5 - i * 0.09); Bf(l / 2 - w, 0.03 - i * 0.022, 2 * w, 0.017, i % 2 ? shade(c, -0.25) : c); }
+    Ri(0, 0.04, 0.02, 0.01, c); Ri(l, 0.04, 0.02, 0.01, c);
+    B(l / 2 - 0.03, -0.06 - n * 0.006, 0.06, 0.1 + n * 0.022, '#2b2d31');
+    g.restore();
+  }
   function fork(G, vis) {
     var k = vis.suspension, hb = G.hb, fx = bF[0], fy = bF[1], mx, my, t;
     if (k === 'spring_fork' || k === 'dual') {
@@ -1039,6 +1310,10 @@
       T(mx, my, fx, fy, 0.045, '#d5d9de'); T(hb[0], hb[1], mx, my, 0.08, '#c9a227');
       Gl(lerp(hb[0], fx, 0.2) - 0.02, lerp(hb[1], fy, 0.2) - 0.01, 0.04, 0.02, CYAN);
       B(fx - 0.05, fy - 0.03, 0.1, 0.1, '#2b2d31');
+    } else if (k === 'leaf_springs') {
+      T(hb[0], hb[1], fx, fy, 0.05, '#3a3d42');
+      leafStack(lerp(hb[0], fx, 0.25), lerp(hb[1], fy, 0.25), lerp(hb[0], fx, 0.9), lerp(hb[1], fy, 0.9), 4, tc('suspension', '#55585e'));
+      leafStack(G.bb[0] + 0.04, G.bb[1] + 0.06, bR[0] + 0.06, bR[1] + 0.07, 4, tc('suspension', '#55585e'));
     } else {
       T(hb[0], hb[1], fx, fy, 0.042, G.kind === 'chopper_scrap' ? '#b9bcc2' : shade(G.col, -0.1));
       if (G.kind === 'chopper_scrap') Spring(hb[0] + 0.03, hb[1], lerp(hb[0], fx, 0.3) + 0.03, lerp(hb[1], fy, 0.3), 0.05, 4, 0.012, '#8d8f94');
@@ -1073,6 +1348,14 @@
     } else if (e === 'lithium_pack') {
       for (i = 0; i < 3; i++) { B(x - 0.175 + i * 0.118, y, 0.108, 0.2, '#1d4f9e'); Gl(x - 0.16 + i * 0.118, y + 0.085, 0.078, 0.02, CYAN); }
       Bf(x - 0.16, y + 0.2, 0.32, 0.018, '#c9ccd2'); Gl(x - 0.02, y + 0.218, 0.04, 0.014, '#7dff9a');
+    } else if (e === 'hypogeum_cell') {
+      // spiral-carved limestone block from the Hypogeum, glowing ochre from inside
+      var oc = tc('energy', '#e0a040'), pu = 0.5 + 0.5 * sin(bT * 2.5);
+      g.globalAlpha = 0.18 + 0.16 * pu; Ci(x, y + 0.12, 0.22, oc); g.globalAlpha = 1;
+      B(x - 0.16, y, 0.32, 0.25, '#c8b088'); Bf(x - 0.16, y + 0.21, 0.32, 0.04, '#e0cca0'); Bf(x - 0.16, y, 0.32, 0.03, '#8a7350');
+      Spi(x - 0.07, y + 0.12, 0.07, 2.2, 0.014, '#6b5a3a', 1); Spi(x + 0.07, y + 0.12, 0.07, 2.2, 0.014, '#6b5a3a', -1);
+      g.globalAlpha = 0.45 + 0.5 * pu; Spi(x - 0.07, y + 0.12, 0.07, 2.2, 0.007, oc, 1); Spi(x + 0.07, y + 0.12, 0.07, 2.2, 0.007, oc, -1); g.globalAlpha = 1;
+      Ln([x + 0.12, y - 0.01, x + 0.12, y + 0.25], 0.02, '#4a3a2e');
     } else if (e === 'hybrid_cell') {
       B(x - 0.18, y, 0.2, 0.23, '#1f8a7a'); Gl(x - 0.16, y + 0.05, 0.16, 0.02, CYAN); Ri(x - 0.08, y + 0.14, 0.042, 0.014, '#baffef');
       B(x + 0.03, y, 0.15, 0.17, '#c5622a'); Bf(x + 0.08, y + 0.17, 0.05, 0.035, '#d8b04a');
@@ -1205,6 +1488,20 @@
       Gl(rx + 0.04, ry + 0.03, 0.09, 0.02, CYAN);
       bExh[0] = rx - 0.47; bExh[1] = ry; bMot[0] = rx; bMot[1] = ry;
     }
+    else if (m === 'cuore_ruggine') {
+      // rusty heart reactor: beats faster with the throttle, arteries run to the frame and the exhaust
+      var hx = ex, hy = ey + 0.05, rc = tc('motor', '#8a3a22'), bp = sin(bT * (6 + thr * 10)), s = 0.12 * (1 + 0.1 * max(0, bp));
+      Ln([hx - 0.05, hy + 0.04, hx - 0.25, hy + 0.2, -hw - 0.12, hy + 0.12], 0.04, '#6b3a22');
+      Ln([hx + 0.03, hy + 0.08, hx + 0.1, hy + 0.28, G.st[0] + 0.12, G.st[1] - 0.02], 0.03, '#8a5a2b');
+      Ln([hx - 0.02, hy - 0.06, bR[0] + 0.1, bR[1] + 0.06], 0.028, '#5a3a2a');
+      Ci(hx - s * 0.5, hy + s * 0.32, s * 0.62, rc); Ci(hx + s * 0.5, hy + s * 0.32, s * 0.62, rc);
+      Pg([hx - s * 1.1, hy + s * 0.2, hx, hy - s * 1.25, hx + s * 1.1, hy + s * 0.2], rc);
+      Bf(hx - s * 0.9, hy + s * 0.1, s * 1.8, 0.018, '#3a2218'); Bf(hx - s * 0.6, hy - s * 0.5, s * 1.2, 0.018, '#3a2218');
+      g.globalAlpha = 0.45 + 0.45 * max(0, bp); Ci(hx, hy + s * 0.05, s * 0.42, '#ff7a1a'); g.globalAlpha = 1; Ci(hx, hy + s * 0.05, s * 0.18, '#ffe9a8');
+      Ci(hx - s * 0.8, hy + s * 0.5, 0.012, '#d8c9a8'); Ci(hx + s * 0.8, hy + s * 0.5, 0.012, '#d8c9a8');
+      Bf(-hw - 0.16, hy + 0.08, 0.06, 0.08, '#2b2420');
+      bExh[0] = -hw - 0.14; bExh[1] = hy + 0.12; bMot[0] = hx; bMot[1] = hy;
+    }
     if (m === 'hub_electric') { bMot[0] = bR[0]; bMot[1] = bR[1]; }
   }
 
@@ -1228,6 +1525,20 @@
       g.strokeStyle = '#141414'; g.lineWidth = 0.01; g.beginPath(); g.moveTo(gx + 0.09, gy - 0.03);
       g.quadraticCurveTo(gx + 0.16, gy - 0.12, gx + 0.1, gy - 0.21 + sin(bT * 5) * 0.012); g.stroke();
       Bf(gx + 0.09, gy - 0.225 + sin(bT * 5) * 0.012, 0.02, 0.014, '#b9b9b9');
+      return;
+    }
+    if (k === 'anchor') {
+      // a ship's anchor on a chain off the rack: trails behind with speed, swings a little
+      var ac = tc('brakes', '#3a3d42'), px = G.rack[0] - 0.12, py = G.rack[1] - 0.02, an = clamp(-bSpd * 0.045, -1.0, 0.25) + sin(bT * 3) * 0.08,
+        L2 = 0.48, axx = px + sin(an) * L2, ayy = py - cos(an) * L2;
+      g.setLineDash([0.022, 0.012]); Ln([px, py, axx, ayy], 0.02, '#6b6b6b'); g.setLineDash([]);
+      g.save(); g.translate(axx, ayy); g.rotate(an);
+      Ri(0, 0, 0.025, 0.012, ac); T(0, -0.02, 0, -0.24, 0.03, ac); T(-0.08, -0.06, 0.08, -0.06, 0.022, ac);
+      Ar(0, -0.13, 0.12, PI * 1.12, PI * 1.88, 0.03, ac);
+      Pg([-0.13, -0.08, -0.09, -0.17, -0.15, -0.14], ac); Pg([0.13, -0.08, 0.09, -0.17, 0.15, -0.14], ac);
+      g.restore();
+      T(gx - 0.055, gy - 0.075, gx + 0.05, gy - 0.02, 0.016, '#2a2a2e');
+      Ln([gx + 0.05, gy - 0.02, G.st[0], G.st[1] + 0.05, px, py], 0.01, '#141414');
       return;
     }
     T(gx - 0.055, gy - 0.075, gx + 0.05, gy - 0.02, 0.016, k === 'vbrake' ? '#c9ccd2' : '#2a2a2e');
@@ -1271,6 +1582,33 @@
         Ln([ht[0] - 0.02, ht[1] + 0.12, ht[0] + 0.18, ht[1] + 0.02, bF[0] + 0.14, bF[1] + r + 0.12], 0.016, gd);
         Pg([ht[0] + 0.03, ht[1] + 0.02, ht[0] + 0.12, ht[1] - 0.02, ht[0] + 0.11, ht[1] - 0.12, ht[0] + 0.05, ht[1] - 0.1], 'rgba(255,255,255,0.3)');
         Ci(ht[0] + 0.13, ht[1] - 0.03, 0.013, gd); Ci(bF[0] + 0.09, bF[1] + r + 0.13, 0.013, gd);
+      }
+      return;
+    }
+    if (k === 'chain_armor') {
+      // chain-mail drape over the frame, chains hanging off fork and tail
+      var cm = tc('armor', '#9aa0aa'), sw2 = sin(bT * 4) * 0.03 + clamp(-bSpd * 0.006, -0.12, 0.12);
+      Pg([mx - 0.24, my + 0.16, mx + 0.22, my + 0.12, mx + 0.18, my - 0.2, mx - 0.2, my - 0.16], '#3a3d42');
+      g.setLineDash([0.018, 0.01]);
+      for (i = 0; i < 6; i++) Ln([mx - 0.22 + i * 0.008, my + 0.12 - i * 0.055, mx + 0.2 - i * 0.004, my + 0.09 - i * 0.055], 0.016, i % 2 ? cm : shade(cm, -0.2));
+      for (i = 0; i < 3; i++) Ln([mx - 0.15 + i * 0.15, my - 0.18, mx - 0.15 + i * 0.15 + sw2, my - 0.34], 0.014, cm);
+      if (miss < 1) { for (i = 0; i < 3; i++) Ln([ht[0] + 0.02 + i * 0.05, ht[1] - 0.02, ht[0] + 0.03 + i * 0.05 + sw2, ht[1] - 0.3 + i * 0.03], 0.016, cm); }
+      if (miss < 2) { for (i = 0; i < 4; i++) Ln([bR[0] - 0.24 + i * 0.12, bR[1] + r + 0.08, bR[0] - 0.24 + i * 0.12 + sw2, bR[1] + r - 0.05], 0.014, cm); Ln([bR[0] - 0.28, bR[1] + r + 0.09, bR[0] + 0.14, bR[1] + r + 0.09], 0.02, cm); }
+      g.setLineDash([]);
+      return;
+    }
+    if (k === 'bone_armor') {
+      // bones lashed to the frame, a skull on the nose
+      var bn = tc('armor', '#e9dfc4'), bd = shade(bn, -0.25);
+      for (i = 0; i < 4; i++) bone(mx - 0.2 + i * 0.12, my + 0.14, mx - 0.14 + i * 0.12, my - 0.16, 0.03, i % 2 ? bd : bn);
+      bone(mx - 0.24, my - 0.02, mx + 0.22, my + 0.02, 0.028, bn);
+      if (miss < 2) { for (i = 0; i < 3; i++) { var aa = 0.5 + i * 0.5; bone(bR[0] + cos(aa) * (r + 0.06), bR[1] + sin(aa) * (r + 0.06), bR[0] + cos(aa + 0.45) * (r + 0.08), bR[1] + sin(aa + 0.45) * (r + 0.08), 0.026, bn); } }
+      if (miss < 1) {
+        var kx = ht[0] + 0.1, ky = ht[1] - 0.06;
+        B(kx - 0.08, ky - 0.08, 0.17, 0.15, bn); Bf(kx - 0.05, ky - 0.13, 0.11, 0.05, bd);
+        Bf(kx - 0.055, ky - 0.03, 0.045, 0.045, '#1b1410'); Bf(kx + 0.03, ky - 0.03, 0.045, 0.045, '#1b1410');
+        for (i = 0; i < 4; i++) Bf(kx - 0.05 + i * 0.03, ky - 0.13, 0.018, 0.025, '#1b1410');
+        if (bFury) { Gl(kx - 0.045, ky - 0.02, 0.025, 0.025, '#ff3a1a'); Gl(kx + 0.04, ky - 0.02, 0.025, 0.025, '#ff3a1a'); }
       }
       return;
     }
@@ -1359,6 +1697,27 @@
       Ln([gx + 0.08, gy + 0.06, gx + 0.3, gy + 0.15], 0.012, '#f6dc86');
       T(gx + 0.3, gy - 0.035, gx + 0.3, gy + 0.165, 0.03, '#b98a1e');
       Ci(gx + 0.045, gy + 0.048, 0.045, '#1b1b1b');
+    } else if (k === 'rocket_pack') {
+      // two rockets strapped on the rack, firing when boosting
+      var K2 = G.rack, rc2 = tc('extra', '#b3261e'), j;
+      for (j = 0; j < 2; j++) {
+        var rx = K2[0] - 0.05, ry = K2[1] + 0.09 + j * 0.13;
+        if (bBoost || bFury) {
+          var fr = 0.16 + 0.08 * sin(bT * 47 + j * 3) + (bFury ? 0.1 : 0);
+          Pg([rx - 0.26, ry - 0.04, rx - 0.26 - fr * 1.6, ry, rx - 0.26, ry + 0.04], 'rgba(255,122,26,0.85)'); Pg([rx - 0.26, ry - 0.02, rx - 0.26 - fr, ry, rx - 0.26, ry + 0.02], '#ffe9a8');
+        }
+        T(rx - 0.25, ry, rx + 0.16, ry, 0.08, '#d5d9de'); Pg([rx + 0.16, ry - 0.04, rx + 0.27, ry, rx + 0.16, ry + 0.04], rc2);
+        Pg([rx - 0.25, ry + 0.035, rx - 0.3, ry + 0.08, rx - 0.17, ry + 0.035], rc2); Bf(rx - 0.02, ry - 0.04, 0.03, 0.08, '#2b2d31');
+      }
+    } else if (k === 'lantern') {
+      // festa lantern swinging from a little gallows on the rack
+      var K3 = G.rack, lx = K3[0] + 0.02, ly = K3[1] + 0.78, la = sin(bT * 2.2) * 0.15 - clamp(bSpd * 0.02, -0.45, 0.45), lpx, lpy, lc2 = tc('extra', '#ffcf6a');
+      T(K3[0] + 0.06, K3[1], lx, ly, 0.025, '#2b2b2e'); T(lx, ly, lx + 0.12, ly, 0.02, '#2b2b2e');
+      lpx = lx + 0.12 + sin(la) * 0.16; lpy = ly - cos(la) * 0.16;
+      Ln([lx + 0.12, ly, lpx, lpy], 0.008, '#141414');
+      g.globalAlpha = 0.2 + 0.1 * sin(bT * 7); Ci(lpx, lpy - 0.07, 0.14, lc2); g.globalAlpha = 1;
+      B(lpx - 0.045, lpy - 0.14, 0.09, 0.12, '#3a2a1f'); Gl(lpx - 0.028, lpy - 0.12, 0.056, 0.08, lc2);
+      Pg([lpx - 0.06, lpy - 0.02, lpx, lpy + 0.03, lpx + 0.06, lpy - 0.02], '#b3261e');
     } else if (k === 'stew_pot') {
       // Nonna's terracotta pot strapped beside the rear wheel like a pannier, still steaming
       var px = bR[0] - 0.3, py = bR[1] + r * 0.55 + 0.1 + abs(sin(bT * 6)) * 0.008, i, ph;
@@ -1376,6 +1735,14 @@
     }
   }
 
+  function sawBlade(x, y, R, a0, c) {
+    var i, a;
+    g.fillStyle = c; g.beginPath();
+    for (i = 0; i < 14; i++) { a = a0 + i * TAU / 14; g.lineTo(x + cos(a) * R, y + sin(a) * R); g.lineTo(x + cos(a + 0.2) * R * 0.82, y + sin(a + 0.2) * R * 0.82); }
+    g.closePath(); g.fill();
+    Ci(x, y, R * 0.55, shade(c, -0.2)); Ri(x, y, R * 0.35, 0.012, '#55585e'); Ci(x, y, R * 0.15, '#2b2d31');
+    for (i = 0; i < 3; i++) { a = a0 + i * 2.094; Ci(x + cos(a) * R * 0.38, y + sin(a) * R * 0.38, 0.016, '#2b2d31'); }
+  }
   // weapon on the bike; pose.fire 0..1 = muzzle flash / stream intensity
   function weaponPart(G, vis, pose) {
     var k = vis.weapon, ht = G.ht, hb = G.hb, r = G.r, f = pose.fire || 0, mx = ht[0] + 0.1, my = ht[1] + 0.16, i, a;
@@ -1412,6 +1779,41 @@
       B(mx - 0.14, my - 0.03, 0.18, 0.13, '#45434a'); Bf(mx - 0.1, my + 0.1, 0.1, 0.05, '#7a4322');
       for (i = 0; i < 3; i++) T(mx + 0.02, my + i * 0.04, mx + 0.3 - i * 0.03 - f * 0.04, my + i * 0.04, 0.034, i % 2 ? '#8d9096' : '#6c6f75');
       if (f > 0) { g.globalAlpha = f; Pg([mx + 0.3, my - 0.05, mx + 0.5 + f * 0.12, my + 0.04, mx + 0.3, my + 0.13], '#ffd98a'); g.globalAlpha = 1; }
+    } else if (k === 'saw_blades') {
+      // twin circular saws on an arm ahead of the front wheel
+      var bx = bF[0] + r + 0.16, by = bF[1] + 0.3, sp = bT * (9 + f * 30);
+      T(mx, my, bx, by, 0.04, '#2b2d31'); T(hb[0], hb[1] - 0.05, bx, by, 0.03, '#2b2d31');
+      sawBlade(bx, by, 0.19, sp, tc('weapon', '#c9ccd2'));
+      if (f > 0) { g.globalAlpha = f; Ci(bx + 0.18, by - 0.05, 0.05 + f * 0.05, '#ffd98a'); g.globalAlpha = 1; }
+    } else if (k === 'gatling_pastizzi') {
+      // rotating barrel cluster fed from a hopper of pastizzi
+      var gs = bT * (2 + f * 40), q, ob;
+      B(mx - 0.27, my - 0.01, 0.15, 0.1, '#8a5a2b');
+      for (q = 0; q < 4; q++) Pg([mx - 0.265 + q * 0.035, my + 0.09, mx - 0.245 + q * 0.035, my + 0.13, mx - 0.225 + q * 0.035, my + 0.09, mx - 0.245 + q * 0.035, my + 0.07], '#e8b04a');
+      B(mx - 0.1, my - 0.03, 0.12, 0.12, tc('weapon', '#45434a'));
+      for (q = 0; q < 3; q++) { ob = sin(gs + q * 2.094) * 0.03; T(mx + 0.02, my + 0.03 + ob, mx + 0.34, my + 0.03 + ob, 0.022, cos(gs + q * 2.094) > 0 ? '#9aa0a6' : '#55585e'); }
+      Bf(mx + 0.3, my - 0.02, 0.025, 0.1, '#2b2d31');
+      if (f > 0) { g.globalAlpha = f; Pg([mx + 0.33, my - 0.03, mx + 0.48 + f * 0.1, my + 0.03, mx + 0.33, my + 0.09, mx + 0.4, my + 0.03], '#ffe9a8'); g.globalAlpha = 1; }
+    } else if (k === 'fuochi_launcher') {
+      // fireworks rack: four painted tubes angled up, fuses spitting sparks
+      g.save(); g.translate(mx - 0.08, my); g.rotate(0.6);
+      for (i = 0; i < 4; i++) { B(0, -0.02 + i * 0.055, 0.3, 0.045, FESTA[i]); Pg([0.3, -0.025 + i * 0.055, 0.36, 0.0025 + i * 0.055, 0.3, 0.03 + i * 0.055], '#f4f1e8'); }
+      Bf(-0.02, -0.04, 0.04, 0.27, '#3a2a1f');
+      for (i = 0; i < 4; i++) if (sin(bT * 23 + i * 1.7) > 0.3) Ci(-0.03, 0.0 + i * 0.055, 0.014, '#ffe9a8');
+      g.restore();
+      if (f > 0) { for (i = 0; i < 8; i++) { a = i * TAU / 8 + bT; Ci(mx + 0.18 + cos(a) * (0.08 + f * 0.14), my + 0.3 + sin(a) * (0.08 + f * 0.14), 0.02, FESTA[i % 5]); } }
+    } else if (k === 'fulmine_cannon') {
+      // lightning cannon: copper coils that glow, two prongs, a jagged bolt when it fires
+      var fc = tc('weapon', '#2a6fe0');
+      B(mx - 0.16, my - 0.03, 0.18, 0.12, '#2b2d31');
+      T(mx, my + 0.03, mx + 0.3, my + 0.03, 0.07, '#3a3d42');
+      g.globalAlpha = 0.5 + 0.5 * abs(sin(bT * 9)); for (i = 0; i < 4; i++) Bf(mx + 0.04 + i * 0.06, my - 0.01, 0.022, 0.08, i % 2 ? '#c9772e' : fc); g.globalAlpha = 1;
+      Pg([mx + 0.3, my + 0.07, mx + 0.42, my + 0.09, mx + 0.32, my + 0.04], '#9aa0a6'); Pg([mx + 0.3, my - 0.01, mx + 0.42, my - 0.03, mx + 0.32, my + 0.02], '#9aa0a6');
+      if (f > 0) {
+        g.strokeStyle = '#eaffff'; g.lineWidth = 0.014 + f * 0.016; g.globalAlpha = 0.6 + 0.4 * f; g.beginPath(); g.moveTo(mx + 0.42, my + 0.03);
+        for (i = 1; i <= 5; i++) g.lineTo(mx + 0.42 + i * (0.12 + f * 0.1), my + 0.03 + sin(bT * 97 + i * 2.3) * 0.07);
+        g.stroke(); g.globalAlpha = 1;
+      } else { g.globalAlpha = 0.5 + 0.5 * sin(bT * 31); Ci(mx + 0.4, my + 0.03, 0.02, CYAN); g.globalAlpha = 1; }
     } else if (k === 'tesla_coil') {
       B(mx - 0.08, my - 0.02, 0.16, 0.06, '#2b2d31');
       for (i = 0; i < 5; i++) Bf(mx - 0.045 + (i % 2) * 0.005, my + 0.045 + i * 0.035, 0.09, 0.02, '#c9772e');
@@ -1454,6 +1856,142 @@
     }
   }
 
+  // ------------------------------------------------------------------ v6 upgrade looks (level 0 = untouched)
+  // 1..5 tuned, 6..10 "Follia": each slot gets visibly crazier
+  var LIGHTS = ['#62f1ff', '#ff3bd0', '#7dff9a', '#ffd34d'];
+  function upgFrame(G, u) {
+    var bb = G.bb, st = G.st, ht = G.ht, hb = G.hb, th = G.th, c = tc('frame', G.col), d = shade(c, -0.3), i, n, t2, x, y;
+    var lu = u > 5 ? 5 : u;
+    // welded gussets at the joints + a doubler bar under the top tube
+    Pg([st[0], st[1] - 0.02, st[0] + 0.06 + lu * 0.015, st[1] - 0.03, st[0] + 0.01, st[1] - 0.1 - lu * 0.012], d);
+    Pg([hb[0], hb[1], hb[0] - 0.06 - lu * 0.014, hb[1] - 0.02, ht[0] - 0.02, ht[1] - 0.06 - lu * 0.01], d);
+    if (u >= 3) T(lerp(st[0], ht[0], 0.15), lerp(st[1], ht[1], 0.15) - 0.07, lerp(st[0], ht[0], 0.85), lerp(st[1], ht[1], 0.85) - 0.07, 0.024, d);
+    n = 2 + lu;
+    for (i = 0; i < n; i++) {
+      t2 = (i + 0.5) / n;
+      Ci(lerp(st[0], ht[0], t2), lerp(st[1], ht[1], t2) - 0.03, 0.011, '#d8c9a8');
+      Ci(lerp(bb[0], hb[0], t2), lerp(bb[1], hb[1], t2), 0.011, '#d8c9a8');
+    }
+    if (u >= 6 && u <= 7) {
+      // rusty plates bolted on, skull paint
+      x = lerp(bb[0], hb[0], 0.45); y = lerp(bb[1], hb[1], 0.45) + 0.12;
+      Pg([x - 0.17, y + 0.11, x + 0.16, y + 0.09, x + 0.14, y - 0.12, x - 0.15, y - 0.1], '#7a4322');
+      Ln([x - 0.17, y + 0.11, x + 0.16, y + 0.09], 0.014, '#b77a4a');
+      Ci(x, y + 0.01, 0.055, '#efe6cf'); Bf(x - 0.035, y - 0.05, 0.07, 0.03, '#efe6cf');
+      Bf(x - 0.032, y, 0.024, 0.024, '#1b1410'); Bf(x + 0.008, y, 0.024, 0.024, '#1b1410'); Bf(x - 0.004, y - 0.04, 0.008, 0.02, '#1b1410');
+      if (u === 7) { Pg([bR[0] - 0.3, bR[1] + G.r + 0.12, bR[0] + 0.1, bR[1] + G.r + 0.1, bR[0] + 0.08, bR[1] + G.r + 0.04, bR[0] - 0.28, bR[1] + G.r + 0.05], '#6b3a1c'); Ci(bR[0] - 0.1, bR[1] + G.r + 0.08, 0.025, '#efe6cf'); }
+    }
+    if (u >= 8) {
+      // chrome sleeve + running light strips
+      T(st[0], st[1] - 0.02, ht[0], ht[1] - 0.05, th * 0.55, '#e3e8ef'); Ln([st[0] + 0.02, st[1] - 0.005, ht[0] - 0.02, ht[1] - 0.035], 0.008, '#ffffff');
+      T(bb[0], bb[1], hb[0], hb[1], th * 0.5, '#d5dbe3');
+      var ph = floor(bT * 5);
+      for (i = 0; i < 4; i++) {
+        t2 = 0.15 + i * 0.2; x = lerp(bb[0], hb[0], t2); y = lerp(bb[1], hb[1], t2);
+        Gl(x - 0.03, y - 0.012, 0.06, 0.024, LIGHTS[(i + ph) & 3]);
+      }
+      if (u >= 9) { for (i = 0; i < 4; i++) { t2 = 0.15 + i * 0.22; Gl(lerp(st[0], ht[0], t2) - 0.03, lerp(st[1], ht[1], t2) + 0.01, 0.06, 0.02, LIGHTS[(i + ph + 1) & 3]); } }
+      if (u >= 10) { g.globalAlpha = 0.3 + 0.15 * sin(bT * 6); El(0, -G.r * 0.4, G.hw + 0.2, 0.06, 0, LIGHTS[ph & 3]); g.globalAlpha = 1; }
+    }
+  }
+  var pipeT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // up to 5 extra pipe tips (x,y) for the emitter
+  var nPipes = 0;
+  function upgMotor(G, u, pose) {
+    var mx = bMot[0], my = bMot[1], np = min(5, 1 + ceil(u / 2)), k, x1, y1, x2, y2, hot = bThr > 0.45 || bBoost || bFury;
+    nPipes = 0;
+    for (k = 0; k < np; k++) {
+      x1 = mx - 0.04 - k * 0.045; y1 = my + 0.04;
+      x2 = mx - 0.32 - k * 0.06; y2 = my + 0.1 + k * 0.05 + (u >= 6 ? 0.06 : 0);
+      T(x1, y1, x2, y2, 0.034, k & 1 ? '#aeb2b9' : '#c9ccd2'); Ci(x2, y2, 0.024, '#2b2b2e');
+      pipeT[nPipes * 2] = x2; pipeT[nPipes * 2 + 1] = y2; nPipes++;
+      if (hot) {
+        var fl = (0.04 + 0.012 * u) * (0.75 + 0.35 * sin(bT * 37 + k * 2.3)) + (bFury ? 0.1 : 0) + (bBoost ? 0.05 : 0);
+        Pg([x2 - 0.02, y2, x2 - 0.05 - fl * 0.7, y2 + fl * 1.3, x2 + 0.02, y2 + 0.01], 'rgba(255,122,26,0.85)');
+        Pg([x2 - 0.01, y2, x2 - 0.03 - fl * 0.35, y2 + fl * 0.7, x2 + 0.01, y2 + 0.01], '#ffe9a8');
+      }
+    }
+    if (u >= 6) {
+      // glowing turbo snail on the motor
+      var tx = mx + 0.13, ty = my + 0.13, tr = 0.07 + (u - 6) * 0.006, sp = bT * (20 + bThr * 40);
+      Ci(tx, ty, tr + 0.02, '#3a3d42');
+      g.globalAlpha = 0.55 + 0.35 * sin(bT * 9); Ri(tx, ty, tr, 0.02, u >= 8 ? '#ff5a1a' : CYAN); g.globalAlpha = 1;
+      for (k = 0; k < 4; k++) T(tx, ty, tx + cos(sp + k * 1.571) * tr * 0.8, ty + sin(sp + k * 1.571) * tr * 0.8, 0.012, '#c9ccd2');
+      Ci(tx, ty, 0.016, '#e3e5e8');
+      if (u >= 9) { T(tx, ty + tr, tx - 0.02, ty + tr + 0.12, 0.03, '#aeb2b9'); Gl(tx - 0.04, ty + tr + 0.12, 0.05, 0.02, '#ff5a1a'); }
+    }
+  }
+  function upgEnergy(G, u) {
+    var K = G.rack, i, n = min(5, floor(u / 2)), x, y, gc = tc('energy', CYAN), pu = 0.5 + 0.5 * sin(bT * 4);
+    Gl(K[0] - 0.02, K[1] + 0.02, 0.04, 0.02, gc);
+    for (i = 0; i < n; i++) {
+      x = K[0] - 0.22 - (i % 3) * 0.07; y = K[1] + 0.02 + floor(i / 3) * 0.17;
+      B(x - 0.028, y, 0.056, 0.15, u >= 6 ? '#2b2f36' : '#55585e'); Bf(x - 0.012, y + 0.15, 0.024, 0.02, '#c9ccd2');
+      if (u >= 6) { g.globalAlpha = 0.4 + 0.5 * pu; Bf(x - 0.016, y + 0.03, 0.032, 0.09, gc); g.globalAlpha = 1; }
+    }
+    if (u >= 8) { g.strokeStyle = gc; g.lineWidth = 0.01; g.globalAlpha = 0.5 + 0.4 * pu; g.beginPath(); g.moveTo(K[0] - 0.2, K[1] + 0.2); g.quadraticCurveTo(K[0], K[1] + 0.45, G.eng[0], G.eng[1] + 0.15); g.stroke(); g.globalAlpha = 1; }
+  }
+  function upgSusp(G, u) {
+    var hb = G.hb, fx = bF[0], fy = bF[1], wd = 0.045 + 0.005 * min(u, 8), sc = u >= 6 ? '#ff6a2a' : u >= 3 ? '#d8402c' : '#e2b93b', lw = 0.01 + u * 0.0008;
+    Spring(lerp(hb[0], fx, 0.08) + 0.03, lerp(hb[1], fy, 0.08), lerp(hb[0], fx, 0.55) + 0.03, lerp(hb[1], fy, 0.55), wd, 4 + (u >> 1), lw, sc);
+    if (u >= 2) {
+      var sx1 = G.shock[0], sy1 = G.shock[1], sx2 = lerp(G.bb[0], bR[0], 0.62), sy2 = lerp(G.bb[1], bR[1], 0.62);
+      if (u >= 6) { g.globalAlpha = 0.2 + 0.15 * sin(bT * 10); Ln([sx1, sy1, sx2, sy2], 0.045, '#ff7a1a'); g.globalAlpha = 1; }
+      Spring(sx1 + 0.03, sy1, sx2 + 0.03, sy2, wd + 0.01, 3 + (u >> 1), lw, sc);
+      if (u >= 8) Spring(sx1 - 0.05, sy1 + 0.02, sx2 - 0.06, sy2 + 0.02, wd * 0.8, 5, lw * 0.8, sc);
+    }
+  }
+  function upgArmor(G, u) {
+    var r = G.r, ht = G.ht, bb = G.bb, hb = G.hb, i, n = min(u, 5), x, y, sl, sp2 = u >= 9 ? '#ffb347' : '#d5d0c2';
+    for (i = 0; i < n; i++) {
+      x = bR[0] - 0.28 + i * 0.1; y = bR[1] + r + 0.16 + (i & 1) * 0.02;
+      Pg([x, y, x + 0.09, y + 0.01, x + 0.08, y - 0.07, x, y - 0.06], i & 1 ? '#565c66' : '#4b5058'); Ci(x + 0.04, y - 0.03, 0.01, '#c9ccd2');
+    }
+    if (u >= 4) {
+      sl = 0.06 + (u - 4) * 0.025;
+      for (i = 0; i < n; i++) { x = bR[0] - 0.24 + i * 0.1; y = bR[1] + r + 0.18; Pg([x - 0.02, y, x, y + sl, x + 0.02, y], sp2); }
+      for (i = 0; i < 3; i++) { x = ht[0] + 0.06 + i * 0.03; y = ht[1] - 0.04 - i * 0.12; Pg([x, y + 0.025, x + sl, y, x, y - 0.025], sp2); }
+    }
+    if (u >= 7) {
+      var swc = sin(bT * 4) * 0.04 + clamp(-bSpd * 0.008, -0.15, 0.15);
+      g.setLineDash([0.02, 0.012]);
+      for (i = 0; i < 3; i++) { x = lerp(bb[0], hb[0], 0.2 + i * 0.3); y = lerp(bb[1], hb[1], 0.2 + i * 0.3); g.strokeStyle = '#9aa0aa'; g.lineWidth = 0.016; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + swc - 0.1, y - 0.2, x + swc * 2 - 0.18, y - 0.06); g.stroke(); }
+      g.setLineDash([]);
+    }
+  }
+  function upgWeapon(G, vis, u, pose) {
+    var k = vis.weapon, f = pose.fire || 0, ht = G.ht, mx = ht[0] + 0.1, my = ht[1] + 0.16, i, L = 0.3 + 0.03 * u, nb, y;
+    if (!k || k === 'none') return;
+    if (k === 'ram_spikes') {
+      var ax = bF[0] + G.r + 0.1, ay = bF[1];
+      for (i = 0; i < min(u, 6); i++) Pg([ax + 0.08, ay + 0.28 - i * 0.075, ax + 0.26 + u * 0.02, ay + 0.255 - i * 0.075, ax + 0.08, ay + 0.23 - i * 0.075], u >= 6 ? '#ffb347' : '#e9e4d8');
+      return;
+    }
+    if (k === 'saw_blades' && u >= 6) { sawBlade(bF[0] + G.r + 0.12, bF[1] + 0.62, 0.12 + (u - 6) * 0.015, -bT * 14, '#e3e5e8'); return; }
+    nb = u >= 9 ? 3 : u >= 6 ? 2 : u >= 3 ? 1 : 0;
+    // longer barrel on the main gun
+    T(mx + 0.28, my + 0.04, mx + 0.28 + 0.03 * u, my + 0.04, 0.03, '#3a3d42'); Bf(mx + 0.27 + 0.03 * u, my + 0.01, 0.025, 0.06, '#17171a');
+    for (i = 0; i < nb; i++) {
+      y = my + 0.11 + i * 0.045;
+      T(mx - 0.05, y, mx + L, y, 0.028, i & 1 ? '#6c6f75' : '#55585e'); Bf(mx + L - 0.01, y - 0.022, 0.025, 0.044, '#17171a');
+    }
+    if (f > 0) {
+      var fs = 0.06 + 0.018 * u, bx = mx + 0.3 + 0.03 * u;
+      g.globalAlpha = f; Pg([bx, my + 0.04 + fs * 0.5, bx + fs * 1.6, my + 0.04, bx, my + 0.04 - fs * 0.5, bx + fs * 0.5, my + 0.04], '#ffe9a8');
+      for (i = 0; i < nb; i++) Ci(mx + L + 0.03, my + 0.11 + i * 0.045, fs * 0.5, '#ffd98a');
+      g.globalAlpha = 1;
+    }
+  }
+  function upgExtra(G, u) {
+    var x = G.rack[0] - 0.05, y = G.rack[1] + 0.35, k, a;
+    g.globalAlpha = 0.18 + 0.02 * u + 0.08 * sin(bT * 5); Ri(x, y, 0.07 + 0.008 * u, 0.012, u >= 6 ? '#ff3bd0' : '#ffd34d'); g.globalAlpha = 1;
+    if (u >= 6) for (k = 0; k < u - 4; k++) { a = bT * 4 + k * TAU / (u - 4); Ci(x + cos(a) * 0.16, y + sin(a) * 0.09, 0.017, LIGHTS[k & 3]); }
+  }
+  // fury: flames licking out of the exhaust, drawn on the bike (particles do the trail)
+  function furyFlame() {
+    var x = bExh[0], y = bExh[1], f = 0.22 + 0.1 * sin(bT * 43) * sin(bT * 19);
+    Pg([x, y + 0.06, x - f * 1.8, y + 0.02 + 0.04 * sin(bT * 31), x, y - 0.06], 'rgba(255,60,30,0.8)');
+    Pg([x, y + 0.03, x - f * 1.1, y + 0.01, x, y - 0.03], '#ffe9a8');
+  }
   var RC = { jacket: '#7a4a2e', jacketFar: '#5a3520', pants: '#3d3b35', pantsFar: '#2a2925', boot: '#211d19', scarf: '#d43a2a' };
   function legPart(hx, hy, fx, fy, far) {
     ik(hx, hy, fx, fy + 0.085, 0.47, 0.47, 1);
@@ -1475,6 +2013,11 @@
     bF[0] = pose.front ? pose.front[0] : hw; bF[1] = pose.front ? pose.front[1] : 0;
     var wa0 = pose.wa ? pose.wa[0] : 0, wa1 = pose.wa ? pose.wa[1] : 0;
     bT = pose.t || 0; bThr = pose.throttle || 0; bAng = pose.angle || 0; bSpd = pose.speed || 0;
+    bU = (pose.upgrades && typeof pose.upgrades === 'object') ? pose.upgrades : null;
+    bCols = (pose.colors && typeof pose.colors === 'object') ? pose.colors : null;
+    bFury = !!pose.fury; bBoost = !!pose.boosting; bWind = isFinite(pose.wind) ? +pose.wind : 0;
+    bVx = isFinite(pose.vx) ? +pose.vx : bSpd * cos(bAng); bWa0 = isFinite(wa0) ? wa0 : 0;
+    var uT = UL('tires'), uB = UL('brakes');
     var rider = pose.rider !== false, crashed = !!pose.crashed;
     var ca = wa0 * 0.45, nfx, nfy, ffx, ffy;
     if (G.pedals) { nfx = G.bb[0] + cos(ca) * 0.165; nfy = G.bb[1] + sin(ca) * 0.165; ffx = G.bb[0] - cos(ca) * 0.165; ffy = G.bb[1] - sin(ca) * 0.165; }
@@ -1496,18 +2039,26 @@
     if (pose.hpf != null && pose.hpf < 0.5) wFr = max(wFr, (0.5 - pose.hpf) * 1.5);
     if (vis.tires === 'tracks') trackPart(bR[0], bR[1], bF[0], bF[1], r, wa0, wWh, vis.brakes, vis.motor === 'hub_electric');
     else {
-      wheel(bR[0], bR[1], r, wa0, vis.tires, vis.brakes, vis.motor === 'hub_electric', wWh > 0.25 ? wWh : 0);
-      wheel(bF[0], bF[1], r, wa1, vis.tires, vis.brakes, false, wWh > 0.55 ? wWh * 0.7 : 0);
+      wheel(bR[0], bR[1], r, wa0, vis.tires, vis.brakes, vis.motor === 'hub_electric', wWh > 0.25 ? wWh : 0, uT, uB);
+      wheel(bF[0], bF[1], r, wa1, vis.tires, vis.brakes, false, wWh > 0.55 ? wWh * 0.7 : 0, uT, uB);
     }
     FRAMES[G.kind](G, vis);
+    var u = UL('frame'); if (u) upgFrame(G, u);
     fork(G, vis);
+    u = UL('suspension'); if (u) upgSusp(G, u);
     if (G.pedals) drivetrain(G, ca);
     energyPart(G, vis);
+    u = UL('energy'); if (u) upgEnergy(G, u);
     motorPart(G, vis, pose);
+    u = UL('motor'); nPipes = 0; if (u) upgMotor(G, u, pose);
+    if (bFury) furyFlame();
     brakePart(G, vis);
     armorPart(G, vis, wFr);
+    u = UL('armor'); if (u) upgArmor(G, u);
     extraPart(G, vis, pose);
+    u = UL('extra'); if (u && vis.extra !== 'none') upgExtra(G, u);
     weaponPart(G, vis, pose);
+    u = UL('weapon'); if (u) upgWeapon(G, vis, u, pose);
     if (wFr > 0.15 || wMo > 0.25) damagePart(G, wFr, wMo);
     if (G.pedals) { T(G.bb[0], G.bb[1], nfx, nfy, 0.026, '#a8a39a'); Bf(nfx - 0.055, nfy - 0.014, 0.11, 0.028, '#353535'); }
     else Bf(G.peg[0] - 0.03, G.peg[1] - 0.018, 0.11, 0.035, '#b9bcc2');
@@ -3429,7 +3980,7 @@
   // ------------------------------------------------------------------ particles (pooled) + floating texts
   var MAXP = 400, parts = [], pIdx = 0, texts = [];
   (function () { for (var i = 0; i < MAXP; i++) parts.push({ on: false, type: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 0.1, col: '#fff', grav: 0, drag: 0, grow: 0, add: false, a0: 1, rot: 0, vr: 0 }); })();
-  var acc = { dust: 0, dust2: 0, exh: 0, boost: 0, hp: 0, storm: 0, raid: 0, grind: 0, trail: 0, wind: 0, ember: 0, rockd: 0 };
+  var acc = { dust: 0, dust2: 0, exh: 0, boost: 0, hp: 0, storm: 0, raid: 0, grind: 0, trail: 0, wind: 0, ember: 0, rockd: 0, upg: 0, usp: 0, fury: 0 };
   function rnd(a, b) { return a + (b - a) * Math.random(); }
   function spawn(type, x, y, vx, vy, life, size, col, grav, drag, grow, add, a0) {
     var p = parts[pIdx]; pIdx = (pIdx + 1) % MAXP;
@@ -3440,7 +3991,7 @@
   }
   function resetFx() {
     for (var i = 0; i < MAXP; i++) parts[i].on = false;
-    texts.length = 0; shake = 0; flash = 0; flashCol = '255,214,150';
+    texts.length = 0; shake = 0; flash = 0; flashCol = '255,214,150'; furyK = 0; furyOn = false;
     for (var k in acc) acc[k] = 0;
     resetAtmo();
   }
@@ -3573,13 +4124,28 @@
     if (wired || !RB.bus || !RB.bus.on) return;
     wired = true;
     function on(evt, fn) { RB.bus.on(evt, function (e) { if (mode !== 'play' || !L || !ctx) return; try { fn(e || {}); } catch (err) { /* fx must never break the game */ } }); }
-    on('explode', function (e) { var p = bikeXY(e.obj && typeof e.x !== 'number' ? e.obj : e); fxExplode(p[0], p[1]); });
+    on('explode', function (e) {
+      var p = bikeXY(e.obj && typeof e.x !== 'number' ? e.obj : e); fxExplode(p[0], p[1]);
+      if (e.big || e.self) { shake = max(shake, (e.self ? 24 : 21) * DPR); if (0.6 > flash) { flash = 0.6; flashCol = '255,200,140'; } }
+    });
+    // v6 FURIA TOTALE
+    on('furyReady', function () { var p = bikeXY(null); spawn(4, p[0], p[1] + 0.4, 0, 0, 0.45, 0.6, '#ff5a2a', 0, 0, 8, true); fxBurst(p[0], p[1] + 0.5, ['#ff3a1a', '#ffb347'], 8); });
+    on('furyStart', function () {
+      var p = bikeXY(null), i;
+      bigHit(15, 0.5, '255,80,40', '#ff3a1a', 0.1); furyK = max(furyK, 0.6);
+      for (i = 0; i < 18; i++) spawn(2, p[0] + rnd(-0.6, 0.6), p[1] + rnd(0, 1), rnd(-4, 4), rnd(1, 6), rnd(0.3, 0.7), rnd(0.15, 0.3), FLAME[(Math.random() * 4) | 0], -1, 2, 0.4, true);
+    });
+    on('furyEnd', function () { var p = bikeXY(null), i; for (i = 0; i < 8; i++) spawn(0, p[0] + rnd(-0.5, 0.5), p[1] + rnd(0, 0.8), rnd(-1, 1), rnd(0.5, 1.5), rnd(0.8, 1.3), rnd(0.12, 0.2), '#3a3430', -0.6, 1.2, 0.5, false, 0.5); });
     on('land', function (e) {
       var st = cur.sim && cur.sim.state, w = st && st.wheels, n = e.hard ? 12 : 5;
       if (w && w[0] && w[1]) { fxDust(w[0].x, w[0].y - (w[0].r || 0.35), n, e.hard ? 3.5 : 1.8); fxDust(w[1].x, w[1].y - (w[1].r || 0.35), n, e.hard ? 3.5 : 1.8); }
       else { var p = bikeXY(e); fxDust(p[0], p[1] - 0.5, n * 2, 2.5); }
-      if (e.hard) shake = max(shake, 8 * DPR);
-      else if (typeof e.quality === 'number' && e.quality >= 0.9 && (+e.airTime || 0) > 0.7) { var q = bikeXY(e); spawn(4, q[0], q[1] - 0.3, 0, 0, 0.4, 0.4, '#ffffff', 0, 0, 9, true); }
+      var air = +e.airTime || 0;
+      if (e.hard) {
+        shake = max(shake, (8 + min(8, air * 3)) * DPR);
+        if (w && w[0] && w[1]) { fxSparks(w[0].x, w[0].y - (w[0].r || 0.35), 6 + min(8, air * 3) | 0); fxSparks(w[1].x, w[1].y - (w[1].r || 0.35), 5); }
+      } else if (air > 1.4) shake = max(shake, (3 + min(4, (air - 1.4) * 3)) * DPR);
+      if (!e.hard && typeof e.quality === 'number' && e.quality >= 0.9 && (+e.airTime || 0) > 0.7) { var q = bikeXY(e); spawn(4, q[0], q[1] - 0.3, 0, 0, 0.4, 0.4, '#ffffff', 0, 0, 9, true); }
     });
     on('crash', function (e) {
       var p = bikeXY(e), wy = L.level.waterY;
@@ -3634,6 +4200,7 @@
       var d = +e.dmg || 10, burn = e.source === 'fuoco';
       hurt = min(HURT_CAP, hurt + d / (burn ? 160 : 70));
       if (!burn) bigHit(min(10, 3 + d * 0.25), d >= 14 ? 0.1 : 0, '255,90,60', null, 0);
+      if (!burn && d > 15) shake = max(shake, min(18, 6 + d * 0.3) * DPR);
     });
     on('enemyHit', function (e) {
       var en = e.enemy, p = en && isFinite(en.x + en.y) ? [en.x, en.y + 0.5] : bikeXY(null);
@@ -3721,6 +4288,7 @@
       var lim = lev.killY - 1.5 + H * (1 - view.ay) / view.ppm, cap = st.y + (0.72 - view.ay) * H / view.ppm;
       if (view.y < lim) view.y = max(view.y, min(lim, cap));
     }
+    if (!(shake < SHAKE_MAX * DPR)) shake = isFinite(shake) ? SHAKE_MAX * DPR : 0;
     if (shake > 0.4 && dt > 0) { view.ox = (Math.random() - 0.5) * 2 * shake; view.oy = (Math.random() - 0.5) * 2 * shake; shake *= Math.exp(-dt * 9); }
     else { view.ox = 0; view.oy = 0; if (dt > 0) shake = 0; }
   }
@@ -4185,6 +4753,49 @@
     }
     ctx.globalAlpha = min(1, a); ctx.drawImage(hurtCv, 0, 0, W, H); ctx.globalAlpha = 1;
   }
+  // v6 FURIA TOTALE: a pulsing red wash with heavier edges (four cheap rects, no gradients)
+  function drawFury() {
+    if (furyK < 0.02) return;
+    var pu = 0.5 + 0.5 * sin(clock * 9), e = max(4, min(W, H) * 0.06);
+    ctx.fillStyle = '#ff2a10';
+    ctx.globalAlpha = furyK * (0.05 + 0.05 * pu); ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = furyK * (0.14 + 0.12 * pu); ctx.fillRect(0, 0, W, e); ctx.fillRect(0, H - e, W, e); ctx.fillRect(0, e, e, H - 2 * e); ctx.fillRect(W - e, e, e, H - 2 * e);
+    ctx.globalAlpha = 1;
+  }
+  // v6 emitters: upgraded exhaust pipes, Follia tyre sparks, the fury fire trail
+  function emitV6(st, dt, vis) {
+    if (dt <= 0 || st.crashed) return;
+    var ca = bikeW.ca, sa = bikeW.sa, bvx = st.vx || 0, bvy = st.vy || 0, thr = st.throttle || 0, spd = abs(st.speed || 0), n, k, px, py, wx, wy,
+      w = st.wheels, w0 = w && w[0], w1 = w && w[1], uM = UL('motor'), uT = UL('tires'), dir = (st.speed || 0) < -0.3 ? -1 : 1, dry = st.outOfEnergy || (st.energy != null && st.energy <= 0);
+    if (uM && nPipes && !dry && (thr > 0.3 || st.boosting || furyOn)) {
+      acc.upg += dt * uM * 2.6 * (0.4 + thr); n = 0;
+      while (acc.upg >= 1 && n++ < 6) {
+        acc.upg--; k = (Math.random() * nPipes) | 0; px = pipeT[k * 2]; py = pipeT[k * 2 + 1];
+        wx = bikeW.ox + px * ca - py * sa; wy = bikeW.oy + px * sa + py * ca;
+        if (uM >= 6 || furyOn) spawn(2, wx, wy, bvx * 0.6 - ca * rnd(0.5, 2) - sa * rnd(0.5, 2), bvy * 0.6 + rnd(1, 3), rnd(0.15, 0.3), rnd(0.07, 0.11) + uM * 0.006, FLAME[(Math.random() * 4) | 0], -0.5, 2, 0.15, true);
+        else spawn(0, wx, wy, bvx * 0.5 - ca * rnd(0.3, 1.5), bvy * 0.5 + rnd(0.6, 1.6), rnd(0.6, 1.0), rnd(0.05, 0.08), '#2a2624', -0.6, 1.5, 0.45, false, 0.4);
+      }
+    }
+    if (uT >= 7 && spd > 4) {
+      acc.usp += dt * (uT - 6) * 7; n = 0;
+      while (acc.usp >= 1 && n++ < 4) {
+        acc.usp--; var tw = (n & 1) ? w0 : w1;
+        if (tw && tw.onGround) spawn(3, tw.x - dir * 0.1, tw.y - (tw.r || 0.35) + 0.03, -dir * rnd(2, 6) + bvx * 0.3, rnd(1, 4), rnd(0.15, 0.3), 0.028, uT >= 9 ? '#ff9ae8' : '#ffd98a', 12, 1, 0, true);
+      }
+    }
+    if (furyK > 0.3 && w0) {
+      acc.fury += dt * 55 * furyK; n = 0;
+      while (acc.fury >= 1 && n++ < 8) {
+        acc.fury--;
+        if (n & 1) spawn(2, w0.x - dir * 0.2 + rnd(-0.1, 0.1), w0.y - (w0.r || 0.35) * 0.6, bvx * 0.15 + rnd(-0.8, 0.8), rnd(0.6, 2.4), rnd(0.3, 0.6), rnd(0.14, 0.26), FLAME[(Math.random() * 4) | 0], -1, 1.5, 0.35, true);
+        else {
+          wx = bikeW.ox + bExh[0] * ca - bExh[1] * sa; wy = bikeW.oy + bExh[0] * sa + bExh[1] * ca;
+          spawn(2, wx, wy, bvx * 0.5 - ca * rnd(2, 5), bvy * 0.5 - sa * rnd(2, 5) + rnd(-0.4, 0.8), rnd(0.2, 0.4), rnd(0.1, 0.18), FLAME[(Math.random() * 4) | 0], -0.5, 2, 0.2, true);
+        }
+      }
+      if (Math.random() < dt * 12) spawn(3, bikeW.ox + rnd(-0.6, 0.6), bikeW.oy + rnd(0, 1), bvx * 0.4 + rnd(-2, 2), rnd(1, 4), rnd(0.3, 0.6), 0.03, '#ffb347', 3, 0.5, 0, true);
+    }
+  }
   // radial speed lines around the bike for a heartbeat after a big trick / boss hit
   function drawImpact(dt) {
     if (impact < 0.03) { impact = 0; return; }
@@ -4267,6 +4878,7 @@
       else if (m === 'jet') rate = thr > 0.05 ? 42 * thr : 3;
       else if (m === 'supercharged_v8') rate = 17 * (0.25 + thr);
       else if (m === 'rocket') rate = thr > 0.05 ? 46 * thr : 2;
+      else if (m === 'cuore_ruggine') rate = 12 * (0.3 + thr);
       if (st.outOfEnergy || (st.energy != null && st.energy <= 0)) rate = 0;
       acc.exh += dt * rate; n = 0;
       while (acc.exh >= 1 && n++ < 8) {
@@ -4278,6 +4890,10 @@
           else spawn(2, ex + rnd(-0.1, 0.1), ey + rnd(-0.1, 0.1), bvx * 0.8, bvy * 0.8 + 0.5, rnd(0.2, 0.35), rnd(0.05, 0.09), '#2a9bff', 0, 1, 0, true);
         }
         else if (m === 'twostroke') spawn(0, ex, ey, bvx * 0.5 - ca * rnd(0.8, 2), bvy * 0.5 - sa * rnd(0.8, 2) + rnd(0.2, 0.8), rnd(0.7, 1.2), rnd(0.05, 0.09), '#8fa3c8', -0.6, 1.6, 0.45, false, 0.45);
+        else if (m === 'cuore_ruggine') {
+          if (Math.random() < 0.15 + thr * 0.2) spawn(2, ex, ey, bvx * 0.6 - ca * rnd(0.5, 2), bvy * 0.6 + rnd(0.5, 2), rnd(0.15, 0.3), rnd(0.05, 0.09), FLAME[(Math.random() * 4) | 0], -0.5, 2, 0.1, true);
+          else spawn(0, ex, ey, bvx * 0.5 - ca * rnd(0.5, 2), bvy * 0.5 + rnd(0.6, 1.6), rnd(0.8, 1.3), rnd(0.07, 0.11), '#5a3a2a', -0.7, 1.5, 0.5, false, 0.42);
+        }
         else if (m === 'vtwin') spawn(0, ex, ey + rnd(-0.05, 0.05), bvx * 0.5 - ca * rnd(1, 2.5), bvy * 0.5 - sa * rnd(1, 2.5) + rnd(0.2, 0.9), rnd(0.8, 1.3), rnd(0.07, 0.11), '#1e1b1a', -0.7, 1.5, 0.5, false, 0.4);
         else if (m === 'jet') {
           if (thr > 0.05) spawn(2, ex, ey + rnd(-0.03, 0.03), bvx - ca * rnd(5, 9), bvy - sa * rnd(5, 9) + rnd(-0.5, 0.5), rnd(0.18, 0.34), rnd(0.1, 0.17), FLAME[(Math.random() * 3) | 0], 0, 2, 0.1, true);
@@ -4445,8 +5061,18 @@
     var chase = st.chaseX != null && L.def.chase ? (L.def.chase.type === 'storm' ? 'storm' : 'raiders') : null;
     if (chase === 'raiders') drawRaiders(st);
     drawEnemies(session);
-    drawBike(ctx, vis, poseFromSim(sim, st, vis), view.ppm);
+    var sf = session.fury;
+    furyOn = !st.crashed && (!!st.fury || !!(sf && typeof sf === 'object' && sf.active));
+    if (dt > 0) furyK += ((furyOn ? 1 : 0) - furyK) * (1 - Math.exp(-dt * (furyOn ? 6 : 3)));
+    if (!isFinite(furyK)) furyK = 0;
+    var bp = poseFromSim(sim, st, vis), sts = session.stats;
+    bp.upgrades = sts && sts.upgrades && typeof sts.upgrades === 'object' ? sts.upgrades : null;
+    bp.colors = sts && sts.colors && typeof sts.colors === 'object' ? sts.colors : null;
+    bp.fury = furyOn;
+    if (furyK > 0.02) addLight(bikeW.ox, bikeW.oy + 0.5, 2.4 + 0.4 * sin(clock * 11), 0.55 * furyK, 3);
+    drawBike(ctx, vis, bp, view.ppm);
     emitFrame(st, dt, vis);
+    emitV6(st, dt, vis);
     emitWind(dt);
     updateParticles(dt);
     drawParticles();
@@ -4462,6 +5088,7 @@
     drawVignette(S.theme);
     drawHurt(st, dt);
     drawImpact(dt);
+    drawFury();
     if (bolt.f > 0.02) { ctx.globalAlpha = bolt.f * 0.34; ctx.fillStyle = '#cfe1ff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; bolt.f = dt > 0 ? bolt.f * Math.exp(-dt * 8) : bolt.f; }
     if (flash > 0.01) { ctx.globalAlpha = min(1, flash * 0.5); ctx.fillStyle = 'rgb(' + flashCol + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash = dt > 0 ? flash * Math.exp(-dt * 7) : flash; }
     else if (flashCol !== '255,214,150') flashCol = '255,214,150';
@@ -4593,6 +5220,7 @@
     try { if (RB.parts && RB.parts.computeStats && loadout) return RB.parts.computeStats(loadout) || null; } catch (e) { /* fall through */ }
     return null;
   }
+  var PV_BIG = { luzzu_boat: 1, cattedrale_festa: 1, drago_chopper: 1, monociclo: 1, talpa_drill: 1, draisina_ghost: 1 };
   var pvPose = { x: 0, y: 0, angle: 0, wb: 1.08, r: 0.35, wa: [0, 0], t: 0, throttle: 0, speed: 0, rider: false, wear: null };
   function drawBikePreview(canvas, loadout, t) {
     if (!canvas || !canvas.getContext) return;
@@ -4609,8 +5237,8 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.drawImage(pv.bg, 0, 0);
     var stats = statsFor(loadout), vis = normVis(stats && stats.visual), r = clamp((stats && stats.wheelRadius) || 0.35, 0.2, 0.7),
-      wb = max(FRAME_WB[vis.frame] || 1.08, 2 * r + 0.22), huge = vis.frame === 'corsaro_rig',
-      big = huge || vis.frame === 'warrig_frame' || vis.frame === 'chopper_scrap' || vis.frame === 'knight_frame' || vis.frame === 'raider_frame' || vis.weapon === 'ram_spikes',
+      wb = max(FRAME_WB[vis.frame] || 1.08, 2 * r + 0.22), huge = vis.frame === 'corsaro_rig' || vis.frame === 'veliero_sail' || vis.frame === 'elefante_exo',
+      big = huge || PV_BIG[vis.frame] || vis.weapon === 'saw_blades' || vis.frame === 'warrig_frame' || vis.frame === 'chopper_scrap' || vis.frame === 'knight_frame' || vis.frame === 'raider_frame' || vis.weapon === 'ram_spikes',
       sc = min(w / (wb + 2 * r + (huge ? 1.5 : big ? 1.15 : 0.85)), h / (huge ? 2.6 : big ? 2.25 : 1.95)), fy = h * 0.8, cx = w * 0.5, u = max(1, min(w, h) / 220),
       bob = sin(tt * 1.7) * 0.035, ac = c2d(pv.a), bcx = c2d(pv.b);
     // plinth pulse + shadow
@@ -4618,6 +5246,8 @@
     c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(cx, fy, sc * (wb / 2 + r) * (1 - bob * 2), h * 0.022, 0, 0, TAU); c.fill();
     pvPose.x = cx + 0.04 * sc; pvPose.y = fy - (r + 0.14 + bob) * sc; pvPose.angle = sin(tt * 0.9) * 0.022; pvPose.wb = wb; pvPose.r = r;
     pvPose.wa[0] = pvPose.wa[1] = -tt * 0.9; pvPose.t = tt; pvPose.throttle = 0.12; pvPose.rider = false;
+    pvPose.upgrades = stats && stats.upgrades && typeof stats.upgrades === 'object' ? stats.upgrades : null;
+    pvPose.colors = stats && stats.colors && typeof stats.colors === 'object' ? stats.colors : null;
     pvPose.wear = (RB.save && RB.save.wear && typeof RB.save.wear === 'object') ? RB.save.wear : null;   // the garage shows the bike as battered as it is
     if (ac && bcx) {
       ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, w, h);
@@ -4681,7 +5311,7 @@
     drawBackdrop: drawBackdrop,
     floatText: floatText,
     // extras (not in the contract, harmless): shake(px) for UI feedback, frame wheelbases used by the preview
-    shake: function (px) { shake = max(shake, (+px || 0) * DPR); },
+    shake: function (px) { px = +px; if (isFinite(px) && px > 0) shake = max(shake, min(px, SHAKE_MAX) * DPR); },
     wheelbase: FRAME_WB,
     // v2 hooks: punch(strength 0..1, cssColour?) = flash + speed lines + zoom kick + a blink of slow motion (big tricks, boss hits);
     // wind() = the wind the renderer currently shows {x, y} in m/s

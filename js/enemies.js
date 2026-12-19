@@ -414,7 +414,12 @@
     pastizzi: { dmg: 30, rate: 1.1, range: 14, energy: 1.2 },
     scrap: { dmg: 24, rate: 1.5, range: 8, energy: 0.8 },
     harpoon: { dmg: 22, rate: 0.9, range: 12, energy: 0.8 },
-    tesla: { dmg: 16, rate: 1.7, range: 9, energy: 1.4 }
+    tesla: { dmg: 16, rate: 1.7, range: 9, energy: 1.4 },
+    // v13 "Follia" weapons
+    saw: { dmg: 24, rate: 4.5, range: 3, energy: 0.2 },          // twin circular saws: cut everything close in front
+    gatling: { dmg: 14, rate: 10, range: 15, energy: 0.12 },     // pastizzi gatling: a hail of straight shots
+    fuochi: { dmg: 70, rate: 2, range: 18, energy: 1 },          // festa fireworks: homing rockets with a big bang
+    fulmine: { dmg: 60, rate: 2.2, range: 13, energy: 1.2 }      // lightning cannon v2: chains up to five times
   };
 
   // ------------------------------------------------------------------ ground lookup
@@ -482,12 +487,24 @@
   }
 
   // ==================================================================== manager
-  function create(level, sim, stats) {
-    level = level || {}; stats = stats || {};
+  function create(level, sim, stats, opts) {
+    level = level || {}; stats = stats || {}; opts = opts || {};
     var def = level.def || {};
     var ground = makeGround(level, sim);
     var D = clamp(num(def.difficulty, def.n ? 1 + (def.n - 1) * 9 / 29 : 3), 1, 10);
     var hpMul = 0.85 + 0.07 * D, dmgMul = 0.8 + 0.05 * D, cdMul = 1.16 - 0.04 * D, telMul = 1.12 - 0.025 * D;
+    // v13 difficulty mode (opts.difficulty: profile or id, else the current RB.difficulty). Normale = all 1.
+    var DP = null;
+    try {
+      if (opts.difficulty && typeof opts.difficulty === 'object') DP = opts.difficulty;
+      else if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile(typeof opts.difficulty === 'string' ? opts.difficulty : undefined);
+    } catch (eD) { DP = null; }
+    function dpv(k) { return clamp(num(DP && DP[k], 1), 0.2, 5); }
+    var dCount = dpv('enemyCount'), dAggr = dpv('aggression'), dBossHp = dpv('bossHp');
+    var dBossDmgK = dpv('bossDmg') / dpv('enemyDmg');
+    var dTung = !!(DP && DP.tungtung);
+    hpMul *= dpv('enemyHp'); dmgMul *= dpv('enemyDmg');
+    if (dAggr !== 1) { cdMul /= dAggr; telMul /= Math.sqrt(dAggr); }
     var mass = clamp(num(stats.mass, 110), 50, 400);
     var rnd = mulberry(((def.seed | 0) ^ 0x5EED1E) + 77);
     var finishX = num(level.finishX, num(level.bounds && level.bounds.maxX, 1e9));
@@ -501,12 +518,12 @@
     var tether = null, gust = null, pendingQuiz = -1, ropeFx = null;
     var barCd = 0, barGy = 0;                            // the raiders' barricade that closes the arena at x1
     var gate = 0;                                        // the gang attacks one after the other, never all at once
-    var GATE = 1.25 - 0.05 * D;
+    var GATE = (1.25 - 0.05 * D) / dAggr;
     var P = { x: 0, y: 0, vx: 0, vy: 0, gy: 0, h: 0, air: false, dead: false, angle: 0 };
 
     var mgr = {
       list: list, boss: null, projectiles: projectiles, zones: zones, fires: fires, kills: 0,
-      tether: null, gust: null, difficulty: D,
+      tether: null, gust: null, difficulty: D, mode: DP ? DP.id || 'normale' : 'normale',
       update: update, draw: draw, reset: reset, damageBoss: damageBoss, destroy: destroy, destroyed: false,
       spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); },
       // draw one Tung Tung figure into any ctx already scaled to metres, y up (café cameo)
@@ -528,7 +545,9 @@
         for (i = 0; i < en.length; i++) {
           var s = en[i];
           if (!s || typeof s.x !== 'number' || !isFinite(s.x)) continue;
-          spawns.push({ type: TYPES[s.type] ? s.type : 'predone', x: s.x, count: clamp(floor(num(s.count, 1)), 1, 6), gap: num(s.gap, 0), done: false });
+          var cnt = clamp(floor(num(s.count, 1)), 1, 6);
+          if (dCount !== 1) cnt = clamp(Math.round(cnt * dCount), 1, 8);           // difficulty: fewer / more raiders
+          spawns.push({ type: TYPES[s.type] ? s.type : 'predone', x: s.x, count: cnt, gap: num(s.gap, 0), done: false });
         }
         spawns.sort(function (a, b) { return a.x - b.x; });
       }
@@ -536,6 +555,11 @@
       sahurDef = null;
       var sh = def.sahur !== undefined ? def.sahur : SAHUR[def.id];
       if (sh && typeof sh.x === 'number' && isFinite(sh.x) && (!sh.sahurTime || sahurTime())) sahurDef = { x: sh.x, done: false };
+      // ULTRA BOSS TUNG TUNG SAHUR: he is on the road in every level (early on, whatever the hour)
+      if (!sahurDef && dTung && def.sahur !== false) {
+        var sx0 = num(level.startX, 0), sLen = finishX - sx0;
+        sahurDef = { x: sx0 + clamp(sLen * 0.22, 40, 160), done: false, ultra: true };
+      }
       mgr.sahur = sahurDef ? { x: sahurDef.x, state: 'waiting' } : null;
       bossDef = null;
       var bd = def.boss;
@@ -585,15 +609,17 @@
       if (sim && typeof sim.applyImpulse === 'function') sim.applyImpulse(dvx * mass, dvy * mass);
     }
     // hurt the bike: returns true if the hit landed (false during mercy frames / when dead)
+    function furyOn() { var s = st(); return !!(s && s.fury); }
     function hurt(dmg, dvx, dvy, source, x, y, force) {
       if (P.dead) return false;
+      if (furyOn()) return false;                       // FURIA TOTALE: untouchable
       if (invuln > 0 && !force) return false;
       // v4 "Schivata!": the dodge's i-frames let every attack pass through (the first one is a perfect dodge)
       if (!force && sim && typeof sim.dodgeHit === 'function' && sim.dodgeHit(source, num(x, P.x), num(y, P.y + 0.15))) return false;
       // a boss fight is long and has no checkpoint: its blows hurt a bit less and buy a longer mercy window,
       // so one volley (scrap rain, bombs, rockfall) costs at most one hit
       var fromBoss = !!BOSSES[source];
-      dmg = max(0, dmg * dmgMul * (fromBoss ? BOSS_DMG : 1));
+      dmg = max(0, dmg * dmgMul * (fromBoss ? BOSS_DMG * dBossDmgK : 1));
       invuln = fromBoss ? BOSS_IFRAME : IFRAME;
       var hx = num(x, P.x), hy = num(y, P.y + 0.15);
       if (sim && typeof sim.hit === 'function') sim.hit(hx, hy, 0, 0, dmg, source);
@@ -643,7 +669,7 @@
       return x;
     }
     function makeEnemy(type, tdef, x, y, isBoss) {
-      var hp = isBoss ? tdef.hp : Math.round(tdef.hp * hpMul);
+      var hp = isBoss ? Math.round(tdef.hp * dBossHp) : Math.round(tdef.hp * hpMul);
       return {
         id: (isBoss ? 'b' : 'e') + (idSeq++), type: type, def: tdef, boss: !!isBoss, name: tdef.name,
         x: x, y: y, angle: 0, vx: 0, vy: 0, hp: hp, hpMax: hp, dead: false,
@@ -989,6 +1015,11 @@
       scatter(b.x, b.y + b.y1 * 0.6, 8, '#6a4a30', 10);
       loot(0.25, b.x, b.y + b.y1 * 0.5);
       emit('bossPhase', { boss: b, phase: b.phase });
+      if (dTung && !P.dead) {                           // Ultra: every new phase, the boss calls Tung Tung Sahur
+        var tt = spawnEnemy('tungtung', P.x - 12, 0);
+        emit('sahurSpawn', { enemy: tt, x: tt.x, y: tt.y, summoned: true, boss: b.type });
+        say(TAUNTS.tungtung[0], true);
+      }
       var lines = b.def.taunt.phase;
       say(lines[min(lines.length - 1, b.phase - 2)], true);
       pendingQuiz = 0.9;
@@ -1997,15 +2028,29 @@
         }
         return;
       }
+      if (kind === 'saw') {
+        // twin circular saws: everything within reach in front of the bike is cut (bosses too)
+        var cut = false;
+        for (i = 0; i < list.length; i++) {
+          var es = list[i];
+          if (es.dead) continue;
+          var sx = clamp(mx, es.x - es.hw, es.x + es.hw) - mx, sy = clamp(my, es.y + es.y0, es.y + es.y1) - my;
+          var slx = sx * ca + sy * sa, sly = -sx * sa + sy * ca;
+          if (slx > -0.6 && slx < range && abs(sly) < 1.3) { damageEnemy(es, dmg, 'saw', es.dir < 0); cut = true; }
+        }
+        if (cut) boom(mx + ca * 0.8, my + sa * 0.8, 0.5, 'spark');
+        return;
+      }
       tgt = pickTarget(range);
-      if (kind === 'tesla') {
-        if (!tgt) { addBolt(mx, my, mx + ca * 3, my + sa * 3 + 0.6, '#9ff3ff', 0.12); return; }
-        var fromX = mx, fromY = my, cur = tgt, hitIds = [], chain = clamp(floor(num(w.chain, 3)), 1, 6), k;
+      if (kind === 'tesla' || kind === 'fulmine') {
+        var big = kind === 'fulmine';
+        if (!tgt) { addBolt(mx, my, mx + ca * 3, my + sa * 3 + 0.6, big ? '#c8a8ff' : '#9ff3ff', 0.12); return; }
+        var fromX = mx, fromY = my, cur = tgt, hitIds = [], chain = clamp(floor(num(w.chain, big ? 5 : 3)), 1, 6), k;
         for (k = 0; k < chain && cur; k++) {
           var cx = cur.x, cy = cur.y + (cur.y0 + cur.y1) * 0.5;
-          addBolt(fromX, fromY, cx, cy, k ? '#7de3ff' : '#d8fbff', 0.18);
+          addBolt(fromX, fromY, cx, cy, big ? (k ? '#b48cff' : '#f0e6ff') : (k ? '#7de3ff' : '#d8fbff'), big ? 0.24 : 0.18);
           hitIds.push(cur);
-          damageEnemy(cur, dmg * Math.pow(0.7, k), 'tesla', false);
+          damageEnemy(cur, dmg * Math.pow(big ? 0.8 : 0.7, k), kind, false);
           fromX = cx; fromY = cy;
           var nxt = null, nd = 5.5;
           for (i = 0; i < list.length; i++) {
@@ -2036,6 +2081,15 @@
           projectiles.push({ kind: 'pellet', from: 'player', x: mx, y: my, vx: cos(aa) * sp + P.vx * 0.5, vy: sin(aa) * sp, g: 4, life: range / 40 + 0.05, r: 0.12, dmg: dmg / 4, aoe: 0, rot: aa, zone: null });
         }
         boom(mx, my, 0.5, 'spark');
+      } else if (kind === 'gatling') {
+        a = has ? atan2(ty - my, tx + tgt.vx * 0.1 - mx) : P.angle;
+        a += (rnd() - 0.5) * 0.06;
+        projectiles.push({ kind: 'pellet', from: 'player', x: mx, y: my, vx: cos(a) * 46 + P.vx * 0.5, vy: sin(a) * 46, g: 2, life: range / 46 + 0.05, r: 0.14, dmg: dmg, aoe: 0, rot: a, zone: null });
+      } else if (kind === 'fuochi') {
+        // a festa rocket: flies up and curves onto the target, then bursts in colours (splash)
+        var rvx = P.vx + 10 * ca, rvy = 10 + 4 * sa;
+        projectiles.push({ kind: 'firework', from: 'player', x: mx, y: my + 0.3, vx: rvx, vy: rvy, g: 2, life: 2.4, r: 0.22, dmg: dmg, aoe: 3, rot: 0, zone: null,
+                           homing: tgt || null, hue: (T * 137) % 360 | 0 });
       } else if (kind === 'harpoon') {
         if (has) { d = sqrt((tx - mx) * (tx - mx) + (ty - my) * (ty - my)); tx += (tgt.vx - P.vx * 0) * (d / 36); a = atan2(ty - my, tx - mx); }
         else a = P.angle + 0.08;
@@ -2057,7 +2111,7 @@
         if (emptyCd <= 0) { emptyCd = 0.6; emit('weaponEmpty', { weapon: kind }); }
         return;
       }
-      wcd = 1 / max(0.2, wv(w, 'rate'));
+      wcd = 1 / (max(0.2, wv(w, 'rate')) * (furyOn() ? 2 : 1));      // FURIA TOTALE: every weapon fires twice as fast
       if (need > 0 && sim && typeof sim.addEnergy === 'function' && s.energyMax > 0) sim.addEnergy(-need / s.energyMax);
       emit('shot', { weapon: kind, x: P.x + 0.9, y: P.y + 0.55 });
       fireWeapon(w, kind);
@@ -2071,7 +2125,15 @@
         p.vy -= p.g * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
         p.life -= dt;
-        if (p.kind !== 'pellet' && p.kind !== 'spear') p.rot += dt * (p.kind === 'megastone' ? -5 : 9);
+        if (p.homing) {                                   // festa rocket: steer onto its target
+          var ht = p.homing;
+          if (ht.dead) p.homing = null;
+          else {
+            var hdx = ht.x - p.x, hdy = ht.y + (ht.y0 + ht.y1) * 0.5 - p.y, hd = sqrt(hdx * hdx + hdy * hdy) || 1, hs = 24;
+            p.vx += (hdx / hd * hs - p.vx) * min(1, 4 * dt); p.vy += (hdy / hd * hs - p.vy) * min(1, 4 * dt);
+          }
+        }
+        if (p.kind !== 'pellet' && p.kind !== 'spear' && p.kind !== 'firework') p.rot += dt * (p.kind === 'megastone' ? -5 : 9);
         else p.rot = atan2(p.vy, p.vx);
         if (p.from === 'enemy') { if (p.life <= 0) projectiles.splice(i, 1); continue; }
         // --- player projectile
@@ -2085,7 +2147,13 @@
         if (!hitE && (p.aoe || p.life <= 0.3)) gy = ground(p.x, p.y + 1.5);
         var grounded = gy !== null && p.y <= gy + 0.05;
         if (hitE || grounded || p.life <= 0) {
-          if (p.aoe) { blast(p.x, grounded ? gy + 0.3 : p.y, p.aoe, p.dmg, 'pastizzi'); scatter(p.x, p.y, 3, '#f0c46a', 6); emit('explode', { x: p.x, y: p.y, harmless: true, enemy: false, weapon: 'pastizzi' }); }
+          if (p.aoe) {
+            var fw = p.kind === 'firework';
+            blast(p.x, grounded ? gy + 0.3 : p.y, p.aoe, p.dmg, fw ? 'fuochi' : 'pastizzi');
+            if (fw) { scatter(p.x, p.y, 4, '#ff3df0', 8); scatter(p.x, p.y, 3, '#ffe14a', 7); scatter(p.x, p.y, 3, '#4af0ff', 7); }
+            else scatter(p.x, p.y, 3, '#f0c46a', 6);
+            emit('explode', { x: p.x, y: p.y, harmless: true, enemy: false, weapon: fw ? 'fuochi' : 'pastizzi' });
+          }
           else if (hitE) {
             var front = (p.vx > 0) === (hitE.dir < 0);
             damageEnemy(hitE, p.dmg, p.kind === 'spear' ? 'harpoon' : 'scrap', front);
@@ -2111,6 +2179,8 @@
       if (P.dead) return;
       var w = weaponOf(), ram = (w && (w.kind || w.type) === 'ram') ? wv(w, 'dmg') : 0;
       if (stats.extras && stats.extras.indexOf && stats.extras.indexOf('spikes') >= 0 && ram < 8) ram = 8;
+      if (stats.extras && stats.extras.indexOf && stats.extras.indexOf('drill') >= 0 && ram < 24) ram = 24;   // La Talpa's drill nose
+      if (furyOn() && ram < 40) ram = 40;                                                                  // FURIA: you are the weapon
       var pb = P.y - 0.6, pt = P.y + 1.0;
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
@@ -3641,6 +3711,9 @@
           g.globalAlpha = 0.4; Ci(p.x - p.vx * 0.025, p.y - p.vy * 0.025, 0.16, '#fff'); g.globalAlpha = 1; break;
         case 'pellet':
           Ln([p.x, p.y, p.x - p.vx * 0.022, p.y - p.vy * 0.022], 0.09, '#ffd9a0'); break;
+        case 'firework':
+          g.globalAlpha = 0.55; Ln([p.x, p.y, p.x - p.vx * 0.05, p.y - p.vy * 0.05], 0.16, '#ffb347'); g.globalAlpha = 1;
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-0.32, -0.07, 0.5, 0.14, (p.hue & 1) ? '#ff3df0' : '#4af0ff'); Pg([0.18, -0.11, 0.36, 0, 0.18, 0.11], '#ffe14a'); g.restore(); break;
         case 'spear':
           g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-0.9, -0.04, 0.9, 0.08, STEEL); Pg([0, -0.12, 0.42, 0, 0, 0.12], BONE); g.restore();
           Ln([P.x + 0.6, P.y + 0.5, p.x - cos(p.rot) * 0.9, p.y - sin(p.rot) * 0.9], 0.04, '#b9a27a'); break;

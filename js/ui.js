@@ -187,7 +187,8 @@
       if (RB.parts && RB.parts.bySlot) l = RB.parts.bySlot(slot) || [];
       else if (RB.parts && RB.parts.list) l = RB.parts.list.filter(function (p) { return p.slot === slot; });
     } catch (e) { l = []; }
-    return l.slice().sort(function (a, b) { return ((a.tier || 0) - (b.tier || 0)) || ((a.price || 0) - (b.price || 0)); });
+    // v13: cheapest first (the price ladder is the quality ladder: pricier is always better)
+    return l.slice().sort(function (a, b) { return ((a.price || 0) - (b.price || 0)) || ((a.tier || 0) - (b.tier || 0)); });
   }
   function isOwned(id) { return !!(RB.save && RB.save.owned && RB.save.owned.indexOf(id) >= 0); }
   function bossBeaten(type) { return !!(type && RB.save && RB.save.bosses && RB.save.bosses[type]); }
@@ -366,9 +367,82 @@
   function reasonOf(r, fbIt, fbDe) {
     var m = r && (r.reason || r.msg);
     if (typeof m === 'string') return { it: m, de: '' };
-    if (m && (m.it || m.de)) return { it: m.it || fbIt, de: m.de || '' };
+    if (m && (m.it || m.de)) return { it: m.it || fbIt, de: m.de || '', es: m.es || null };
     return { it: fbIt, de: fbDe };
   }
+  // v13 FOLLIA upgrades: levels 1..5 normal, 6..10 "Follia" (crazy). Read from RB.parts, with fallbacks.
+  function folliaFrom() { var f = Math.floor(num(RB.parts && RB.parts.FOLLIA_FROM, 6)); return f > 0 ? f : 6; }
+  function isFolliaLv(lv) {
+    lv = Math.floor(num(lv));
+    if (lv <= 0) return false;
+    try { if (RB.parts && typeof RB.parts.isFollia === 'function') return !!RB.parts.isFollia(lv); } catch (e) { /* fall through */ }
+    return lv >= folliaFrom();
+  }
+  function lvBadge(lv, cls) {
+    lv = Math.floor(num(lv));
+    if (lv <= 0) return '';
+    var f = isFolliaLv(lv);
+    return '<span class="' + (cls || 'pc-lv') + (f ? ' follia' : '') + '">' + (f ? '💀 FOLLIA ' : 'Lv ') + lv + '</span>';
+  }
+  // the reason an upgrade is blocked by something other than scrap / the Officina (e.g. Follia still closed)
+  function upgradeLock(id) {
+    if (!RB.parts || typeof RB.parts.canUpgrade !== 'function') return null;
+    var r = null; try { r = RB.parts.canUpgrade(id); } catch (e) { r = null; }
+    if (!r || r.ok !== false) return null;
+    if (r.code === 'scrap' || r.code === 'officina' || r.code === 'max' || r.code === 'not_owned') return null;
+    var m = reasonOf(r, 'Non ancora.', 'Noch nicht.');
+    m.code = r.code;
+    return m;
+  }
+
+  // v13 difficulty modes (RB.difficulty in core.js; fallbacks keep the UI working without it)
+  var DIFF_IDS = ['facile', 'normale', 'difficile', 'estremo', 'ultra'];
+  var DIFF_FB = {
+    facile: { id: 'facile', name: { it: 'Facile', de: 'Leicht', es: 'Fácil' }, short: 'Facile', color: '#6fdc5a', reward: 0.8, icon: '🌱',
+      desc: { it: 'Meno nemici, più energia. Per imparare in pace.', de: 'Weniger Gegner, mehr Energie. Zum entspannten Lernen.', es: 'Menos enemigos, más energía. Para aprender tranquilo.' } },
+    normale: { id: 'normale', name: { it: 'Normale', de: 'Normal', es: 'Normal' }, short: 'Normale', color: '#43f3ff', reward: 1, icon: '🛵',
+      desc: { it: 'Il gioco come è pensato.', de: 'Das Spiel, wie es gedacht ist.', es: 'El juego tal como está pensado.' } },
+    difficile: { id: 'difficile', name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: 'Difficile', color: '#ffb02e', reward: 1.3, icon: '🔥',
+      desc: { it: 'Più nemici, colpi più forti. Più rottami.', de: 'Mehr Gegner, härtere Treffer. Mehr Schrott.', es: 'Más enemigos, golpes más fuertes. Más chatarra.' } },
+    estremo: { id: 'estremo', name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: 'Estremo', color: '#ff4a2e', reward: 1.7, icon: '☠️',
+      desc: { it: 'Boss feroci, energia scarsa. Solo per veri piloti.', de: 'Wilde Bosse, knappe Energie. Nur für echte Fahrer.', es: 'Jefes feroces, poca energía. Solo para pilotos de verdad.' } },
+    ultra: { id: 'ultra', name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' }, short: 'ULTRA', color: '#c04bff', reward: 2.5, icon: '🥁',
+      desc: { it: 'Tung tung tung… Sahur ti aspetta in ogni livello. Follia pura!', de: 'Tung tung tung … Sahur wartet in jedem Level. Purer Wahnsinn!', es: 'Tung tung tung… Sahur te espera en cada nivel. ¡Locura total!' } }
+  };
+  function diffIds() {
+    var l = RB.difficulty && RB.difficulty.ids;
+    return (l && l.length) ? l.slice() : DIFF_IDS.slice();
+  }
+  function diffId() {
+    var v = null;
+    try { if (RB.difficulty && typeof RB.difficulty.get === 'function') v = RB.difficulty.get(); } catch (e) { v = null; }
+    if (v && typeof v === 'object') v = v.id;
+    if (!v) v = S().difficulty;
+    return (typeof v === 'string' && (DIFF_FB[v] || diffIds().indexOf(v) >= 0)) ? v : 'normale';
+  }
+  function diffProfile(id) {
+    id = id || diffId();
+    var p = null;
+    try { if (RB.difficulty && typeof RB.difficulty.profile === 'function') p = RB.difficulty.profile(id); } catch (e) { p = null; }
+    var fb = DIFF_FB[id] || DIFF_FB.normale, out = {};
+    var k;
+    for (k in fb) if (Object.prototype.hasOwnProperty.call(fb, k)) out[k] = fb[k];
+    if (p && typeof p === 'object') for (k in p) if (Object.prototype.hasOwnProperty.call(p, k) && p[k] != null) out[k] = p[k];
+    if (typeof out.name === 'string') out.name = { it: out.name, de: out.name, es: out.name };
+    if (typeof out.desc === 'string') out.desc = { it: out.desc, de: fb.desc.de, es: fb.desc.es };
+    out.id = id;
+    return out;
+  }
+  function diffName(p, lang) { var n = p && p.name; return (n && (n[lang] || n.it)) || ''; }
+  function diffShort(p) { var sh = p && p.short; if (sh && typeof sh === 'object') sh = sh.it; return (typeof sh === 'string' && sh) || diffName(p, 'it'); }
+  function diffSet(id) {
+    var ok = false;
+    try { if (RB.difficulty && typeof RB.difficulty.set === 'function') { RB.difficulty.set(id); ok = true; } } catch (e) { log(e); }
+    if (!ok || S().difficulty !== id) S().difficulty = id;
+    persist();
+  }
+  function diffMulTxt(m) { m = Math.round(num(m, 1) * 100) / 100; return '×' + String(m).replace('.', ','); }
+  function ultraBosses() { var st = RB.save && RB.save.stats; return Math.max(0, Math.floor(num(st && st.ultraBosses))); }
   var NEED_OFFICINA = { it: "Vai all'Officina per comprare", de: 'Fahr zur Werkstatt, um einzukaufen' };
 
   // =================================================================== state
@@ -380,8 +454,8 @@
     clock: 0
   };
   var hud = null;           // play HUD element refs + cache
-  var CTL_NAMES = ['gas', 'brake', 'boost', 'fire', 'dodge'];
-  var held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {} };
+  var CTL_NAMES = ['gas', 'brake', 'boost', 'fire', 'dodge', 'fury'];
+  var held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {}, fury: {} };
   // v4 dodge button icon (a swoosh), inline so the icon sprite stays untouched
   var SWOOSH = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6">' +
     '<path d="M3 16c5.5.6 11-2.6 17.5-9.5"/><path d="M4.5 20.5c5 0 9.6-2 14-6"/><path d="M14.5 5.5h6v6"/></g></svg>';
@@ -543,6 +617,11 @@
       // v11 memes
       RB.bus.on('sixseven', onSixSeven);
       RB.bus.on('hype', onHype);
+      // v13 FURIA TOTALE
+      RB.bus.on('furyReady', onFuryReady);
+      RB.bus.on('furyStart', onFuryStart);
+      RB.bus.on('furyEnd', onFuryEnd);
+      RB.bus.on('furyMeter', onFuryMeter);
     }
     applyRootClasses();
   }
@@ -704,6 +783,12 @@
     gup: function (a) { upgradePart(a.getAttribute('data-id')); },
     grep: function (a) { repairZone(a.getAttribute('data-zone')); },
     gwhy: function () { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' }); },
+    // v13: an upgrade blocked by a rule (e.g. FOLLIA levels not open yet) explains itself
+    gupwhy: function (a) {
+      var l = upgradeLock(a.getAttribute('data-id'));
+      if (l) RB.ui.toast(l.it, l.de, { kind: 'info', duration: 4, es: l.es || null });
+      else RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' });
+    },
     say: function (a) { speak(a.getAttribute('data-say'), true, { lang: a.getAttribute('data-lang') || 'it', rate: parseFloat(a.getAttribute('data-rate')) || undefined }); },
     play: function () { if (RB.story && RB.story.onPlay && RB.story.onPlay(function () { go('map'); })) return; go('map'); },
     cafe: function () { if (RB.story && RB.story.cafeAction) RB.story.cafeAction(); },
@@ -874,6 +959,21 @@
     'voc-drill': function (a) { go('lesson', { topic: a.getAttribute('data-topic') || 'mix', drill: true, back: { screen: 'vocab', params: {} } }); },
     learn: function (a) { chooseLearn(a.getAttribute('data-val')); },
     'learn-open': function () { showLangChooser(); },
+    // v13 difficulty: chooser cards, title chip / ultra badge, settings segment
+    diff: function (a) { chooseDiff(a.getAttribute('data-val')); },
+    'diff-open': function () { showDiffChooser(); },
+    diffset: function (a) {
+      var v = a.getAttribute('data-val');
+      if (diffIds().indexOf(v) < 0) return;
+      var was = diffId();
+      diffSet(v); S().difficultyChosen = true; persist();
+      showSettings();
+      if (was !== v) {
+        var p = diffProfile(v);
+        RB.ui.toast('Modalità: ' + diffName(p, 'it'), 'Modus: ' + diffName(p, 'de'), { kind: 'info', es: 'Modo: ' + diffName(p, 'es') });
+        if (v === 'ultra') { speak('Tung tung tung sahur!', true, { lang: 'it' }); buzz([30, 40, 30, 40, 60]); }
+      }
+    },
     learnset: function (a) {
       var v = a.getAttribute('data-val');
       if (RB.italian && RB.italian.setLearn) RB.italian.setLearn(v);
@@ -993,9 +1093,74 @@
     // a tap is a user gesture: the greeting also unlocks speech on iOS
     if (v === 'de') speak('Hallo! Los geht\'s!', true, { lang: 'de' }); else if (v === 'es') speak('¡Hola! ¡Vamos!', true, { lang: 'es' }); else speak('Ciao! Si parte!', true, { lang: 'it' });
     if (ui.screen === 'title' || ui.screen === 'settings' || ui.screen === 'vocab') go(ui.screen);
+    // v13: first launch → right after the language, the difficulty
+    if (!S().difficultyChosen) showDiffChooser();
+  }
+
+  // ------------------------------------------------------------------ v13 difficulty chooser
+  // First launch (after the language), from the title chip and from the settings. data-act="diff" data-val=<id>.
+  function diffCardHTML(id, cur) {
+    var p = diffProfile(id), np = P(p.name || {}), dp = P(p.desc || {});
+    var mul = num(p.reward, 1);
+    return '<button class="diff-card d-' + esc(id) + (cur === id ? ' pre' : '') + '" data-act="diff" data-val="' + esc(id) + '" style="--dc:' + esc(p.color || '#43f3ff') + '">' +
+      '<span class="dc-ico">' + esc(p.icon || (DIFF_FB[id] && DIFF_FB[id].icon) || '★') + '</span>' +
+      '<b class="dc-name">' + esc(np.main) + '</b>' + (np.help && np.help.toLowerCase() !== String(np.main).toLowerCase() ? '<span class="dc-help">' + esc(np.help) + '</span>' : '') +
+      '<small class="dc-desc">' + esc(dp.main || '') + (dp.help ? '<span class="de always">' + esc(dp.help) + '</span>' : '') + '</small>' +
+      '<em class="dc-mul">' + ico('gear') + diffMulTxt(mul) + '</em>' +
+      (cur === id ? '<i class="lc-pre">✓</i>' : '') + '</button>';
+  }
+  function showDiffChooser() {
+    if (!HAS_DOM) return;
+    if (!ui.inited) init();
+    var cur = S().difficultyChosen ? diffId() : 'normale';     // first launch: Normale preselected
+    var ids = diffIds();
+    openOverlay('diff',
+      '<div class="diff-choose plate accent scroll">' +
+        '<div class="hazard thin"></div>' +
+        '<h2 class="lc-title">Quanto vuoi soffrire?</h2><div class="lc-title2">Wie schwer soll es sein?' + (learn() === 'es' ? ' · ¿Cuánto quieres sufrir?' : '') + '</div>' +
+        '<div class="dc-cards">' + ids.map(function (id) { return diffCardHTML(id, cur); }).join('') + '</div>' +
+        '<small class="lc-foot">Più difficile = più rottami · Schwerer = mehr Schrott · Cambiabile nelle impostazioni · In den Einstellungen änderbar</small>' +
+      '</div>');
+    // keyboard: the preselected card already carries the focus ring
+    if (KB.on) { var pre = q1('.ov-diff .diff-card.pre', ui.ovLayer); if (pre) kbSetFocus(pre); }
+  }
+  function chooseDiff(v) {
+    var ids = diffIds();
+    if (ids.indexOf(v) < 0) v = 'normale';
+    var was = S().difficultyChosen ? diffId() : null;
+    diffSet(v);
+    S().difficultyChosen = true;
+    persist();
+    hideOverlay('diff');
+    var p = diffProfile(v);
+    sfx('buy'); buzz(v === 'ultra' ? [30, 40, 30, 40, 60] : 20);
+    if (v === 'ultra') speak('Tung tung tung sahur!', true, { lang: 'it' });
+    if (was !== v) RB.ui.toast('Modalità: ' + diffName(p, 'it'), 'Modus: ' + diffName(p, 'de'), { kind: 'info', es: 'Modo: ' + diffName(p, 'es') });
+    if (ui.screen === 'title' || ui.screen === 'settings') go(ui.screen);
+  }
+  // compact colored mode chip (title, HUD, results)
+  function diffChip(cls, act, forId) {
+    var id = forId || diffId(), p = diffProfile(id);
+    var tag = act ? 'button' : 'span';
+    return '<' + tag + ' class="diff-chip d-' + esc(id) + (cls ? ' ' + cls : '') + '"' + (act ? ' data-act="' + act + '"' : '') + ' style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(diffName(p, 'it')) + '">' +
+      '<i>' + esc(p.icon || '') + '</i>' + esc(diffShort(p)) + '</' + tag + '>';
   }
 
   // ------------------------------------------------------------------ title
+  function titleDiffBlock() {
+    var id = diffId(), h = '<div class="title-diff">' + diffChip('on-title', 'diff-open');
+    var ub = ultraBosses();
+    if (ub > 0) {
+      var lp = P('Leggenda del Sahur', 'Sahur-Legende', 'Leyenda del Sahur');
+      h += '<span class="sahur-legend" title="Ultra Boss ×' + ub + '">🥁 <b>' + esc(lp.main) + '</b>' + (lp.help ? '<span class="de always">' + esc(lp.help) + '</span>' : '') + (ub > 1 ? '<em>×' + ub + '</em>' : '') + '</span>';
+    }
+    h += '</div>';
+    if (id === 'ultra') {
+      h += '<button class="ultra-badge" data-act="diff-open"><span class="ub-drum">🥁</span><b>ULTRA BOSS<br>TUNG TUNG SAHUR</b><span class="ub-drum r">🥁</span>' +
+        '<small class="de always">' + (learn() === 'es' ? 'Ultra Boss Tung Tung Sahur · ¡locura total!' : 'Ultra-Modus · purer Wahnsinn') + '</small></button>';
+    }
+    return h;
+  }
   function showTitle() {
     var list = levelList();
     var words = 0; try { words = RB.italian.stats().seen || 0; } catch (e) { words = 0; }
@@ -1013,6 +1178,7 @@
             : learn() === 'es' ? '<div class="tagline">Malta · Español en la bici</div>' + de('Malta · Spanisch im Sattel', 'tagline-de')
             : '<div class="tagline">Malta · Italiano in sella</div>' + de('Malta · Italienisch im Sattel', 'tagline-de')) +
           learnChip() +
+          titleDiffBlock() +
           '<div class="hazard"></div>' +
           '<div class="title-stats">' +
             '<span>' + ico('star') + totalStars() + '/' + (list.length * 3) + '</span>' +
@@ -1030,6 +1196,7 @@
         '</nav>' +
       '</div>';
     if (!S().learnChosen) { showLangChooser(); return; }
+    if (!S().difficultyChosen) { showDiffChooser(); return; }
     if (!greeted && doneCount() === 0) {
       greeted = true;
       later(0.9, function () {
@@ -1598,6 +1765,13 @@
     if (c.height !== h) c.height = h;
   }
   function lockLabel(pt) {
+    // v13: parts.js knows every unlock (world-2 levels 31..45, the new bosses) → {it,de(,es)}
+    var lr = null;
+    try { if (RB.parts && typeof RB.parts.lockReason === 'function') lr = RB.parts.lockReason(pt); } catch (e) { lr = null; }
+    if (lr && typeof lr === 'object' && (lr.it || lr.de)) {
+      var lp = P(lr);
+      return '<span class="pc-state lock' + (pt.unlockBoss ? ' boss' : '') + '">' + ico(pt.unlockBoss ? 'crest' : 'lock') + '<span class="lk-txt">' + esc(lp.main) + de(lp.help) + '</span></span>';
+    }
     if (pt.unlockBoss && !bossBeaten(pt.unlockBoss)) {
       return '<span class="pc-state lock boss">' + ico('crest') + 'Sconfiggi: ' + esc(txt(bossInfo(pt.unlockBoss).name, 'it')) + '</span>';
     }
@@ -1620,12 +1794,25 @@
     if (!isOwned(pt.id) || !RB.parts || typeof RB.parts.upgradeCost !== 'function') return '';
     var lv = upgradeLevel(pt.id), max = maxUpgrade(pt.id), cost = upgradeCost(pt.id);
     if (max <= 0 || (cost == null && lv === 0)) return '';    // this part cannot be upgraded at all (e.g. "nessuno")
+    // v13: 5 normal pips + 5 FOLLIA pips (levels 6..10) behind a skull
     var pips = '';
-    for (var i = 0; i < max; i++) pips += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
+    for (var i = 0; i < max; i++) {
+      var fo = isFolliaLv(i + 1);
+      if (fo && !isFolliaLv(i)) pips += '<b class="up-sep" aria-hidden="true">💀</b>';
+      pips += '<i class="' + (i < lv ? 'on' : '') + (fo ? ' fo' : '') + (i === lv && cost != null ? ' next' : '') + '"></i>';
+    }
+    var nextF = cost != null && isFolliaLv(lv + 1), curF = isFolliaLv(lv);
+    var lock = cost != null ? upgradeLock(pt.id) : null;
+    var fcls = nextF ? ' btn-follia' : '';
     var btn;
-    if (cost == null) btn = '<span class="pc-state on max">MAX</span>';
-    else if (!gar.off) btn = '<button class="btn btn-sm btn-up disabled" data-act="gwhy" aria-disabled="true">' + ico('up') + ' ' + ico('gear') + cost + '</button>';
-    else btn = '<button class="btn btn-sm btn-up' + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' + ico('up') + ' Potenzia ' + ico('gear') + cost + de('Aufrüsten') + '</button>';
+    if (cost == null) btn = '<span class="pc-state on max' + (curF ? ' follia' : '') + '">' + (curF ? '💀 FOLLIA MAX' : 'MAX') + '</span>';
+    else if (lock) {
+      btn = '<span class="up-lock">' + ico('lock') + '<span>' + esc(P(lock).main) + de(P(lock).help) + '</span></span>' +
+        '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gupwhy" data-id="' + esc(pt.id) + '" aria-disabled="true">' + ico('lock') + ' ' + ico('gear') + cost + '</button>';
+    }
+    else if (!gar.off) btn = '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gwhy" aria-disabled="true">' + (nextF ? '💀' : ico('up')) + ' ' + ico('gear') + cost + '</button>';
+    else btn = '<button class="btn btn-sm btn-up' + fcls + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' +
+      (nextF ? '💀 FOLLIA! Lv ' + (lv + 1) : ico('up') + ' Potenzia → Lv ' + (lv + 1)) + ' ' + ico('gear') + cost + de(nextF ? 'Wahnsinns-Tuning! Stufe ' + (lv + 1) : 'Aufrüsten auf Stufe ' + (lv + 1)) + '</button>';
     // what the next level gives (only meaningful with the part mounted)
     var gain = '';
     if (cost != null) {
@@ -1636,7 +1823,8 @@
       var w = wearOf();
       gain = statDeltas(computeStats(test, { upgrades: up0, wear: w }), computeStats(test, { upgrades: up1, wear: w }));
     }
-    return '<div class="pc-up"><div class="up-head"><span class="up-pips">' + pips + '</span><b class="up-lv">Lv ' + lv + '<small>/' + max + '</small></b></div>' +
+    return '<div class="pc-up' + (curF ? ' follia' : '') + (nextF ? ' next-follia' : '') + '"><div class="up-head"><span class="up-pips">' + pips + '</span>' +
+      '<b class="up-lv' + (curF ? ' follia' : '') + '">' + (curF ? '💀 FOLLIA ' : 'Lv ') + lv + '<small>/' + max + '</small></b></div>' +
       (gain ? '<div class="deltas up-gain">' + gain + '</div>' : '') +
       '<div class="up-btn">' + btn + '</div></div>';
   }
@@ -1695,10 +1883,12 @@
       var tier = '', tmax = Math.max(5, pt.tier || 1); for (var t = 0; t < tmax; t++) tier += '<i class="' + (t < (pt.tier || 1) ? 'on' : '') + (t >= 5 ? ' t6' : '') + '"></i>';
       var lv = upgradeLevel(pt.id);
       var cls = 'pcard' + (lo[pt.slot] === pt.id ? ' equipped' : '') + (isOwned(pt.id) ? ' owned' : '') + (!partUnlocked(pt) && !isOwned(pt.id) ? ' locked' : '') +
-        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '');
+        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '') + (isFolliaLv(lv) ? ' follia' : '') + (pt.world === 2 ? ' w2' : '');
       html += '<div class="' + cls + '" data-act="gsel" data-id="' + esc(pt.id) + '" data-quiet="1">' +
         '<div class="pc-head"><span class="pc-tier">' + tier + '</span><span class="pc-name">' + esc(txt(pt.name, 'it')) + '</span>' +
-          (lv > 0 ? '<span class="pc-lv">Lv ' + lv + '</span>' : '') + (pt.unlockBoss ? '<span class="pc-trophy">' + ico('trophy') + '</span>' : '') + '</div>' +
+          lvBadge(lv) + (pt.unlockBoss ? '<span class="pc-trophy">' + ico('trophy') + '</span>' : '') + '</div>' +
+        ((pt.world === 2 || (pt.price || 0) > 0) ? '<div class="pc-tags">' + ((pt.price || 0) > 0 ? '<span class="pc-price">' + ico('gear') + pt.price + '</span>' : '') +
+          (pt.world === 2 ? '<span class="pc-w2" title="Malta von unten">⛏ Malta di Sotto</span>' : '') + '</div>' : '') +
         de(txt(pt.name, 'de'), 'pc-name-de') +
         '<div class="pc-desc">' + esc(txt(pt.desc, 'it')) + de(txt(pt.desc, 'de')) + '</div>' +
         (nb ? '<div class="deltas">' + nb + '</div>' : '') +
@@ -1807,7 +1997,7 @@
     var r = null, ok = false;
     if (typeof RB.parts.upgrade === 'function') {
       try { r = RB.parts.upgrade(id); } catch (e) { log(e); r = null; }
-      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può potenziare adesso.', 'Aufrüsten geht gerade nicht.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4 }); return; }
+      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può potenziare adesso.', 'Aufrüsten geht gerade nicht.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4, es: why.es || null }); return; }
       ok = upgradeLevel(id) > lv;
     }
     if (!ok) {
@@ -1821,8 +2011,13 @@
     renderGarageList(); renderGaragePreview();
     var card = null, cards = ui.scr.querySelectorAll('.pcard');
     for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute('data-id') === id) card = cards[i];
-    if (card) card.classList.add('upgraded');
-    RB.ui.toast('Potenziato: ' + txt(pt.name, 'it') + ' · Lv ' + upgradeLevel(id), 'Aufgerüstet: ' + txt(pt.name, 'de') + ' · Stufe ' + upgradeLevel(id), { kind: 'info' });
+    var nl = upgradeLevel(id), fol = isFolliaLv(nl);
+    if (card) { card.classList.add('upgraded'); if (fol) card.classList.add('follia-up'); }
+    if (fol) {
+      RB.ui.toast('💀 FOLLIA ' + nl + '! ' + txt(pt.name, 'it') + ' è impazzito!', 'WAHNSINN Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' dreht durch!',
+        { kind: 'mech', duration: 3.5, es: '💀 ¡LOCURA ' + nl + '! ¡' + (txt(pt.name, 'es') || txt(pt.name, 'it')) + ' se ha vuelto loco!' });
+      buzz([30, 30, 60]);
+    } else RB.ui.toast('Potenziato: ' + txt(pt.name, 'it') + ' · Lv ' + nl, 'Aufgerüstet: ' + txt(pt.name, 'de') + ' · Stufe ' + nl, { kind: 'info' });
   }
   function repairZone(zone) {
     if (!gar || !zone) return;
@@ -1879,6 +2074,8 @@
     }
     var stew = inv().stew;
     var place = trip ? txt(officinaInfo().name, 'it') : (def.place || levelName(def));
+    // v13 FURIA TOTALE: meter under the progress bar + a button over Gas (key R)
+    var hasFury = !!(s.fury || (RB.game && typeof RB.game.fury === 'function'));
     ui.scr.innerHTML =
       '<div class="hud">' +
         '<div class="hud-left">' +
@@ -1899,26 +2096,30 @@
           '</span><span class="prog-flag">' + ico(trip ? 'wrench' : 'flag') + '</span></div>' +
           (chaseType ? '<div class="chase-warn">' + (chaseType === 'raiders' ? 'I CORSARI!' : 'LA TEMPESTA!') + ' <b class="cw-dist"></b></div>' : '') +
           '<div class="wind"><span class="wind-arr">' + ico('wind') + '</span><b>0</b><small>m/s</small></div>' +
+          (hasFury ? '<div class="fury-meter"><span class="fm-lbl">' + ico('flame') + 'FURIA</span><span class="fm-bar"><i class="fm-fill"></i></span><b class="fm-t"></b></div>' : '') +
         '</div>' +
         '<div class="hud-right">' +
           '<div class="hud-num"><span class="timer">0:00.0</span><span class="speed"><b>0</b> km/h</span></div>' +
-          '<div class="hud-chips"><div class="chip scrap-chip run">' + ico('gear') + '<b>0</b></div>' +
+          '<div class="hud-chips"><div class="chip scrap-chip run">' + ico('gear') + '<b>0</b></div>' + diffChip('in-hud') +
             (trip ? '<div class="chip risk-chip" title="A rischio">' + ico('skull') + '<b>' + scrapNow() + '</b></div>' : '') + '</div>' +
           '<button class="pause-btn" data-act="pause" aria-label="Pausa">' + ico('pause') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="controls' + (boost ? ' has-boost' : '') + (fire ? ' has-fire' : '') + '">' +
+      '<div class="fury-fx"></div>' +
+      '<div class="controls' + (boost ? ' has-boost' : '') + (fire ? ' has-fire' : '') + (hasFury ? ' has-fury' : '') + '">' +
         '<div class="ctl ctl-brake" data-ctl="brake" role="button" aria-label="Freno"><span class="ctl-ico">' + ico('arrowL') + '</span><span class="ctl-lbl">Freno</span></div>' +
         '<button class="stew-btn' + (stew > 0 ? '' : ' none') + '" data-act="eat" data-quiet="1" aria-label="Mangia lo stuffat di jackfruit di Nonna"><span class="sb-ico">' + ico('pot') + '</span><span class="sb-lbl">Mangia!</span><b class="sb-n">' + stew + '</b></button>' +
         (boost ? '<div class="ctl ctl-boost" data-ctl="boost" role="button" aria-label="Boost"><span class="ctl-ico">' + ico('flame') + '</span><span class="ctl-lbl">Boost</span></div>' : '') +
         (fire ? '<div class="ctl ctl-fire" data-ctl="fire" role="button" aria-label="Fuoco: ' + esc(wname) + '"><span class="ctl-ico">' + ico('target') + '</span><span class="ctl-lbl">Fuoco</span></div>' : '') +
         '<div class="ctl ctl-dodge" data-ctl="dodge" role="button" aria-label="Schivata"><span class="ctl-ico">' + SWOOSH + '</span><span class="ctl-lbl">Schiva</span></div>' +
+        (hasFury ? '<div class="ctl ctl-fury" data-ctl="fury" role="button" aria-label="Furia totale"><i class="cf-fill"></i><span class="ctl-ico">' + ico('flame') + '</span><span class="ctl-lbl">Furia</span></div>' : '') +
         '<div class="ctl ctl-gas" data-ctl="gas" role="button" aria-label="Gas"><span class="ctl-ico">' + ico('arrowR') + '</span><span class="ctl-lbl">Gas</span></div>' +
       '</div>' +
       '<div class="earrow left"><span class="ea-ico">' + ico('skull') + '</span><b></b></div>' +
       '<div class="earrow right"><b></b><span class="ea-ico">' + ico('skull') + '</span></div>' +
       '<div class="boss-bar"><div class="bbar-head"><span class="bbar-crest">' + ico('crest') + '</span><b class="bbar-name"></b><span class="bbar-phase"></span></div><span class="bbar-track"><i class="bbar-fill"></i></span></div>' +
       '<div class="trick-pop"></div>' +
+      '<div class="fury-pop"></div>' +
       '<div class="boss-card"></div>' +
       '<div class="banner"></div>' +
       '<div class="dmg"></div>' +
@@ -1943,6 +2144,9 @@
       arrL: q1('.earrow.left', r), arrLN: q1('.earrow.left b', r), arrR: q1('.earrow.right', r), arrRN: q1('.earrow.right b', r),
       bossBar: q1('.boss-bar', r), bossName: q1('.bbar-name', r), bossPhase: q1('.bbar-phase', r), bossFill: q1('.bbar-fill', r),
       pop: q1('.trick-pop', r), bossCard: q1('.boss-card', r), bossCardUntil: -1,
+      // v13 fury
+      furyMeter: q1('.fury-meter', r), fmFill: q1('.fm-fill', r), fmT: q1('.fm-t', r), cfFill: q1('.ctl-fury .cf-fill', r),
+      furyFx: q1('.fury-fx', r), furyPop: q1('.fury-pop', r), furyEv: null, furyDur: 0, furyEnd: 0,
       c: {}, lastDmg: -1, slowAt: 0, evCombo: null
     };
     bindControls(r);
@@ -1987,6 +2191,7 @@
       var dState = dg.active ? 2 : (dg.ready ? 0 : 1);
       if (dState !== c.dState) { c.dState = dState; dEl.classList.toggle('cooling', dState === 1); dEl.classList.toggle('dodging', dState === 2); }
     }
+    if (hud.furyMeter) updateFury(s, c);
     // progress
     var p = clamp(st.progress != null ? st.progress : ((st.x - hud.sx) / hud.span), 0, 1);
     p = Math.round(p * 400) / 400;
@@ -2019,6 +2224,72 @@
     // slower-changing things: ~8 times a second
     if (ui.clock - hud.slowAt >= 0.12) { hud.slowAt = ui.clock; updatePlaySlow(s, st); }
     syncControls();
+  }
+  // v13 FURIA TOTALE. s.fury = { meter 0..1, active, t: seconds LEFT while active, dur, ready }
+  // (bus 'furyMeter' / 'furyStart' {dur} keep it alive when the session has no s.fury object)
+  function updateFury(s, c) {
+    var fu = s.fury || hud.furyEv;
+    var fm = fu ? clamp(num(fu.meter), 0, 1) : 0;
+    var act = !!(fu && fu.active), rem = 0;
+    var ready = !act && !!(fu && (fu.ready || fm >= 0.999));
+    var f = fm;
+    if (act) {
+      var dur = num(fu.dur, hud.furyDur);
+      rem = (fu.t != null && isFinite(+fu.t)) ? +fu.t : Math.max(0, hud.furyEnd - ui.clock);
+      f = dur > 0 ? clamp(rem / dur, 0, 1) : fm;
+    }
+    f = Math.round(f * 100) / 100;
+    if (f !== c.fm) { c.fm = f; setTf(hud.fmFill, 'scaleX(' + f + ')'); setTf(hud.cfFill, 'scaleY(' + f + ')'); }
+    var stt = act ? 2 : (ready ? 1 : 0);
+    if (stt !== c.fSt) {
+      c.fSt = stt;
+      var b = ctlEls.fury;
+      hud.furyMeter.classList.toggle('ready', stt === 1); hud.furyMeter.classList.toggle('active', stt === 2);
+      if (b) { b.classList.toggle('ready', stt === 1); b.classList.toggle('active', stt === 2); b.classList.toggle('empty', stt === 0); }
+      if (hud.furyFx) hud.furyFx.classList.toggle('on', stt === 2);
+      if (ui.scr) ui.scr.classList.toggle('fury-on', stt === 2);
+    }
+    var ts = act ? (Math.ceil(Math.max(0, rem)) + 's') : (ready ? (KB.on ? 'R!' : '!') : '');
+    if (ts !== c.fT) { c.fT = ts; if (hud.fmT) hud.fmT.textContent = ts; }
+  }
+  function furyPopShow(cls, html, dur) {
+    if (!hud || !hud.furyPop) return;
+    var el = hud.furyPop;
+    el.className = 'fury-pop';
+    el.innerHTML = html;
+    void el.offsetWidth;
+    el.className = 'fury-pop show ' + cls;
+    cancelTag('furypop');
+    later(dur || 1.6, function () { if (hud && hud.furyPop === el) el.className = 'fury-pop'; }, 'furypop');
+  }
+  function onFuryReady() {
+    if (!hud || ui.screen !== 'play') return;
+    var pr = P('FURIA PRONTA!', 'Wut bereit!', '¡FURIA LISTA!');
+    furyPopShow('ready', '<b class="fp-name">' + esc(pr.main) + '</b>' + deHud(pr.help, 'fp-de') +
+      '<span class="fp-key">' + (KB.on ? 'R' : ico('flame')) + '</span>', 1.5);
+    buzz([20, 30, 20]);
+    hud.slowAt = 0;
+  }
+  function onFuryStart(e) {
+    if (!hud || ui.screen !== 'play') return;
+    var dur = num(e && e.dur, 0);
+    hud.furyDur = dur; hud.furyEnd = ui.clock + dur;
+    if (!(RB.game && RB.game.session && RB.game.session.fury)) hud.furyEv = { meter: 1, active: true, dur: dur };
+    var pr = P('FURIA TOTALE!', 'TOTALE WUT!', '¡FURIA TOTAL!');
+    furyPopShow('start', '<b class="fp-name">' + esc(pr.main) + '</b>' + deHud(pr.help, 'fp-de'), 2.2);
+    buzz([60, 40, 90]);
+  }
+  function onFuryEnd() {
+    if (!hud) return;
+    if (hud.furyEv) hud.furyEv = { meter: 0, active: false };
+    hud.furyEnd = 0;
+  }
+  function onFuryMeter(e) {
+    if (!hud || !e) return;
+    var s = RB.game && RB.game.session;
+    if (s && s.fury) return;                        // the session object is read every frame
+    var m = clamp(num(e.meter), 0, 1);
+    hud.furyEv = { meter: m, active: !!(hud.furyEv && hud.furyEv.active && hud.furyEnd > ui.clock), ready: m >= 0.999 };
   }
   function updateCombo(s) {
     var c = hud.c, tr = s.tricks, cb = tr && tr.combo;
@@ -2156,13 +2427,14 @@
     if (name === 'brake') return !!inp._touchBrake;
     if (name === 'fire') return ('_touchFire' in inp) ? !!inp._touchFire : !!inp.fire;
     if (name === 'dodge') return !!inp._touchDodge;
+    if (name === 'fury') return ('_touchFury' in inp) ? !!inp._touchFury : !!inp.fury;
     return !!inp._touchBoost;
   }
   function heldCount(name) { var n = 0; for (var k in held[name]) if (held[name][k]) n++; return n; }
   function inputSet(name, on) {
     try {
       var inp = RB.input; if (!inp) return;
-      if (inp.set) inp.set(name, on); else inp[name] = (name === 'boost' || name === 'fire' || name === 'dodge') ? !!on : (on ? 1 : 0);
+      if (inp.set) inp.set(name, on); else inp[name] = (name === 'boost' || name === 'fire' || name === 'dodge' || name === 'fury') ? !!on : (on ? 1 : 0);
       if (name === 'fire' && !('_touchFire' in inp)) inp.fire = !!on;   // a core without its own fire channel
     } catch (e) { /* ignore */ }
   }
@@ -2207,7 +2479,7 @@
   }
   function bindControls(scope) {
     ctlEls = {};
-    held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {} };
+    held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {}, fury: {} };
     var list = scope.querySelectorAll('[data-ctl]');
     for (var i = 0; i < list.length; i++) bindCtl(list[i]);
   }
@@ -2938,6 +3210,17 @@
       var tp2 = ((RB.parts && RB.parts.list) || []).filter(function (pt) { return pt.unlockBoss === bossType; });
       if (tp2.length) bossRow += '<div class="unlock trophy">' + ico('trophy') + '<span>Trofeo in officina: <b>' + tp2.map(function (pt) { return esc(txt(pt.name, 'it')); }).join(', ') + '</b>' + de('Trophäe in der Werkstatt') + '</span></div>';
     }
+    // v13 difficulty: the mode of this ride and its scrap multiplier
+    var rDiff = r.diff && typeof r.diff === 'object' ? r.diff.id : r.diff;
+    if (!(typeof rDiff === 'string' && (DIFF_FB[rDiff] || diffIds().indexOf(rDiff) >= 0))) rDiff = null;
+    var diffRow = '', diffHead = '';
+    if (rDiff || r.diffMul != null) {
+      var rdId = rDiff || diffId(), rdp = diffProfile(rdId);
+      var rdMul = r.diffMul != null ? num(r.diffMul, 1) : num(rdp.reward, 1);
+      diffRow = '<div class="diff-mul d-' + esc(rdId) + '" style="--dc:' + esc(rdp.color || '#43f3ff') + '"><span>' + esc(rdp.icon || '') + ' Modalità ' + esc(diffName(rdp, 'it')) +
+        de('Modus: ' + diffName(rdp, 'de')) + '</span><b>' + diffMulTxt(rdMul) + '</b></div>';
+      diffHead = diffChip('res', null, rdId);
+    }
     var rw = wearOf(r.wear || r.wearAfter || null), rwMax = wearMax(rw);
     var iv = inv();
     var wearCard = '<div class="plate res-wear' + (rwMax >= 0.5 ? ' bad' : '') + '">' +
@@ -2955,7 +3238,7 @@
     ui.scr.innerHTML = topBar(levelName(def) || 'Risultati', 'Ergebnis', { noBack: true }) +
       '<div class="res-body scroll">' +
         '<section class="res-main plate accent">' +
-          '<div class="res-head"><span class="res-done">TRAGUARDO!</span>' + (r.newBest ? '<span class="badge-new">NUOVO RECORD!</span>' : '') + '</div>' +
+          '<div class="res-head"><span class="res-done">TRAGUARDO!</span>' + (r.newBest ? '<span class="badge-new">NUOVO RECORD!</span>' : '') + diffHead + '</div>' +
           '<div class="res-stars">' + starRow + '</div>' + crit +
           '<div class="res-time"><div><small>Tempo</small><b class="' + (underPar ? 'good' : '') + '">' + esc(fmtTime(r.time)) + '</b></div><div><small>Par</small><b>' + esc(fmtTime(r.parTime)) + '</b></div>' +
             '<div><small>Quiz</small><b>' + (quizz.asked ? quizz.correct + '/' + quizz.asked : '–') + '</b></div></div>' +
@@ -2965,6 +3248,7 @@
             (trickScrap > 0 ? '<div class="sub"><span>di cui acrobazie' + de('davon Tricks') + '</span><b>' + trickScrap + '</b></div>' : '') +
             '<div><span>Bonus traguardo</span><b>+' + (r.finishBonus || 0) + '</b></div>' +
             (r.starBonus ? '<div><span>Bonus stelle</span><b>+' + r.starBonus + '</b></div>' : '') +
+            diffRow +
             '<div class="tot"><span>Totale</span><b>' + ico('gear') + '<span class="count">0</span></b></div>' +
           '</div>' + unlocked +
         '</section>' +
@@ -3267,6 +3551,19 @@
   function finishLessonPractice() { if (!les) return; les.phase = 'done'; if (les.ok >= Math.ceil(les.n * 0.8)) sfx('finish'); renderLesson(); }
 
   // =================================================================== settings
+  function settingsDiffRow() {
+    var cur = diffId(), cp = diffProfile(cur), es = learn() === 'es';
+    var segs = diffIds().map(function (id) {
+      var p = diffProfile(id);
+      return '<button class="' + (cur === id ? 'on ' : '') + 'd-' + esc(id) + '" data-act="diffset" data-val="' + esc(id) + '" style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(diffName(p, 'it')) + '">' +
+        esc(p.icon || '') + ' ' + esc(diffShort(p)) + '</button>';
+    }).join('');
+    var d = cp.desc || {};
+    return '<div class="set-row col set-diff"><span class="set-lbl"><b>Difficoltà</b><span class="de always">Schwierigkeit' + (es ? ' · Dificultad' : '') + '</span></span>' +
+      '<div class="seg seg-diff">' + segs + '</div>' +
+      '<small class="muted diff-now"><b style="color:' + esc(cp.color || '#43f3ff') + '">' + esc(diffName(cp, 'it')) + '</b> · ' + esc(d.it || '') +
+        ' · ' + ico('gear') + diffMulTxt(cp.reward) + '<span class="de always">' + esc(diffName(cp, 'de')) + ' · ' + esc(d.de || '') + (es && d.es ? ' · ' + esc(d.es) : '') + '</span></small></div>';
+  }
   function showSettings() {
     var s = S();
     var tog = function (k, icon, it, deTxt) {
@@ -3288,6 +3585,7 @@
             '<button class="' + (learn() === 'de' ? 'on' : '') + '" data-act="learnset" data-val="de">🇩🇪 Tedesco</button>' +
             '<button class="' + (learn() === 'es' ? 'on' : '') + '" data-act="learnset" data-val="es">🇪🇸 Español</button></div>' +
             '<small class="muted">Italiano / Español = per chi parla tedesco · Tedesco = per chi parla italiano (progressi separati)</small></div>' +
+          settingsDiffRow() +
           '<div class="set-row col"><span class="set-lbl"><b>' + (learn() === 'de' ? 'Traduzione italiana (aiuto)' : 'Traduzione tedesca') + '</b><span class="de always">' + (learn() === 'de' ? 'Italienische Hilfszeile' : 'Deutsche Übersetzung') + '</span></span>' +
             '<div class="seg">' + seg('show', 'Mostra') + seg('tap', 'Al tocco') + seg('hide', 'Nascondi') + '</div>' +
             '<small class="muted">Mostra = sempre visibile · Al tocco = tocca per vedere · Nascondi = solo italiano</small></div>' +
@@ -3479,7 +3777,7 @@
   // Quiz / lesson cards: 1-9 press the n-th option / tile / pair. Flashcards: Space flips, 1 / 2 answer.
   // M mutes (sound + music) anywhere. Key hints (.kh) appear only after the first key press.
   var KB = { on: false, el: null, hintT: 0 };
-  var KH = { gas: '→', brake: '←', boost: '␣', fire: 'F', dodge: 'Q', eat: 'E', pause: 'P', resume: 'Esc', retry: 'R' };
+  var KH = { gas: '→', brake: '←', boost: '␣', fire: 'F', dodge: 'Q', fury: 'R', eat: 'E', pause: 'P', resume: 'Esc', retry: 'R' };
   // hints are a data-kh attribute drawn by ::after, so they never change a control's text or layout on touch
   var KB_CSS = '.rb-kbd [data-kh]::after{content:attr(data-kh);display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;' +
     'padding:0 .3em;margin-left:.35em;border-radius:.35em;background:rgba(10,8,6,.78);border:1px solid rgba(255,255,255,.45);color:#fff;' +
