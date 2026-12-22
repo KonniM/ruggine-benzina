@@ -229,12 +229,22 @@
         gy = groundY((bb.x0 + bb.x1) / 2); if (gy == null) gy = groundY(bb.x0 + 0.3); if (gy == null) gy = groundY(bb.x1 - 0.3);
         if (gy == null || bb.y0 - gy < 1.5) continue;
       }
-      s._ceil = true; raw.push({ x0: bb.x0, x1: bb.x1, y0: bb.y0, y1: bb.y1, named: named });
+      s._ceil = true;
+      // the roof line: the middle of the slab at its left and right end (the interior is filled up to there, hidden
+      // behind the slab itself, so no strip of sky shows between the back wall and an uneven underside)
+      var la = 1e9, lb = -1e9, ra = 1e9, rb = -1e9, v, q;
+      for (v = 0; v < s.poly.length; v++) {
+        q = s.poly[v];
+        if (q[0] < bb.x0 + 0.25) { la = min(la, q[1]); lb = max(lb, q[1]); }
+        if (q[0] > bb.x1 - 0.25) { ra = min(ra, q[1]); rb = max(rb, q[1]); }
+      }
+      if (la > lb) { la = bb.y0; lb = bb.y1; } if (ra > rb) { ra = bb.y0; rb = bb.y1; }
+      raw.push({ x0: bb.x0, x1: bb.x1, y0: bb.y0, y1: bb.y1, named: named, top: [[bb.x0, (la + lb) / 2], [bb.x1, (ra + rb) / 2]] });
     }
     raw.sort(function (a, b) { return a.x0 - b.x0; });
     for (i = 0; i < raw.length; i++) {
       c = out[out.length - 1];
-      if (c && raw[i].x0 <= c.x1 + 0.8) { c.x1 = max(c.x1, raw[i].x1); c.y0 = min(c.y0, raw[i].y0); c.y1 = max(c.y1, raw[i].y1); c.named = c.named || raw[i].named; }
+      if (c && raw[i].x0 <= c.x1 + 0.8) { c.x1 = max(c.x1, raw[i].x1); c.y0 = min(c.y0, raw[i].y0); c.y1 = max(c.y1, raw[i].y1); c.named = c.named || raw[i].named; c.top = c.top.concat(raw[i].top); }
       else out.push(raw[i]);
     }
     L.ceils = out;
@@ -4655,8 +4665,10 @@
     for (i = 0; i < c.length; i++) {
       sp = c[i]; if (sp.x1 < wx0 || sp.x0 > wx1) continue;
       X0 = floor(sx(sp.x0)); X1 = ceil(sx(sp.x1)); Yc = floor(sy(sp.y0));
-      ctx.fillStyle = L.cave; ctx.fillRect(X0, Yc - 1, X1 - X0, H - Yc + 2);
-      if ((sp.named || L.caveAbove) && sp.x1 - sp.x0 > 8) ctx.fillRect(X0, 0, X1 - X0, sy(sp.y1) + 2);
+      ctx.fillStyle = L.cave; ctx.beginPath(); ctx.moveTo(X0, H + 2);
+      for (m = 0; m < sp.top.length; m++) ctx.lineTo(m === 0 ? X0 : (m === sp.top.length - 1 ? X1 : sx(sp.top[m][0])), sy(sp.top[m][1]));
+      ctx.lineTo(X1, H + 2); ctx.closePath(); ctx.fill();
+      // (nothing is painted above the roof: the open sky, or the vault of the underground worlds, shows there)
       tile = OBJ.cave();
       if (tile.ok) {
         ctx.save(); ctx.beginPath(); ctx.rect(X0, Yc, X1 - X0, H - Yc); ctx.clip();
