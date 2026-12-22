@@ -57,6 +57,8 @@
     if (RB.italian && RB.italian.pair) return RB.italian.pair(it, deTxt, esTxt == null ? null : esTxt);
     return { main: it || deTxt || '', help: it ? (deTxt || '') : '', mainLang: it ? 'it' : 'de', helpLang: it ? 'de' : 'it' };
   }
+  function PL(it, deTxt, esTxt) { return P(it, deTxt, esTxt).main; }
+  function PH(it, deTxt, esTxt) { return P(it, deTxt, esTxt).help; }
   function srsOf(id) { try { return RB.italian && RB.italian.srsEntry ? RB.italian.srsEntry(id) : ((RB.save && RB.save.srs) || {})[id]; } catch (e) { return null; } }
 
   // German line (respects settings via CSS class on #ui). extra 'always' → never hidden.
@@ -104,8 +106,8 @@
   function levelList() { return (RB.levels && RB.levels.list) || []; }
   function levelById(id) {
     try { if (RB.levels && RB.levels.get) { var l = RB.levels.get(id); if (l) return l; } } catch (e) { /* ignore */ }
-    var list = levelList();
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    var list = levelList().concat(world2List(), world3List());     // RB.levels.get may not know the newer worlds yet
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
     return null;
   }
   function levelIndex(id) {
@@ -117,11 +119,20 @@
   function world2List() { return (RB.levels && RB.levels.world2) || []; }
   function world2Open() { try { return !!(RB.game && RB.game.world2Unlocked && RB.game.world2Unlocked()) && world2List().length > 0; } catch (e) { return false; } }
   function w2Save() { var w = RB.save && RB.save.world2; if (!w || typeof w !== 'object') { w = { flipSeen: false, view: 'sopra' }; if (RB.save) RB.save.world2 = w; } return w; }
-  function mapView() { return world2Open() && w2Save().view === 'sotto' ? 'sotto' : 'sopra'; }
-  function viewList() { return mapView() === 'sotto' ? world2List() : levelList(); }
+  // world 3 "Malta nel Cielo": opens when La Regina della Ruggine (ruggine_madre) is done; a third map view 'cielo'
+  function world3List() { return (RB.levels && RB.levels.world3) || []; }
+  function world3Open() { try { return !!(RB.game && RB.game.world3Unlocked && RB.game.world3Unlocked()) && world3List().length > 0; } catch (e) { return false; } }
+  function w3Save() { var w = RB.save && RB.save.world3; if (!w || typeof w !== 'object') { w = { riseSeen: false }; if (RB.save) RB.save.world3 = w; } return w; }
+  function mapView() {
+    var v = w2Save().view;
+    if (v === 'cielo' && world3Open()) return 'cielo';
+    return world2Open() && v === 'sotto' ? 'sotto' : 'sopra';
+  }
+  function viewList() { var v = mapView(); return v === 'cielo' ? world3List() : (v === 'sotto' ? world2List() : levelList()); }
+  function worldOfView(v) { return v === 'cielo' ? 3 : (v === 'sotto' ? 2 : 1); }
   // the ordered list (world 1 or world 2) a level belongs to, and its index in it
   function seqOf(id) {
-    var lists = [levelList(), world2List()];
+    var lists = [levelList(), world2List(), world3List()];
     for (var k = 0; k < lists.length; k++) for (var i = 0; i < lists[k].length; i++) if (lists[k][i].id === id) return { list: lists[k], i: i, world: k + 1 };
     return { list: [], i: -1, world: 0 };
   }
@@ -139,9 +150,10 @@
     var n = 0; levelList().forEach(function (l) { if (levelSave(l.id).done) n++; }); return n;
   }
   function nextOpenLevel(world) {
-    var list = world === 2 ? world2List() : levelList();
+    var list = world === 3 ? world3List() : (world === 2 ? world2List() : levelList());
     for (var i = 0; i < list.length; i++) if (!levelSave(list[i].id).done && isUnlocked(list[i].id)) return list[i];
-    if (!world && world2Open()) return nextOpenLevel(2);
+    if (!world && world2Open()) { var n2 = nextOpenLevel(2); if (n2) return n2; }
+    if (!world && world3Open()) return nextOpenLevel(3);
     return null;
   }
   function levelName(def) { return def ? (txt(def.name, 'it') || def.place || def.id) : ''; }
@@ -275,10 +287,16 @@
     if (!o) return OFFICINA_FALLBACK;
     return { name: o.name || OFFICINA_FALLBACK.name, place: o.place || OFFICINA_FALLBACK.place, mapPos: o.mapPos || OFFICINA_FALLBACK.mapPos };
   }
-  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
   var CHAPTER_NAMES = [{ it: 'Malta del Nord', de: 'Maltas Norden' }, { it: 'Il Sud Bruciato', de: 'Der verbrannte Süden' }, { it: 'Gozo e il Grande Assedio', de: 'Gozo und die Große Belagerung' }];
   // → [{id, name:{it,de}, levels:[LevelDef]}], every level of RB.levels.list exactly once
   function chapterList(view) {
+    if ((view || mapView()) === 'cielo') {                // world 3: chapters VII–IX in the sky
+      return ((RB.levels && RB.levels.chapters3) || []).map(function (c, ci) {
+        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[6 + ci], de: 'Kapitel ' + ROMAN[6 + ci] }, world: 3,
+          levels: (c.levels || []).map(function (id) { return levelById(id); }).filter(Boolean) };
+      }).filter(function (c) { return c.levels.length; });
+    }
     if ((view || mapView()) === 'sotto') {                // world 2: its own three chapters (IV–VI)
       return ((RB.levels && RB.levels.chapters2) || []).map(function (c, ci) {
         return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[3 + ci], de: 'Kapitel ' + ROMAN[3 + ci] }, world: 2,
@@ -314,7 +332,7 @@
     for (var i = 0; i < chs.length; i++) for (var k = 0; k < chs[i].levels.length; k++) if (chs[i].levels[k].id === levelId) return i;
     return -1;
   }
-  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1 };
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1 };
   var BOSS_FALLBACK = {
     boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, taunt: { it: 'Oggi pesco una bicicletta!', de: 'Heute angle ich mir ein Fahrrad!' } },
     boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig' }, taunt: { it: 'Tutto il ferro di Malta è mio!', de: 'Alles Eisen auf Malta gehört mir!' } },
@@ -324,7 +342,10 @@
     boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, taunt: { it: 'Nessuno attraversa la mia isola!', de: 'Niemand durchquert meine Insel!' } },
     boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, taunt: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
     boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, taunt: { it: 'La grotta trema quando cammino!', de: 'Die Höhle bebt, wenn ich gehe!' } },
-    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, taunt: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } }
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, taunt: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } },
+    boss_gabbiere: { name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche', es: 'El Vigía del Arca' }, taunt: { it: 'Dalla mia coffa vedo tutto il cielo!', de: 'Von meinem Ausguck sehe ich den ganzen Himmel!', es: '¡Desde mi cofa veo todo el cielo!' } },
+    boss_gladiatori: { name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' }, taunt: { it: 'Un tempo difendevamo quest\'isola…', de: 'Einst haben wir diese Insel verteidigt …', es: 'Antes defendíamos esta isla…' } },
+    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' }, taunt: { it: 'Benvenuto a bordo della mia Arca!', de: 'Willkommen an Bord meiner Arche!', es: '¡Bienvenido a bordo de mi Arca!' } }
   };
   // name/taunt of a boss type; a live boss object from the enemy manager wins over static tables
   function bossInfo(type, live) {
@@ -392,11 +413,20 @@
     try { if (RB.parts && typeof RB.parts.isFollia === 'function') return !!RB.parts.isFollia(lv); } catch (e) { /* fall through */ }
     return lv >= folliaFrom();
   }
+  // world 3 LEGGENDA: levels 11..15 above Follia (open once La Regina della Ruggine is beaten)
+  function leggendaFrom() { var f = Math.floor(num(RB.parts && RB.parts.LEGGENDA_FROM, 11)); return f > 0 ? f : 11; }
+  function isLeggendaLv(lv) {
+    lv = Math.floor(num(lv));
+    if (lv <= 0) return false;
+    try { if (RB.parts && typeof RB.parts.isLeggenda === 'function') return !!RB.parts.isLeggenda(lv); } catch (e) { /* fall through */ }
+    return lv >= leggendaFrom();
+  }
+  function lvTag(lv) { return isLeggendaLv(lv) ? '★ LEGGENDA ' : (isFolliaLv(lv) ? '💀 FOLLIA ' : 'Lv '); }
   function lvBadge(lv, cls) {
     lv = Math.floor(num(lv));
     if (lv <= 0) return '';
-    var f = isFolliaLv(lv);
-    return '<span class="' + (cls || 'pc-lv') + (f ? ' follia' : '') + '">' + (f ? '💀 FOLLIA ' : 'Lv ') + lv + '</span>';
+    var f = isFolliaLv(lv), g = isLeggendaLv(lv);
+    return '<span class="' + (cls || 'pc-lv') + (f ? ' follia' : '') + (g ? ' leggenda' : '') + '">' + lvTag(lv) + lv + '</span>';
   }
   // the reason an upgrade is blocked by something other than scrap / the Officina (e.g. Follia still closed)
   function upgradeLock(id) {
@@ -779,13 +809,19 @@
     chap: function (a) { mapState.chapter = parseInt(a.getAttribute('data-i'), 10) || 0; renderMapChapter(true); },
     // v12: Sopra / Sotto — turn the map over (180° flip) between Malta and the tunnels under it
     world: function (a) {
-      var w = a.getAttribute('data-w') === 'sotto' ? 'sotto' : 'sopra';
-      if (!world2Open() || w === mapView()) return;
-      w2Save().view = w; w2Save().flipSeen = true; persist();
+      var wa = a.getAttribute('data-w'), w = wa === 'cielo' ? 'cielo' : (wa === 'sotto' ? 'sotto' : 'sopra');
+      if (!world2Open() || w === mapView() || (w === 'cielo' && !world3Open())) return;
+      w2Save().view = w; w2Save().flipSeen = true;
+      if (w === 'cielo') w3Save().riseSeen = true;
+      persist();
       mapState.chapter = -1; mapState.forLevel = null;
       showMap({ flip: w });
     },
     officina: function () { officinaPrompt(); },
+    frutti: function () { fvOpen(); },
+    'fv-close': function () { fvClose(); },
+    'fv-next': function () { fvNext(); },
+    'fv-ans': function (a) { fvAnswer(parseInt(a.getAttribute('data-i'), 10)); },
     'tricks-help': function () { showTrickHelp(); },
     eat: function (a) { eatStew(a); },
     'trip-again': function () {
@@ -814,7 +850,7 @@
       var id = a.getAttribute('data-id');
       if (!isUnlocked(id)) {
         var sq = seqOf(id), bd = sq.i < 0 ? levelById(id) : null;
-        var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : sq.list[sq.i - 1]);
+        var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : (sq.world === 3 && sq.i === 0 ? levelById('ruggine_madre') : sq.list[sq.i - 1]));
         RB.ui.toast('Livello bloccato', 'Gesperrt – beende zuerst: ' + shownName(prev), { kind: 'info', es: 'Nivel bloqueado – termina antes: ' + shownName(prev) });
         return;
       }
@@ -1023,6 +1059,7 @@
     params = params || {};
     // leaving a screen: clean transient state
     releaseAll();
+    fvClose(true);
     hideOverlay(); hideQuiz();
     closeAllModals();
     clearToasts();
@@ -1077,14 +1114,16 @@
       return '<span class="wz w' + wearLevel(w[z]) + '" title="' + esc(ZONE[z].it) + '">' + ico(ZONE[z].ico) + '<i>' + Math.round(w[z] * 100) + '%</i></span>';
     }).join('');
     return '<div class="status-strip' + (cls ? ' ' + cls : '') + '">' +
-      '<span class="st-item st-jack" title="Jackfruit">' + ico('jack') + '<b>' + iv.jackfruit + '</b><small>/3</small></span>' +
+      '<span class="st-item st-jack" title="' + esc(PL('Frutta dal Fruttivendolo', 'Obst vom Obsthändler', 'Fruta de la frutería')) + '">' + ico('jack') + '<b>' + iv.jackfruit + '</b><small>/3</small></span>' +
       '<span class="st-item st-stew' + (iv.stew ? ' has' : '') + '" title="Lo stuffat di jackfruit di Nonna">' + ico('pot') + '<b>' + iv.stew + '</b><small>/' + stewMax() + '</small></span>' +
       '<span class="st-item st-wear" title="Usura">' + wz + '</span>' +
       '</div>';
   }
   function statusLegend() {
-    return '<div class="status-legend">3 jackfruit = 1 stuffat di jackfruit di Nonna (vegano!) · Usura: motore, ruote, telaio' +
-      de('3 Jackfruits = 1 Portion Nonnas Jackfruit-Eintopf (vegan!) · Verschleiß: Motor, Räder, Rahmen') + '</div>';
+    var lg = P('La frutta si guadagna dal Fruttivendolo di Sliema: 3 frutti = 1 stuffat di Nonna (vegano!) · Usura: motore, ruote, telaio',
+      'Obst verdienst du beim Obsthändler in Sliema: 3 Obst = 1 Portion Nonnas Eintopf (vegan!) · Verschleiß: Motor, Räder, Rahmen',
+      'La fruta se gana en la frutería de Sliema: 3 frutas = 1 guiso de Nonna (¡vegano!) · Desgaste: motor, ruedas, cuadro');
+    return '<div class="status-legend">' + esc(lg.main) + de(lg.help) + '</div>';
   }
 
   // ------------------------------------------------------------------ learning language chooser
@@ -1354,6 +1393,57 @@
       '<g class="routes tunnels" fill="none" stroke-linecap="round">' + route + '</g>' +
       '</svg>';
   }
+  // world 3: the sky map — Malta torn into floating chunks above the clouds, the Arca looming in the corner,
+  // chain lines between the levels (static SVG + one slow CSS drift: cheap on iPhone)
+  function mapSVGSky(list) {
+    var r = (RB.util && RB.util.rng) ? RB.util.rng(7731) : Math.random;
+    var clouds = '', chunks = '', i;
+    for (i = 0; i < 16; i++) {
+      var cx = r() * 100, cy = 8 + r() * 90, w = 8 + r() * 16;
+      clouds += '<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + w.toFixed(1) + '" ry="' + (w * 0.28).toFixed(1) + '"/>';
+    }
+    // a floating rock chunk under every level (the pins sit on them)
+    list.forEach(function (l, k) {
+      var pp = posOf(l); if (!pp) return;
+      var w2 = 5.5 + (k % 3) * 1.2, x = pp.x, y = pp.y + 1.2;
+      chunks += '<path class="sk-rock" d="M' + (x - w2).toFixed(1) + ' ' + y.toFixed(1) + 'L' + (x + w2).toFixed(1) + ' ' + y.toFixed(1) +
+        'L' + (x + w2 * 0.45).toFixed(1) + ' ' + (y + 3.2).toFixed(1) + 'L' + (x + 0.6).toFixed(1) + ' ' + (y + 6.4 + (k % 2) * 1.5).toFixed(1) +
+        'L' + (x - w2 * 0.5).toFixed(1) + ' ' + (y + 3.6).toFixed(1) + 'Z"/>' +
+        '<path class="sk-grass" d="M' + (x - w2).toFixed(1) + ' ' + y.toFixed(1) + 'h' + (w2 * 2).toFixed(1) + '"/>';
+    });
+    var route = '';
+    for (var k = 1; k < list.length; k++) {
+      var a = posOf(list[k - 1]), b = posOf(list[k]);
+      if (!a || !b) continue;
+      var done = levelSave(list[k - 1].id).done;
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + 3;
+      route += '<path class="sk-chain' + (done ? ' done' : '') + '" d="M' + a.x + ' ' + a.y + 'Q' + mx.toFixed(2) + ' ' + my.toFixed(2) + ' ' + b.x + ' ' + b.y + '"/>';
+    }
+    return '<svg class="map-svg map-sky" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+      '<defs>' +
+        '<linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b5c9e"/><stop offset=".55" stop-color="#7fb4e0"/><stop offset="1" stop-color="#f4c48a"/></linearGradient>' +
+        '<radialGradient id="skySun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="100" height="100" rx="2.5" fill="url(#skyG)"/>' +
+      '<circle cx="16" cy="16" r="13" fill="url(#skySun)"/>' +
+      '<g class="sk-arca"><path d="M62 9 L98 6 L98 20 L90 24 L70 24 L60 17Z"/><path d="M72 6v-3M80 5v-4M88 5v-3" stroke-width=".8"/>' +
+        '<circle cx="84" cy="15" r="2" class="sk-core"/></g>' +
+      '<g class="sk-clouds far">' + clouds + '</g>' +
+      '<g class="sk-chunks">' + chunks + '</g>' +
+      '<g class="map-labels">' +
+        '<text x="50" y="96" class="lbl-island lbl-sky">MALTA NEL CIELO</text>' +
+        '<text x="80" y="29" class="lbl-small lbl-sky2">L\'ARCA DELLA RUGGINE</text>' +
+      '</g>' +
+      '<g class="routes sk-routes" fill="none" stroke-linecap="round">' + route + '</g>' +
+      '</svg>';
+  }
+  // the Fruttivendolo (greengrocer) of Sliema, next to Nonna: always open, on the world-1 map
+  var FRUTTI_FALLBACK = { name: { it: 'Il Fruttivendolo', de: 'Der Obsthändler', es: 'La frutería' }, place: 'Sliema', mapPos: { x: 76, y: 61 } };
+  function fruttiInfo() {
+    var f = RB.fruttivendolo, st = null;
+    try { st = f && typeof f.state === 'function' ? f.state() : null; } catch (e) { st = null; }
+    return { name: (st && st.name) || FRUTTI_FALLBACK.name, place: FRUTTI_FALLBACK.place, mapPos: (f && f.mapPos) || FRUTTI_FALLBACK.mapPos };
+  }
   function posOf(l) {
     if (!l || !l.mapPos) return null;
     var x = +l.mapPos.x, y = +l.mapPos.y;
@@ -1408,18 +1498,239 @@
         '<small>' + esc(sub) + '</small>' + de(subDe, 'off-sub-de') + '</span>' +
       '<span class="off-risk">' + ico(open ? 'play' : 'skull') + '</span></button>';
   }
+  // =================================================================== Il Fruttivendolo (fruit vocabulary stall in Sliema, near Nonna)
+  // A hub in the style of the café (story.js): pot progress, tier badges, streak and one question card at a time.
+  // Driven by RB.fruttivendolo (core.js). Without it the pin only shows a toast. The UI never calls RB.italian.answer:
+  // RB.fruttivendolo.answer() does it (one SRS update per answer). Plain DOM + CSS gradients (no canvas): cheap on iPhone.
+  var FV_TIERS = {
+    1: { it: 'Frutta di casa', de: 'Obst von zu Hause', es: 'Fruta de casa' },
+    2: { it: 'Frutta di stagione', de: 'Obst der Saison', es: 'Fruta de temporada' },
+    3: { it: 'Esotica e maltese', de: 'Exotisch & maltesisch', es: 'Exótica y maltesa' }
+  };
+  var FV_GAIN = { 1: 1, 2: 2, 3: 4 }, FV_NEED = { 2: 10, 3: 12 };
+  var fv = null;     // { el, q, ctl, answered, last }
+  function fvApi() {
+    var f = RB.fruttivendolo;
+    return f && typeof f.state === 'function' && typeof f.question === 'function' && typeof f.answer === 'function' ? f : null;
+  }
+  function fvState() { var f = fvApi(); if (!f) return null; try { return f.state() || null; } catch (e) { log(e); return null; } }
+  function fvTierName(t) {
+    var f = RB.fruttivendolo, n = null;
+    try { n = f && typeof f.tierName === 'function' ? f.tierName(t) : null; } catch (e) { n = null; }
+    return n && (n.it || n.de) ? n : (FV_TIERS[t] || FV_TIERS[1]);
+  }
+  function fvGain(t) { var g = RB.fruttivendolo && RB.fruttivendolo.gain; return (g && g[t]) || FV_GAIN[t] || 1; }
+  function fvNeed(t) { var g = RB.fruttivendolo && RB.fruttivendolo.tierNeed; return (g && g[t]) || FV_NEED[t] || 10; }
+  function fruttiRow() {
+    var fi = fruttiInfo(), st = fvState(), nm = P(fi.name);
+    var per = (st && st.perStew) || 3;
+    var sub = st ? P('Frutta ' + num(st.jackfruit) + '/' + per + ' · stuffat ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · serie ' + num(st.streak),
+                     'Obst ' + num(st.jackfruit) + '/' + per + ' · Eintopf ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · Serie ' + num(st.streak),
+                     'Fruta ' + num(st.jackfruit) + '/' + per + ' · guiso ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · racha ' + num(st.streak))
+                 : P('Impara la frutta per lo stuffat di Nonna', 'Lerne Obst für Nonnas Eintopf', 'Aprende la fruta para el guiso de Nonna');
+    return '<button class="off-row frutti-row" data-act="frutti">' +
+      '<span class="off-ico fv-ico">' + ico('jack') + '</span>' +
+      '<span class="off-txt"><b>' + esc(nm.main) + '</b>' + de(nm.help) + '<small>' + esc(sub.main) + '</small>' + de(sub.help, 'off-sub-de') + '</span>' +
+      '<span class="off-risk">' + ico('play') + '</span></button>';
+  }
+  function fvPlayable(q) {
+    return !!q && (q.kind === 'pairs' ? !!(q.pairs && q.pairs.length) : (q.kind === 'order' ? !!(q.tiles && q.tiles.length) : !!(q.opts && q.opts.length)));
+  }
+  function fvOpen() {
+    if (!HAS_DOM) return;
+    if (!ui.inited) init();
+    var f = fvApi(), avail = !!f;
+    if (f && typeof f.available === 'function') { try { avail = !!f.available(); } catch (e) { avail = false; } }
+    if (!avail) {
+      RB.ui.toast('Il Fruttivendolo è chiuso: oggi niente frutta.', 'Der Obsthändler hat heute zu: kein Obst.', { kind: 'info', es: 'La frutería está cerrada: hoy no hay fruta.' });
+      return;
+    }
+    fvClose(true);
+    var el = document.createElement('div');
+    el.className = 'fv-layer';
+    ui.rootEl.appendChild(el);
+    fv = { el: el, q: null, ctl: null, answered: false, last: null };
+    if (ui.rootEl.classList) ui.rootEl.classList.add('fv-on');
+    sfx('click');
+    fvNext();
+  }
+  function fvClose(silent) {
+    if (!fv) return;
+    var f = fv; fv = null;
+    if (f.ctl) unmountQuestion(f.ctl);
+    try { if (RB.italian && RB.italian.stopSpeak) RB.italian.stopSpeak(); } catch (e) { /* ignore */ }
+    if (f.el && f.el.parentNode) f.el.parentNode.removeChild(f.el);
+    if (ui.rootEl && ui.rootEl.classList) ui.rootEl.classList.remove('fv-on');
+    if (KB.el && f.el && within(f.el, KB.el)) kbSetFocus(null);
+    if (!silent && ui.screen === 'map') { try { renderMapChapter(); } catch (e) { log(e); } }   // fruit / stew counts on the row
+  }
+  function fvNext() {
+    if (!fv) return;
+    if (fv.ctl) { unmountQuestion(fv.ctl); fv.ctl = null; }
+    var q = null;
+    try { q = RB.fruttivendolo.question(); } catch (e) { log(e); q = null; }
+    fv.q = fvPlayable(q) ? q : null; fv.answered = false; fv.last = null;
+    fvRender();
+  }
+  // pot (fruit x/3 + point pips), tier badges, streak
+  function fvStatsHTML() {
+    var st = fvState() || {};
+    var per = st.perStew || 3, jf = num(st.jackfruit), ptsPer = st.ptsPer || 4, pts = num(st.pts), tier = clamp(st.tier || 1, 1, 3);
+    var fruit = '', pips = '', i;
+    for (i = 0; i < per; i++) fruit += '<i class="fv-fruit' + (i < jf ? ' on' : '') + '">' + ico('jack') + '</i>';
+    for (i = 0; i < ptsPer; i++) pips += '<i class="' + (i < pts ? 'on' : '') + '"></i>';
+    var potT = P('Frutta per lo stuffat', 'Obst für den Eintopf', 'Fruta para el guiso');
+    var nextT = P('Prossimo frutto: ' + pts + '/' + ptsPer + ' punti', 'Nächstes Obst: ' + pts + '/' + ptsPer + ' Punkte', 'Próxima fruta: ' + pts + '/' + ptsPer + ' puntos');
+    var stewT = P('Stuffat pronti: ' + num(st.stew) + '/' + (st.stewMax || stewMax()), 'Eintopf fertig: ' + num(st.stew) + '/' + (st.stewMax || stewMax()), 'Guisos listos: ' + num(st.stew) + '/' + (st.stewMax || stewMax()));
+    var pot = '<div class="fv-pot">' +
+      '<div class="fv-pot-h"><b>' + esc(potT.main) + '</b>' + de(potT.help) + '</div>' +
+      '<div class="fv-pot-row"><span class="fv-fruits">' + fruit + '</span><b class="fv-jf">' + jf + '<small>/' + per + '</small></b></div>' +
+      '<div class="fv-pts" aria-label="' + esc(nextT.main) + '">' + pips + '</div>' +
+      '<small class="fv-ptxt">' + esc(nextT.main) + '</small>' + de(nextT.help) +
+      '<div class="fv-stew' + (num(st.stew) > 0 ? ' has' : '') + '">' + ico('pot') + '<span>' + esc(stewT.main) + de(stewT.help) + '</span></div>' +
+      '</div>';
+    var nt = st.nextTier || null, tiers = '';
+    for (var t = 1; t <= 3; t++) {
+      var open = t <= tier, cur = t === tier, nm = P(fvTierName(t)), extra = '';
+      if (!open && nt && nt.tier === t) {
+        var need = num(nt.need) || fvNeed(t), have = Math.min(need, num(nt.have)), prev = fvTierName(t - 1);
+        var pt = P(have + '/' + need + ' giuste: ' + (prev.it || ''), have + '/' + need + ' richtig: ' + (prev.de || prev.it || ''), have + '/' + need + ' correctas: ' + (prev.es || prev.it || ''));
+        extra = '<span class="fv-tbar"><i style="width:' + Math.round(have / Math.max(1, need) * 100) + '%"></i></span><small>' + esc(pt.main) + '</small>' + de(pt.help);
+      } else if (!open) {
+        var lt = P('Si apre dopo il livello ' + (t - 1), 'Öffnet nach Stufe ' + (t - 1), 'Se abre tras el nivel ' + (t - 1));
+        extra = '<small>' + esc(lt.main) + '</small>' + de(lt.help);
+      }
+      tiers += '<div class="fv-tier t' + t + (open ? ' open' : ' locked') + (cur ? ' cur' : '') + '">' +
+        '<span class="fv-tn">' + (open ? esc(t) : ico('lock')) + '</span>' +
+        '<span class="fv-tt"><b>' + esc(nm.main) + '</b>' + de(nm.help) + extra + '</span>' +
+        '<span class="fv-tg">+' + fvGain(t) + '</span></div>';
+    }
+    var f = RB.fruttivendolo || {}, every = f.streakEvery || 5, bon = f.streakBonus || 2, sk = num(st.streak);
+    var skT = P('Serie ' + sk + ' · record ' + num(st.best), 'Serie ' + sk + ' · Rekord ' + num(st.best), 'Racha ' + sk + ' · récord ' + num(st.best));
+    var skH = P('Ogni ' + every + ' giuste di fila: +' + bon + ' punti bonus', 'Alle ' + every + ' richtigen in Folge: +' + bon + ' Bonuspunkte', 'Cada ' + every + ' aciertos seguidos: +' + bon + ' puntos extra');
+    var dots = '';
+    for (i = 0; i < every; i++) dots += '<i class="' + (i < sk % every || (sk > 0 && sk % every === 0) ? 'on' : '') + '"></i>';
+    var streak = '<div class="fv-streak' + (sk >= every ? ' hot' : '') + '">' + ico('flame') + '<span><b>' + esc(skT.main) + '</b>' + de(skT.help) +
+      '<span class="fv-sdots">' + dots + '</span><small>' + esc(skH.main) + '</small>' + de(skH.help) + '</span></div>';
+    return pot + '<div class="fv-tiers">' + tiers + '</div>' + streak;
+  }
+  function fvRender() {
+    if (!fv || !fv.el) return;
+    var fi = fruttiInfo(), nm = P(fi.name);
+    var sub = P(fi.place + ' · la frutta per lo stuffat di Nonna', fi.place + ' · Obst für Nonnas Eintopf', fi.place + ' · fruta para el guiso de Nonna');
+    var backT = P('Indietro', 'Zurück', 'Atrás');
+    var qHTML;
+    if (fv.q) {
+      var tn = P(fvTierName(fv.q.fruitTier || 1));
+      qHTML = '<div class="fv-q quiz-card plate accent k-' + esc(fv.q.kind || 'x') + ' ft' + (fv.q.fruitTier || 1) + '">' + questionCard(fv.q, 'fv') + '</div>' +
+        '<div class="fv-qtier"><span>' + esc(tn.main) + ' · +' + fvGain(fv.q.fruitTier || 1) + '</span>' + de(tn.help) + '</div>';
+    } else {
+      var none = P('Oggi la frutta è finita: torna più tardi!', 'Heute ist das Obst aus: komm später wieder!', 'Hoy se acabó la fruta: ¡vuelve más tarde!');
+      qHTML = '<div class="fv-empty plate">' + ico('jack') + '<b>' + esc(none.main) + '</b>' + de(none.help) + '</div>';
+    }
+    fv.el.innerHTML =
+      '<div class="fv-bg" aria-hidden="true"><div class="fv-awning"></div><div class="fv-crates"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div></div>' +
+      '<div class="fv-head">' +
+        '<span class="fv-logo">' + ico('jack') + '</span>' +
+        '<span class="fv-title"><b>' + esc(String(nm.main).toUpperCase()) + '</b><small>' + esc(sub.main) + '</small>' + de(sub.help, 'fv-sub-de') + '</span>' +
+        '<span class="scrap-chip fv-scrap">' + ico('pot') + '<b>' + num((fvState() || {}).stew) + '</b></span>' +
+        '<button class="btn btn-metal fv-x" data-act="fv-close" aria-label="' + esc(backT.main) + '">' + ico('cross') + '</button>' +
+      '</div>' +
+      '<div class="fv-note" aria-live="polite"></div>' +
+      '<div class="fv-body">' +
+        '<div class="fv-side scroll">' + fvStatsHTML() + '</div>' +
+        '<div class="fv-main scroll"><div class="fv-qwrap">' + qHTML + '</div><div class="fv-foot"></div></div>' +
+      '</div>';
+    fvFoot();
+    var card = q1('.fv-q', fv.el);
+    if (card && fv.q) fv.ctl = mountQuestion(card, fv.q, 'fv', function (correct, chosen) { fvAnswer(chosen, correct); });
+  }
+  function fvFoot() {
+    if (!fv) return;
+    var ft = q1('.fv-foot', fv.el); if (!ft) return;
+    var nxT = P('Avanti', 'Weiter', 'Siguiente'), backT = P('Indietro', 'Zurück', 'Atrás');
+    ft.innerHTML = (fv.answered || !fv.q ? '<button class="btn btn-big btn-green fv-next" data-act="fv-next">' + esc(nxT.main) + ' ' + ico('play') + de(nxT.help) + '</button>' : '') +
+      '<button class="btn btn-metal fv-back" data-act="fv-close">' + ico('back') + ' ' + esc(backT.main) + de(backT.help) + '</button>';
+  }
+  function fvNote(it, deTxt, es, cls) {
+    if (!fv) return;
+    var n = q1('.fv-note', fv.el); if (!n) return;
+    var p = P(it, deTxt, es);
+    n.className = 'fv-note' + (cls ? ' ' + cls : '');
+    n.innerHTML = '<b>' + esc(p.main) + '</b>' + de(p.help, 'always');
+    void n.offsetWidth;
+    n.classList.add('show');
+  }
+  function fvAnswer(i, forced) {
+    if (!fv || fv.answered || !fv.q) return;
+    var q = fv.q, ok = typeof forced === 'boolean' ? forced : i === q.a, r = null;
+    fv.answered = true;
+    if (fv.ctl) fv.ctl.done = true;
+    try { r = RB.fruttivendolo.answer(q, ok); } catch (e) { log(e); r = null; }
+    r = r || { ok: ok, gain: 0, bonus: 0, streak: 0, fruit: 0, cooked: 0, tierUp: 0 };
+    fv.last = r;
+    sfx(ok ? 'correct' : 'wrong'); if (!ok) buzz(20);
+    var card = q1('.fv-q', fv.el);
+    if (card) {
+      card.classList.add(ok ? 'right' : 'wrong');
+      var m = markAnswered(fv.ctl || { q: q, el: card }, ok, i);
+      var solved = solvedText(q), lang = q.speakLang || 'it', ans = answerText(q);
+      var lines = '';
+      if (ok) {
+        var gT = P('+' + num(r.gain) + ' punti frutta', '+' + num(r.gain) + ' Obstpunkte', '+' + num(r.gain) + ' puntos de fruta');
+        lines += '<div class="fv-gain">' + ico('jack') + '<b>' + esc(gT.main) + '</b>' + de(gT.help) + '</div>';
+        if (r.bonus) {
+          var bT = P('Serie di ' + num(r.streak) + '! +' + r.bonus + ' bonus', num(r.streak) + 'er-Serie! +' + r.bonus + ' Bonus', '¡Racha de ' + num(r.streak) + '! +' + r.bonus + ' extra');
+          lines += '<div class="fv-gain bonus">' + ico('flame') + '<b>' + esc(bT.main) + '</b>' + de(bT.help) + '</div>';
+        }
+        if (r.fruit) {
+          var fT = P('+' + r.fruit + ' frutto per Nonna!', '+' + r.fruit + ' Obst für Nonna!', '¡+' + r.fruit + ' fruta para Nonna!');
+          lines += '<div class="fv-gain fruit">' + ico('jack') + '<b>' + esc(fT.main) + '</b>' + de(fT.help) + '</div>';
+        }
+        if (r.cooked) {
+          var cT = P('Nonna ha cucinato lo stuffat!', 'Nonna hat den Eintopf gekocht!', '¡Nonna ha cocinado el guiso!');
+          lines += '<div class="fv-gain cooked">' + ico('pot') + '<b>' + esc(cT.main) + '</b>' + de(cT.help) + '</div>';
+        }
+      } else {
+        var sT = P('La serie riparte da zero.', 'Die Serie beginnt von vorn.', 'La racha empieza de cero.');
+        lines += '<div class="fv-gain lost">' + ico('flame') + '<b>' + esc(sT.main) + '</b>' + de(sT.help) + '</div>';
+      }
+      var okT = P('Giusto!', 'Richtig!', '¡Correcto!'), koT = P('Sbagliato!', 'Falsch!', '¡Incorrecto!'), gT2 = P('Giusto:', 'Richtig:', 'Correcto:');
+      var fb = q1('.qfb', card);
+      if (fb) fb.innerHTML = (ok
+        ? '<div class="fb-line ok">' + ico('check') + '<b>' + esc(okT.main) + '</b>' + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>'
+        : '<div class="fb-line ko">' + ico('cross') + '<b>' + esc(koT.main) + '</b>' + (ans ? ' ' + esc(gT2.main) + ' <em>' + esc(ans) + '</em>' : '') + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>') +
+        '<div class="fv-fb' + (ok ? ' ok' : ' ko') + '">' + lines + '</div>' + m.mean + m.expl;
+      if (solved && !ok) speak(solved, false, { lang: lang, prio: PRIO_HIGH });
+    }
+    var side = q1('.fv-side', fv.el); if (side) side.innerHTML = fvStatsHTML();
+    var chip = q1('.fv-scrap b', fv.el); if (chip) chip.textContent = String(num((r.state || fvState() || {}).stew));
+    fvFoot();
+    if (r.tierUp) {
+      var tn = fvTierName(r.tierUp);
+      fvNote('Nuova frutta: ' + (tn.it || ''), 'Neues Obst: ' + (tn.de || tn.it || ''), 'Fruta nueva: ' + (tn.es || tn.it || ''), 'tier');
+      sfx('finish'); buzz([30, 30, 60]);
+    } else if (r.fruit) {
+      fvNote('Un frutto esotico per lo stuffat di Nonna!', 'Ein exotisches Obst für Nonnas Eintopf!', '¡Una fruta exótica para el guiso de Nonna!', 'fruit');
+      sfx('pickup');
+    }
+    var main = q1('.fv-main', fv.el); if (main && main.scrollHeight) main.scrollTop = main.scrollHeight;
+  }
   function showMap(p) {
     p = p || {};
     var flip = p.flip || null;
     if (world2Open()) {
       var w2 = w2Save();
       if (!w2.flipSeen) { w2.flipSeen = true; w2.view = 'sotto'; flip = 'sotto'; persist(); mapState.chapter = -1; }   // the first look below
-      else if (p.levelId && !flip) { var sqm = seqOf(p.levelId); if (sqm.world) w2.view = sqm.world === 2 ? 'sotto' : 'sopra'; }
+      else if (world3Open() && !w3Save().riseSeen) {      // world 3: the island rises into the sky, once
+        w3Save().riseSeen = true; w2.view = 'cielo'; flip = 'cielo'; persist(); mapState.chapter = -1;
+      }
+      else if (p.levelId && !flip) { var sqm = seqOf(p.levelId); if (sqm.world) w2.view = sqm.world === 3 ? 'cielo' : (sqm.world === 2 ? 'sotto' : 'sopra'); }
     }
-    var under = mapView() === 'sotto', R0 = under ? 3 : 0;
+    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', R0 = sky ? 6 : (under ? 3 : 0);
     var list = levelList(), vlist = viewList();
     var chs = chapterList();
-    var nx = nextOpenLevel(under ? 2 : 1);
+    var nx = nextOpenLevel(worldOfView(view));
     var key = nx ? nx.id : '';
     var want = -1;
     if (p && p.levelId) want = chapterIndexOf(chs, p.levelId);
@@ -1443,13 +1754,17 @@
           '<span class="ct-meta">' + ico('star') + st + '/' + (c.levels.length * 3) + (boss ? ' ' + ico('crest', bossWon >= boss ? 'on' : '') : '') + '</span></button>';
       }).join('') + '</nav>';
     }
-    var wtog = world2Open() ? '<div class="world-toggle" role="group">' +
-      '<button class="wt-btn' + (under ? '' : ' on') + '" data-act="world" data-w="sopra">' + ico('map') + ' Sopra' + de('Oben') + '</button>' +
-      '<button class="wt-btn sotto' + (under ? ' on' : '') + '" data-act="world" data-w="sotto">' + ico('flame') + ' Sotto' + de('Unten') + '</button></div>' : '';
+    var wtog = world2Open() ? '<div class="world-toggle' + (world3Open() ? ' three' : '') + '" role="group">' +
+      '<button class="wt-btn' + (view === 'sopra' ? ' on' : '') + '" data-act="world" data-w="sopra">' + ico('map') + ' ' + esc(PL('Sopra', 'Oben', 'Arriba')) + de(PH('Sopra', 'Oben', 'Arriba')) + '</button>' +
+      '<button class="wt-btn sotto' + (under ? ' on' : '') + '" data-act="world" data-w="sotto">' + ico('flame') + ' ' + esc(PL('Sotto', 'Unten', 'Abajo')) + de(PH('Sotto', 'Unten', 'Abajo')) + '</button>' +
+      (world3Open() ? '<button class="wt-btn cielo' + (sky ? ' on' : '') + '" data-act="world" data-w="cielo">' + ico('up') + ' ' + esc(PL('Cielo', 'Himmel', 'Cielo')) + de(PH('Cielo', 'Himmel', 'Cielo')) + '</button>' : '') +
+      '</div>' : '';
     var vStars = 0; vlist.forEach(function (l) { vStars += levelSave(l.id).stars || 0; });
-    ui.scr.innerHTML = topBar(under ? 'Malta di Sotto' : 'La mappa', under ? 'Malta von unten' : 'Die Karte', { right: '<div class="chip">' + ico('star') + '<b>' + vStars + '/' + (vlist.length * 3) + '</b></div>' }) +
-      '<div class="map-body' + (under ? ' under' : '') + '">' +
-        '<div class="map-area"><div class="map-wrap' + (under ? ' under' : '') + (flip ? ' flip flip-' + flip : '') + '"><div class="map-zoom">' + (under ? mapSVGUnder(vlist) : mapSVG(list)) +
+    var mt = sky ? P('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo') : (under ? P('Malta di Sotto', 'Malta von unten', 'Malta de Abajo') : P('La mappa', 'Die Karte', 'El mapa'));
+    var svg = sky ? mapSVGSky(vlist) : (under ? mapSVGUnder(vlist) : mapSVG(list));
+    ui.scr.innerHTML = topBar(mt.main, mt.help, { right: '<div class="chip">' + ico('star') + '<b>' + vStars + '/' + (vlist.length * 3) + '</b></div>' }) +
+      '<div class="map-body' + (under ? ' under' : '') + (sky ? ' sky' : '') + '">' +
+        '<div class="map-area"><div class="map-wrap' + (under ? ' under' : '') + (sky ? ' sky' : '') + (flip ? ' flip flip-' + flip : '') + '"><div class="map-zoom">' + svg +
           '<svg class="map-over" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>' +
           '<div class="pins"></div></div></div></div>' +
         '<div class="map-side">' + wtog + tabs + '<aside class="lvl-list plate scroll"></aside></div>' +
@@ -1463,9 +1778,10 @@
     var chs = chapterList();
     if (!chs.length) return;
     var ci = clamp(mapState.chapter, 0, chs.length - 1), ch = chs[ci];
-    var under = mapView() === 'sotto', R0 = under ? 3 : 0;
-    var nx = nextOpenLevel(under ? 2 : 1);
-    var off = officinaInfo(), offPos = under ? null : posOf(off);   // the Officina is up on the surface
+    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', R0 = sky ? 6 : (under ? 3 : 0);
+    var nx = nextOpenLevel(worldOfView(view));
+    var off = officinaInfo(), offPos = view !== 'sopra' ? null : posOf(off);   // the Officina is up on the surface
+    var fru = view === 'sopra' ? fruttiInfo() : null, fruPos = fru ? posOf(fru) : null;   // the Fruttivendolo: Sliema, near Nonna
     var truePts = ch.levels.map(function (l) { return posOf(l) || { x: 50, y: 50 }; });
     var z = zoomFor(truePts);
     var win = { x0: -z.X / z.s, y0: -z.Y / z.s, x1: (100 - z.X) / z.s, y1: (100 - z.Y) / z.s };
@@ -1474,7 +1790,9 @@
     var offr = ((RB.levels && RB.levels.offroad) || []).filter(function (l) { return chapterIndexOf([ch], l.unlockAfter) >= 0; });
     var offrPts = offr.map(function (l) { return posOf(l) || { x: 50, y: 50 }; });
     var basePts = truePts.concat(offrPts);
-    var disp = relaxPins(offVisible ? basePts.concat([offPos]) : basePts, 13 / z.s, win);
+    var fruVisible = !!(fruPos && fruPos.x > win.x0 + 3 && fruPos.x < win.x1 - 3 && fruPos.y > win.y0 + 3 && fruPos.y < win.y1 - 3);
+    var extraPts = (offVisible ? [offPos] : []).concat(fruVisible ? [fruPos] : []);
+    var disp = relaxPins(basePts.concat(extraPts), 13 / z.s, win);
     var pins = '', rows = '', over = '';
     // other chapters: small dots so the whole journey stays readable
     viewList().forEach(function (l) {
@@ -1525,9 +1843,18 @@
         '<span class="lvl-txt"><span class="lvl-name">' + esc(open ? levelName(l) : MYSTERY) + '</span><span class="lvl-off">' + esc(sub) + '</span>' + (open ? de(txt(l.name, 'de'), 'lvl-de') : '') + '</span>' +
         '<span class="lvl-meta">' + meta + '</span></button>';
     });
+    if (fruPos) {
+      if (fruVisible) {
+        var fd = disp[disp.length - 1];
+        pins += '<button class="pin frutti" style="left:' + fd.x.toFixed(2) + '%;top:' + fd.y.toFixed(2) + '%" data-act="frutti" aria-label="' + esc(PL(fru.name)) + '">' +
+          '<span class="pin-hex">' + ico('jack') + '</span><span class="pin-lbl">' + esc(PL('FRUTTA', 'OBST', 'FRUTA')) + '</span></button>';
+      } else {
+        over += '<circle class="far-dot frutti" cx="' + fruPos.x + '" cy="' + fruPos.y + '" r="' + (1.3 / z.s).toFixed(2) + '"/>';
+      }
+    }
     if (offPos) {
       if (offVisible) {
-        var od = disp[disp.length - 1];
+        var od = disp[basePts.length];
         pins += '<button class="pin officina' + (RB.save && RB.save.atOfficina ? ' open' : '') + '" style="left:' + od.x.toFixed(2) + '%;top:' + od.y.toFixed(2) + '%" data-act="officina" aria-label="' + esc(txt(off.name, 'it')) + '">' +
           '<span class="pin-hex">' + ico('wrench') + '</span><span class="pin-lbl">OFFICINA</span></button>';
       } else {
@@ -1545,7 +1872,7 @@
     if (listEl) {
       listEl.innerHTML =
         '<div class="map-status">' + statusStrip() + statusLegend() + '</div>' +
-        officinaRow() + (RB.story && RB.story.mapRowHTML ? RB.story.mapRowHTML() : '') +
+        officinaRow() + (view === 'sopra' ? fruttiRow() : '') + (RB.story && RB.story.mapRowHTML ? RB.story.mapRowHTML() : '') +
         '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + (chOpen ? esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) : MYSTERY + '</b>') + '</div>' +
         rows + (offRows ? '<div class="chap-head off-head"><b>Fuoristrada</b>' + de('Gelände') + '</div>' + offRows : '');
       var nextRow = q1('.lvl-row.next', listEl);
@@ -1595,7 +1922,11 @@
     tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur' },
     talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
     ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
-    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' }
+    spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' },
+    // world 3 "Malta nel Cielo"
+    zeppelin: { it: 'zeppelin dei Corsari', de: 'Korsaren-Zeppeline', es: 'zepelines de los corsarios' }, aquilone: { it: "predoni sull'aquilone", de: 'Drachen-Plünderer', es: 'saqueadores en cometa' },
+    nembo: { it: 'nembi di ruggine', de: 'Rost-Gewitterwolken', es: 'nubes de tormenta oxidadas' }, arpionista: { it: 'arpionisti sulle scialuppe volanti', de: 'Harpuniere in Himmelsbooten', es: 'arponeros en esquifes voladores' },
+    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' }
   };
   var WEAPON_NAMES = {
     ram: { it: 'Speroni', de: 'Rammsporne' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer' }, pastizzi: { it: 'Cannone a pastizzi', de: 'Pastizzi-Kanone' },
@@ -1723,12 +2054,19 @@
         : '<div class="warn-strip">' + ico('storm') + '<div><b>Tempesta di sabbia! Non fermarti!</b>' + de('Sandsturm! Halte nicht an!') + '</div></div>';
     }
     var night = def.theme === 'night' ? '<span class="tag tag-night">Di notte</span>' : '';
+    // world 3: lighter gravity on the sky levels (def.gravity < 1)
+    var gv = +def.gravity;
+    if (gv > 0 && gv < 0.995) {
+      var gvs = String(Math.round(gv * 100) / 100).replace('.', ',');
+      night += '<span class="tag tag-grav" title="' + esc(PH('Gravità ×' + gvs, 'Schwerkraft ×' + gvs, 'Gravedad ×' + gvs)) + '">' + esc(PL('Gravità ×' + gvs, 'Schwerkraft ×' + gvs, 'Gravedad ×' + gvs)) + '</span>';
+    }
     var firstTime = (def.n === 1 || levelIndex(def.id) === 0) && !ls.done;
     var help = firstTime ? (
       '<div class="howto plate-inset"><div class="howto-row"><span class="key-k gas">' + ico('arrowR') + '</span><div><b>Gas</b>: accelera · in aria: salto all\'indietro' + de('Gas: beschleunigen · in der Luft: Rückwärtssalto') + '</div></div>' +
       '<div class="howto-row"><span class="key-k brk">' + ico('arrowL') + '</span><div><b>Freno</b>: frena · in aria: salto in avanti' + de('Bremse: bremsen · in der Luft: Vorwärtssalto') + '</div></div>' +
       '<div class="howto-row"><span class="key-k crate">' + ico('cube') + '</span><div>Raccogli le casse delle parole e passa le porte del quiz!' + de('Sammle Wörterkisten und fahr durch die Quiz-Tore!') + '</div></div>' +
-      '<div class="howto-row"><span class="key-k jack">' + ico('jack') + '</span><div>3 jackfruit = 1 stuffat di jackfruit di Nonna: ripara la bici in corsa!' + de('3 Jackfruits = 1 Portion Nonnas Jackfruit-Eintopf: repariert das Rad während der Fahrt!') + '</div></div></div>') : '';
+      '<div class="howto-row"><span class="key-k jack">' + ico('jack') + '</span><div>' + esc(PL('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) +
+        de(PH('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) + '</div></div></div>') : '';
     // v2: boss, enemies, wind, no checkpoints, wear
     var bt = bossTypeOf(def), bossCard = '';
     if (bt) {
@@ -1916,23 +2254,30 @@
     if (!isOwned(pt.id) || !RB.parts || typeof RB.parts.upgradeCost !== 'function') return '';
     var lv = upgradeLevel(pt.id), max = maxUpgrade(pt.id), cost = upgradeCost(pt.id);
     if (max <= 0 || (cost == null && lv === 0)) return '';    // this part cannot be upgraded at all (e.g. "nessuno")
-    // v13: 5 normal pips + 5 FOLLIA pips (levels 6..10) behind a skull
+    // v13: 5 normal pips + 5 FOLLIA pips (levels 6..10) behind a skull; world 3: 5 gold LEGGENDA pips (11..15) behind a star
     var pips = '';
     for (var i = 0; i < max; i++) {
-      var fo = isFolliaLv(i + 1);
+      var fo = isFolliaLv(i + 1), lg = isLeggendaLv(i + 1);
       if (fo && !isFolliaLv(i)) pips += '<b class="up-sep" aria-hidden="true">💀</b>';
-      pips += '<i class="' + (i < lv ? 'on' : '') + (fo ? ' fo' : '') + (i === lv && cost != null ? ' next' : '') + '"></i>';
+      if (lg && !isLeggendaLv(i)) pips += '<b class="up-sep lg" aria-hidden="true">★</b>';
+      pips += '<i class="' + (i < lv ? 'on' : '') + (fo ? ' fo' : '') + (lg ? ' lg' : '') + (i === lv && cost != null ? ' next' : '') + '"></i>';
     }
     var nextF = cost != null && isFolliaLv(lv + 1), curF = isFolliaLv(lv);
+    var nextL = cost != null && isLeggendaLv(lv + 1), curL = isLeggendaLv(lv);
     var lock = cost != null ? upgradeLock(pt.id) : null;
-    var fcls = nextF ? ' btn-follia' : '';
+    var fcls = nextL ? ' btn-leggenda' : (nextF ? ' btn-follia' : '');
     var btn;
-    if (cost == null) btn = '<span class="pc-state on max' + (curF ? ' follia' : '') + '">' + (curF ? '💀 FOLLIA MAX' : 'MAX') + '</span>';
+    if (cost == null) btn = '<span class="pc-state on max' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + '">' + (curL ? '★ LEGGENDA MAX' : (curF ? '💀 FOLLIA MAX' : 'MAX')) + '</span>';
     else if (lock) {
       btn = '<span class="up-lock">' + ico('lock') + '<span>' + esc(P(lock).main) + de(P(lock).help) + '</span></span>' +
         '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gupwhy" data-id="' + esc(pt.id) + '" aria-disabled="true">' + ico('lock') + ' ' + ico('gear') + cost + '</button>';
     }
     else if (!gar.off) btn = '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gwhy" aria-disabled="true">' + (nextF ? '💀' : ico('up')) + ' ' + ico('gear') + cost + '</button>';
+    else if (nextL) {
+      var lgT = P('LEGGENDA! Lv ' + (lv + 1), 'LEGENDE! Stufe ' + (lv + 1), '¡LEYENDA! Nv ' + (lv + 1));
+      btn = '<button class="btn btn-sm btn-up' + fcls + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' +
+        '★ ' + esc(lgT.main) + ' ' + ico('gear') + cost + de(lgT.help) + '</button>';
+    }
     else btn = '<button class="btn btn-sm btn-up' + fcls + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' +
       (nextF ? '💀 FOLLIA! Lv ' + (lv + 1) : ico('up') + ' Potenzia → Lv ' + (lv + 1)) + ' ' + ico('gear') + cost + de(nextF ? 'Wahnsinns-Tuning! Stufe ' + (lv + 1) : 'Aufrüsten auf Stufe ' + (lv + 1)) + '</button>';
     // what the next level gives (only meaningful with the part mounted)
@@ -1945,8 +2290,8 @@
       var w = wearOf();
       gain = statDeltas(computeStats(test, { upgrades: up0, wear: w }), computeStats(test, { upgrades: up1, wear: w }));
     }
-    return '<div class="pc-up' + (curF ? ' follia' : '') + (nextF ? ' next-follia' : '') + '"><div class="up-head"><span class="up-pips">' + pips + '</span>' +
-      '<b class="up-lv' + (curF ? ' follia' : '') + '">' + (curF ? '💀 FOLLIA ' : 'Lv ') + lv + '<small>/' + max + '</small></b></div>' +
+    return '<div class="pc-up' + (curF ? ' follia' : '') + (nextF ? ' next-follia' : '') + (curL ? ' leggenda' : '') + (nextL ? ' next-leggenda' : '') + '"><div class="up-head"><span class="up-pips">' + pips + '</span>' +
+      '<b class="up-lv' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + '">' + lvTag(lv) + lv + '<small>/' + max + '</small></b></div>' +
       (gain ? '<div class="deltas up-gain">' + gain + '</div>' : '') +
       '<div class="up-btn">' + btn + '</div></div>';
   }
@@ -2015,12 +2360,13 @@
       var tier = '', tmax = Math.max(5, pt.tier || 1); for (var t = 0; t < tmax; t++) tier += '<i class="' + (t < (pt.tier || 1) ? 'on' : '') + (t >= 5 ? ' t6' : '') + '"></i>';
       var lv = upgradeLevel(pt.id);
       var cls = 'pcard' + (lo[pt.slot] === pt.id ? ' equipped' : '') + (isOwned(pt.id) ? ' owned' : '') + (!partUnlocked(pt) && !isOwned(pt.id) ? ' locked' : '') +
-        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '') + (isFolliaLv(lv) ? ' follia' : '') + (pt.world === 2 ? ' w2' : '');
+        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '') + (isFolliaLv(lv) ? ' follia' : '') + (isLeggendaLv(lv) ? ' leggenda' : '') + (pt.world === 2 ? ' w2' : '') + (pt.world === 3 ? ' w3' : '');
       html += '<div class="' + cls + '" data-act="gsel" data-id="' + esc(pt.id) + '" data-quiet="1">' +
         '<div class="pc-head"><span class="pc-tier">' + tier + '</span><span class="pc-name">' + esc(txt(pt.name, 'it')) + '</span>' +
           lvBadge(lv) + (pt.unlockBoss ? '<span class="pc-trophy">' + ico('trophy') + '</span>' : '') + '</div>' +
-        ((pt.world === 2 || (pt.price || 0) > 0) ? '<div class="pc-tags">' + ((pt.price || 0) > 0 ? '<span class="pc-price">' + ico('gear') + pt.price + '</span>' : '') +
-          (pt.world === 2 ? '<span class="pc-w2" title="Malta von unten">⛏ Malta di Sotto</span>' : '') + '</div>' : '') +
+        ((pt.world === 2 || pt.world === 3 || (pt.price || 0) > 0) ? '<div class="pc-tags">' + ((pt.price || 0) > 0 ? '<span class="pc-price">' + ico('gear') + pt.price + '</span>' : '') +
+          (pt.world === 2 ? '<span class="pc-w2" title="Malta von unten">⛏ Malta di Sotto</span>' : '') +
+          (pt.world === 3 ? '<span class="pc-w3" title="Malta im Himmel">☁ Malta nel Cielo</span>' : '') + '</div>' : '') +
         de(txt(pt.name, 'de'), 'pc-name-de') +
         '<div class="pc-desc">' + esc(txt(pt.desc, 'it')) + de(txt(pt.desc, 'de')) + '</div>' +
         (nb ? '<div class="deltas">' + nb + '</div>' : '') +
@@ -2144,9 +2490,13 @@
     renderGarageList(); renderGaragePreview();
     var card = null, cards = ui.scr.querySelectorAll('.pcard');
     for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute('data-id') === id) card = cards[i];
-    var nl = upgradeLevel(id), fol = isFolliaLv(nl);
-    if (card) { card.classList.add('upgraded'); if (fol) card.classList.add('follia-up'); }
-    if (fol) {
+    var nl = upgradeLevel(id), fol = isFolliaLv(nl), leg = isLeggendaLv(nl);
+    if (card) { card.classList.add('upgraded'); if (fol) card.classList.add('follia-up'); if (leg) card.classList.add('leggenda-up'); }
+    if (leg) {
+      RB.ui.toast('★ LEGGENDA ' + nl + '! ' + txt(pt.name, 'it') + ' entra nella leggenda!', 'LEGENDE Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' wird zur Legende!',
+        { kind: 'mech', duration: 3.5, es: '★ ¡LEYENDA ' + nl + '! ¡' + (txt(pt.name, 'es') || txt(pt.name, 'it')) + ' entra en la leyenda!' });
+      buzz([30, 30, 30, 30, 90]);
+    } else if (fol) {
       RB.ui.toast('💀 FOLLIA ' + nl + '! ' + txt(pt.name, 'it') + ' è impazzito!', 'WAHNSINN Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' dreht durch!',
         { kind: 'mech', duration: 3.5, es: '💀 ¡LOCURA ' + nl + '! ¡' + (txt(pt.name, 'es') || txt(pt.name, 'it')) + ' se ha vuelto loco!' });
       buzz([30, 30, 60]);
@@ -3052,10 +3402,10 @@
     return esc(it) + (k.tag ? ' · ' + esc(k.tag) : '');
   }
   function questionCard(q, mode) {
-    var act = mode === 'lesson' ? 'les-ans' : 'qans';
+    var act = mode === 'lesson' ? 'les-ans' : (mode === 'fv' ? 'fv-ans' : 'qans');
     var lang = q.speakLang || 'it';
     var listen = isListen(q);
-    var head = '<div class="qhead"><span class="qtag">' + (mode === 'lesson' ? 'ESERCIZIO' : 'PORTA DELLA PAROLA') + '</span><span class="qkind">' + kindLabel(q) + '</span>' +
+    var head = '<div class="qhead"><span class="qtag">' + (mode === 'lesson' ? 'ESERCIZIO' : (mode === 'fv' ? esc(PL('FRUTTIVENDOLO', 'OBSTHÄNDLER', 'FRUTERÍA')) : 'PORTA DELLA PAROLA')) + '</span><span class="qkind">' + kindLabel(q) + '</span>' +
       (!listen && q.speak ? sayBtn(q.speak, '', lang) : '') + '</div>';
     var prompt;
     if (listen) {
@@ -3088,7 +3438,7 @@
         return '<button class="qopt" data-act="' + act + '" data-i="' + i + '"><span class="qk">' + 'ABCD'.charAt(i) + '</span><span class="qo-t">' + esc(o) + '</span></button>';
       }).join('') + '</div>';
     }
-    return head + prompt + (mode === 'lesson' ? '' : '<div class="qtimer"><i></i></div>') + body + '<div class="qfb"></div>';
+    return head + prompt + (mode === 'lesson' || mode === 'fv' ? '' : '<div class="qtimer"><i></i></div>') + body + '<div class="qfb"></div>';
   }
 
   // ---- the active question controller (one at a time: ride quiz OR lesson/drill question)
@@ -3371,7 +3721,7 @@
     r = r || {};
     var def = levelById(r.levelId) || {};
     var sqr = seqOf(r.levelId), idx = sqr.i, list = sqr.list;
-    var next = idx >= 0 ? (list[idx + 1] || (r.levelId === 'grand_harbour' ? world2List()[0] : null)) : null;
+    var next = idx >= 0 ? (list[idx + 1] || (r.levelId === 'grand_harbour' ? world2List()[0] : (r.levelId === 'ruggine_madre' ? world3List()[0] : null))) : null;
     var stars = clamp(r.stars || 0, 0, 3);
     var quizz = r.quizzes || { asked: 0, correct: 0 };
     var acc = quizz.asked ? Math.round(quizz.correct / quizz.asked * 100) : null;
@@ -4048,6 +4398,7 @@
     var m = ui.modalLayer && ui.modalLayer.querySelectorAll('.modal-back');
     if (m && m.length) return { el: m[m.length - 1], kind: 'modal' };
     if (quiz && quiz.el && ui.screen === 'play') return { el: quiz.el, kind: 'quiz' };
+    if (fv && fv.el) return { el: fv.el, kind: 'fv' };
     if (ui.ovLayer && ui.ovLayer.classList.contains('open')) return { el: ui.ovLayer, kind: ui.ovLayer.getAttribute('data-kind') || 'ov' };
     if (ui.screen === 'play') return null;
     return ui.scr ? { el: ui.scr, kind: 'screen' } : null;
@@ -4178,6 +4529,7 @@
       return;
     }
     if (code === 'Escape' || code === 'Backspace') {
+      if (kind === 'fv') { fvClose(); use(); return; }
       try { if (RB.story && RB.story.cafeOpen && RB.story.cafeOpen()) return; } catch (err) { /* ignore */ }
       if (kind === 'modal') {
         var bt = scope.el.querySelectorAll('.modal-btns .btn');

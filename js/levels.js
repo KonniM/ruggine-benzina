@@ -35,7 +35,10 @@
  *   'arena'     boss arena (boss levels 5/10/15/20/25/30), finish behind it
  *   'bridge' (rickety:true = collapsing-looking planks, deck:'ferry' = the Gozo ferry), 'officina'
  * ---------------------------------------------------------------------------------------------
- * Object y convention: pickups (fuel, scrap, crate, jackfruit, stew) and barrels: y = centre.
+ * Object y convention: pickups (fuel, scrap, crate, stew) and barrels: y = centre.
+ * v14 Fruttivendolo: there are no jackfruit on the road any more (Nonna's stew fruit comes from the greengrocer
+ * near Sliema); the former jackfruit spots (the riskiest stunt of every third of the road) carry a big scrap
+ * bundle (value 3, stunt:true) instead.
  * Ground-anchored objects (deco, sign, quiz, finish, boost, oil, spikes, rockfall, trickramp):
  * y = ground surface. windzone: x = centre, w = width, y = bottom of the zone, h = height,
  * force = wind speed in m/s (dir 'up' = updraft up/right, 'tail' = pushes right, 'head' = force < 0).
@@ -48,7 +51,14 @@
   var root = (typeof window !== 'undefined') ? window : global;
   var RB = root.RB = root.RB || {};
 
-  var G = 9.81, PI = Math.PI, DEG = PI / 180;
+  // v15 world 3: G is the gravity of the level being built / validated (9.81 x def.gravity, see withG);
+  // all the jump math below (reach, lip speed, flights, turbo, bastion) uses it.
+  var G0 = 9.81, G = G0, PI = Math.PI, DEG = PI / 180;
+  function gravOf(def) { var g = def && +def.gravity; return g > 0 && g <= 1.5 ? g : 1; }
+  function withG(def, fn) {
+    var old = G; G = G0 * gravOf(def);
+    try { return fn(); } finally { G = old; }
+  }
   var BIKE_MARGIN = 0.8;
   var SPEED = [7, 7, 7, 7.5, 9, 10.5, 12, 14, 16, 18, 20];
   var SLOPE_SUST = [10, 10, 12, 14, 16, 18, 20, 22, 23, 24, 25];
@@ -69,10 +79,11 @@
     // head wind shortens every jump a little: plan with the gusty worst case (see JUMP MATH)
     var head = clamp(0.1 * (-(w.base || 0) + 0.5 * Math.abs(w.gust || 0)), 0, 1.2);
     var shortS = gentle ? Math.min(18, SLOPE_SHORT[d]) : SLOPE_SHORT[d];
+    var gk = gravOf(def) < 1 ? r3(1 / Math.sqrt(gravOf(def))) : 1;   // world 3: low gravity allows wider gaps (reach ~ 1/g)
     return {
       diff: d, n: rank, gentle: gentle, v: SPEED[d], head: head, trip: def.kind === 'trip',
       sust: SLOPE_SUST[d], short: shortS,
-      gapMax: gentle ? 2.5 : Math.min(8, 3.6 + (d - 3) * 0.9), gapMaxPad: 10,
+      gapMax: (gentle ? 2.5 : Math.min(8, 3.6 + (d - 3) * 0.9)) * gk, gapMaxPad: 10 * gk,
       stairAngle: gentle ? 17 : Math.min(28, shortS),
       expect: def.expect || null              // v5: offroad levels plan fuel for a slow, thirsty tracked bike
     };
@@ -195,7 +206,10 @@
     this.chunks = []; this.solids = []; this.objs = []; this.features = [];
     this.safe = []; this.danger = []; this.tough = []; this.arcs = []; this.marks = {};
     this.jacks = []; this.steep = []; this.nodeco = [];
+    this.gzones = [];   // world 3: low-gravity fields {x0, x1, g}
   }
+  // what is under a gap: the sea, a chasm, or (world 3, the sky) nothing but clouds
+  function overOf(def, o) { return o || (def.sky || def.world === 3 ? 'void' : (def.sea != null ? 'sea' : 'chasm')); }
   var BP = Builder.prototype;
   BP.R = function (a, b) { return a + (b - a) * this.rng(); };
   BP.pt = function (x, y) {
@@ -320,6 +334,9 @@
     var c = b.c, def = b.def;
     var theta = Math.min(p.theta, p.mega ? Math.max(c.short, 30) : c.short), H = p.H, pad = p.pad || 0, drop = p.drop;
     var runup = Math.max(p.runup || 10, pad ? 16 : 8);
+    // world 3: in low gravity a fast bike flies 30-50 m off any bump, so every gap gets a long flat run-up
+    // (the rider is back on the wheels before the kicker) and a mega a long landing
+    if (def.sky) runup = Math.max(runup, p.mega ? 36 : 30);
     var xr = b.x;
     b.level(runup);
     if (pad) { b.obj({ type: 'boost', x: b.x - 6, power: pad, w: 2.4 }); }
@@ -333,10 +350,10 @@
     if (w + BIKE_MARGIN > 0.9 * R) w = Math.max(1.0, 0.9 * R - BIKE_MARGIN);
     w = r3(w);
     b.gap(w, -drop);
-    var landLen = p.landLen || (p.mega ? 24 : 12), landDrop = p.landDrop == null ? (drop < 0 ? 0 : (p.mega ? 3 : 1)) : p.landDrop;
+    var landLen = p.landLen || (p.mega ? (def.sky ? 44 : 24) : 12), landDrop = p.landDrop == null ? (drop < 0 ? 0 : (p.mega ? 3 : 1)) : p.landDrop;
     landDrop = Math.min(landDrop, Math.tan(c.short * 0.8 * DEG) * 2 * landLen / PI);
     b.shape(landLen, function (t) { return -landDrop * Math.sin(PI * t / 2); });
-    var over = p.over || (def.sea != null ? 'sea' : 'chasm');
+    var over = overOf(def, p.over);
     var f = {
       type: 'gap', x0: lipX, x1: r3(lipX + w), w: w, theta: theta, H: H, drop: drop, lipY: lipY, landY: r3(lipY - drop),
       vLip: r3(vLip), vMin: r3(minSpeed(theta, drop, w + BIKE_MARGIN)), pad: pad, over: over, runupX: xr, wMax: wMax, mega: !!p.mega
@@ -346,7 +363,7 @@
     b.tough.push(xr);
     b.arcs.push({ x0: lipX, y0: lipY, v: vLip, theta: theta, x1: lipX + w + 1.5, n: p.mega ? 7 : (pad ? 5 : 4), gap: f });
     if (p.mega) { b.features.push({ type: 'megaramp', x0: xr, x1: b.x, lipX: lipX, w: w }); b.obj({ type: 'trickramp', x: r3(lipX - 0.6), theta: theta, h: H, mega: true }); }
-    if (p.updraft) b.obj({ type: 'windzone', x: r3(lipX + w / 2), w: r3(w + 8), force: p.updraft, dir: 'up', h: 16, y: r3(Math.min(lipY, lipY - drop) - 2), fixedY: true });
+    if (p.updraft) { var wz = b.obj({ type: 'windzone', x: r3(lipX + w / 2), w: r3(w + 8), force: p.updraft, dir: 'up', h: 16, y: r3(Math.min(lipY, lipY - drop) - 2), fixedY: true }); if (def.sky) wz.fan = true; }
     if (p.jack !== false && w >= 2) { var jd = (w + 1.5) * 0.5; b.jacks.push({ x: r3(lipX + jd), y: r3(lipY + 0.85 + trajY(vLip * 0.97, theta, jd)), risk: p.mega ? 3 : 2 }); }
   };
   SEG.drop = function (b, p) {   // cliff ledge: tiny lip, big drop
@@ -372,7 +389,7 @@
       if (p.deck) plank.deck = p.deck;
       b.solids.push(plank);
     }
-    var over = p.over || (def.sea != null ? 'sea' : 'chasm');
+    var over = overOf(def, p.over);
     b.features.push({ type: 'bridge', x0: x0, x1: x1, w: w, pts: tops, kind: kind, over: over, rickety: !!p.rickety, deck: p.deck || null });
     b.markDanger(x0 - 2, x1 + 2, 'bridge');
     if (c.diff >= 5) b.tough.push(x0 - 4);
@@ -524,7 +541,10 @@
     boss_corsaro: { it: 'Pericolo: il Gran Corsaro', de: 'Gefahr: der Große Korsar' },
     boss_treno: { it: 'Pericolo: il Treno Fantasma', de: 'Gefahr: der Geisterzug', es: 'Peligro: el Tren Fantasma' },
     boss_elefante: { it: 'Pericolo: l\'Elefante di Ferro', de: 'Gefahr: der Eiserne Elefant', es: 'Peligro: el Elefante de Hierro' },
-    boss_regina: { it: 'Pericolo: la Regina della Ruggine', de: 'Gefahr: die Königin des Rosts', es: 'Peligro: la Reina del Óxido' }
+    boss_regina: { it: 'Pericolo: la Regina della Ruggine', de: 'Gefahr: die Königin des Rosts', es: 'Peligro: la Reina del Óxido' },
+    boss_gabbiere: { it: 'Pericolo: il Gabbiere dell\'Arca', de: 'Gefahr: der Ausguck der Arche', es: 'Peligro: el Vigía del Arca' },
+    boss_gladiatori: { it: 'Pericolo: Fede, Speranza e Carità', de: 'Gefahr: Glaube, Hoffnung und Liebe', es: 'Peligro: Fe, Esperanza y Caridad' },
+    boss_ammiraglio: { it: 'Pericolo: l\'Ammiraglio dell\'Arca', de: 'Gefahr: der Admiral der Arche', es: 'Peligro: el Almirante del Arca' }
   };
   SEG.mark = function (b, p) { b.marks[p.name] = b.x; };
   SEG.deco = function (b, p) { b.obj({ type: 'deco', kind: p.kind, x: r3(b.x + (p.dx || 4)), scale: p.scale || 1 }); };
@@ -693,7 +713,7 @@
     b.shape(Lt, function (t) { return -Ht * Math.sin(PI * t / 2); }, 1.2);
     var ex = b.x;
     b.level(p.runout || 18);
-    var over = p.over || (b.def.sea != null ? 'sea' : 'chasm');
+    var over = overOf(b.def, p.over);
     var f = {
       type: 'gap', x0: lipX, x1: r3(lipX + w), w: w, theta: theta, H: H, drop: D0, lipY: lipY, landY: r3(lipY - D0),
       vLip: r3(vLip), vMin: r3(minSpeed(theta, D0, w + BIKE_MARGIN)), pad: 0, over: over, runupX: xr, wMax: c.gapMax + 1, dive: true
@@ -702,7 +722,8 @@
     var fl = flight(b, lipX, lipY, vLip, theta);
     b.features.push({ type: 'cliff', x0: lipX, x1: r3(ex), total: r3(D0 + Ls * ta + Ht), alpha: a, landX: r3(fl.x) });
     b.steep.push([sx0 - 0.5, ex]);
-    b.obj({ type: 'windzone', x: r3(lipX + w / 2 + 3), w: r3(w + 14), force: p.updraft || 4, dir: 'up', h: 18, y: r3(lipY - D0 - 4), fixedY: true });
+    var dz = b.obj({ type: 'windzone', x: r3(lipX + w / 2 + 3), w: r3(w + 14), force: p.updraft || 4, dir: 'up', h: 18, y: r3(lipY - D0 - 4), fixedY: true });
+    if (b.def.sky) dz.fan = true;
     b.markDanger(xr + (p.runup || 12) - 5, ex + 4, 'jump');
     b.tough.push(xr);
     b.arcs.push({ x0: lipX, y0: lipY, v: vLip, theta: theta, x1: fl.x, n: 5, gap: f });
@@ -816,6 +837,17 @@
     SEG.run(b, { len: p.len, rough: 0.06, noSafe: true });
     b.obj({ type: 'windzone', x: r3((x0 + b.x) / 2), w: r3(p.len), force: p.force, dir: p.force < 0 ? 'head' : 'tail', h: 12 });
     b.markDanger(x0, b.x, 'gust');
+  };
+  // world 3: a low-gravity field (the Arca's anti-gravity engines) over the next `len` metres of gentle road;
+  // g = absolute multiplier there (physics: rt.gravityZones). Whoops inside it make the bike float.
+  SEG.lowg = function (b, p) {
+    var x0 = b.x;
+    b.level(4);
+    if (p.whoops) SEG.whoops(b, { n: p.whoops, amp: p.amp || 0.5, wl: p.wl || 5 });
+    SEG.run(b, { len: Math.max(8, p.len - (b.x - x0)), rough: 0.04, noSafe: true });
+    b.gzones.push({ x0: r3(x0), x1: r3(b.x), g: p.g });
+    b.features.push({ type: 'lowg', x0: r3(x0), x1: r3(b.x), g: p.g });
+    b.markDanger(x0, b.x, 'lowg');
   };
   SEG.stew = function (b, p) { b.obj({ type: 'stew', x: r3(b.x + (p.dx || 2)) }); };
   SEG.jack = function (b, p) { b.jacks.push({ x: r3(b.x + (p.dx || 0)), dy: p.dy || 1.0, ground: true, risk: 4 }); };
@@ -934,7 +966,8 @@
     return c.n <= 3 ? 1 : (c.n <= 12 ? 2 : 3);
   }
 
-  function assemble(def) {
+  function assemble(def) { return withG(def, function () { return assemble0(def); }); }
+  function assemble0(def) {
     var rng = RB.util.rng(def.seed || 1);
     var plan = (typeof def.build === 'function' ? def.build(rng) : null);
     if (!plan) throw new Error('levels: ' + def.id + ' has no plan');
@@ -963,6 +996,9 @@
       bounds: { minX: 0, maxX: lastX, minY: r3(killY - 2), maxY: r3(maxS + 30) },
       features: b.features, marks: b.marks, arena: b.arena || null, steep: b.steep
     };
+    if (def.gravity != null) rt.gravity = gravOf(def);
+    if (b.gzones.length) rt.gravityZones = b.gzones.slice();
+    if (def.sky) rt.sky = true;
     if (def.kind === 'trip') { rt.marks.officina = r3(finishX + 10); rt.features.push({ type: 'officina', x0: r3(finishX + 4), x1: r3(finishX + 18) }); }
     rt.startY = r3(groundY(rt, rt.startX) + 1.0);
     place(rt, b);
@@ -1122,11 +1158,13 @@
           });
         }
       }
-      if (bestJ) { jacks.push(bestJ); objs.push({ type: 'jackfruit', x: bestJ.x, y: bestJ.y, risk: bestJ.risk, fixedY: true }); }
+      if (bestJ) jacks.push(bestJ);
     }
 
     // --- scrap: arcs over jumps, bonuses on wrecks, lines on the road
     var target = scrapTarget(c), scraps = [];
+    // the stunt spots (formerly jackfruit) hold a 3-scrap bundle; they come first so the balancing below trims them last
+    jacks.forEach(function (j) { scraps.push({ type: 'scrap', x: j.x, y: j.y, value: 3, risk: j.risk, stunt: true, fixedY: true }); });
     function floorAt(x) {
       var g = surfaceY(rt, x);
       if (g !== null) return g;
@@ -1229,11 +1267,13 @@
 
   // ------------------------------------------------------------------ validation (used by tests; cheap enough for dev builds)
   var BOSS_AT = { 5: 'boss_pescatore', 10: 'boss_rottame', 15: 'boss_cavaliere', 20: 'boss_tempesta', 25: 'boss_gigante', 30: 'boss_corsaro',
-    35: 'boss_treno', 40: 'boss_elefante', 45: 'boss_regina' };
+    35: 'boss_treno', 40: 'boss_elefante', 45: 'boss_regina', 50: 'boss_gabbiere', 55: 'boss_gladiatori', 60: 'boss_ammiraglio' };
   var ENEMY_TYPES = { predone: 1, buggy: 1, arpione: 1, kamikaze: 1, cecchino: 1, gabbiano: 1, cavaliere: 1, vespa: 1, motocarro: 1, catapulta: 1, scudiero: 1, zattera: 1,
-    talpa: 1, pipistrello: 1, ragno: 1, minatore: 1, spora: 1 };   // world 2 (Malta di Sotto)
+    talpa: 1, pipistrello: 1, ragno: 1, minatore: 1, spora: 1,    // world 2 (Malta di Sotto)
+    zeppelin: 1, aquilone: 1, nembo: 1, arpionista: 1, torretta: 1, paracadutista: 1 };   // world 3 (Malta nel Cielo)
 
-  function validate(rt) {
+  function validate(rt) { return withG(rt.def, function () { return validate0(rt); }); }
+  function validate0(rt) {
     var errors = [], warnings = [], def = rt.def || {}, c = ctxFor(def), trip = def.kind === 'trip';
     function err(m) { errors.push(m); }
     function warn(m) { warnings.push(m); }
@@ -1347,15 +1387,16 @@
       var g = groundY(rt, o.x);
       var underBridge = o.type === 'deco' && o.kind === 'luzzu' && o.gy === null && rt.waterY !== null && Math.abs(o.y - rt.waterY) < 1e-6;
       if (g !== null && o.y < g - 0.01 && !underBridge) err(o.id + ' below ground (' + o.y + ' < ' + g.toFixed(3) + ')');
-      if (g === null && o.type !== 'scrap' && o.type !== 'jackfruit' && !(o.type === 'deco' && o.kind === 'luzzu')) err(o.id + ' floating over a gap');
+      if (o.type === 'jackfruit') err(o.id + ': no jackfruit on the road any more (they come from the Fruttivendolo)');
+      if (g === null && o.type !== 'scrap' && !(o.type === 'deco' && o.kind === 'luzzu')) err(o.id + ' floating over a gap');
       if (o.type in PICKUP || o.type === 'barrel') {
         rt.solids.forEach(function (s) { if (pointInPoly(s.poly, o.x, o.y)) err(o.id + ' inside a solid'); });
       }
-      if (rt.arena && (o.type === 'quiz' || o.type === 'jackfruit') && o.x >= rt.arena.x0 - 2 && o.x <= rt.arena.x1 + 2) err(o.id + ' inside the boss arena');
+      if (rt.arena && (o.type === 'quiz' || o.stunt) && o.x >= rt.arena.x0 - 2 && o.x <= rt.arena.x1 + 2) err(o.id + ' inside the boss arena');
     });
     function between(t, a, b) { var n = cnt[t] || 0; if (n < a || n > b) err(t + ' count ' + n + ' not in ' + a + '..' + b); }
-    if (trip) { between('quiz', 1, 2); between('crate', 1, 3); between('sign', 2, 4); between('jackfruit', 1, 2); }
-    else { between('quiz', 3, 5); between('crate', 4, 9); between('sign', 2, 9); between('jackfruit', 1, 3); between('stew', 0, 2); }
+    if (trip) { between('quiz', 1, 2); between('crate', 1, 3); between('sign', 2, 4); }
+    else { between('quiz', 3, 5); between('crate', 4, 9); between('sign', 2, 9); between('stew', 0, 2); }
     between('finish', 1, 1); between('fuel', 1, 99);
     if (rt.checkpoints && rt.checkpoints.length) err('runtime has checkpoints');
     var tgt = scrapTarget(c);
@@ -1369,9 +1410,9 @@
       if (f.type !== 'gap' && f.type !== 'pit' && f.type !== 'trick') return;
       qs.forEach(function (q) { if (q >= f.x0 - 25 && q <= f.x1 + 2) err('quiz at ' + q + ' right before jump at ' + f.x0); });
     });
-    // jackfruit must be reachable: on the planned flight path of a stunt or within reach of the saddle
+    // stunt scrap bundles must be reachable: on the planned flight path of a stunt or within reach of the saddle
     rt.objects.forEach(function (o) {
-      if (o.type !== 'jackfruit') return;
+      if (!o.stunt) return;
       var sy = surfaceY(rt, o.x);
       if (sy !== null && o.y - sy > 1.4 && !(o.risk >= 1)) err(o.id + ' hangs ' + (o.y - sy).toFixed(1) + ' m above plain road');
     });
@@ -1427,6 +1468,17 @@
       chaseMargin = chaseCheck(rt, def, c);
       if (chaseMargin < 5) err('chase catches the expected bike (margin ' + chaseMargin.toFixed(1) + ' m)');
     }
+    if (def.world === 3) {
+      if (!(rt.gravity >= 0.3 && rt.gravity <= 1)) err('world 3 level without rt.gravity');
+      if (rt.waterY !== null) err('world 3 level with a sea');
+      rt.features.forEach(function (f) { if ((f.type === 'gap' || f.type === 'bridge') && f.over !== 'void') err('world 3 gap at ' + f.x0 + ' is over ' + f.over + ', not the void'); });
+      rt.objects.forEach(function (o) { if (o.type === 'windzone' && o.dir === 'up' && !o.fan) err(o.id + ' updraft without a fan'); });
+    }
+    (rt.gravityZones || []).forEach(function (z) {
+      if (!(z.x1 > z.x0) || !(z.g >= 0.3 && z.g <= 1)) err('bad gravity zone ' + JSON.stringify(z));
+      if (rt.arena && z.x1 > rt.arena.x0 && z.x0 < rt.arena.x1) err('gravity zone inside the arena');
+      rt.features.forEach(function (f) { if ((f.type === 'gap' || f.type === 'trick' || f.type === 'bastion' || f.type === 'tunnel') && f.x1 > z.x0 - 4 && f.x0 < z.x1 + 4) err('gravity zone over the ' + f.type + ' at ' + f.x0); });
+    });
     if (groundY(rt, rt.startX) === null) err('no ground at start');
     if (groundY(rt, rt.finishX) === null) err('no ground at finish');
     var len = rt.finishX - rt.startX;
@@ -1480,7 +1532,8 @@
     delimara: 70, hal_far: 119, cirkewwa: 83, comino: 78, chambray: 72, ramla: 71,
     ggantija: 109, marsalforn: 74, victoria: 74, xlendi: 70, dwejra: 66, grand_harbour: 154
   };
-  var PAR_K = 0.95, PAR_K_GENTLE = 1.0, BOSS_PAR = { boss_pescatore: 40, boss_cavaliere: 50, boss_gigante: 55, boss_rottame: 60, boss_tempesta: 70, boss_corsaro: 90, boss_treno: 50, boss_elefante: 28, boss_regina: 62 };
+  var PAR_K = 0.95, PAR_K_GENTLE = 1.0, BOSS_PAR = { boss_pescatore: 40, boss_cavaliere: 50, boss_gigante: 55, boss_rottame: 60, boss_tempesta: 70, boss_corsaro: 90, boss_treno: 50, boss_elefante: 28, boss_regina: 62,
+    boss_gabbiere: 50, boss_gladiatori: 70, boss_ammiraglio: 90 };
   function meta(def) {
     if (def._meta) return def._meta;
     var rt = assemble(def), c = ctxFor(def), tl = timeline(rt, c.v);
@@ -1619,7 +1672,7 @@
         { f: 0.02, it: 'Pronto? Sono Nonna Carmela! Premi il gas e vai piano, tesoro.', de: 'Hallo? Hier ist Nonna Carmela! Drück aufs Gas und fahr langsam, Schatz.' },
         { f: 0.2, it: 'Il freno destro è rotto, lo so… Usa il sinistro e prega!', de: 'Die rechte Bremse ist kaputt, ich weiß … Nimm die linke und bete!' },
         { mark: 'boost', it: 'Vedi la piastra turbo? Passa sopra e vai più veloce!', de: 'Siehst du die Turboplatte? Fahr drüber und du wirst schneller!' },
-        { mark: 'hop', before: 26, it: 'Vedi il jackfruit verde? Prendilo! Con tre jackfruit ti cucino lo stuffat.', de: 'Siehst du die grüne Jackfrucht? Nimm sie mit! Aus drei Jackfrüchten koche ich dir meinen Jackfruit-Eintopf.' },
+        { mark: 'hop', before: 26, it: 'Il jackfruit per lo stuffat non cresce per strada: passa dal Fruttivendolo qui a Sliema e rispondi bene!', de: 'Die Jackfrucht für den Eintopf wächst nicht auf der Straße: Geh zum Obsthändler hier in Sliema und antworte richtig!', es: 'El jackfruit para el estofado no crece en la calle: ¡pasa por la frutería aquí en Sliema y responde bien!' },
         { f: 0.9, it: 'Che bello, ci sei quasi! Il traguardo è vicino.', de: 'Wie schön, du bist fast da! Das Ziel ist nah.' }
       ],
       enemySrc: [],
@@ -1733,7 +1786,7 @@
         { f: 0.03, it: 'Ieri ho mangiato tre pastizzi a Rabat. Va bene, quattro.', de: 'Gestern habe ich in Rabat drei Pastizzi gegessen. Na gut, vier.' },
         { mark: 'bridge', it: 'Il ponte è vecchio e si muove. Vai dritto e non frenare!', de: 'Die Brücke ist alt und wackelt. Fahr geradeaus und brems nicht!' },
         { mark: 'gate', before: -2, it: 'Shh! A Mdina si parla piano. Anche il motore, per favore!', de: 'Pssst! In Mdina spricht man leise. Auch der Motor, bitte!' },
-        { f: 0.55, it: 'Ho visto due Corsari vicino alle mura. Hai preso il jackfruit?', de: 'Ich habe zwei Korsaren bei den Mauern gesehen. Hast du die Jackfrucht eingesammelt?' },
+        { f: 0.55, it: 'Ho visto due Corsari vicino alle mura. Poi passa dal Fruttivendolo: mi serve il jackfruit!', de: 'Ich habe zwei Korsaren bei den Mauern gesehen. Geh danach zum Obsthändler: Ich brauche Jackfrucht!', es: 'He visto dos corsarios cerca de las murallas. Luego pasa por la frutería: ¡necesito jackfruit!' },
         { mark: 'rocks', before: 14, it: 'Sono cadute delle pietre dalle mura! Passa veloce.', de: 'Von den Mauern sind Steine heruntergefallen! Fahr schnell durch.' }
       ],
       enemySrc: [E('predone', 0.36, 1, 8), E('predone', 0.72, 2, 8)],
@@ -2470,7 +2523,7 @@
       recommended: { it: 'Turbo pieno per il traghetto e sospensioni che reggono un atterraggio sul ferro.', de: 'Voller Turbo für die Fähre und eine Federung, die eine Landung auf Stahl aushält.' },
       radioSrc: [
         { f: 0.02, it: 'Il traghetto partirà senza di te, lo so già. Dovrai volare!', de: 'Die Fähre wird ohne dich ablegen, das weiß ich jetzt schon. Du wirst fliegen müssen!' },
-        { f: 0.25, it: 'A Gozo troverai i jackfruit più grandi. Te lo prometto!', de: 'Auf Gozo wirst du die größten Jackfrüchte finden. Das verspreche ich dir!' },
+        { f: 0.25, it: 'Il Fruttivendolo di Sliema ha i fichi d\'India di Gozo. I più dolci, te lo prometto!', de: 'Der Obsthändler in Sliema hat Kaktusfeigen aus Gozo. Die süßesten, das verspreche ich dir!', es: 'La frutería de Sliema tiene higos chumbos de Gozo. ¡Los más dulces, te lo prometo!' },
         { mark: 'ferry', before: 28, it: 'Ecco il molo! Prenderai il turbo e atterrerai sul traghetto. Niente paura!', de: 'Da ist der Kai! Du wirst den Turbo nehmen und auf der Fähre landen. Keine Angst!' },
         { mark: 'ferry', before: -40, it: 'Sei a bordo! Il biglietto lo pagherai un\'altra volta. Adesso salta giù!', de: 'Du bist an Bord! Das Ticket wirst du ein andermal bezahlen. Jetzt spring runter!' },
         { f: 0.9, it: 'Tra poco vedrai Comino e, dietro, Gozo. Sarà bellissimo.', de: 'Gleich wirst du Comino sehen und dahinter Gozo. Es wird wunderschön sein.' }
@@ -2759,7 +2812,7 @@
       recommended: { it: 'Il motore più forte che hai: i bastioni della Cittadella sono alti sette metri.', de: 'Dein stärkster Motor: Die Bastionen der Zitadelle sind sieben Meter hoch.' },
       radioSrc: [
         { f: 0.02, it: 'Mancano sei chilometri. Vorrei una ftira di Gozo… e tu?', de: 'Noch sechs Kilometer. Ich hätte gern eine Ftira aus Gozo … und du?' },
-        { f: 0.2, it: 'Al mercato pagherei due euro e cinquanta per un jackfruit. Tu li trovi gratis!', de: 'Auf dem Markt würde ich zwei Euro fünfzig für eine Jackfrucht bezahlen. Du findest sie gratis!' },
+        { f: 0.2, it: 'Al mercato pagherei due euro e cinquanta per un jackfruit. Dal Fruttivendolo te lo guadagni con le parole!', de: 'Auf dem Markt würde ich zwei Euro fünfzig für eine Jackfrucht bezahlen. Beim Obsthändler verdienst du sie dir mit Wörtern!', es: 'En el mercado pagaría dos euros cincuenta por un jackfruit. ¡En la frutería te lo ganas con palabras!' },
         { mark: 'citadel', before: 26, it: 'Ecco la Cittadella! Dovresti prendere il muro a tutta velocità.', de: 'Da ist die Zitadelle! Du solltest die Mauer mit vollem Tempo nehmen.' },
         { mark: 'dive', before: 20, it: 'Potresti frenare un po\' prima delle mura? Sarebbe gentile verso il mio cuore.', de: 'Könntest du vor den Mauern ein bisschen bremsen? Das wäre nett zu meinem Herzen.' },
         { f: 0.9, it: 'Dalla Cittadella si vedrebbe tutta l\'isola. Un giorno ci torneremo con calma!', de: 'Von der Zitadelle aus würde man die ganze Insel sehen. Eines Tages kommen wir in Ruhe wieder!' }
@@ -3631,6 +3684,643 @@
     defineLazy(d);
   });
 
+  // ------------------------------------------------------------------ WORLD 3 "Malta nel Cielo" (Malta in the sky)
+  // The Rust Mother's core erupts and blasts the rider up through the island into the sky. L'Arca della Ruggine,
+  // a colossal flying rust fortress, has been lifting chunks of Malta into the clouds. 15 levels (n 46..60) in
+  // 3 chapters, a boss on every 5th, unlocked by ruggine_madre. Low gravity (def.gravity, 0.72 -> 0.60: the jump
+  // math above is built with G x def.gravity, so every gap is fair for that gravity), gaps over the void
+  // (feature.over 'void', killY = minG - 14), chain bridges, updraft fans (windzone fan:true), storms (wind
+  // gusts) in chapter VIII and anti-gravity fields (rt.gravityZones, segment lowg) on the Arca in chapter IX.
+  var PAL_ISOLE = { skyTop: '#3a78c8', skyBottom: '#cde8ff', sun: '#fff2c0', far: '#a3bdd8', mid: '#c9a86e', ground: '#b98f58', groundTop: '#e8cf98', rock: '#8f7050', sea: null, cloud: '#ffffff', cloudDark: '#b7c8dd' };
+  var PAL_TEMP = { skyTop: '#151c2a', skyBottom: '#56647a', sun: '#d9e4ff', far: '#334055', mid: '#535a64', ground: '#6b6457', groundTop: '#9a917c', rock: '#4a4741', sea: null, cloud: '#8995a6', cloudDark: '#353e4b' };
+  var PAL_ARCA = { skyTop: '#26161b', skyBottom: '#c0623a', sun: '#ffb070', far: '#56322a', mid: '#75462f', ground: '#62463a', groundTop: '#9a6847', rock: '#463027', sea: null, cloud: '#e2aa8a', cloudDark: '#774842' };
+  var DECO_ISOLE = [['chain_post', 3], ['flag', 2.5], ['balloon', 1.4], ['gardjola', 0.8], ['crane', 0.6], ['prickly_pear', 1.2], ['lamp', 0.8]];
+  var DECO_TEMP = [['lightning_rod', 2.5], ['windsock', 2], ['chain_post', 2.2], ['flag', 1.4], ['hangar_lamp', 1.8]];
+  var DECO_ARCA = [['vent', 2.5], ['rust_pipe', 2.5], ['hangar_lamp', 2], ['deck_gun', 1.2], ['propeller', 1], ['flag', 0.8]];
+  var SKY_WIND = W(-0.5, 1.5, 7, 0.2), STORM_WIND = W(-1.5, 4.5, 5, 0.5), ARCA_WIND = W(-1, 2.5, 6, 0.3);
+  function lowg(len, g, n, amp) { return { t: 'lowg', len: len, g: g, whoops: n || 0, amp: amp || 0.5 }; }
+  var LIST3 = [
+    // ================================================================ Capitolo VII · Le Isole Volanti
+    {
+      id: 'bastioni_volanti', place: 'Valletta – nel cielo', mapPos: { x: 12, y: 80 }, theme: 'isole', sky: true, arca: 0.15, storm: false, gravity: 0.72, par: 60,
+      name: { it: 'Valletta – I bastioni volanti', de: 'Valletta – Die fliegenden Bastionen', es: 'La Valeta – Los bastiones voladores' },
+      palette: pal(PAL_ISOLE), seed: 46061, difficulty: 10, topic: 'cielo', grammar: 'passato_prossimo', sea: null, chase: null, wind: SKY_WIND,
+      briefing: {
+        it: "La Ruggine Madre è esplosa e ti ha sparato in cielo! Sotto di te non c'è più il mare: ci sono le nuvole. I bastioni di Valletta galleggiano nel vento, legati con catene enormi. Lassù, lontano, una fortezza di ruggine vola e solleva pezzi di Malta: l'Arca della Ruggine. Qui si pesa di meno: i salti sono lunghi. Ma se cadi nel vuoto… nessuno ti prende.",
+        de: "Die Rostmutter ist explodiert und hat dich in den Himmel geschossen! Unter dir ist kein Meer mehr: Da sind die Wolken. Die Bastionen von Valletta schweben im Wind, festgebunden mit riesigen Ketten. Weit oben fliegt eine Festung aus Rost und hebt Stücke von Malta hoch: die Rost-Arche. Hier wiegt man weniger: Die Sprünge sind lang. Aber wenn du ins Leere fällst … fängt dich niemand auf.",
+        es: "¡El Óxido Madre ha explotado y te ha lanzado al cielo! Debajo de ti ya no está el mar: están las nubes. Los bastiones de La Valeta flotan en el viento, atados con cadenas enormes. Allá arriba, lejos, una fortaleza de óxido vuela y levanta trozos de Malta: el Arca del Óxido. Aquí se pesa menos: los saltos son largos. Pero si caes al vacío… nadie te recoge."
+      },
+      recommended: { it: 'Freni buoni e un motore che tira: in volo si va lontano, ma bisogna arrivare sul bordo giusto.', de: 'Gute Bremsen und ein kräftiger Motor: In der Luft kommt man weit, aber man muss die richtige Kante treffen.', es: 'Buenos frenos y un motor con fuerza: en el aire se llega lejos, pero hay que caer en el borde correcto.' },
+      radioSrc: [
+        { f: 0.02, it: "Qui Ġużè! Ti vedo col binocolo… sei SOPRA Valletta? Nonna è svenuta. No, si è solo seduta.", de: "Hier Ġużè! Ich sehe dich mit dem Fernglas … du bist ÜBER Valletta? Nonna ist ohnmächtig geworden. Nein, sie hat sich nur hingesetzt.", es: "¡Aquí Ġużè! Te veo con los prismáticos… ¿estás ENCIMA de La Valeta? Nonna se ha desmayado. No, solo se ha sentado." },
+        { mark: 'catene', before: 18, it: "Il ponte di catene si muove un po'. Non frenare sopra: vai dritto!", de: "Die Kettenbrücke wackelt ein bisschen. Bremse nicht darauf: Fahr geradeaus!", es: "El puente de cadenas se mueve un poco. No frenes encima: ¡sigue recto!" },
+        { f: 0.42, it: "Qui la gravità è più leggera. Ho lanciato una chiave inglese dalla finestra: è ancora in aria.", de: "Hier ist die Schwerkraft leichter. Ich habe einen Schraubenschlüssel aus dem Fenster geworfen: Er ist immer noch in der Luft.", es: "Aquí la gravedad es más ligera. He tirado una llave inglesa por la ventana: todavía está en el aire." },
+        { mark: 'ventola', before: 20, it: "Vedi le ventole sotto i salti? L'aria ti spinge su. Sono dell'Arca, ma oggi lavorano per te.", de: "Siehst du die Ventilatoren unter den Sprüngen? Die Luft drückt dich nach oben. Sie gehören der Arche, aber heute arbeiten sie für dich.", es: "¿Ves los ventiladores debajo de los saltos? El aire te empuja hacia arriba. Son del Arca, pero hoy trabajan para ti." },
+        { f: 0.9, it: "Nonna dice: «Se è in cielo, almeno torna per cena con le nuvole.» Non ho capito, ma sbrigati.", de: "Nonna sagt: „Wenn er schon im Himmel ist, soll er wenigstens mit den Wolken zum Abendessen kommen.“ Ich habe es nicht verstanden, aber beeil dich.", es: "Nonna dice: «Si está en el cielo, que por lo menos vuelva con las nubes para cenar.» No lo he entendido, pero date prisa." }
+      ],
+      enemySrc: [E('gabbiano', 0.1, 3, 9), E('zeppelin', 0.22, 1, 10), E('predone', 0.34, 2, 8), E('aquilone', 0.46, 2, 14), E('gabbiano', 0.58, 3, 9), E('paracadutista', 0.7, 2, 14), E('zeppelin', 0.84, 1, 10)],
+      deco: DECO_ISOLE, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Valletta – Altitudine 1000 metri', 'Valletta – Höhe 1000 Meter', 'La Valeta – Altitud 1000 metros'), deco('gardjola', 8),
+          hills(R(36, 42), 1.2, 2),
+          run(12), jump(22, 0.9, 1.4, { frac: 0.6, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), whoops(5, 0.45, 4.4),
+          run(12), mark('catene'), bridge(18, 0.7),
+          run(12), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(1.8, 32),
+          run(10), rocks(22, 3, 0.5),
+          run(12), mark('ventola'), jump(24, 1, 1.8, { frac: 0.62, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), bastion(4.5, { pad: 7 }),
+          run(10), climb(4, 30), run(8, 0.03), drop(4.5, { landLen: 16, landDrop: 1.5, updraft: 4 }),
+          run(12), bridge(14, 0.5),
+          run(10), turbo(),
+          run(12),
+          mega(26, 2.4, 2, 8, { landDrop: 2, updraft: 4 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'mdina_sospesa', place: 'Mdina – nel cielo', mapPos: { x: 22, y: 70 }, theme: 'isole', sky: true, arca: 0.2, storm: false, gravity: 0.70, par: 57,
+      name: { it: 'Mdina – La città sospesa', de: 'Mdina – Die schwebende Stadt', es: 'Mdina – La ciudad suspendida' },
+      palette: pal(PAL_ISOLE, { skyBottom: '#d9e6f5', groundTop: '#efd8a6' }), seed: 47071, difficulty: 10, topic: 'cielo', grammar: 'imperfetto', sea: null, chase: null, wind: SKY_WIND,
+      briefing: {
+        it: "Mdina si chiama «la città silenziosa». Oggi è anche la città sospesa: l'Arca l'ha strappata dalla collina e ora gira lenta tra le nuvole, con le sue mura e i suoi vicoli stretti. Le campane suonano da sole quando passa il vento. Attraversa la città da una porta all'altra e salta da un quartiere volante al prossimo.",
+        de: "Mdina nennt man „die stille Stadt“. Heute ist sie auch die schwebende Stadt: Die Arche hat sie vom Hügel gerissen, und jetzt dreht sie sich langsam zwischen den Wolken, mit ihren Mauern und engen Gassen. Die Glocken läuten von allein, wenn der Wind vorbeizieht. Durchquere die Stadt von einem Tor zum anderen und spring von einem fliegenden Viertel zum nächsten.",
+        es: "A Mdina la llaman «la ciudad silenciosa». Hoy también es la ciudad suspendida: el Arca la ha arrancado de la colina y ahora gira despacio entre las nubes, con sus murallas y sus callejones estrechos. Las campanas suenan solas cuando pasa el viento. Cruza la ciudad de una puerta a la otra y salta de un barrio volante al siguiente."
+      },
+      recommended: { it: 'Sospensioni morbide: i vicoli hanno gradini dappertutto.', de: 'Weiche Federung: In den Gassen sind überall Stufen.', es: 'Suspensión blanda: los callejones tienen escalones por todas partes.' },
+      radioSrc: [
+        { f: 0.02, it: "Quando ero piccolo, a Mdina andavamo a piedi la domenica. Non volava, allora. Ne sono sicuro.", de: "Als ich klein war, sind wir sonntags zu Fuß nach Mdina gegangen. Damals flog es nicht. Da bin ich mir sicher.", es: "Cuando era pequeño, íbamos a Mdina a pie los domingos. Entonces no volaba. Estoy seguro." },
+        { mark: 'porta', before: 16, it: "La porta principale! Una volta c'era una guardia. Oggi c'è solo un gabbiano con l'elmetto.", de: "Das Haupttor! Früher stand hier eine Wache. Heute steht hier nur eine Möwe mit Helm.", es: "¡La puerta principal! Antes había un guardia. Hoy solo hay una gaviota con casco." },
+        { f: 0.45, it: "Nonna chiede se in cielo ci sono fruttivendoli. Le ho detto di no. Era delusa.", de: "Nonna fragt, ob es im Himmel Obsthändler gibt. Ich habe nein gesagt. Sie war enttäuscht.", es: "Nonna pregunta si en el cielo hay fruterías. Le he dicho que no. Se ha quedado decepcionada." },
+        { mark: 'vicoli', before: 18, it: "I vicoli erano stretti per rompere il vento e le frecce. Ora rompono le tue ruote. Piano sui gradini!", de: "Die Gassen waren eng, um den Wind und die Pfeile zu bremsen. Jetzt bremsen sie deine Räder. Langsam auf den Stufen!", es: "Los callejones eran estrechos para frenar el viento y las flechas. Ahora frenan tus ruedas. ¡Despacio en los escalones!" },
+        { f: 0.9, it: "Vedo la porta dei Greci. Esci di là e sei fuori dalla città. Che bel panorama, eh?", de: "Ich sehe das Griechentor. Fahr dort raus, und du bist aus der Stadt. Schöne Aussicht, oder?", es: "Veo la puerta de los Griegos. Sal por ahí y estarás fuera de la ciudad. Qué vistas, ¿eh?" }
+      ],
+      enemySrc: [E('paracadutista', 0.1, 2, 14), E('gabbiano', 0.2, 3, 9), E('aquilone', 0.32, 2, 14), E('zeppelin', 0.44, 1, 10), E('predone', 0.56, 3, 7), E('aquilone', 0.68, 2, 14), E('paracadutista', 0.8, 3, 12), E('gabbiano', 0.9, 3, 9)],
+      deco: [['flag', 2.5], ['chain_post', 2.5], ['balcony', 2], ['lamp', 2], ['church', 0.5], ['balloon', 1], ['gardjola', 0.5]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Mdina – Città silenziosa', 'Mdina – Stille Stadt', 'Mdina – Ciudad silenciosa'),
+          climb(4, 32),
+          run(10), mark('porta'), stairs(8, 0.3, 1.5),
+          run(12), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), mark('vicoli'), stairs(10, -0.3, 1.4),
+          run(10), whoops(6, 0.45, 4.4),
+          run(12), rickety(16, 0.8),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(10), wrecks(2),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), hills(R(34, 40), 1.4, 2),
+          run(10), turbo(),
+          run(12), bridge(20, 0.9),
+          run(12),
+          mega(26, 2.4, 2, 8, { landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'finestra_azzurra', place: 'Dwejra – nel cielo', mapPos: { x: 10, y: 58 }, theme: 'isole', sky: true, arca: 0.25, storm: false, gravity: 0.68, par: 58,
+      name: { it: 'Dwejra – Le pietre della Finestra Azzurra', de: 'Dwejra – Die Steine des Azurfensters', es: 'Dwejra – Las piedras de la Ventana Azul' },
+      palette: pal(PAL_ISOLE, { skyTop: '#2f6fc4', mid: '#c0a070', ground: '#c39a62', groundTop: '#f0d6a0' }), seed: 48081, difficulty: 10, topic: 'cielo', grammar: 'comparativi', sea: null, chase: null, wind: W(-1, 2, 6, 0.3),
+      briefing: {
+        it: "La Finestra Azzurra di Gozo era un grande arco di pietra sul mare. Nel 2017 una tempesta l'ha fatta cadere. Ma l'Arca ha pescato le pietre dal fondo e ora volano in cielo, una dopo l'altra, come i gradini di una scala rotta. È il percorso più vuoto finora: tra una pietra e l'altra ci sono solo nuvole.",
+        de: "Das Azurfenster auf Gozo war ein großer Steinbogen über dem Meer. 2017 hat ein Sturm es einstürzen lassen. Aber die Arche hat die Steine vom Grund gefischt, und jetzt fliegen sie am Himmel, einer nach dem anderen, wie die Stufen einer kaputten Treppe. Es ist die leerste Strecke bisher: Zwischen den Steinen gibt es nur Wolken.",
+        es: "La Ventana Azul de Gozo era un gran arco de piedra sobre el mar. En 2017 una tormenta la derribó. Pero el Arca ha pescado las piedras del fondo y ahora vuelan en el cielo, una tras otra, como los peldaños de una escalera rota. Es el recorrido más vacío hasta ahora: entre una piedra y otra solo hay nubes."
+      },
+      recommended: { it: 'Velocità e coraggio: le pietre sono più lontane delle isole di prima.', de: 'Tempo und Mut: Die Steine liegen weiter auseinander als die Inseln vorher.', es: 'Velocidad y valor: las piedras están más lejos que las islas de antes.' },
+      radioSrc: [
+        { f: 0.02, it: "La Finestra Azzurra! Ci ho portato Nonna in barca nel 1985. Era più grande di una chiesa.", de: "Das Azurfenster! Ich habe Nonna 1985 mit dem Boot hingebracht. Es war größer als eine Kirche.", es: "¡La Ventana Azul! Llevé a Nonna en barca en 1985. Era más grande que una iglesia." },
+        { mark: 'arco', before: 18, it: "Queste pietre sono più vecchie di tutte le case di Malta. Trattale con rispetto. E non cadere.", de: "Diese Steine sind älter als alle Häuser von Malta. Behandle sie mit Respekt. Und fall nicht runter.", es: "Estas piedras son más viejas que todas las casas de Malta. Trátalas con respeto. Y no te caigas." },
+        { f: 0.4, it: "Più salti, più vento. Più vento, più ventole. Più ventole… più rumore. Che mal di testa.", de: "Je mehr Sprünge, desto mehr Wind. Je mehr Wind, desto mehr Ventilatoren. Je mehr Ventilatoren … desto mehr Lärm. Was für Kopfweh.", es: "Cuantos más saltos, más viento. Cuanto más viento, más ventiladores. Cuantos más ventiladores… más ruido. Qué dolor de cabeza." },
+        { mark: 'scala', before: 16, it: "Ecco la scala rotta: pietra, nuvola, pietra. Dai gas prima del bordo, non sopra!", de: "Da ist die kaputte Treppe: Stein, Wolke, Stein. Gib vor der Kante Gas, nicht darüber!", es: "Ahí está la escalera rota: piedra, nube, piedra. ¡Acelera antes del borde, no encima!" },
+        { f: 0.9, it: "Hai visto l'Arca? È più vicina di ieri. Ha un'ombra grande come Gozo.", de: "Hast du die Arche gesehen? Sie ist näher als gestern. Ihr Schatten ist so groß wie Gozo.", es: "¿Has visto el Arca? Está más cerca que ayer. Tiene una sombra tan grande como Gozo." }
+      ],
+      enemySrc: [E('aquilone', 0.1, 2, 14), E('gabbiano', 0.2, 3, 9), E('zeppelin', 0.3, 1, 10), E('paracadutista', 0.42, 2, 14), E('aquilone', 0.54, 3, 12), E('gabbiano', 0.66, 3, 9), E('zeppelin', 0.78, 2, 14), E('paracadutista', 0.88, 2, 14)],
+      deco: [['chain_post', 3], ['flag', 2], ['prickly_pear', 2], ['balloon', 1.2], ['gardjola', 0.6], ['skull_rock', 0.8]], decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Dwejra – Pietre in volo', 'Dwejra – Fliegende Steine', 'Dwejra – Piedras en vuelo'),
+          hills(R(30, 36), 1, 2),
+          run(10), jump(22, 0.9, 1.2, { frac: 0.6, landLen: 12, landDrop: 0.8, updraft: 4 }),
+          run(10), mark('arco'), rocks(22, 3, 0.5),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(12), bridge(22, 1),
+          run(10), mark('scala'), jump(24, 1, 0.6, { frac: 0.6, landLen: 10, landDrop: 0.6, updraft: 4 }),
+          run(8), jump(24, 1, 0.6, { frac: 0.6, landLen: 10, landDrop: 0.6, updraft: 4 }),
+          run(8), jump(26, 1.1, 1.2, { frac: 0.62, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), climb(4, 30), run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, updraft: 4 }),
+          run(10), turbo(),
+          run(12),
+          mega(28, 2.8, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'gru_del_porto', place: 'Grand Harbour – nel cielo', mapPos: { x: 24, y: 48 }, theme: 'isole', sky: true, arca: 0.3, storm: false, gravity: 0.68, par: 57,
+      name: { it: 'Grand Harbour – Le gru volanti', de: 'Grand Harbour – Die fliegenden Kräne', es: 'Grand Harbour – Las grúas voladoras' },
+      palette: pal(PAL_ISOLE, { skyBottom: '#f3d3a8', sun: '#ffd38a', far: '#a4a6b8', mid: '#9c8466' }), seed: 49091, difficulty: 10, topic: 'cielo', grammar: 'preposizioni', sea: null, chase: null, wind: W(-1, 2.5, 6, 0.3),
+      briefing: {
+        it: "Le gru del Grand Harbour hanno caricato navi per cento anni. Ora l'Arca le usa per caricare… Malta. Le banchine volano in fila, legate da catene, e i container pendono sopra il vuoto. I Corsari hanno messo zeppelin dappertutto. Ġużè dice che se riesci a passare il porto, vedrai la coffa del Gabbiere: la vedetta dell'Arca.",
+        de: "Die Kräne des Grand Harbour haben hundert Jahre lang Schiffe beladen. Jetzt benutzt die Arche sie, um … Malta zu verladen. Die Kais fliegen in einer Reihe, mit Ketten verbunden, und die Container hängen über dem Abgrund. Die Korsaren haben überall Zeppeline verteilt. Ġużè sagt: Wenn du den Hafen schaffst, siehst du den Mastkorb des Ausgucks: den Späher der Arche.",
+        es: "Las grúas del Grand Harbour han cargado barcos durante cien años. Ahora el Arca las usa para cargar… Malta. Los muelles vuelan en fila, atados con cadenas, y los contenedores cuelgan sobre el vacío. Los corsarios han puesto zepelines por todas partes. Ġużè dice que si consigues pasar el puerto, verás la cofa del Vigía: el centinela del Arca."
+      },
+      recommended: { it: "Un'arma che colpisce in alto: gli zeppelin non scendono a salutare.", de: 'Eine Waffe, die nach oben trifft: Die Zeppeline kommen nicht zum Grüßen herunter.', es: 'Un arma que dispare hacia arriba: los zepelines no bajan a saludar.' },
+      radioSrc: [
+        { f: 0.02, it: "Il porto! Mio zio lavorava su quella gru, la terza. Salutala da parte sua.", de: "Der Hafen! Mein Onkel hat auf diesem Kran gearbeitet, dem dritten. Grüß ihn von ihm.", es: "¡El puerto! Mi tío trabajaba en esa grúa, la tercera. Salúdala de su parte." },
+        { mark: 'banchina', before: 18, it: "Sopra la banchina, sotto la gru, dentro la nuvola. Tu stai in mezzo. Sempre in mezzo!", de: "Über dem Kai, unter dem Kran, in der Wolke. Du bleibst in der Mitte. Immer in der Mitte!", es: "Encima del muelle, debajo de la grúa, dentro de la nube. Tú quédate en medio. ¡Siempre en medio!" },
+        { f: 0.4, it: "Zeppelin a ore dodici! Quando vedi il cerchio rosso sulla strada, non starci sopra.", de: "Zeppelin auf zwölf Uhr! Wenn du den roten Kreis auf der Straße siehst, bleib nicht darauf.", es: "¡Zepelín a las doce! Cuando veas el círculo rojo en la carretera, no te quedes encima." },
+        { mark: 'container', before: 16, it: "Container rotti! Dentro c'erano pastizzi per tutta Malta. Ora volano. Che spreco.", de: "Kaputte Container! Darin waren Pastizzi für ganz Malta. Jetzt fliegen sie. Was für eine Verschwendung.", es: "¡Contenedores rotos! Dentro había pastizzi para toda Malta. Ahora vuelan. Qué desperdicio." },
+        { f: 0.9, it: "La vedo, la coffa del Gabbiere. È in cima a un albero di nave con le gambe. Le gambe!", de: "Ich sehe ihn, den Mastkorb des Ausgucks. Er sitzt oben auf einem Schiffsmast mit Beinen. Beinen!", es: "La veo, la cofa del Vigía. Está en lo alto de un mástil de barco con patas. ¡Con patas!" }
+      ],
+      enemySrc: [E('zeppelin', 0.08, 1, 10), E('gabbiano', 0.18, 3, 9), E('predone', 0.28, 2, 8), E('paracadutista', 0.38, 3, 12), E('zeppelin', 0.5, 2, 14), E('aquilone', 0.62, 2, 14), E('buggy', 0.72, 1, 10), E('paracadutista', 0.82, 2, 14), E('zeppelin', 0.9, 1, 10)],
+      deco: [['crane', 2.5], ['chain_post', 3], ['flag', 2], ['balloon', 1], ['lamp', 1.5], ['wreck', 0.8]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Grand Harbour – Zona portuale', 'Grand Harbour – Hafengebiet', 'Grand Harbour – Zona portuaria'), deco('crane', 6),
+          hills(R(30, 36), 0.9, 2),
+          run(10), mark('banchina'), bridge(20, 0.8),
+          run(10), wrecks(2),
+          run(12), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), boostpad(5),
+          run(8), mark('container'), blocks(3, 1),
+          run(12), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(12), rickety(18, 1),
+          run(10), oil(14, 0.7),
+          run(10), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), bastion(5, { pad: 7 }),
+          run(12), turbo(),
+          run(10), bridge(16, 0.6),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'nido_gabbiere', place: 'La coffa', mapPos: { x: 16, y: 36 }, theme: 'isole', sky: true, arca: 0.35, storm: false, gravity: 0.66, par: 99,
+      name: { it: 'La coffa del Gabbiere', de: 'Der Mastkorb des Ausgucks', es: 'La cofa del Vigía' },
+      palette: pal(PAL_ISOLE, { skyTop: '#2c62b0', skyBottom: '#f6c98e', sun: '#ffc56a', mid: '#a7865c' }), seed: 50101, difficulty: 10, topic: 'cielo', grammar: 'imperativo', sea: null, chase: null, wind: W(-1, 2.5, 6, 0.3),
+      bossSrc: 'boss_gabbiere',
+      briefing: {
+        it: "In cima alle Isole Volanti c'è la coffa del Gabbiere: un vecchio albero di nave arrugginito che cammina su quattro gambe di gru. Lassù il Gabbiere guarda tutto con il suo cannocchiale enorme e avvisa l'Arca. Se lo batti, l'Arca diventa cieca. Attento: con il cannocchiale concentra il sole, lancia ancore e reti, e chiama i suoi gabbiani di latta.",
+        de: "Ganz oben auf den schwebenden Inseln ist der Mastkorb des Ausgucks: ein alter, rostiger Schiffsmast, der auf vier Kranbeinen läuft. Von dort beobachtet der Ausguck alles mit seinem riesigen Fernrohr und warnt die Arche. Wenn du ihn besiegst, wird die Arche blind. Vorsicht: Mit dem Fernrohr bündelt er die Sonne, er wirft Anker und Netze und ruft seine Blechmöwen.",
+        es: "En lo alto de las Islas Voladoras está la cofa del Vigía: un viejo mástil de barco oxidado que camina sobre cuatro patas de grúa. Desde allí el Vigía lo mira todo con su catalejo enorme y avisa al Arca. Si lo vences, el Arca se queda ciega. Cuidado: con el catalejo concentra el sol, lanza anclas y redes y llama a sus gaviotas de hojalata."
+      },
+      recommended: { it: 'Armatura e velocità: dove il sole brucia la strada, non fermarti.', de: 'Panzerung und Tempo: Wo die Sonne die Straße verbrennt, halte nicht an.', es: 'Armadura y velocidad: donde el sol quema la carretera, no te pares.' },
+      radioSrc: [
+        { f: 0.02, it: "Qui Ġużè. Ho portato Nonna in terrazza col binocolo. Dice che il Gabbiere ha la faccia di suo cugino.", de: "Hier Ġużè. Ich habe Nonna mit dem Fernglas auf die Terrasse gebracht. Sie sagt, der Ausguck hat das Gesicht ihres Cousins.", es: "Aquí Ġużè. He llevado a Nonna a la terraza con los prismáticos. Dice que el Vigía tiene la cara de su primo." },
+        { f: 0.32, it: "Prendi le ventole, salta lontano e non guardare giù. Giù ci sono solo nuvole. Ok, guarda pure.", de: "Nimm die Ventilatoren mit, spring weit und schau nicht nach unten. Unten sind nur Wolken. Na gut, schau ruhig.", es: "Aprovecha los ventiladores, salta lejos y no mires abajo. Abajo solo hay nubes. Vale, mira si quieres." },
+        { mark: 'arena0', before: 30, it: "Ecco lo stuffat di Nonna, l'ha mandato con un piccione. Mangialo prima della coffa!", de: "Da ist Nonnas Eintopf, sie hat ihn mit einer Taube geschickt. Iss ihn vor dem Mastkorb!", es: "Ahí está el stuffat de Nonna, lo ha mandado con una paloma. ¡Cómetelo antes de la cofa!" },
+        { mark: 'arena0', before: -8, it: "Il Gabbiere! Quando il cannocchiale si spegne e la coffa scende, colpiscilo!", de: "Der Ausguck! Wenn das Fernrohr erlischt und der Mastkorb herunterkommt, triff ihn!", es: "¡El Vigía! Cuando el catalejo se apague y la cofa baje, ¡golpéalo!" }
+      ],
+      enemySrc: [E('gabbiano', 0.08, 3, 9), E('aquilone', 0.18, 2, 14), E('zeppelin', 0.28, 1, 10), E('paracadutista', 0.38, 2, 14), E('gabbiano', 0.48, 3, 9), E('aquilone', 0.58, 2, 14), E('zeppelin', 0.66, 1, 10)],
+      deco: DECO_ISOLE, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('La coffa – Vedetta dell\'Arca', 'Der Mastkorb – Späher der Arche', 'La cofa – Vigía del Arca'),
+          hills(R(30, 36), 1.1, 2),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), whoops(5, 0.45, 4.4),
+          run(12), bridge(20, 0.9),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34), turbo(),
+          run(10), rocks(20, 3, 0.5),
+          run(12), jump(26, 1.1, 1.8, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(14), S('boss'),
+          arena(200, 4)
+        ];
+      }
+    },
+    // ================================================================ Capitolo VIII · La Tempesta
+    {
+      id: 'fronte_temporale', place: 'Il fronte', mapPos: { x: 36, y: 28 }, theme: 'tempesta', sky: true, arca: 0.4, storm: true, gravity: 0.70, par: 54,
+      name: { it: 'Il fronte del temporale', de: 'Die Gewitterfront', es: 'El frente de la tormenta' },
+      palette: pal(PAL_TEMP), seed: 51111, difficulty: 10, topic: 'cielo', grammar: 'futuro', sea: null, chase: null, wind: STORM_WIND,
+      briefing: {
+        it: "Il Gabbiere è caduto e l'Arca non vede più bene. Allora si nasconde: ha acceso una tempesta intorno a sé. Davanti a te c'è un muro di nuvole nere, fulmini e vento che cambia ogni secondo. Le raffiche ti spingeranno avanti e indietro. I nembi di ruggine, piccole nuvole cattive, colpiranno la strada con i fulmini: guarda dove si illumina e scappa.",
+        de: "Der Ausguck ist gefallen, und die Arche sieht nicht mehr gut. Also versteckt sie sich: Sie hat einen Sturm um sich herum entfacht. Vor dir steht eine Wand aus schwarzen Wolken, Blitzen und Wind, der sich jede Sekunde dreht. Die Böen werden dich vor und zurück schieben. Die Rost-Gewitterwolken, kleine böse Wolken, werden mit Blitzen auf die Straße schlagen: Schau, wo es aufleuchtet, und hau ab.",
+        es: "El Vigía ha caído y el Arca ya no ve bien. Así que se esconde: ha encendido una tormenta a su alrededor. Delante de ti hay un muro de nubes negras, rayos y un viento que cambia cada segundo. Las ráfagas te empujarán hacia delante y hacia atrás. Las nubes de óxido, pequeñas nubes malas, golpearán la carretera con rayos: mira dónde se ilumina y escapa."
+      },
+      recommended: { it: 'Peso e aderenza: le raffiche alzano le bici leggere.', de: 'Gewicht und Grip: Die Böen heben leichte Räder an.', es: 'Peso y agarre: las ráfagas levantan las bicis ligeras.' },
+      radioSrc: [
+        { f: 0.02, it: "Qui Ġużè… la radio fa krrrr. Se senti krrrr, sono io. Se senti BUM, è un fulmine.", de: "Hier Ġużè … das Funkgerät macht krrrr. Wenn du krrrr hörst, bin ich das. Wenn du BUMM hörst, ist es ein Blitz.", es: "Aquí Ġużè… la radio hace krrrr. Si oyes krrrr, soy yo. Si oyes BUM, es un rayo." },
+        { mark: 'raffica', before: 16, it: "Raffica in arrivo! Il vento ti spingerà indietro: tieni il gas e la testa bassa.", de: "Böe im Anmarsch! Der Wind wird dich zurückdrücken: Halt das Gas und den Kopf unten.", es: "¡Llega una ráfaga! El viento te empujará hacia atrás: mantén el gas y la cabeza baja." },
+        { f: 0.45, it: "Nonna ha chiuso le finestre e acceso le candele. Dice che domani pioverà ruggine. Ha sempre ragione, purtroppo.", de: "Nonna hat die Fenster zugemacht und Kerzen angezündet. Sie sagt, morgen wird es Rost regnen. Leider hat sie immer recht.", es: "Nonna ha cerrado las ventanas y ha encendido velas. Dice que mañana lloverá óxido. Por desgracia, siempre tiene razón." },
+        { mark: 'ponte', before: 18, it: "Il ponte di catene balla col vento. Aspetta la raffica a favore, poi vai!", de: "Die Kettenbrücke tanzt im Wind. Warte auf die Rückenwind-Böe, dann los!", es: "El puente de cadenas baila con el viento. Espera la ráfaga a favor y luego ¡adelante!" },
+        { f: 0.9, it: "Oltre il fronte c'è una vecchia pista. Ta' Qali. Lì atterreranno i tuoi pensieri. E tu, spero.", de: "Hinter der Front liegt eine alte Piste. Ta' Qali. Dort werden deine Gedanken landen. Und du, hoffe ich.", es: "Detrás del frente hay una vieja pista. Ta' Qali. Allí aterrizarán tus pensamientos. Y tú, espero." }
+      ],
+      enemySrc: [E('nembo', 0.1, 1, 12), E('aquilone', 0.2, 2, 14), E('nembo', 0.3, 2, 16), E('arpionista', 0.42, 1, 10), E('gabbiano', 0.52, 3, 9), E('nembo', 0.62, 2, 16), E('aquilone', 0.74, 2, 14), E('arpionista', 0.86, 1, 10)],
+      deco: DECO_TEMP, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Attenzione: fronte temporalesco', 'Achtung: Gewitterfront', 'Atención: frente de tormenta'), deco('lightning_rod', 6),
+          hills(R(32, 38), 1, 2),
+          run(10), jump(24, 1, 1.4, { frac: 0.6, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), mark('raffica'), SG('Raffiche di vento', 'Windböen', 'Ráfagas de viento'), gust(46, -4.5),
+          run(10), whoops(6, 0.45, 4.4),
+          run(12), mark('ponte'), bridge(20, 1),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(10), rocks(24, 4, 0.55),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), gust(40, 5),
+          run(10), climb(4, 30), run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, updraft: 4 }),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'pioggia_ta_qali', place: "Ta' Qali – nel cielo", mapPos: { x: 46, y: 40 }, theme: 'tempesta', sky: true, arca: 0.5, storm: true, gravity: 0.68, par: 54,
+      name: { it: "Ta' Qali – La pista nella pioggia", de: "Ta' Qali – Die Piste im Regen", es: "Ta' Qali – La pista bajo la lluvia" },
+      palette: pal(PAL_TEMP, { skyBottom: '#5e6c7e', groundTop: '#8e8a80' }), seed: 52121, difficulty: 10, topic: 'cielo', grammar: 'riflessivi', sea: null, chase: null, wind: STORM_WIND,
+      briefing: {
+        it: "Ta' Qali era un aeroporto durante la guerra, poi un mercato di artigiani e un grande parco. Ora la pista vola in mezzo al temporale, lucida di pioggia. Sull'asfalto bagnato le ruote scivolano e i freni si svegliano tardi. Gli arpionisti dell'Arca ti seguono con le loro scialuppe volanti: se ti agganciano, frena per tagliare la corda.",
+        de: "Ta' Qali war im Krieg ein Flugplatz, dann ein Handwerkermarkt und ein großer Park. Jetzt fliegt die Piste mitten im Gewitter, glänzend vom Regen. Auf dem nassen Asphalt rutschen die Räder, und die Bremsen wachen spät auf. Die Harpuniere der Arche folgen dir mit ihren fliegenden Booten: Wenn sie dich einhaken, brems, um das Seil zu kappen.",
+        es: "Ta' Qali fue un aeropuerto durante la guerra, luego un mercado de artesanos y un gran parque. Ahora la pista vuela en medio de la tormenta, brillante de lluvia. Sobre el asfalto mojado las ruedas resbalan y los frenos se despiertan tarde. Los arponeros del Arca te siguen con sus esquifes voladores: si te enganchan, frena para cortar la cuerda."
+      },
+      recommended: { it: 'Gomme che tengono e freni forti: la pista è uno specchio.', de: 'Reifen mit Grip und starke Bremsen: Die Piste ist ein Spiegel.', es: 'Neumáticos que agarren y frenos fuertes: la pista es un espejo.' },
+      radioSrc: [
+        { f: 0.02, it: "Ta' Qali! Ci compravo i vetri soffiati per Nonna. Ora piove su tutto. Anche su di me, dentro l'officina.", de: "Ta' Qali! Dort habe ich mundgeblasenes Glas für Nonna gekauft. Jetzt regnet es auf alles. Auch auf mich, in der Werkstatt.", es: "¡Ta' Qali! Allí compraba vidrio soplado para Nonna. Ahora llueve sobre todo. También sobre mí, dentro del taller." },
+        { mark: 'pista', before: 16, it: "Pista bagnata! Non ti fermare di colpo: ti giri come una trottola.", de: "Nasse Piste! Halte nicht plötzlich an: Du drehst dich wie ein Kreisel.", es: "¡Pista mojada! No te pares de golpe: girarás como una peonza." },
+        { f: 0.42, it: "Un arpionista! Se senti lo strappo, frena e la corda si spezza. Poi riparti.", de: "Ein Harpunier! Wenn du den Ruck spürst, brems, und das Seil reißt. Dann fahr wieder los.", es: "¡Un arponero! Si notas el tirón, frena y la cuerda se rompe. Luego arranca otra vez." },
+        { mark: 'hangar', before: 18, it: "Un vecchio hangar senza tetto. Lì dentro almeno non ti piove in testa. Per dieci metri.", de: "Ein alter Hangar ohne Dach. Da drin regnet es dir wenigstens nicht auf den Kopf. Für zehn Meter.", es: "Un viejo hangar sin techo. Ahí dentro por lo menos no te llueve en la cabeza. Durante diez metros." },
+        { f: 0.9, it: "Nonna si è messa il cappotto per guardarti alla radio. Alla radio! Si emoziona.", de: "Nonna hat sich den Mantel angezogen, um dir im Radio zuzuschauen. Im Radio! Sie ist aufgeregt.", es: "Nonna se ha puesto el abrigo para verte por la radio. ¡Por la radio! Se emociona." }
+      ],
+      enemySrc: [E('arpionista', 0.1, 1, 10), E('nembo', 0.2, 2, 16), E('aquilone', 0.3, 2, 14), E('predone', 0.4, 3, 7), E('arpionista', 0.5, 1, 10), E('nembo', 0.6, 2, 16), E('zeppelin', 0.7, 1, 10), E('arpionista', 0.8, 2, 12), E('nembo', 0.9, 1, 12)],
+      deco: [['windsock', 3], ['hangar_lamp', 2.5], ['lightning_rod', 1.5], ['flag', 1.5], ['chain_post', 1.5], ['wreck', 0.6]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG("Ta' Qali – Pista di decollo", "Ta' Qali – Startbahn", "Ta' Qali – Pista de despegue"), deco('windsock', 6),
+          run(30, 0.02), mark('pista'), SG('Pista bagnata – Strada sdrucciolevole', 'Nasse Piste – Schleudergefahr', 'Pista mojada – Calzada resbaladiza'), oil(22, 0.6),
+          run(12), boostpad(5),
+          run(10), jump(24, 1, 1.4, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), wrecks(2),
+          run(12), mark('hangar'), SG('Hangar – Accendere i fari', 'Hangar – Licht einschalten', 'Hangar – Encender las luces'),
+          tunnel(36, 1, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), whoops(6, 0.5, 4.4),
+          run(12), rickety(18, 1),
+          run(10), gust(40, -4),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), oil(14, 0.7),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'occhio_ciclone', place: 'Il ciclone', mapPos: { x: 54, y: 28 }, theme: 'tempesta', sky: true, arca: 0.55, storm: true, gravity: 0.66, par: 57,
+      name: { it: "L'occhio del ciclone", de: 'Das Auge des Zyklons', es: 'El ojo del ciclón' },
+      palette: pal(PAL_TEMP, { skyTop: '#101626', skyBottom: '#6c7c90', sun: '#e8f0ff', mid: '#4c535d' }), seed: 53131, difficulty: 10, topic: 'cielo', grammar: 'condizionale', sea: null, chase: null, wind: W(-2, 5, 4, 0.6),
+      briefing: {
+        it: "Al centro della tempesta c'è l'occhio del ciclone: un cerchio di cielo calmo, con il sole, e intorno un muro di vento che gira. Ci entri dal lato dove il vento soffia contro, attraversi la calma e esci dal lato dove ti spinge. Nell'occhio i pezzi di Malta girano in tondo come piatti in una lavatrice. Sarebbe bello… se non fosse pericolosissimo.",
+        de: "In der Mitte des Sturms liegt das Auge des Zyklons: ein Kreis aus ruhigem Himmel, mit Sonne, und rundherum eine Wand aus kreisendem Wind. Du fährst auf der Seite hinein, wo der Wind dir entgegenbläst, durchquerst die Ruhe und kommst auf der Seite heraus, wo er dich schiebt. Im Auge drehen sich die Stücke von Malta im Kreis wie Teller in einer Waschmaschine. Es wäre schön … wenn es nicht so gefährlich wäre.",
+        es: "En el centro de la tormenta está el ojo del ciclón: un círculo de cielo tranquilo, con sol, y alrededor un muro de viento que gira. Entras por el lado donde el viento sopla en contra, cruzas la calma y sales por el lado donde te empuja. En el ojo los trozos de Malta giran en redondo como platos en una lavadora. Sería bonito… si no fuera tan peligroso."
+      },
+      recommended: { it: 'Un motore potente: il vento contro ti mangia la velocità.', de: 'Ein starker Motor: Der Gegenwind frisst dir das Tempo.', es: 'Un motor potente: el viento en contra se come tu velocidad.' },
+      radioSrc: [
+        { f: 0.02, it: "Se fossi in te, terrei il gas fino all'occhio. Se fossi in me, starei a casa. Ma io sono io.", de: "Wenn ich du wäre, würde ich bis zum Auge Gas geben. Wenn ich ich wäre, würde ich zu Hause bleiben. Aber ich bin ja ich.", es: "Si yo fuera tú, mantendría el gas hasta el ojo. Si yo fuera yo, me quedaría en casa. Pero yo soy yo." },
+        { mark: 'muro', before: 16, it: "Il muro di vento! Ti spingerebbe giù dall'isola, se lo lasciassi fare. Non lasciarlo fare.", de: "Die Windwand! Sie würde dich von der Insel schieben, wenn du sie ließest. Lass sie nicht.", es: "¡El muro de viento! Te empujaría fuera de la isla, si le dejaras. No le dejes." },
+        { mark: 'occhio', before: 12, it: "Silenzio… sei nell'occhio. Senti? Gli uccelli. Anche loro si sono nascosti qui.", de: "Stille … du bist im Auge. Hörst du? Die Vögel. Auch sie haben sich hier versteckt.", es: "Silencio… estás en el ojo. ¿Oyes? Los pájaros. También ellos se han escondido aquí." },
+        { f: 0.66, it: "Nonna direbbe: «Ogni tempesta finisce.» Poi direbbe: «Mangia.» Lo dice sempre.", de: "Nonna würde sagen: „Jeder Sturm geht vorbei.“ Dann würde sie sagen: „Iss.“ Das sagt sie immer.", es: "Nonna diría: «Toda tormenta termina.» Luego diría: «Come.» Siempre lo dice." },
+        { f: 0.92, it: "Ora il vento ti spinge! Vorrei avere la tua bici. No, non è vero.", de: "Jetzt schiebt dich der Wind! Ich hätte gern dein Rad. Nein, stimmt nicht.", es: "¡Ahora el viento te empuja! Me gustaría tener tu bici. No, no es verdad." }
+      ],
+      enemySrc: [E('nembo', 0.08, 2, 16), E('aquilone', 0.18, 3, 12), E('arpionista', 0.3, 1, 10), E('nembo', 0.42, 2, 16), E('gabbiano', 0.5, 3, 9), E('zeppelin', 0.6, 1, 10), E('nembo', 0.7, 3, 14), E('aquilone', 0.8, 2, 14), E('arpionista', 0.9, 1, 10)],
+      deco: DECO_TEMP, decoStep: 11,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Pericolo – Ciclone', 'Gefahr – Zyklon', 'Peligro – Ciclón'),
+          hills(R(30, 36), 1, 2),
+          run(10), mark('muro'), SG('Attenzione: vento forte', 'Achtung: starker Wind', 'Atención: viento fuerte'), gust(50, -5),
+          run(10), jump(24, 1, 1.4, { frac: 0.6, landLen: 12, landDrop: 1, updraft: 5 }),
+          run(10), rocks(22, 3, 0.55),
+          run(12), bridge(22, 1.1),
+          run(10), mark('occhio'), hills(R(40, 46), 1.6, 2),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34), turbo(),
+          run(10), whoops(6, 0.5, 4.4),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), gust(50, 5.5),
+          run(10), bastion(5, { pad: 7 }),
+          run(12), rickety(16, 0.8),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'hal_far_cielo', place: 'Ħal Far – nel cielo', mapPos: { x: 62, y: 42 }, theme: 'tempesta', sky: true, arca: 0.62, storm: true, gravity: 0.66, par: 58,
+      name: { it: 'Ħal Far – Gli hangar nella tempesta', de: 'Ħal Far – Die Hangars im Sturm', es: 'Ħal Far – Los hangares en la tormenta' },
+      palette: pal(PAL_TEMP, { ground: '#625c52', groundTop: '#8c8475', mid: '#575049' }), seed: 54141, difficulty: 10, topic: 'cielo', grammar: 'pronomi', sea: null, chase: null, wind: STORM_WIND,
+      briefing: {
+        it: "Ħal Far era un piccolo campo d'aviazione nel sud di Malta. L'Arca l'ha sollevato con tutti gli hangar, e ora i Corsari ci tengono le loro scialuppe volanti. Dentro gli hangar è buio e ci sono arpionisti dappertutto. Fuori il temporale peggiora. Ġużè ha sentito alla radio un vecchio motore che tossisce, lontano. Dice che sono tre. E che non sono dei Corsari.",
+        de: "Ħal Far war ein kleiner Flugplatz im Süden von Malta. Die Arche hat ihn mit allen Hangars hochgehoben, und jetzt bewahren die Korsaren dort ihre fliegenden Boote auf. In den Hangars ist es dunkel, und überall sind Harpuniere. Draußen wird das Gewitter schlimmer. Ġużè hat im Funk einen alten Motor husten hören, weit weg. Er sagt, es sind drei. Und dass sie nicht zu den Korsaren gehören.",
+        es: "Ħal Far era un pequeño aeródromo en el sur de Malta. El Arca lo ha levantado con todos los hangares, y ahora los corsarios guardan allí sus esquifes voladores. Dentro de los hangares está oscuro y hay arponeros por todas partes. Fuera la tormenta empeora. Ġużè ha oído por la radio un viejo motor que tose, lejos. Dice que son tres. Y que no son de los corsarios."
+      },
+      recommended: { it: "Fari e un'arma veloce: negli hangar gli arpionisti ti aspettano.", de: 'Scheinwerfer und eine schnelle Waffe: In den Hangars warten die Harpuniere.', es: 'Faros y un arma rápida: en los hangares te esperan los arponeros.' },
+      radioSrc: [
+        { f: 0.02, it: "Ħal Far. Te lo dico subito: gli hangar sono bui. Accendi il faro. Te lo ripeto: accendilo.", de: "Ħal Far. Ich sag's dir gleich: Die Hangars sind dunkel. Schalt den Scheinwerfer ein. Ich sag's dir noch mal: Schalt ihn ein.", es: "Ħal Far. Te lo digo ya: los hangares están oscuros. Enciende el faro. Te lo repito: enciéndelo." },
+        { mark: 'hangar1', before: 18, it: "Primo hangar! Se un arpionista ti aggancia, non lo seguire: frena e lascialo andare.", de: "Erster Hangar! Wenn dich ein Harpunier einhakt, folg ihm nicht: brems und lass ihn ziehen.", es: "¡Primer hangar! Si un arponero te engancha, no lo sigas: frena y déjalo ir." },
+        { f: 0.46, it: "Nonna ti ha fatto un amuleto contro i fulmini. È un cucchiaio di legno. Dice che funziona. Le credo.", de: "Nonna hat dir ein Amulett gegen Blitze gemacht. Es ist ein Holzlöffel. Sie sagt, er wirkt. Ich glaube ihr.", es: "Nonna te ha hecho un amuleto contra los rayos. Es una cuchara de madera. Dice que funciona. Yo la creo." },
+        { mark: 'hangar2', before: 18, it: "Il secondo hangar è più lungo. Ci sono i motori delle scialuppe: non toccarli, scottano.", de: "Der zweite Hangar ist länger. Da stehen die Motoren der Boote: Fass sie nicht an, sie sind heiß.", es: "El segundo hangar es más largo. Están los motores de los esquifes: no los toques, queman." },
+        { f: 0.9, it: "Li senti? Tre motori vecchi, nella nuvola. Li conosco. Li conosceva mio nonno. Preparati.", de: "Hörst du sie? Drei alte Motoren, in der Wolke. Ich kenne sie. Mein Großvater kannte sie. Mach dich bereit.", es: "¿Los oyes? Tres motores viejos, en la nube. Los conozco. Los conocía mi abuelo. Prepárate." }
+      ],
+      enemySrc: [E('arpionista', 0.08, 1, 10), E('nembo', 0.18, 2, 16), E('predone', 0.28, 3, 7), E('arpionista', 0.4, 2, 12), E('aquilone', 0.5, 2, 14), E('nembo', 0.6, 2, 16), E('arpionista', 0.72, 1, 10), E('zeppelin', 0.82, 1, 10), E('nembo', 0.9, 2, 16)],
+      deco: [['hangar_lamp', 3], ['windsock', 2], ['lightning_rod', 2], ['flag', 1], ['chain_post', 1.5], ['wreck', 0.8]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Ħal Far – Aerodromo', 'Ħal Far – Flugplatz', 'Ħal Far – Aeródromo'), deco('hangar_lamp', 6),
+          hills(R(30, 36), 0.9, 2),
+          run(12), mark('hangar1'), SG('Hangar – Accendere i fari', 'Hangar – Licht einschalten', 'Hangar – Encender las luces'),
+          tunnel(40, 1.2, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), gust(42, -4.5),
+          run(10), wrecks(2),
+          run(12), bridge(20, 1),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(14), mark('hangar2'),
+          tunnel(52, 1.5, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), whoops(6, 0.5, 4.4),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'cielo_1940', place: 'Il cielo del 1940', mapPos: { x: 56, y: 56 }, theme: 'tempesta', sky: true, arca: 0.7, storm: true, gravity: 0.64, par: 129,
+      name: { it: 'Il cielo del 1940', de: 'Der Himmel von 1940', es: 'El cielo de 1940' },
+      palette: pal(PAL_TEMP, { skyTop: '#1a1f2e', skyBottom: '#8a7a6a', sun: '#ffe0a0', far: '#3e4656' }), seed: 55151, difficulty: 10, topic: 'cielo', grammar: 'congiuntivo', sea: null, chase: null, wind: STORM_WIND,
+      bossSrc: 'boss_gladiatori',
+      briefing: {
+        it: "Nell'estate del 1940 Malta aveva soltanto tre vecchi biplani per difendersi. La gente li chiamava Fede, Speranza e Carità. Volavano ogni giorno, e l'isola non si arrese. L'Arca li ha ripescati dal mare e li ha legati con la ruggine: ora sono tre fantasmi che non ricordano più chi sono. Bisogna che tu li liberi. Non odiarli: aiutali a ricordare.",
+        de: "Im Sommer 1940 hatte Malta nur drei alte Doppeldecker, um sich zu verteidigen. Die Leute nannten sie Glaube, Hoffnung und Liebe. Sie flogen jeden Tag, und die Insel gab nicht auf. Die Arche hat sie aus dem Meer gefischt und mit Rost gefesselt: Jetzt sind sie drei Gespenster, die nicht mehr wissen, wer sie sind. Du musst sie befreien. Hasse sie nicht: Hilf ihnen, sich zu erinnern.",
+        es: "En el verano de 1940 Malta solo tenía tres viejos biplanos para defenderse. La gente los llamaba Fe, Esperanza y Caridad. Volaban cada día, y la isla no se rindió. El Arca los ha sacado del mar y los ha atado con óxido: ahora son tres fantasmas que ya no recuerdan quiénes son. Hace falta que los liberes. No los odies: ayúdalos a recordar."
+      },
+      recommended: { it: "Velocità per le loro picchiate e un'arma che colpisce in aria.", de: 'Tempo gegen ihre Sturzflüge und eine Waffe, die in der Luft trifft.', es: 'Velocidad para sus picados y un arma que acierte en el aire.' },
+      radioSrc: [
+        { f: 0.02, it: "Mio nonno li vedeva volare dal tetto di casa. Diceva che bastava guardarli per non avere paura.", de: "Mein Großvater hat sie vom Hausdach aus fliegen sehen. Er sagte, man musste sie nur anschauen, um keine Angst zu haben.", es: "Mi abuelo los veía volar desde el tejado de casa. Decía que bastaba con mirarlos para no tener miedo." },
+        { f: 0.3, it: "Nonna vuole che tu sia gentile con loro. Credo che abbia ragione. Ma schiva le bombe, eh.", de: "Nonna will, dass du nett zu ihnen bist. Ich glaube, sie hat recht. Aber weich den Bomben aus, ja.", es: "Nonna quiere que seas amable con ellos. Creo que tiene razón. Pero esquiva las bombas, eh." },
+        { mark: 'arena0', before: 30, it: "L'ultima pentola di stuffat del capitolo. Mangia, poi vai a liberarli.", de: "Der letzte Topf Eintopf in diesem Kapitel. Iss, dann geh und befrei sie.", es: "La última olla de stuffat del capítulo. Come y luego ve a liberarlos." },
+        { mark: 'arena0', before: -8, it: "Eccoli, in formazione! Quando uno scende basso e si ferma, colpiscilo: la ruggine si spezza.", de: "Da sind sie, in Formation! Wenn einer tief herunterkommt und stehen bleibt, triff ihn: Der Rost zerbricht.", es: "¡Ahí están, en formación! Cuando uno baje y se pare, golpéalo: el óxido se rompe." }
+      ],
+      enemySrc: [E('nembo', 0.08, 2, 16), E('arpionista', 0.18, 1, 10), E('aquilone', 0.28, 2, 14), E('nembo', 0.38, 2, 16), E('zeppelin', 0.48, 1, 10), E('arpionista', 0.58, 2, 12), E('nembo', 0.66, 2, 16)],
+      deco: [['windsock', 2.5], ['flag', 2], ['lightning_rod', 2], ['hangar_lamp', 1.5], ['chain_post', 1.5]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Malta 1940 – Non si arrende', 'Malta 1940 – Gibt nicht auf', 'Malta 1940 – No se rinde'),
+          hills(R(30, 36), 1, 2),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), gust(40, -4.5),
+          run(10), bridge(22, 1.1),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34), turbo(),
+          run(10), rocks(22, 3, 0.55),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), whoops(6, 0.5, 4.4),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(14), S('boss'),
+          arena(200, 4)
+        ];
+      }
+    },
+    // ================================================================ Capitolo IX · L'Arca della Ruggine
+    {
+      id: 'arca_ponte', place: "L'Arca – il ponte", mapPos: { x: 70, y: 64 }, theme: 'arca', sky: true, arca: 1, storm: false, gravity: 0.64, par: 54,
+      name: { it: "L'Arca – Il ponte di volo", de: 'Die Arche – Das Flugdeck', es: 'El Arca – La cubierta de vuelo' },
+      palette: pal(PAL_ARCA), seed: 56161, difficulty: 10, topic: 'cielo', grammar: 'presente', sea: null, chase: null, wind: ARCA_WIND,
+      briefing: {
+        it: "I tre biplani sono liberi e ti hanno aperto la strada: sei atterrato sull'Arca della Ruggine! Il ponte di volo è lungo come Sliema, fatto di lamiere, bulloni e catene. Sotto le lamiere girano motori che fanno tremare tutto. Qui e là i motori anti-gravità creano zone dove pesi ancora meno: la bici galleggia. I Corsari arrivano col paracadute. Benvenuto a casa loro.",
+        de: "Die drei Doppeldecker sind frei und haben dir den Weg geöffnet: Du bist auf der Rost-Arche gelandet! Das Flugdeck ist so lang wie Sliema, aus Blech, Bolzen und Ketten. Unter dem Blech drehen sich Motoren, die alles zittern lassen. Hier und da erzeugen die Antigravitationsmotoren Zonen, in denen du noch weniger wiegst: Das Rad schwebt. Die Korsaren kommen mit dem Fallschirm. Willkommen bei ihnen zu Hause.",
+        es: "Los tres biplanos son libres y te han abierto el camino: ¡has aterrizado en el Arca del Óxido! La cubierta de vuelo es tan larga como Sliema, hecha de chapas, tornillos y cadenas. Debajo de las chapas giran motores que lo hacen temblar todo. Aquí y allá los motores antigravedad crean zonas donde pesas aún menos: la bici flota. Los corsarios llegan en paracaídas. Bienvenido a su casa."
+      },
+      recommended: { it: "Armatura: sul ponte dell'Arca ti sparano da ogni parte.", de: 'Panzerung: Auf dem Deck der Arche schießt man von überall auf dich.', es: 'Armadura: en la cubierta del Arca te disparan desde todas partes.' },
+      radioSrc: [
+        { f: 0.02, it: "Sei SULL'Arca? Nonna dice di pulirti le scarpe prima di entrare. Anche se è una fortezza nemica.", de: "Du bist AUF der Arche? Nonna sagt, du sollst dir die Schuhe abputzen, bevor du reingehst. Auch wenn es eine feindliche Festung ist.", es: "¿Estás EN el Arca? Nonna dice que te limpies los zapatos antes de entrar. Aunque sea una fortaleza enemiga." },
+        { mark: 'antigrav', before: 16, it: "Zona anti-gravità! La bici galleggia: non dare troppo gas, o voli via come un palloncino.", de: "Antigravitationszone! Das Rad schwebt: Gib nicht zu viel Gas, sonst fliegst du weg wie ein Luftballon.", es: "¡Zona antigravedad! La bici flota: no aceleres demasiado o saldrás volando como un globo." },
+        { f: 0.45, it: "Paracadutisti! Atterrano dove vedi il segno rosso. Passa prima o dopo, non durante.", de: "Fallschirmjäger! Sie landen da, wo du das rote Zeichen siehst. Fahr vorher oder nachher vorbei, nicht währenddessen.", es: "¡Paracaidistas! Aterrizan donde ves la marca roja. Pasa antes o después, no durante." },
+        { mark: 'lamiere', before: 18, it: "Le lamiere qui sono vecchie come me. Fanno lo stesso rumore delle mie ginocchia.", de: "Das Blech hier ist so alt wie ich. Es macht dasselbe Geräusch wie meine Knie.", es: "Las chapas aquí son tan viejas como yo. Hacen el mismo ruido que mis rodillas." },
+        { f: 0.9, it: "In fondo al ponte ci sono le torrette. Le senti girare? Io sì, da qui. Brutto segno.", de: "Am Ende des Decks stehen die Geschütztürme. Hörst du sie sich drehen? Ich schon, von hier aus. Schlechtes Zeichen.", es: "Al fondo de la cubierta están las torretas. ¿Las oyes girar? Yo sí, desde aquí. Mala señal." }
+      ],
+      enemySrc: [E('paracadutista', 0.08, 2, 14), E('torretta', 0.18, 1, 10), E('zeppelin', 0.28, 1, 10), E('paracadutista', 0.38, 3, 12), E('arpionista', 0.5, 1, 10), E('torretta', 0.6, 1, 10), E('paracadutista', 0.7, 2, 14), E('zeppelin', 0.8, 1, 10), E('predone', 0.9, 3, 7)],
+      deco: DECO_ARCA, decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Arca della Ruggine – Ponte di volo', 'Rost-Arche – Flugdeck', 'Arca del Óxido – Cubierta de vuelo'), deco('propeller', 6),
+          run(20, 0.02), boostpad(5),
+          run(10), jump(24, 1, 1.4, { frac: 0.6, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(12), mark('antigrav'), SG('Attenzione: gravità ridotta', 'Achtung: verringerte Schwerkraft', 'Atención: gravedad reducida'), lowg(50, 0.42, 5, 0.5),
+          run(10), mark('lamiere'), blocks(3, 1),
+          run(12), bridge(20, 0.9),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(10), stairs(8, 0.3, 1.5),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), lowg(40, 0.45, 4, 0.45),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'arca_torrette', place: "L'Arca – le torrette", mapPos: { x: 80, y: 54 }, theme: 'arca', sky: true, arca: 1, storm: false, gravity: 0.62, par: 56,
+      name: { it: "L'Arca – Le torrette", de: 'Die Arche – Die Geschütztürme', es: 'El Arca – Las torretas' },
+      palette: pal(PAL_ARCA, { skyBottom: '#b8582f', mid: '#6e3f2a' }), seed: 57171, difficulty: 10, topic: 'cielo', grammar: 'articoli', sea: null, chase: null, wind: ARCA_WIND,
+      briefing: {
+        it: "Il fianco dell'Arca è pieno di torrette: cannoni di ruggine che ruotano lenti e sparano granate sulla strada. Ogni granata cade dove vedi il segno: guardalo e cambia velocità. Tra una torretta e l'altra ci sono ponti di catene e passerelle sul vuoto. Ġużè ha contato le torrette col binocolo. Si è fermato a trenta. Poi ha smesso di contare.",
+        de: "Die Flanke der Arche ist voller Geschütztürme: Rostkanonen, die sich langsam drehen und Granaten auf die Straße schießen. Jede Granate fällt dorthin, wo du das Zeichen siehst: Schau hin und ändere dein Tempo. Zwischen den Türmen gibt es Kettenbrücken und Laufstege über dem Abgrund. Ġużè hat die Türme mit dem Fernglas gezählt. Bei dreißig hat er aufgehört. Dann hat er nicht mehr weitergezählt.",
+        es: "El costado del Arca está lleno de torretas: cañones de óxido que giran despacio y disparan granadas a la carretera. Cada granada cae donde ves la marca: mírala y cambia de velocidad. Entre una torreta y otra hay puentes de cadenas y pasarelas sobre el vacío. Ġużè ha contado las torretas con los prismáticos. Se ha parado en treinta. Luego ha dejado de contar."
+      },
+      recommended: { it: "Un motore che accelera forte: cambia ritmo e le granate cadono dietro di te.", de: 'Ein Motor, der kräftig beschleunigt: Ändere den Rhythmus, und die Granaten fallen hinter dir.', es: 'Un motor que acelere fuerte: cambia el ritmo y las granadas caerán detrás de ti.' },
+      radioSrc: [
+        { f: 0.02, it: "Le torrette! Hanno la mira di un piccione miope. Ma i piccioni miopi a volte prendono il bersaglio.", de: "Die Geschütztürme! Sie zielen wie eine kurzsichtige Taube. Aber kurzsichtige Tauben treffen manchmal.", es: "¡Las torretas! Tienen la puntería de una paloma miope. Pero las palomas miopes a veces aciertan." },
+        { mark: 'passerella', before: 18, it: "La passerella! Il ponte di catene è stretto. Lo stuffat dentro di te deve restare dentro di te.", de: "Der Laufsteg! Die Kettenbrücke ist schmal. Der Eintopf in dir muss in dir bleiben.", es: "¡La pasarela! El puente de cadenas es estrecho. El stuffat dentro de ti tiene que quedarse dentro de ti." },
+        { f: 0.45, it: "Il Fruttivendolo mi ha chiesto di te. Ha messo da parte un fico d'India per quando torni.", de: "Der Obsthändler hat nach dir gefragt. Er hat eine Kaktusfeige für dich zurückgelegt, wenn du zurückkommst.", es: "El frutero me ha preguntado por ti. Ha guardado un higo chumbo para cuando vuelvas." },
+        { mark: 'antigrav', before: 16, it: "Un'altra zona leggera. Respira. Galleggia. Poi giù, di nuovo sotto il fuoco.", de: "Noch eine leichte Zone. Atme. Schwebe. Dann runter, wieder unter Beschuss.", es: "Otra zona ligera. Respira. Flota. Luego abajo, otra vez bajo el fuego." },
+        { f: 0.9, it: "Sento i motori dell'Arca sotto di te. La sala macchine è vicina. Lì è caldo come d'agosto.", de: "Ich höre die Motoren der Arche unter dir. Der Maschinenraum ist nah. Dort ist es heiß wie im August.", es: "Oigo los motores del Arca debajo de ti. La sala de máquinas está cerca. Allí hace calor como en agosto." }
+      ],
+      enemySrc: [E('torretta', 0.08, 1, 10), E('paracadutista', 0.16, 2, 14), E('torretta', 0.26, 2, 24), E('zeppelin', 0.36, 1, 10), E('arpionista', 0.46, 1, 10), E('torretta', 0.56, 2, 24), E('paracadutista', 0.66, 3, 12), E('torretta', 0.78, 1, 10), E('zeppelin', 0.88, 1, 10)],
+      deco: [['deck_gun', 3], ['vent', 2], ['rust_pipe', 2], ['hangar_lamp', 1.5], ['flag', 1], ['propeller', 0.6]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Arca – Settore torrette', 'Arche – Geschützsektor', 'Arca – Sector de torretas'), deco('deck_gun', 6),
+          hills(R(30, 36), 0.8, 2),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 4 }),
+          run(10), blocks(3, 1.1),
+          run(12), mark('passerella'), rickety(20, 1),
+          run(10), wrecks(2),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(12), mark('antigrav'), lowg(46, 0.42, 5, 0.5),
+          run(34), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),   // room to land after the float before the run-up
+          run(10), bastion(5, { pad: 7 }),
+          run(12), bridge(18, 0.8),
+          run(10), turbo(),
+          run(10), oil(14, 0.7),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'arca_motori', place: "L'Arca – i motori", mapPos: { x: 72, y: 42 }, theme: 'arca', sky: true, arca: 1, storm: false, gravity: 0.62, par: 61,
+      name: { it: "L'Arca – La sala macchine", de: 'Die Arche – Der Maschinenraum', es: 'El Arca – La sala de máquinas' },
+      palette: pal(PAL_ARCA, { skyTop: '#1c0f12', skyBottom: '#9a4426', sun: '#ff8a4a', far: '#4a2620', mid: '#66341f' }), seed: 58181, difficulty: 10, topic: 'cielo', grammar: 'imperfetto', sea: null, chase: null, wind: ARCA_WIND,
+      briefing: {
+        it: "Dentro l'Arca c'è la sala macchine: un labirinto di tubi rossi, vapore, eliche giganti e motori anti-gravità che ronzano come api. Una volta queste macchine erano di navi normali: l'Arca le ha rubate da tutti i porti del Mediterraneo. Il vapore esce dai tubi all'improvviso, e le eliche spingono l'aria verso l'alto. Corri, e non toccare niente che brilla.",
+        de: "In der Arche liegt der Maschinenraum: ein Labyrinth aus roten Rohren, Dampf, riesigen Propellern und Antigravitationsmotoren, die wie Bienen summen. Früher gehörten diese Maschinen normalen Schiffen: Die Arche hat sie aus allen Häfen des Mittelmeers gestohlen. Der Dampf kommt plötzlich aus den Rohren, und die Propeller drücken die Luft nach oben. Fahr und fass nichts an, was leuchtet.",
+        es: "Dentro del Arca está la sala de máquinas: un laberinto de tubos rojos, vapor, hélices gigantes y motores antigravedad que zumban como abejas. Antes estas máquinas eran de barcos normales: el Arca las ha robado de todos los puertos del Mediterráneo. El vapor sale de los tubos de repente, y las hélices empujan el aire hacia arriba. Corre y no toques nada que brille."
+      },
+      recommended: { it: 'Batteria grande: la sala macchine è lunga e il vapore rallenta.', de: 'Großer Akku: Der Maschinenraum ist lang, und der Dampf bremst.', es: 'Batería grande: la sala de máquinas es larga y el vapor frena.' },
+      radioSrc: [
+        { f: 0.02, it: "Una sala macchine! Il paradiso di un meccanico. Se trovi una chiave del 13, prendila per me.", de: "Ein Maschinenraum! Das Paradies eines Mechanikers. Wenn du einen 13er-Schlüssel findest, nimm ihn für mich mit.", es: "¡Una sala de máquinas! El paraíso de un mecánico. Si encuentras una llave del 13, cógela para mí." },
+        { mark: 'tubi', before: 18, it: "Quando ero giovane lavoravo sulle navi. I motori erano così, ma puliti. E non volavano.", de: "Als ich jung war, habe ich auf Schiffen gearbeitet. Die Motoren waren so, aber sauber. Und sie flogen nicht.", es: "Cuando era joven trabajaba en los barcos. Los motores eran así, pero limpios. Y no volaban." },
+        { mark: 'antigrav', before: 16, it: "Il ronzio degli anti-gravità! Una volta facevo galleggiare le viti con una calamita. Questo è peggio.", de: "Das Summen der Antigravitation! Früher habe ich Schrauben mit einem Magneten schweben lassen. Das hier ist schlimmer.", es: "¡El zumbido de la antigravedad! Antes hacía flotar los tornillos con un imán. Esto es peor." },
+        { f: 0.62, it: "Nonna dice che faceva più caldo nella sua cucina ad agosto. Io non ci credo. Lei sì.", de: "Nonna sagt, in ihrer Küche war es im August heißer. Ich glaube das nicht. Sie schon.", es: "Nonna dice que en su cocina hacía más calor en agosto. Yo no me lo creo. Ella sí." },
+        { f: 0.9, it: "Dopo i motori ci sono gli hangar dell'Arca. E dopo gli hangar… il Cuore. Ci siamo quasi.", de: "Nach den Motoren kommen die Hangars der Arche. Und nach den Hangars … das Herz. Wir sind fast da.", es: "Después de los motores están los hangares del Arca. Y después de los hangares… el Corazón. Ya casi estamos." }
+      ],
+      enemySrc: [E('arpionista', 0.08, 1, 10), E('torretta', 0.18, 1, 10), E('paracadutista', 0.28, 2, 14), E('zeppelin', 0.38, 1, 10), E('torretta', 0.48, 2, 24), E('arpionista', 0.58, 2, 12), E('paracadutista', 0.68, 2, 14), E('nembo', 0.78, 1, 12), E('torretta', 0.88, 1, 10)],
+      deco: [['rust_pipe', 3.5], ['vent', 3], ['propeller', 1.5], ['hangar_lamp', 2], ['deck_gun', 0.5]], decoStep: 9,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Sala macchine – Vietato l\'ingresso', 'Maschinenraum – Zutritt verboten', 'Sala de máquinas – Prohibido el paso'), deco('rust_pipe', 6),
+          descent(4, 34),
+          run(10), mark('tubi'), SG('Hangar – Accendere i fari', 'Hangar – Licht einschalten', 'Hangar – Encender las luces'),
+          tunnel(40, 1.5, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 5 }),
+          run(10), stairs(8, -0.3, 1.4),
+          run(12), mark('antigrav'), lowg(50, 0.4, 6, 0.5),
+          run(10), pit(3),
+          run(12), bridge(20, 0.9),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(10), rocks(22, 3, 0.55),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), climb(4, 30), run(8, 0.03), drop(5, { landLen: 16, landDrop: 1.5, updraft: 5 }),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'arca_hangar', place: "L'Arca – gli hangar", mapPos: { x: 84, y: 30 }, theme: 'arca', sky: true, arca: 1, storm: false, gravity: 0.60, par: 62,
+      name: { it: "L'Arca – Gli hangar", de: 'Die Arche – Die Hangars', es: 'El Arca – Los hangares' },
+      palette: pal(PAL_ARCA, { skyBottom: '#ad5532', ground: '#5c4236', groundTop: '#93644a' }), seed: 59191, difficulty: 10, topic: 'cielo', grammar: 'passato_prossimo', sea: null, chase: null, wind: ARCA_WIND,
+      briefing: {
+        it: "Negli hangar dell'Arca i Corsari hanno costruito tutto: gli zeppelin, le scialuppe, i paracadute rattoppati, e i pezzi rubati a Malta, con le etichette. «Mdina, porta». «Valletta, bastione». «Sliema, panchina di Nonna». Questa è troppo. Attraversa gli hangar, apri le porte grandi e arriva al Cuore dell'Arca: lì ti aspetta l'Ammiraglio.",
+        de: "In den Hangars der Arche haben die Korsaren alles gebaut: die Zeppeline, die Boote, die geflickten Fallschirme, und dort liegen die von Malta gestohlenen Teile, mit Etiketten. „Mdina, Tor“. „Valletta, Bastion“. „Sliema, Nonnas Bank“. Das ist zu viel. Fahr durch die Hangars, öffne die großen Tore und erreiche das Herz der Arche: Dort wartet der Admiral auf dich.",
+        es: "En los hangares del Arca los corsarios lo han construido todo: los zepelines, los esquifes, los paracaídas remendados, y allí están las piezas robadas a Malta, con etiquetas. «Mdina, puerta». «La Valeta, bastión». «Sliema, banco de Nonna». Esto ya es demasiado. Cruza los hangares, abre las puertas grandes y llega al Corazón del Arca: allí te espera el Almirante."
+      },
+      recommended: { it: "Tutto il meglio che hai: dopo gli hangar non c'è più tempo per tornare in officina.", de: 'Alles Beste, was du hast: Nach den Hangars ist keine Zeit mehr für die Werkstatt.', es: 'Todo lo mejor que tengas: después de los hangares ya no hay tiempo para volver al taller.' },
+      radioSrc: [
+        { f: 0.02, it: "Hanno rubato la panchina di Nonna! Quella dove si siede a parlare col Fruttivendolo. Ora è personale.", de: "Sie haben Nonnas Bank geklaut! Die, auf der sie sitzt und mit dem Obsthändler redet. Jetzt ist es persönlich.", es: "¡Han robado el banco de Nonna! Ese donde se sienta a hablar con el frutero. Ahora es personal." },
+        { mark: 'hangar1', before: 18, it: "Primo hangar: zeppelin in costruzione. Se ne vedi uno con la vernice fresca, non toccarlo.", de: "Erster Hangar: Zeppeline im Bau. Wenn du einen mit frischer Farbe siehst, fass ihn nicht an.", es: "Primer hangar: zepelines en construcción. Si ves uno con la pintura fresca, no lo toques." },
+        { f: 0.42, it: "Hai visto quanti pezzi di Malta? Quando hai finito, li rimettiamo a posto. Io porto la colla.", de: "Hast du gesehen, wie viele Stücke von Malta? Wenn du fertig bist, setzen wir sie wieder ein. Ich bringe den Kleber.", es: "¿Has visto cuántos trozos de Malta? Cuando termines, los volvemos a poner en su sitio. Yo llevo el pegamento." },
+        { mark: 'antigrav', before: 16, it: "Ultima zona leggera prima del Cuore. Goditi il volo. Poi si fa sul serio.", de: "Letzte leichte Zone vor dem Herzen. Genieß den Flug. Dann wird es ernst.", es: "Última zona ligera antes del Corazón. Disfruta del vuelo. Luego va en serio." },
+        { f: 0.9, it: "La porta grande. Dietro c'è una luce rossa che pulsa. Il Cuore. Ci siamo, campione.", de: "Das große Tor. Dahinter pulsiert ein rotes Licht. Das Herz. Wir sind da, Champion.", es: "La puerta grande. Detrás hay una luz roja que late. El Corazón. Ya estamos, campeón." }
+      ],
+      enemySrc: [E('paracadutista', 0.08, 3, 12), E('arpionista', 0.18, 1, 10), E('torretta', 0.28, 1, 10), E('zeppelin', 0.38, 2, 14), E('paracadutista', 0.48, 2, 14), E('torretta', 0.58, 2, 24), E('arpionista', 0.68, 2, 12), E('zeppelin', 0.78, 1, 10), E('paracadutista', 0.88, 3, 12)],
+      deco: [['hangar_lamp', 3], ['vent', 2], ['rust_pipe', 2], ['balloon', 1], ['flag', 1], ['deck_gun', 1]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Hangar – Solo personale dell\'Arca', 'Hangar – Nur Personal der Arche', 'Hangar – Solo personal del Arca'),
+          hills(R(30, 36), 0.8, 2),
+          run(12), mark('hangar1'), SG('Hangar – Accendere i fari', 'Hangar – Licht einschalten', 'Hangar – Encender las luces'),
+          tunnel(44, 1.2, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 5 }),
+          run(10), wrecks(2),
+          run(12), rickety(20, 1),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34),
+          run(12), mark('antigrav'), lowg(48, 0.4, 5, 0.5),
+          run(12), tunnel(36, 1, { clearance: 3.8, kind: 'wall', style: 'hangar' }),
+          run(10), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), bastion(5, { pad: 7 }),
+          run(10), turbo(),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(32)
+        ];
+      }
+    },
+    {
+      id: 'cuore_arca', place: "L'Arca – il Cuore", mapPos: { x: 78, y: 16 }, theme: 'arca', sky: true, arca: 1, storm: false, gravity: 0.60, par: 107,
+      name: { it: "L'Arca – Il Cuore dell'Arca", de: 'Die Arche – Das Herz der Arche', es: 'El Arca – El Corazón del Arca' },
+      palette: pal(PAL_ARCA, { skyTop: '#1a0a0e', skyBottom: '#d0502a', sun: '#ff6a2a', far: '#5a2218', mid: '#7a3420' }), seed: 60201, difficulty: 10, topic: 'cielo', grammar: 'congiuntivo', sea: null, chase: null, wind: ARCA_WIND,
+      bossSrc: 'boss_ammiraglio',
+      briefing: {
+        it: "Il Cuore dell'Arca è un reattore di ruggine rosso e arancione, grande come una chiesa. Batte, e a ogni battito l'Arca sale un po' di più. Davanti al Cuore c'è la torre di comando, che cammina: lì sta l'Ammiraglio, il vero padrone dei Corsari. Spara con i cannoni di bordo, chiama zeppelin e paracadutisti, e quando il Cuore si scopre, la gravità impazzisce. Bisogna che tu lo fermi, perché Malta torni giù. Tutta Malta ti ascolta alla radio.",
+        de: "Das Herz der Arche ist ein Rostreaktor, rot und orange, so groß wie eine Kirche. Es schlägt, und mit jedem Schlag steigt die Arche ein bisschen höher. Vor dem Herzen steht der Kommandoturm, und er läuft: Dort ist der Admiral, der wahre Herr der Korsaren. Er schießt mit den Bordkanonen, ruft Zeppeline und Fallschirmjäger, und wenn das Herz frei liegt, spielt die Schwerkraft verrückt. Du musst ihn aufhalten, damit Malta wieder herunterkommt. Ganz Malta hört dir im Radio zu.",
+        es: "El Corazón del Arca es un reactor de óxido rojo y naranja, tan grande como una iglesia. Late, y con cada latido el Arca sube un poco más. Delante del Corazón está la torre de mando, que camina: allí está el Almirante, el verdadero amo de los corsarios. Dispara con los cañones de cubierta, llama a zepelines y paracaidistas, y cuando el Corazón queda al descubierto, la gravedad se vuelve loca. Hace falta que lo detengas, para que Malta vuelva a bajar. Toda Malta te escucha por la radio."
+      },
+      recommended: { it: 'Il meglio del meglio, tutto lo stuffat di Nonna e il cucchiaio di legno contro i fulmini.', de: 'Das Beste vom Besten, Nonnas ganzer Eintopf und der Holzlöffel gegen die Blitze.', es: 'Lo mejor de lo mejor, todo el stuffat de Nonna y la cuchara de madera contra los rayos.' },
+      radioSrc: [
+        { f: 0.02, it: "Qui Ġużè, Nonna… e il Fruttivendolo, e mezza Sliema. Siamo tutti in officina. Nessuno parla. Vai.", de: "Hier Ġużè, Nonna … und der Obsthändler und halb Sliema. Wir sind alle in der Werkstatt. Keiner sagt etwas. Los.", es: "Aquí Ġużè, Nonna… y el frutero, y medio Sliema. Estamos todos en el taller. Nadie habla. Adelante." },
+        { f: 0.3, it: "Nonna vuole che tu sappia una cosa: «Lo stuffat è pronto. Che tu torni presto.» Sta piangendo. Di cipolla.", de: "Nonna will, dass du etwas weißt: „Der Eintopf ist fertig. Komm bald zurück.“ Sie weint. Wegen der Zwiebeln.", es: "Nonna quiere que sepas una cosa: «El stuffat está listo. Que vuelvas pronto.» Está llorando. Por la cebolla." },
+        { mark: 'arena0', before: 30, it: "L'ultima pentola di stuffat. L'ultima davvero. Mangiala tutta.", de: "Der letzte Topf Eintopf. Wirklich der letzte. Iss alles auf.", es: "La última olla de stuffat. La última de verdad. Cómetela entera." },
+        { mark: 'arena0', before: -8, it: "L'Ammiraglio! Quando la torre si blocca e il Cuore lampeggia, colpisci! Per Malta!", de: "Der Admiral! Wenn der Turm blockiert und das Herz blinkt, schlag zu! Für Malta!", es: "¡El Almirante! Cuando la torre se bloquee y el Corazón parpadee, ¡golpea! ¡Por Malta!" }
+      ],
+      enemySrc: [E('torretta', 0.06, 1, 10), E('paracadutista', 0.14, 3, 12), E('zeppelin', 0.24, 1, 10), E('arpionista', 0.34, 2, 12), E('torretta', 0.44, 2, 24), E('paracadutista', 0.54, 2, 14), E('nembo', 0.62, 2, 16), E('zeppelin', 0.68, 1, 10)],
+      deco: [['vent', 2.5], ['rust_pipe', 2.5], ['propeller', 1.5], ['deck_gun', 1.5], ['hangar_lamp', 2], ['flag', 0.6]], decoStep: 10,
+      build: function (rng) {
+        var R = rr(rng);
+        return [
+          run(24), SG('Il Cuore dell\'Arca – Pericolo di morte', 'Das Herz der Arche – Lebensgefahr', 'El Corazón del Arca – Peligro de muerte'),
+          hills(R(30, 36), 0.9, 2),
+          run(10), jump(24, 1, 1.6, { frac: 0.62, landLen: 12, landDrop: 1, updraft: 5 }),
+          run(12), lowg(44, 0.42, 5, 0.5),
+          run(10), bridge(22, 1.1),
+          run(10), SG('Area acrobazie', 'Stunt-Zone', 'Zona de acrobacias'), trick(2, 34), turbo(),
+          run(10), blocks(3, 1.1),
+          run(12), jump(26, 1.1, 2, { frac: 0.64, landLen: 14, landDrop: 1, updraft: 5 }),
+          run(10), whoops(6, 0.5, 4.4),
+          run(12),
+          mega(28, 3, 2.5, 9, { wMax: 30, landDrop: 2, updraft: 5 }),
+          run(14), S('boss'),
+          arena(200, 4)
+        ];
+      }
+    }
+  ];
+  var CHAPTERS3 = [
+    { id: 'isole', n: 7, world: 3, name: { it: 'Le Isole Volanti', de: 'Die schwebenden Inseln', es: 'Las Islas Voladoras' }, levels: [] },
+    { id: 'tempesta', n: 8, world: 3, name: { it: 'La Tempesta', de: 'Der Sturm', es: 'La Tormenta' }, levels: [] },
+    { id: 'arca', n: 9, world: 3, name: { it: 'L\'Arca della Ruggine', de: 'Die Rost-Arche', es: 'El Arca del Óxido' }, levels: [] }
+  ];
+  LIST3.forEach(function (d, i) {
+    var ch = CHAPTERS3[Math.min(CHAPTERS3.length - 1, Math.floor(i / 5))];
+    d.n = LIST.length + LIST2.length + i + 1; d.kind = 'level'; d.world = 3; d.chapter = ch.id; d.chapterIndex = ch.n - 1;
+    ch.levels.push(d.id);
+    BY_ID[d.id] = d;
+    defineLazy(d);
+  });
+
   // ------------------------------------------------------------------ the ride to the mechanic
   var OFFICINA = { name: { it: 'L\'Officina di Ġużè', de: 'Ġużès Werkstatt' }, place: 'Żebbuġ', mapPos: { x: 71, y: 71 } };
   var TRIP_LOOKS = [
@@ -3667,7 +4357,7 @@
       { it: 'Qui Ġużè! Ho il caffè pronto e la chiave inglese in mano.', de: 'Hier Ġużè! Der Kaffee ist fertig und den Schraubenschlüssel habe ich schon in der Hand.' }
     ], [
       { it: 'Se cadi adesso, i pirati prendono tutto. Niente pressione, eh!', de: 'Wenn du jetzt stürzt, nehmen die Piraten alles. Kein Druck, gell!' },
-      { it: 'Raccogli il jackfruit se puoi, ma la pelle vale di più!', de: 'Sammle die Jackfrucht ein, wenn du kannst, aber deine Haut ist mehr wert!' },
+      { it: 'Prendi i rottami se puoi, ma la pelle vale di più!', de: 'Sammle den Schrott ein, wenn du kannst, aber deine Haut ist mehr wert!' },
       { it: 'Manca poco a Żebbuġ. Vedi già il campanile?', de: 'Es ist nicht mehr weit bis Żebbuġ. Siehst du schon den Kirchturm?' }
     ], [
       { it: 'Vedo l\'insegna dell\'officina! Ancora cento metri, forza!', de: 'Ich sehe das Schild der Werkstatt! Noch hundert Meter, los!' },
@@ -3990,9 +4680,10 @@
     list: LIST,
     chapters: CHAPTERS,
     world2: LIST2,                // v12 "Malta di Sotto": 15 more levels (n 31..45), unlocked by grand_harbour
-    world3: [],                   // Phase A: world 3 is not shipped yet (story.js keeps its scenes hidden while this is empty)
+    world3: LIST3,                // v15 "Malta nel Cielo": 15 more levels (n 46..60), unlocked by ruggine_madre
     chapters2: CHAPTERS2,
-    all: LIST.concat(LIST2),
+    chapters3: CHAPTERS3,
+    all: LIST.concat(LIST2, LIST3),
     officina: OFFICINA,
     signs: SIGNS,
     bossAt: BOSS_AT,
@@ -4004,7 +4695,12 @@
       return assemble(def);
     },
     trip: trip,
-    chapterOf: function (id) { var d = BY_ID[id]; return d ? (d.world === 2 ? CHAPTERS2[d.chapterIndex - CHAPTERS.length] : CHAPTERS[d.chapterIndex]) : null; },
+    chapterOf: function (id) {
+      var d = BY_ID[id];
+      if (!d) return null;
+      if (d.world === 3) return CHAPTERS3[d.chapterIndex - CHAPTERS.length - CHAPTERS2.length];
+      return d.world === 2 ? CHAPTERS2[d.chapterIndex - CHAPTERS.length] : CHAPTERS[d.chapterIndex];
+    },
     groundY: groundY,
     surfaceY: surfaceY,
     validate: validate,

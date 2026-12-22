@@ -66,6 +66,8 @@
   var SCRAP_MIN = -10000;
   var SAVE_VERSION = 2;
   var STEW_BASE = 5, JACKFRUIT_PER_STEW = 3, MAX_JACKFRUIT = 9, STEW_HARD_MAX = 12;
+  var MAX_UPGRADE = 15;          // world 3: Leggenda levels 11..15 (parts.js owns costs and the gate)
+  var FRUIT_PTS = 4;             // Fruttivendolo: 4 points = 1 exotic fruit (what one route jackfruit used to be)
   // Stew capacity / heal factor of the equipped bike (Nonna's pot extra adds room and heals more).
   function stewStats() {
     try {
@@ -98,7 +100,12 @@
       meme: { found: {}, n67: 0, scrap67: 0, sahurSeen: 0, sahurBeaten: 0 },
       // v12 "Malta di Sotto": world 2 opens when grand_harbour is done (no flag needed: derived from levels);
       // flipSeen = the 180° map flip was shown once, view = which side of the map is up ('sopra' | 'sotto')
-      world2: { flipSeen: false, view: 'sopra' }
+      world2: { flipSeen: false, view: 'sopra' },
+      // world 3 "Malta nel Cielo" (opens when ruggine_madre is done; view 'cielo' lives in world2.view);
+      // riseSeen = the map rise animation was shown once
+      world3: { riseSeen: false },
+      // Fruttivendolo (greengrocer near Nonna): fruit-vocab answers earn exotic fruit (inventory.jackfruit) for the stew
+      frutta: { pts: 0, tier: 1, streak: 0, best: 0, right: 0, wrong: 0, byTier: { 1: 0, 2: 0, 3: 0 } }
     };
   }
   function merge(base, over) {
@@ -118,7 +125,7 @@
   // Brings any loaded object (v1 save, damaged save, hot snapshot) to a valid v2 save.
   function normalize(s) {
     var d = defaultSave(), k;
-    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2'].forEach(function (f) {
+    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2', 'world3', 'frutta'].forEach(function (f) {
       if (!isObj(s[f])) s[f] = d[f];
     });
     if (!Array.isArray(s.owned)) s.owned = [];
@@ -137,7 +144,7 @@
     for (k in d.stats) s.stats[k] = num(s.stats[k], 0);
     for (k in s.upgrades) {
       if (!Object.prototype.hasOwnProperty.call(s.upgrades, k)) continue;
-      s.upgrades[k] = Math.min(10, nonNegInt(s.upgrades[k]));      // v13: Follia levels 6..10
+      s.upgrades[k] = Math.min(MAX_UPGRADE, nonNegInt(s.upgrades[k]));      // v13 Follia 6..10, world 3 Leggenda 11..15
       if (!s.upgrades[k]) delete s.upgrades[k];
     }
     s.wear = { motor: clamp01(s.wear.motor), wheels: clamp01(s.wear.wheels), frame: clamp01(s.wear.frame) };
@@ -149,7 +156,12 @@
     for (k in d.tricks) s.tricks[k] = nonNegInt(s.tricks[k]);
     if (!isObj(s.meme.found)) s.meme.found = {};
     ['n67', 'scrap67', 'sahurSeen', 'sahurBeaten'].forEach(function (f) { s.meme[f] = nonNegInt(s.meme[f]); });
-    s.world2 = { flipSeen: s.world2.flipSeen === true, view: s.world2.view === 'sotto' ? 'sotto' : 'sopra' };
+    s.world2 = { flipSeen: s.world2.flipSeen === true, view: (s.world2.view === 'sotto' || s.world2.view === 'cielo') ? s.world2.view : 'sopra' };
+    s.world3 = { riseSeen: s.world3.riseSeen === true };
+    if (s.world2.view === 'cielo' && !(isObj(s.levels.ruggine_madre) && s.levels.ruggine_madre.done)) s.world2.view = 'sopra';
+    var fr = s.frutta, bt = isObj(fr.byTier) ? fr.byTier : {};
+    s.frutta = { pts: Math.min(FRUIT_PTS - 1, nonNegInt(fr.pts)), tier: Math.max(1, Math.min(3, nonNegInt(fr.tier) || 1)), streak: nonNegInt(fr.streak),
+      best: nonNegInt(fr.best), right: nonNegInt(fr.right), wrong: nonNegInt(fr.wrong), byTier: { 1: nonNegInt(bt[1]), 2: nonNegInt(bt[2]), 3: nonNegInt(bt[3]) } };
     for (k in s.levels) {
       if (!Object.prototype.hasOwnProperty.call(s.levels, k)) continue;
       var L = s.levels[k];
@@ -380,36 +392,41 @@
   // armorCap: the most armour can soak; telegraph: × warning time of every attack (< 1 = shorter);
   // maxActive: raiders alive at once; quizPenalty: share of hpMax a wrong answer costs (quizLethal: it can kill;
   // quizInstant: a wrong answer destroys the bike); bikeK / bikeCap: how hard the bike-strength scaling bites.
+  // World 3: bikeCap3 replaces bikeCap (Leggenda bikes go far beyond Follia), and skyK says how much of the sky
+  // bike's toughness growth over the end of world 2 the sky raiders' hits keep up with (skyFireK: the same for their
+  // hp vs fire power; 0 on Facile / Normale, where the sky levels were tuned for the plausible bike); hpCap3 caps the raiders' extra hp there;
+  // skyDmgK / skyHpK replace bikeK up there (> 1: a bike far above the plausible one is punished harder, so Ultra
+  // stays brutal even for a Leggenda bike).
   // Rewards no longer snowball: 0.8 / 1 / 1.05 / 1.1 / 1.15.
   var DIFF = {
     facile:    { color: '#5fd08a', icon: '🌱', enemyCount: 0.7, enemyHp: 0.75, enemyDmg: 0.6, aggression: 0.8, bossHp: 0.75, bossDmg: 0.6,
                  energyUse: 0.8, energyMax: 1.25, reward: 0.8, repair: 0.6, tungtung: false,
                  armorCap: 0.75, telegraph: 1.15, maxActive: 6, quizPenalty: 0.048, quizLethal: false, quizInstant: false,
-                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.4, bikeCap: 1.6,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.4, bikeCap: 1.6, bikeCap3: 1.8, hpCap3: 2.5, skyK: 0.6, skyFireK: 0,
                  name: { it: 'Facile', de: 'Leicht', es: 'Fácil' }, short: { it: 'Facile', de: 'Leicht', es: 'Fácil' },
                  desc: { it: 'Più energia, colpi più deboli, meno predoni. Per imparare con calma. Rottami ×0,8.', de: 'Mehr Energie, schwächere Treffer, weniger Plünderer. Zum Lernen in Ruhe. Schrott ×0,8.', es: 'Más energía, golpes más débiles, menos saqueadores. Para aprender con calma. Chatarra ×0,8.' } },
     normale:   { color: '#7df9ff', icon: '⚙', enemyCount: 1.05, enemyHp: 1.05, enemyDmg: 1.05, aggression: 1, bossHp: 1.05, bossDmg: 1.05,
                  energyUse: 1, energyMax: 1, reward: 1, repair: 1, tungtung: false,
                  armorCap: 0.75, telegraph: 1, maxActive: 8, quizPenalty: 0.084, quizLethal: false, quizInstant: false,
-                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.7, bikeCap: 2.4,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.7, bikeCap: 2.4, bikeCap3: 3, hpCap3: 5, skyK: 0.7, skyFireK: 0,
                  name: { it: 'Normale', de: 'Normal', es: 'Normal' }, short: { it: 'Normale', de: 'Normal', es: 'Normal' },
                  desc: { it: 'Il gioco come è stato pensato: i predoni crescono con la tua moto.', de: 'Das Spiel, wie es gedacht ist: Die Plünderer wachsen mit deinem Rad.', es: 'El juego tal como fue pensado: los saqueadores crecen con tu moto.' } },
     difficile: { color: '#ffb347', icon: '🔥', enemyCount: 1.3, enemyHp: 1.3, enemyDmg: 1.35, aggression: 1.2, bossHp: 1.35, bossDmg: 1.35,
                  energyUse: 1.1, energyMax: 0.95, reward: 1.05, repair: 1.25, tungtung: false,
                  armorCap: 0.55, telegraph: 0.88, maxActive: 9, quizPenalty: 0.11, quizLethal: false, quizInstant: false,
-                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.85, bikeCap: 3,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.85, bikeCap: 3, bikeCap3: 5, hpCap3: 12, skyK: 0.85, skyFireK: 0.3, skyDmgK: 1.1, skyHpK: 0.9,
                  name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: { it: 'Difficile', de: 'Schwer', es: 'Difícil' },
                  desc: { it: 'Più predoni, più forti e più cattivi; la corazza para al massimo il 55 %. Ogni risposta sbagliata costa l\'11 % di integrità. Rottami ×1,05.', de: 'Mehr Plünderer, stärker und gemeiner; die Panzerung hält höchstens 55 % ab. Jede falsche Antwort kostet 11 % Zustand. Schrott ×1,05.', es: 'Más saqueadores, más fuertes y más malos; la coraza para como mucho el 55 %. Cada respuesta equivocada cuesta un 11 % de integridad. Chatarra ×1,05.' } },
     estremo:   { color: '#ff4d4d', icon: '💀', enemyCount: 1.5, enemyHp: 1.6, enemyDmg: 1.6, aggression: 1.35, bossHp: 1.75, bossDmg: 1.65,
                  energyUse: 1.2, energyMax: 0.9, reward: 1.1, repair: 1.55, tungtung: false,
                  armorCap: 0.4, telegraph: 0.78, maxActive: 10, quizPenalty: 0.14, quizLethal: false, quizInstant: false,
-                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.95, bikeCap: 3.2,
+                 bossExtraPhase: false, sahurEpic: false, bikeK: 0.95, bikeCap: 3.2, bikeCap3: 8, hpCap3: 25, skyK: 0.95, skyFireK: 0.5, skyDmgK: 1.3, skyHpK: 1,
                  name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: { it: 'Estremo', de: 'Extrem', es: 'Extremo' },
                  desc: { it: 'Solo per piloti veri: ogni colpo fa male, la corazza para al massimo il 40 %. Rottami ×1,1.', de: 'Nur für echte Fahrer: Jeder Treffer tut weh, die Panzerung hält höchstens 40 % ab. Schrott ×1,1.', es: 'Solo para pilotos de verdad: cada golpe duele, la coraza para como mucho el 40 %. Chatarra ×1,1.' } },
     ultra:     { color: '#ff3df0', icon: '🥁', enemyCount: 1.75, enemyHp: 2, enemyDmg: 1.8, aggression: 1.6, bossHp: 2.8, bossDmg: 1.95,
                  energyUse: 1.35, energyMax: 0.8, reward: 1.15, repair: 1.9, tungtung: true,
                  armorCap: 0.25, telegraph: 0.62, maxActive: 13, quizPenalty: 0.2, quizLethal: false, quizInstant: false,
-                 bossExtraPhase: true, sahurEpic: true, bikeK: 0.9, bikeCap: 2.8,
+                 bossExtraPhase: true, sahurEpic: true, bikeK: 0.9, bikeCap: 2.8, bikeCap3: 12, hpCap3: 40, skyK: 1, skyFireK: 0.7, skyDmgK: 1.6, skyHpK: 1.1,
                  name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' },
                  short: { it: 'ULTRA', de: 'Ultra', es: 'Ultra' },
                  desc: { it: 'Brutale, anche con la moto migliore: più nemici, attacchi rapidi, boss con una fase in più, corazza al 25 %, meno energia. Ogni risposta sbagliata costa il 20 % di integrità. Tung Tung Sahur ti dà la caccia in ogni livello. Rottami ×1,15.', de: 'Brutal, auch mit dem besten Rad: mehr Gegner, schnelle Angriffe, Bosse mit einer Extra-Phase, Panzerung höchstens 25 %, weniger Energie. Jede falsche Antwort kostet 20 % Zustand. Tung Tung Sahur jagt dich in jedem Level. Schrott ×1,15.', es: 'Brutal, incluso con la mejor moto: más enemigos, ataques rápidos, jefes con una fase extra, coraza al 25 %, menos energía. Cada respuesta equivocada cuesta un 20 % de integridad. Tung Tung Sahur te caza en cada nivel. Chatarra ×1,15.' } }
@@ -459,10 +476,14 @@
     ['motor_gokart'], ['weapon_pastizzi'], ['brakes_disc'], ['extra_nitro'], ['motor_twostroke', 'energy_jerrycan'], ['tires_fat'],
     ['susp_dual'], ['armor_scrap'], ['weapon_scrap'], ['energy_tank_big'], ['frame_chopper'], ['motor_vtwin'],
     ['frame_moto'], ['susp_long'], ['tires_spiked'], ['armor_cage'], ['weapon_harpoon'], ['brakes_hydraulic'],
-    ['motor_jet'], ['frame_warrig'], ['armor_full'], ['energy_hybrid'], ['weapon_tesla']
+    ['motor_jet'], ['frame_warrig'], ['armor_full'], ['energy_hybrid'], ['weapon_tesla'],
+    // world 3: the expected sky bike (only counted once the parts exist and the player could own them)
+    ['extra_aliante'], ['tires_cuscino'], ['susp_giro'], ['frame_ala'], ['motor_elica'], ['brakes_paracadute'], ['energy_tempesta'],
+    ['armor_fulmine'], ['weapon_arpione_cielo'], ['weapon_tuono'], ['weapon_missili'], ['frame_antigrav']
   ];
   var expCache = null;
-  function allLevels() { return ((RB.levels && RB.levels.list) || []).concat((RB.levels && RB.levels.world2) || []); }
+  function WORLD2_END() { return Math.max(0, ((RB.levels && RB.levels.list) || []).length + ((RB.levels && RB.levels.world2) || []).length - 1); }
+  function allLevels() { return ((RB.levels && RB.levels.list) || []).concat((RB.levels && RB.levels.world2) || [], (RB.levels && RB.levels.world3) || []); }
   function levelIndexOf(def) {
     if (!def) return 0;
     var L = allLevels();
@@ -530,14 +551,23 @@
       var b = bikePower(stats, p.armorCap), e = bikePower(ex.stats, p.armorCap);
       var rF = b.fire / e.fire, rT = b.tough / e.tough, rP = b.pace / e.pace;
       var k = num(p.bikeK, 1), cap = num(p.bikeCap, 3);
-      var sHp = Math.min(cap, Math.pow(Math.max(1, rF / BIKE_DZ), k));
-      var sDmg = Math.min(cap, Math.pow(Math.max(1, rT / BIKE_DZ), k));
+      // world 3: the sky raiders grow with the bike a player plausibly owns up there (it is far tougher than the one
+      // at the end of world 2), and the bike-strength cap is wider so a Leggenda bike still meets its match.
+      var sky = def && def.world === 3, wT = 1, wF = 1;
+      if (sky) {
+        var ref = bikePower(expectedAt(WORLD2_END()).stats, p.armorCap), sk = num(p.skyK, 1);
+        wT = Math.pow(Math.max(1, e.tough / ref.tough), sk); wF = Math.pow(Math.max(1, e.fire / ref.fire), num(p.skyFireK, 0));
+        cap = num(p.bikeCap3, cap);
+      }
+      var sHp = Math.min(sky ? num(p.hpCap3, cap) : cap, Math.pow(Math.max(1, rF / BIKE_DZ), sky ? num(p.skyHpK, k) : k));
+      var sDmg = Math.min(cap, Math.pow(Math.max(1, rT / BIKE_DZ), sky ? num(p.skyDmgK, k) : k));
       var all = Math.pow(Math.max(1e-3, rF * rT * rP), 1 / 3);
       var sAll = Math.max(1, all / BIKE_DZ);
-      p.enemyHp *= sHp; p.bossHp *= sHp;
-      p.enemyDmg *= sDmg; p.bossDmg *= sDmg;
-      p.enemyCount *= Math.min(1.6, Math.pow(sAll, 0.35 * k));
-      p.aggression *= Math.min(1.45, Math.pow(sAll, 0.25 * k));
+      p.enemyHp *= sHp * wF; p.bossHp *= sHp * wF;
+      p.enemyDmg *= sDmg * wT; p.bossDmg *= sDmg * wT;
+      p.skyScale = sky ? { tough: Math.round(wT * 100) / 100, fire: Math.round(wF * 100) / 100 } : null;
+      p.enemyCount *= Math.min(sky ? num(p.countCap3, 1.6) : 1.6, Math.pow(sAll, 0.35 * k));
+      p.aggression *= Math.min(sky ? num(p.aggrCap3, 1.45) : 1.45, Math.pow(sAll, 0.25 * k));
       p.bikeScale = Math.round(Math.max(sHp, sDmg) * 100) / 100;
       p.bikeRatio = Math.round(all * 100) / 100;
       p.levelIndex = idx;
@@ -647,7 +677,7 @@
   // FURIA TOTALE tuning: seconds of rage, and how much each deed fills the meter (1 = full)
   var FURY = { dur: 6, trick: 0.06, trickBig: 0.14, comboPer1000: 0.1, kill: 0.1, nearMiss: 0.06, sahur: 0.4 };
   var BOSS_REWARD = { boss_pescatore: 60, boss_cavaliere: 100, boss_gigante: 140, boss_rottame: 150, boss_tempesta: 250, boss_corsaro: 400,
-    boss_treno: 300, boss_elefante: 260, boss_regina: 500 };
+    boss_treno: 300, boss_elefante: 260, boss_regina: 500, boss_gabbiere: 320, boss_gladiatori: 450, boss_ammiraglio: 700 };
 
   // ------------------------------------------------------------------ game controller
   var game = RB.game = {
@@ -679,6 +709,12 @@
         var pw = k === 0 ? 'grand_harbour' : w2[k - 1].id;
         return !!(RB.save.levels[pw] && RB.save.levels[pw].done);
       }
+      var w3 = RB.levels.world3 || [];
+      for (k = 0; i < 0 && k < w3.length; k++) {
+        if (w3[k].id !== levelId) continue;           // world 3: the first needs the Regina della Ruggine beaten
+        var p3 = k === 0 ? 'ruggine_madre' : w3[k - 1].id;
+        return !!(RB.save.levels[p3] && RB.save.levels[p3].done);
+      }
       if (i < 0) {                                       // bonus level (e.g. Gżira): opens after def.unlockAfter
         var bd = RB.levels.get && RB.levels.get(levelId), ua = bd && bd.unlockAfter;
         if (!bd || !bd.bonus) return false;
@@ -691,6 +727,8 @@
 
     // v12: world 2 ("Malta di Sotto") is open once the Gran Corsaro at the Grand Harbour is beaten
     world2Unlocked: function () { var L = RB.save.levels.grand_harbour; return !!(L && L.done); },
+    // world 3 ("Malta nel Cielo") opens once the Regina della Ruggine is beaten (and the levels exist)
+    world3Unlocked: function () { var L = RB.save.levels.ruggine_madre; return !!(L && L.done) && !!(RB.levels && RB.levels.world3 && RB.levels.world3.length); },
 
     // Number of cleared levels — scales the pirates on the way to the mechanic.
     progressIndex: function () {
@@ -1470,6 +1508,97 @@
   }
 
   // ------------------------------------------------------------------ boot
+  // ------------------------------------------------------------------ Il Fruttivendolo (greengrocer near Nonna)
+  // Fruit vocabulary (topic 'frutta', tiers 1..3 from RB.data.fruitTier) earns points: tier 1 = 1, tier 2 = 2, tier 3 = 4,
+  // +2 on every 5th right answer in a row. FRUIT_PTS (4) points = 1 exotic fruit = inventory.jackfruit + 1 (the unit the
+  // route jackfruit used to be, so old stew progress carries over unchanged); 3 fruit = 1 stew, cooked by Nonna right away.
+  // A wrong answer only breaks the streak (not a ride: no HP). Tier 2 opens after 10 right tier-1 answers, tier 3 after 12 tier-2.
+  var FRUIT_GAIN = { 1: 1, 2: 2, 3: 4 }, FRUIT_STREAK = 5, FRUIT_STREAK_BONUS = 2, FRUIT_TIER_NEED = { 2: 10, 3: 12 };
+  var FRUIT_TIER_NAME = {
+    1: { it: 'Frutta di casa', de: 'Obst von zu Hause', es: 'Fruta de casa' },
+    2: { it: 'Frutta di stagione', de: 'Obst der Saison', es: 'Fruta de temporada' },
+    3: { it: 'Esotica e maltese', de: 'Exotisch & maltesisch', es: 'Exótica y maltesa' }
+  };
+  function fsave() {
+    if (!isObj(RB.save.frutta)) RB.save.frutta = defaultSave().frutta;
+    var f = RB.save.frutta;
+    if (!isObj(f.byTier)) f.byTier = { 1: 0, 2: 0, 3: 0 };
+    return f;
+  }
+  function fruitTierOf(id) {
+    var t = 0;
+    try { if (RB.italian && RB.italian.fruitTier) t = RB.italian.fruitTier(id) | 0; } catch (e) { t = 0; }
+    if (!t) { var m = RB.data && RB.data.fruitTier; t = m ? (m[id] | 0) : 0; }
+    return t >= 1 && t <= 3 ? t : 0;
+  }
+  function fruitWords(tier) {
+    var ws = [];
+    try { ws = (RB.italian && RB.italian.words) ? RB.italian.words('frutta') : []; } catch (e) { ws = []; }
+    return ws.filter(function (w) { return fruitTierOf(w.id) === tier; });
+  }
+  var fruitRecent = [];
+  RB.fruttivendolo = {
+    gain: FRUIT_GAIN, ptsPer: FRUIT_PTS, tierNeed: FRUIT_TIER_NEED, streakEvery: FRUIT_STREAK, streakBonus: FRUIT_STREAK_BONUS,
+    tierName: function (t) { return FRUIT_TIER_NAME[t] || FRUIT_TIER_NAME[1]; },
+    name: { it: 'Il Fruttivendolo', de: 'Der Obsthändler', es: 'La frutería' },
+    available: function () { return fruitWords(1).length > 0; },
+    state: function () {
+      var f = fsave(), inv = RB.save.inventory, nt = null;
+      if (f.tier < 3) nt = { tier: f.tier + 1, need: FRUIT_TIER_NEED[f.tier + 1], have: Math.min(FRUIT_TIER_NEED[f.tier + 1], f.byTier[f.tier] | 0) };
+      return { tier: f.tier, pts: f.pts, ptsPer: FRUIT_PTS, streak: f.streak, best: f.best, right: f.right, wrong: f.wrong,
+        byTier: { 1: f.byTier[1] | 0, 2: f.byTier[2] | 0, 3: f.byTier[3] | 0 }, nextTier: nt,
+        jackfruit: inv.jackfruit, perStew: JACKFRUIT_PER_STEW, maxFruit: MAX_JACKFRUIT, stew: inv.stew, stewMax: maxStew(),
+        tierName: FRUIT_TIER_NAME[f.tier], name: RB.fruttivendolo.name };
+    },
+    // next question: 70 % from the highest open tier, the rest reviews a lower one (never the same word twice in a row)
+    question: function () {
+      var f = fsave(), tier = f.tier;
+      if (tier > 1 && Math.random() < 0.3) tier = 1 + Math.floor(Math.random() * (f.tier - 1));
+      var ws = fruitWords(tier);
+      if (!ws.length) ws = fruitWords(1);
+      if (!ws.length || !RB.italian || !RB.italian.wordQuestion) return null;
+      var pool = ws.filter(function (w) { return fruitRecent.indexOf(w.id) < 0; });
+      if (!pool.length) pool = ws;
+      // shaky / new words first (lowest SRS box), random among equals
+      var box = function (w) { var e = RB.italian.srsEntry ? RB.italian.srsEntry(w.id) : null; return e ? (e.box | 0) : 0; };
+      pool.sort(function (a, b) { return box(a) - box(b) || Math.random() - 0.5; });
+      var pick = pool[Math.floor(Math.random() * Math.min(4, pool.length))];
+      var q = RB.italian.wordQuestion(pick.id);
+      if (!q) return null;
+      q.fruitTier = fruitTierOf(pick.id) || tier;
+      q.fruitId = pick.id;
+      fruitRecent.push(pick.id); if (fruitRecent.length > 6) fruitRecent.shift();
+      return q;
+    },
+    answer: function (q, ok) {
+      var f = fsave(), inv = RB.save.inventory, tier = (q && q.fruitTier) || 1, gain = 0, bonus = 0, fruit = 0, cooked = 0, tierUp = 0;
+      ok = !!ok;
+      try { if (q && RB.italian && RB.italian.answer) RB.italian.answer(q, ok); } catch (e) { if (root.console) console.error('[fruttivendolo]', e); }
+      if (ok) {
+        f.right++; f.streak++; f.best = Math.max(f.best, f.streak);
+        f.byTier[tier] = (f.byTier[tier] | 0) + 1;
+        gain = FRUIT_GAIN[tier] || 1;
+        if (f.streak % FRUIT_STREAK === 0) bonus = FRUIT_STREAK_BONUS;
+        var pts = f.pts + gain + bonus;
+        while (pts >= FRUIT_PTS) {
+          if (inv.jackfruit >= MAX_JACKFRUIT) { game._cook(); if (inv.jackfruit >= MAX_JACKFRUIT) { pts = FRUIT_PTS - 1; break; } }
+          pts -= FRUIT_PTS; inv.jackfruit++; fruit++;
+        }
+        f.pts = Math.max(0, Math.min(FRUIT_PTS - 1, pts));
+        if (f.tier < 3 && (f.byTier[f.tier] | 0) >= FRUIT_TIER_NEED[f.tier + 1]) { f.tier++; tierUp = f.tier; }
+        if (fruit) cooked = game._cook();
+        RB.save.stats.quizOk++;
+      } else {
+        f.wrong++; f.streak = 0;
+        RB.save.stats.quizKo++;
+      }
+      RB.store.save();
+      var res = { ok: ok, gain: gain, bonus: bonus, streak: f.streak, fruit: fruit, cooked: cooked, tierUp: tierUp, state: RB.fruttivendolo.state() };
+      RB.bus.emit('fruttivendolo', { ok: ok, gain: gain + bonus, tierUp: tierUp, fruit: fruit, cooked: cooked });
+      return res;
+    }
+  };
+
   RB.boot = function () {
     if (!HAS_DOM) return;
     var hot = root.claude && root.claude.hot;

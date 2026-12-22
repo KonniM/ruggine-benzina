@@ -25,12 +25,22 @@
   };
 
   var RIDER_MASS = 70;        // kg, rider + helmet + backpack full of pastizzi
-  var MAX_UPGRADE = 10;       // v13 "Follia": levels 6..10 above the old maximum 5
+  var MAX_UPGRADE = 15;       // v13 "Follia": levels 6..10 above the old maximum 5; v14 "Leggenda": 11..15
   var MAX_NORMAL = 5;
   var FOLLIA_FROM = 6;
-  // effect of an upgrade level: 1..5 as before, every Follia level counts double (10 → 15 normal steps)
-  function levelFactor(L) { L = L > 0 ? L : 0; return L <= MAX_NORMAL ? L : MAX_NORMAL + 2 * (L - MAX_NORMAL); }
-  function isFollia(L) { return L >= FOLLIA_FROM; }
+  var FOLLIA_MAX = 10;
+  var LEGGENDA_FROM = 11;
+  var LEGG_HP = 8;            // every Leggenda level also adds this much flat hp to a part that has hp
+  // effect of an upgrade level: 1..5 as before, every Follia level counts double (10 → 15 normal steps),
+  // every Leggenda level triple (15 → 30 normal steps)
+  function levelFactor(L) {
+    L = L > 0 ? L : 0;
+    if (L <= MAX_NORMAL) return L;
+    if (L <= FOLLIA_MAX) return MAX_NORMAL + 2 * (L - MAX_NORMAL);
+    return MAX_NORMAL + 2 * (FOLLIA_MAX - MAX_NORMAL) + 3 * (Math.min(L, MAX_UPGRADE) - FOLLIA_MAX);
+  }
+  function isFollia(L) { return L >= FOLLIA_FROM && L < LEGGENDA_FROM; }
+  function isLeggenda(L) { return L >= LEGGENDA_FROM; }
   var STEW_BASE = 5;          // Nonna cooks at most 5 stews (contract) — the stew pot adds room
 
   // Levels are referenced by their position (1..30) because levels.js orders them by geography;
@@ -38,6 +48,11 @@
   var V1_LEVEL_IDS = ['sliema', 'valletta', 'mdina', 'dingli', 'marsaxlokk', 'blue_grotto', 'hagar_qim', 'ta_qali',
     'golden_bay', 'mosta', 'anchor_bay', 'victoria', 'dwejra', 'comino', 'grand_harbour'];
   var LEVEL_COUNT = 30;
+  var W2_COUNT = 15;          // positions 31..45 = world 2 ("Malta di Sotto")
+  // positions 46..60 = world 3 ("Malta nel Cielo"); fallback ids while levels.js has no RB.levels.world3 yet
+  var W3_LEVEL_IDS = ['bastioni_volanti', 'mdina_sospesa', 'finestra_azzurra', 'gru_del_porto', 'nido_gabbiere',
+    'fronte_temporale', 'pioggia_ta_qali', 'occhio_ciclone', 'hal_far_cielo', 'cielo_1940',
+    'arca_ponte', 'arca_torrette', 'arca_motori', 'arca_hangar', 'cuore_arca'];
 
   // `acc` = German accusative (for "Besiege …"); names match enemies.js / ui.js
   var BOSSES = {
@@ -50,7 +65,11 @@
     // v13: world 2 ("Malta di Sotto") bosses — their trophies are world-2 parts
     boss_treno:     { level: 35, name: { it: 'il Treno Fantasma',           de: 'der Geisterzug', es: 'el Tren Fantasma' },     acc: 'den Geisterzug' },
     boss_elefante:  { level: 40, name: { it: 'l\'Elefante di Ferro',        de: 'der Eiserne Elefant', es: 'el Elefante de Hierro' }, acc: 'den Eisernen Elefanten' },
-    boss_regina:    { level: 45, name: { it: 'la Regina della Ruggine',     de: 'die Königin des Rosts', es: 'la Reina del Óxido' }, acc: 'die Königin des Rosts' }
+    boss_regina:    { level: 45, name: { it: 'la Regina della Ruggine',     de: 'die Königin des Rosts', es: 'la Reina del Óxido' }, acc: 'die Königin des Rosts' },
+    // v14: world 3 ("Malta nel Cielo") bosses — their trophies are world-3 parts
+    boss_gabbiere:   { level: 50, name: { it: 'il Gabbiere dell\'Arca',     de: 'der Ausguck der Arche', es: 'el Vigía del Arca' },    acc: 'den Ausguck der Arche' },
+    boss_gladiatori: { level: 55, name: { it: 'Fede, Speranza e Carità',     de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' }, acc: 'Glaube, Hoffnung und Liebe' },
+    boss_ammiraglio: { level: 60, name: { it: 'l\'Ammiraglio dell\'Arca',   de: 'der Admiral der Arche', es: 'el Almirante del Arca' }, acc: 'den Admiral der Arche' }
   };
 
   /*
@@ -916,6 +935,151 @@
               es: 'Una linterna antigua que nunca se apaga, colgada de un palo sobre cohetes, alas y olla. En la oscuridad del Hipogeo te guía, y Nonna dice que trae suerte.' },
       stats: { mass: 13, airControl: 40, stewSlots: 5, stewHeal: 1.36, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings', 'lantern'], boost: { force: 1600, max: 5.6, regen: 0.34 } },
       visual: { kind: 'lantern', color: '#ffcf6b' }
+    },
+    // =============================================================== v14 "Malta nel Cielo": world-3 parts
+    // (each one tops its slot: pricier than every older part and at least as good on every measure)
+    {
+      id: 'extra_aliante', slot: 'extra', tier: 6, price: 520, unlockAt: 46, world: 3,
+      name: { it: 'L\'aliante rattoppato', de: 'Der geflickte Gleiter', es: 'El planeador remendado' },
+      desc: { it: 'Due grandi ali di tela rattoppata sopra la tua testa, legate a razzi, lanterna e pentola. Tieni il gas in discesa e cadi piano piano, come una foglia sopra le nuvole.',
+              de: 'Zwei große Flügel aus geflicktem Segeltuch über deinem Kopf, an Raketen, Laterne und Topf gebunden. Halt beim Fallen Gas und du sinkst ganz langsam, wie ein Blatt über den Wolken.',
+              es: 'Dos grandes alas de lona remendada sobre tu cabeza, atadas a cohetes, linterna y olla. Mantén el gas al caer y bajas despacito, como una hoja sobre las nubes.' },
+      stats: { mass: 13, airControl: 44, stewSlots: 5, stewHeal: 1.4, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings', 'lantern', 'glider'],
+               boost: { force: 1700, max: 6, regen: 0.38 } },
+      visual: { kind: 'glider', color: '#d8c9a3' }
+    },
+    {
+      id: 'tires_cuscino', slot: 'tires', tier: 6, price: 460, unlockAt: 47, world: 3,
+      name: { it: 'Le gomme a cuscino d\'aria', de: 'Die Luftkissenreifen', es: 'Los neumáticos de colchón de aire' },
+      desc: { it: 'Anelli blu che soffiano aria sotto le ruote: la moto scivola su roccia, fango e catene come su un cuscino. Più veloci e più tenaci delle ruote dentate.',
+              de: 'Blaue Ringe, die Luft unter die Räder blasen: Das Motorrad gleitet über Fels, Schlamm und Ketten wie auf einem Kissen. Schneller und zäher als die Zahnräder.',
+              es: 'Anillos azules que soplan aire bajo las ruedas: la moto se desliza sobre roca, barro y cadenas como sobre un cojín. Más rápidos y tenaces que las ruedas dentadas.' },
+      stats: { traction: 0.13, mass: 8, grip: 1.6, wheelRadius: 0.02, topSpeed: 1.4, hpMax: 34, useMul: 1.04, tracks: true, extras: ['spikes'],
+               surf: { rock: 1.4, gravel: 1.33, mud: 1.27, sink: 0.1 } },
+      visual: { kind: 'cushion_tires', color: '#4fb6ff' }
+    },
+    {
+      id: 'frame_ala', slot: 'frame', tier: 6, price: 1050, unlockAt: 47, world: 3, geo: 'elefante_exo',
+      name: { it: 'L\'Ala a reazione', de: 'Der Düsenflügel', es: 'El Ala a reacción' },
+      desc: { it: 'Un telaio con due ali a freccia e due piccoli reattori. In aria la moto si tiene dritta come un aereo e scivola sopra i burroni.',
+              de: 'Ein Rahmen mit zwei gepfeilten Flügeln und zwei kleinen Düsen. In der Luft bleibt das Motorrad gerade wie ein Flugzeug und gleitet über die Schluchten.',
+              es: 'Un chasis con dos alas en flecha y dos pequeños reactores. En el aire la moto se mantiene recta como un avión y planea sobre los barrancos.' },
+      stats: { mass: 39, hpMax: 315, airControl: 80, wheelRadius: 0.43, topSpeed: 5.5, energyMax: 85, grip: 0.13,
+               powerMul: 1.8, awd: true, armorReduce: 0.21, extras: ['spikes', 'wings'] },
+      visual: { kind: 'jet_wing', color: '#9aa7b4' }
+    },
+    {
+      id: 'susp_giro', slot: 'suspension', tier: 6, price: 400, unlockAt: 48, world: 3,
+      name: { it: 'Le sospensioni giroscopiche', de: 'Die Kreisel-Federung', es: 'La suspensión giroscópica' },
+      desc: { it: 'Anelli di ottone che girano a tutta velocità su tutte e due le forcelle. La moto atterra sempre in piedi, anche dopo un volo lunghissimo.',
+              de: 'Messingringe, die an beiden Gabeln mit voller Geschwindigkeit kreisen. Das Motorrad landet immer auf den Rädern, auch nach einem ewig langen Flug.',
+              es: 'Anillos de latón que giran a toda velocidad en las dos horquillas. La moto aterriza siempre de pie, incluso después de un vuelo larguísimo.' },
+      stats: { mass: 6, grip: 0.14, hpMax: 40, airControl: 12, suspStiffness: 0.55, suspDamping: 0.88, suspTravel: 0.31 },
+      visual: { kind: 'gyro_susp', color: '#c8a24a' }
+    },
+    {
+      id: 'motor_elica', slot: 'motor', tier: 6, price: 1000, unlockAt: 49, world: 3,
+      name: { it: 'Il Motore a Elica', de: 'Der Propellermotor', es: 'El Motor de Hélice' },
+      desc: { it: 'Una grande elica di legno e ruggine dietro la sella. Più dai gas, più gira, e la spinta continua anche in aria. Più forte del Cuore della Ruggine.',
+              de: 'Ein großer Propeller aus Holz und Rost hinter dem Sattel. Je mehr Gas, desto schneller dreht er, und der Schub geht auch in der Luft weiter. Stärker als das Herz des Rosts.',
+              es: 'Una gran hélice de madera y óxido detrás del asiento. Cuanto más aceleras, más gira, y el empuje sigue también en el aire. Más fuerte que el Corazón del Óxido.' },
+      stats: { mass: 20, power: 262, topSpeed: 37, energyUse: 3.3, airControl: 38, fuel: 'petrol', drive: 'rear',
+               sound: 'vtwin', awdCapable: true, boost: { force: 1950, max: 6.3, regen: 0.55 } },
+      visual: { kind: 'propeller_motor', color: '#8b5a2b' }
+    },
+    {
+      id: 'extra_rampino', slot: 'extra', tier: 6, price: 650, unlockAt: null, unlockBoss: 'boss_gabbiere', world: 3,
+      name: { it: 'Il rampino del Gabbiere', de: 'Der Enterhaken des Ausgucks', es: 'El garfio del Vigía' },
+      desc: { it: 'Trofeo del Gabbiere: un lanciarampini con una catena arrotolata, sopra l\'aliante. Se cadi nel vuoto, una volta per corsa il rampino ti tira sulla terra più vicina.',
+              de: 'Trophäe des Ausgucks: ein Enterhakenwerfer mit aufgerollter Kette, über dem Gleiter. Fällst du ins Leere, zieht dich der Haken einmal pro Fahrt auf den nächsten Boden.',
+              es: 'Trofeo del Vigía: un lanzagarfios con una cadena enrollada, sobre el planeador. Si caes al vacío, una vez por carrera el garfio te lleva a la tierra más cercana.' },
+      stats: { mass: 14, airControl: 48, stewSlots: 6, stewHeal: 1.44, extras: ['horn', 'magnet', 'nitro', 'flamer', 'wings', 'lantern', 'glider', 'grapple'],
+               boost: { force: 1800, max: 6.4, regen: 0.42 } },
+      visual: { kind: 'grapple_hook', color: '#6e7378' }
+    },
+    {
+      id: 'brakes_paracadute', slot: 'brakes', tier: 6, price: 330, unlockAt: 51, world: 3,
+      name: { it: 'Il freno a paracadute', de: 'Die Fallschirmbremse', es: 'El freno de paracaídas' },
+      desc: { it: 'Pinze enormi e uno zainetto con un paracadute: quando freni forte, il paracadute si apre dietro di te. Frena più dell\'àncora.',
+              de: 'Riesige Bremssättel und ein Rucksack mit Fallschirm: Wenn du stark bremst, geht hinter dir der Schirm auf. Bremst stärker als der Anker.',
+              es: 'Pinzas enormes y una mochila con paracaídas: cuando frenas fuerte, el paracaídas se abre detrás de ti. Frena más que el ancla.' },
+      stats: { mass: 4, brake: 170 },
+      visual: { kind: 'air_brake', color: '#e85d3a' }
+    },
+    {
+      id: 'energy_tempesta', slot: 'energy', tier: 6, price: 620, unlockAt: 52, world: 3,
+      name: { it: 'La batteria della tempesta', de: 'Die Sturmbatterie', es: 'La batería de la tormenta' },
+      desc: { it: 'Un barattolo di vetro con dentro una piccola tempesta che lampeggia. Va con tutto, dura più della pietra dell\'Ipogeo e ricarica il boost con i fulmini.',
+              de: 'Ein Glasgefäß mit einem kleinen, blitzenden Sturm darin. Passt zu allem, hält länger als der Stein des Hypogäums und lädt den Boost mit Blitzen.',
+              es: 'Un tarro de cristal con una pequeña tormenta que relampaguea dentro. Va con todo, dura más que la piedra del Hipogeo y recarga el turbo con rayos.' },
+      stats: { mass: 9, energyMax: 340, energyType: 'hybrid', useMul: 0.68, hpMax: 22, armorReduce: 0.05, boost: { force: 780, max: 3.4, regen: 0.4 } },
+      visual: { kind: 'storm_battery', color: '#8fd3ff' }
+    },
+    {
+      id: 'armor_fulmine', slot: 'armor', tier: 6, price: 560, unlockAt: 53, world: 3,
+      name: { it: 'La corazza parafulmine', de: 'Der Blitzableiter-Panzer', es: 'La coraza pararrayos' },
+      desc: { it: 'Piastre di rame e parafulmini che crepitano. I colpi si scaricano a terra come un fulmine. Più dura delle ossa di Għar Dalam.',
+              de: 'Kupferplatten und knisternde Blitzableiter. Treffer werden wie ein Blitz in den Boden abgeleitet. Härter als die Knochen von Għar Dalam.',
+              es: 'Placas de cobre y pararrayos que crepitan. Los golpes se descargan al suelo como un rayo. Más dura que los huesos de Għar Dalam.' },
+      stats: { mass: 16, hpMax: 195, armorReduce: 0.42, extras: ['spikes'] },
+      visual: { kind: 'lightning_armor', color: '#c8743a' }
+    },
+    {
+      id: 'frame_biplano', slot: 'frame', tier: 6, price: 1200, unlockAt: null, unlockBoss: 'boss_gladiatori', world: 3, geo: 'elefante_exo',
+      name: { it: 'Il Biplano Fantasma', de: 'Der Geister-Doppeldecker', es: 'El Biplano Fantasma' },
+      desc: { it: 'Trofeo di Fede, Speranza e Carità: due ali con montanti e fili, che brillano di verde. I tre fantasmi liberi ti hanno lasciato il loro coraggio.',
+              de: 'Trophäe von Glaube, Hoffnung und Liebe: zwei Flügel mit Streben und Drähten, die grün leuchten. Die drei befreiten Geister haben dir ihren Mut dagelassen.',
+              es: 'Trofeo de Fe, Esperanza y Caridad: dos alas con montantes y cables que brillan en verde. Los tres fantasmas liberados te han dejado su valor.' },
+      stats: { mass: 38, hpMax: 330, airControl: 86, wheelRadius: 0.43, topSpeed: 5.7, energyMax: 90, grip: 0.13,
+               powerMul: 1.86, awd: true, armorReduce: 0.22, extras: ['spikes', 'wings'] },
+      visual: { kind: 'biplane_frame', color: '#8fe3b0' }
+    },
+    {
+      id: 'weapon_arpione_cielo', slot: 'weapon', tier: 6, price: 820, unlockAt: 56, world: 3,
+      name: { it: 'L\'arpione del cielo', de: 'Die Himmelsharpune', es: 'El arpón del cielo' },
+      desc: { it: 'Un arpione veloce che colpisce anche chi vola: zeppelin, aquiloni, paracadutisti. Li tira giù e li stordisce.',
+              de: 'Eine schnelle Harpune, die auch Flieger trifft: Zeppeline, Drachen, Fallschirmjäger. Sie holt sie herunter und betäubt sie.',
+              es: 'Un arpón rápido que alcanza también a los que vuelan: zepelines, cometas, paracaidistas. Los derriba y los aturde.' },
+      stats: { mass: 9, weapon: { kind: 'skyharpoon', dmg: 70, rate: 2.4, range: 16, energy: 1.0 } },
+      visual: { kind: 'sky_harpoon', color: '#a9b8c6' }
+    },
+    {
+      id: 'weapon_tuono', slot: 'weapon', tier: 6, price: 950, unlockAt: 57, world: 3,
+      name: { it: 'Il cannone del tuono', de: 'Die Donnerkanone', es: 'El cañón del trueno' },
+      desc: { it: 'Una catena di fulmini dorati che salta da un nemico all\'altro fino a sei volte e li blocca per un attimo. Il tuono si sente fino a Gozo.',
+              de: 'Eine Kette goldener Blitze, die bis zu sechsmal von Gegner zu Gegner springt und sie kurz lähmt. Den Donner hört man bis Gozo.',
+              es: 'Una cadena de rayos dorados que salta de un enemigo a otro hasta seis veces y los paraliza un momento. El trueno se oye hasta Gozo.' },
+      stats: { mass: 9, weapon: { kind: 'thunder', dmg: 72, rate: 2.4, range: 15, energy: 1.3, chain: 6 } },
+      visual: { kind: 'thunder_cannon', color: '#ffd34d' }
+    },
+    {
+      id: 'weapon_missili', slot: 'weapon', tier: 6, price: 1100, unlockAt: 58, world: 3,
+      name: { it: 'I missili di ruggine', de: 'Die Rostraketen', es: 'Los misiles de óxido' },
+      desc: { it: 'Una rastrelliera di razzi arrugginiti che cercano il nemico da soli, con una lunga scia di fumo, ed esplodono su tutto il gruppo.',
+              de: 'Ein Gestell rostiger Raketen, die sich ihren Gegner selbst suchen, mit langer Rauchspur, und über der ganzen Gruppe explodieren.',
+              es: 'Un soporte de cohetes oxidados que buscan solos al enemigo, con una larga estela de humo, y explotan sobre todo el grupo.' },
+      stats: { mass: 10, weapon: { kind: 'missile', dmg: 120, rate: 2.4, range: 22, energy: 1.4 } },
+      visual: { kind: 'rust_missiles', color: '#b7410e' }
+    },
+    {
+      id: 'frame_antigrav', slot: 'frame', tier: 6, price: 1350, unlockAt: 59, world: 3, geo: 'elefante_exo',
+      name: { it: 'Il Telaio Antigravità', de: 'Der Antigravitations-Rahmen', es: 'El Chasis Antigravedad' },
+      desc: { it: 'Anelli luminosi sotto le ruote e pannelli che fluttuano. Atterra morbido anche dopo i salti più alti. Il telaio più forte del cielo.',
+              de: 'Leuchtende Ringe unter den Rädern und schwebende Platten. Landet weich auch nach den höchsten Sprüngen. Der stärkste Rahmen am Himmel.',
+              es: 'Anillos luminosos bajo las ruedas y paneles que flotan. Aterriza suave incluso tras los saltos más altos. El chasis más fuerte del cielo.' },
+      stats: { mass: 37, hpMax: 345, airControl: 92, wheelRadius: 0.43, topSpeed: 5.9, energyMax: 95, grip: 0.14,
+               powerMul: 1.92, awd: true, armorReduce: 0.23, softLanding: 0.6, extras: ['spikes'] },
+      visual: { kind: 'hover_frame', color: '#7df9ff' }
+    },
+    {
+      id: 'motor_arca', slot: 'motor', tier: 6, price: 1250, unlockAt: null, unlockBoss: 'boss_ammiraglio', world: 3,
+      name: { it: 'Il Cuore dell\'Arca', de: 'Das Herz der Arche', es: 'El Corazón del Arca' },
+      desc: { it: 'Trofeo dell\'Ammiraglio: il reattore rosso-arancio che teneva in cielo l\'Arca, chiuso in una gabbia di ruggine. Il motore più potente di tutti.',
+              de: 'Trophäe des Admirals: der rot-orange Reaktor, der die Arche am Himmel hielt, in einem Rostkäfig. Der stärkste Motor von allen.',
+              es: 'Trofeo del Almirante: el reactor rojo anaranjado que mantenía el Arca en el cielo, en una jaula de óxido. El motor más potente de todos.' },
+      stats: { mass: 20, power: 285, topSpeed: 38.5, energyUse: 3.3, airControl: 42, fuel: 'petrol', drive: 'rear',
+               sound: 'jet', awdCapable: true, boost: { force: 2100, max: 6.8, regen: 0.6 } },
+      visual: { kind: 'arca_core', color: '#ff5a1f' }
     }
   ];
 
@@ -933,6 +1097,13 @@
   // level position (1..30) → level id; with fewer levels (v1 data) the 30 positions are spread proportionally
   function levelIdAt(n) {
     if (!n) return null;
+    if (n > LEVEL_COUNT + W2_COUNT) {            // v14: positions 46..60 = world 3 ("Malta nel Cielo")
+      var W3 = null;
+      try { W3 = RB.levels && RB.levels.world3; } catch (e) { W3 = null; }
+      var k3 = clamp(n - LEVEL_COUNT - W2_COUNT, 1, W3_LEVEL_IDS.length);
+      if (W3 && W3.length >= k3) return W3[k3 - 1].id;
+      return W3_LEVEL_IDS[k3 - 1];
+    }
     if (n > LEVEL_COUNT) {                       // v13: positions 31..45 = world 2 ("Malta di Sotto")
       var W2 = null;
       try { W2 = RB.levels && RB.levels.world2; } catch (e) { W2 = null; }
@@ -1042,7 +1213,8 @@
   // upgrade basis: the sticker price, but never below a tier floor (so the free starter parts are not dirt cheap)
   var TIER_BASIS = [0, 40, 60, 90, 130, 180, 240];
   var UPG_COST_MUL = [0, 0.25, 0.35, 0.5, 0.7, 0.95,   // sum 2.75 × basis to max a part (levels 1..5)
-                      1.5, 2.2, 3.0, 4.0, 5.5];        // Follia 6..10: another 16.2 × basis — very expensive
+                      1.5, 2.2, 3.0, 4.0, 5.5,         // Follia 6..10: another 16.2 × basis — very expensive
+                      8, 11, 15, 20, 27];              // Leggenda 11..15: another 81 × basis — legendary
   function upgradeBasis(p) { return Math.max(num(p.price), TIER_BASIS[clamp(p.tier || 1, 1, 6)]); }
   function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
 
@@ -1078,13 +1250,17 @@
     var st = p.stats || {}, out = {}, k;
     for (k in st) if (has(st, k)) out[k] = st[k];
     if (!L) return out;
-    var u = UPG[p.slot] || {};
+    var u = UPG[p.slot] || {}, legg = Math.max(0, Math.min(L, MAX_UPGRADE) - FOLLIA_MAX);
     L = levelFactor(L);
-    if (has(u, 'surf')) out.surfUp = u.surf * L;                                   // tyres: better bite on rock / gravel / mud
-    if (has(u, 'traction')) out.traction = num(st.traction) + u.traction * L;   // tyres bite harder: + power at the road
+    // v14 Leggenda: tyre bite (grip, traction, off-road surf) stops at the Follia peak — the road contact is already
+    // at its limit there — and a Leggenda tyre gets tougher instead (+ hp below)
+    var Lt = p.slot === 'tires' ? Math.min(L, levelFactor(FOLLIA_MAX)) : L;
+    if (has(u, 'surf')) out.surfUp = u.surf * Lt;                                  // tyres: better bite on rock / gravel / mud
+    if (has(u, 'traction')) out.traction = num(st.traction) + u.traction * Lt;  // tyres bite harder: + power at the road
     ['hpMax', 'airControl', 'armorReduce', 'power', 'topSpeed', 'energyMax', 'grip', 'brake'].forEach(function (key) {
-      if (has(u, key) && num(st[key]) > 0) out[key] = st[key] * (1 + u[key] * L);
+      if (has(u, key) && num(st[key]) > 0) out[key] = st[key] * (1 + u[key] * (key === 'grip' ? Lt : L));
     });
+    if (legg && has(u, 'hpMax')) out.hpMax = num(out.hpMax) + LEGG_HP * legg;     // Leggenda: reinforced part
     if (has(u, 'useMul') && has(st, 'useMul')) out.useMul = st.useMul * (1 + u.useMul * L);
     if (has(u, 'suspDamping') && has(st, 'suspDamping')) out.suspDamping = st.suspDamping + u.suspDamping * L;
     if (has(u, 'suspTravel') && has(st, 'suspTravel')) out.suspTravel = st.suspTravel * (1 + u.suspTravel * L);
@@ -1235,7 +1411,8 @@
     if (frame.awd && motor.awdCapable) drive = 'awd';
 
     // pristine (unworn) values, then persistent wear: motor → power, wheels → grip, frame → hpMax
-    var powerU = clamp(power, 6, 600), gripU = clamp(sum.grip, 0.6, 2), hpU = clamp(sum.hpMax, 60, 900);
+    // (v14: the hp ceiling leaves room for the Leggenda levels 11..15)
+    var powerU = clamp(power, 6, 600), gripU = clamp(sum.grip, 0.6, 2), hpU = clamp(sum.hpMax, 60, 2400);
     var powerW = Math.max(5, powerU * (1 - 0.5 * wear.motor));
     var gripW = Math.max(0.42, gripU * (1 - 0.3 * wear.wheels));
     var hpW = Math.max(39, hpU * (1 - 0.35 * wear.frame));
@@ -1266,10 +1443,10 @@
       suspStiffness: clamp(num(susp.suspStiffness), 0, 1),
       suspDamping: round(clamp(num(susp.suspDamping), 0, 1), 3),
       suspTravel: round(clamp(num(susp.suspTravel) || 0.03, 0.03, 0.4), 3),
-      brake: round(clamp(sum.brake, 10, 400), 1),
+      brake: round(clamp(sum.brake, 10, 1000), 1),   // v14: room for Leggenda brakes
       brakeFrontOnly: !!P.brakes.stats.brakeFrontOnly,
       energyType: energy.energyType || 'battery',
-      energyMax: Math.round(clamp(sum.energyMax, 20, 1200)),
+      energyMax: Math.round(clamp(sum.energyMax, 20, 2400)),
       energyUse: round(clamp(energyUse, 0.3, 6), 3),
       boost: combineBoosts(boosts),
       hpMax: Math.round(hpW),
@@ -1294,6 +1471,7 @@
       frameGeo: P.frame.geo || null,
       sail: num(frame.sail),                                   // v13: Il Veliero — wind → thrust (physics)
       waterSkim: !!frame.waterSkim,                            // v13: Il Luzzu Volante — skims over water (physics)
+      softLanding: round(clamp(num(frame.softLanding), 0, 1), 3),   // v14: Il Telaio Antigravità — softer landings (physics)
       tireLift: round(clamp(num(S.tires.wheelRadius), 0, 0.12), 3),   // v13: tyre height (physics keeps the frame low)                           // v13: physics geometry override (else the frame's visual kind)
       tracks: !!S.tires.tracks,                                // tank tracks: belt rollers + coupled wheels (physics)
       surfaceGrip: surfaceGrip(P.tires, S.tires, susp)         // {rock, gravel, mud, sink} grip × per surface
@@ -1302,10 +1480,11 @@
 
   // ------------------------------------------------------------------ ratings (0..10 for UI bars)
   // effective fire power of a weapon (dmg × rate × what the kind does on top: splash, chains, stun, contact only)
-  var KIND_K = { ram: 0.5, flamer: 1.0, pastizzi: 1.3, scrap: 1.0, harpoon: 1.65, tesla: 1.5, saw: 1.2, gatling: 1.1, fuochi: 1.3, fulmine: 1.6 };
+  var KIND_K = { ram: 0.5, flamer: 1.0, pastizzi: 1.3, scrap: 1.0, harpoon: 1.65, tesla: 1.5, saw: 1.2, gatling: 1.1, fuochi: 1.3, fulmine: 1.6,
+                 skyharpoon: 1.7, thunder: 1.6, missile: 1.45 };   // v14: hits flyers + stun / chain 6 + stun / homing splash
   function firePower(w) {
     if (!w) return 0;
-    var k = KIND_K[w.kind] || 1, chain = (w.kind === 'tesla' || w.kind === 'fulmine') ? 1 + 0.15 * (num(w.chain) || 3) / 3 : 1;
+    var k = KIND_K[w.kind] || 1, chain = (w.kind === 'tesla' || w.kind === 'fulmine' || w.kind === 'thunder') ? 1 + 0.15 * (num(w.chain) || 3) / 3 : 1;
     return num(w.dmg) * num(w.rate) * k * chain;
   }
   function lin(v, a, b) { return clamp((v - a) / (b - a) * 10, 0, 10); }
@@ -1337,6 +1516,7 @@
     // finishing the boss level requires beating its boss (finishLocked), so a cleared boss level counts too
     var L = levelList();
     if (L) {
+      try { L = L.concat((RB.levels && RB.levels.world2) || [], (RB.levels && RB.levels.world3) || []); } catch (e) { /* keep world 1 */ }
       for (var k = 0; k < L.length; k++) {
         var d = L[k];
         if (d && d.boss && d.boss.type === type && levelDone(d.id)) return true;
@@ -1367,9 +1547,13 @@
     if (p.unlockBoss) {
       var b = bossName(p.unlockBoss);
       var acc = (BOSSES[p.unlockBoss] && BOSSES[p.unlockBoss].acc) || b.de;
-      return { it: 'Trofeo: sconfiggi ' + b.it + '.', de: 'Trophäe: Besiege ' + acc + '.', es: 'Trofeo: derrota a ' + (b.es || b.it) + '.' };
+      return { it: 'Trofeo: sconfiggi ' + b.it + '.', de: 'Trophäe: Besiege ' + acc + '.', es: ('Trofeo: derrota a ' + (b.es || b.it) + '.').replace('derrota a el ', 'derrota al ') };
     }
     var n = levelName(p.unlockLevel);
+    if (p.unlockAt > LEVEL_COUNT + W2_COUNT) {    // world 3 ("Malta nel Cielo")
+      return { it: 'Bloccato: Malta nel Cielo, finisci prima «' + n.it + '».', de: 'Gesperrt: Malta im Himmel, schaffe zuerst „' + n.de + '“.',
+               es: 'Bloqueado: Malta en el Cielo, termina primero «' + (n.es || n.it) + '».' };
+    }
     if (p.unlockAt > LEVEL_COUNT) {               // world 2 ("Malta di Sotto")
       return { it: 'Bloccato: Malta di Sotto, finisci prima «' + n.it + '».', de: 'Gesperrt: Malta di Sotto, schaffe zuerst „' + n.de + '“.',
                es: 'Bloqueado: Malta di Sotto, termina primero «' + (n.es || n.it) + '».' };
@@ -1384,6 +1568,13 @@
     es: 'FOLLIA bloqueada: Ġużè solo se atreve con los niveles 6-10 cuando hayas vencido al Gran Corsario.'
   };
   function folliaOpen() { return bossDefeated('boss_corsaro'); }
+  // ------------------------------------------------------------------ v14 Leggenda (upgrade levels 11..15)
+  var LEGGENDA_LOCKED = {
+    it: 'LEGGENDA bloccata: Ġużè tocca i livelli 11-15 solo dopo che hai sconfitto la Regina della Ruggine.',
+    de: 'LEGENDE gesperrt: Ġużè rührt die Stufen 11-15 erst an, wenn du die Königin des Rosts besiegt hast.',
+    es: 'LEYENDA bloqueada: Ġużè solo toca los niveles 11-15 cuando hayas vencido a la Reina del Óxido.'
+  };
+  function leggendaOpen() { return bossDefeated('boss_regina'); }
 
   // ------------------------------------------------------------------ the Officina gate
   var NEED_OFFICINA = {
@@ -1454,14 +1645,19 @@
     var cost = upgradeCost(id, lvl + 1);
     info.cost = cost;
     info.follia = isFollia(lvl + 1);
+    info.leggenda = isLeggenda(lvl + 1);
     if (info.follia && !folliaOpen()) return fail('follia', FOLLIA_LOCKED, info);
+    if (info.leggenda && !folliaOpen()) return fail('follia', FOLLIA_LOCKED, info);
+    if (info.leggenda && !leggendaOpen()) return fail('leggenda', LEGGENDA_LOCKED, info);
     var have = scrapOf();
     if (have < cost) return fail('scrap', missingMsg(cost - have), info);
     if (!atOfficina()) return fail('officina', NEED_OFFICINA, info);
-    return { ok: true, code: 'ok', msg: info.follia
+    return { ok: true, code: 'ok', msg: info.leggenda
+               ? { it: 'LEGGENDA ' + (lvl + 1) + '! Ġużè si toglie il cappello.', de: 'LEGENDE ' + (lvl + 1) + '! Ġużè zieht den Hut.', es: '¡LEYENDA ' + (lvl + 1) + '! Ġużè se quita el sombrero.' }
+               : info.follia
                ? { it: 'FOLLIA ' + (lvl + 1) + '! Ġużè ride come un pazzo.', de: 'FOLLIA ' + (lvl + 1) + '! Ġużè lacht wie ein Verrückter.', es: '¡FOLLIA ' + (lvl + 1) + '! Ġużè se ríe como un loco.' }
                : { it: 'Potenziato al livello ' + (lvl + 1) + '!', de: 'Auf Stufe ' + (lvl + 1) + ' aufgerüstet!', es: '¡Mejorado al nivel ' + (lvl + 1) + '!' },
-             cost: cost, level: lvl, max: p.maxUpgrade, follia: info.follia };
+             cost: cost, level: lvl, max: p.maxUpgrade, follia: info.follia, leggenda: info.leggenda };
   }
 
   function upgrade(id) {
@@ -1473,7 +1669,7 @@
     s.upgrades[id] = r.level + 1;
     r.level = r.level + 1;
     persist();
-    RB.bus && RB.bus.emit && RB.bus.emit('partUpgraded', { id: id, level: r.level, cost: r.cost, follia: isFollia(r.level) });
+    RB.bus && RB.bus.emit && RB.bus.emit('partUpgraded', { id: id, level: r.level, cost: r.cost, follia: isFollia(r.level), leggenda: isLeggenda(r.level) });
     return r;
   }
 
@@ -1600,9 +1796,14 @@
     maxUpgrade: MAX_UPGRADE,
     maxNormal: MAX_NORMAL,
     FOLLIA_FROM: FOLLIA_FROM,
+    FOLLIA_MAX: FOLLIA_MAX,
     isFollia: isFollia,
     folliaOpen: folliaOpen,
     folliaLockedMsg: FOLLIA_LOCKED,
+    LEGGENDA_FROM: LEGGENDA_FROM,
+    isLeggenda: isLeggenda,
+    leggendaOpen: leggendaOpen,
+    leggendaLockedMsg: LEGGENDA_LOCKED,
     levelFactor: levelFactor,
     partStats: function (id, L) { var p = get(id); return p ? upgradedStats(p, Math.max(0, Math.min(MAX_UPGRADE, Math.floor(num(L))))) : null; },
     firePower: firePower,

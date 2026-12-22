@@ -605,7 +605,7 @@
       else if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile();
     } catch (eD) { DP = null; }
     if (!DP) { try { if (RB.difficulty && RB.difficulty.profile) DP = RB.difficulty.profile(); } catch (eD2) { DP = null; } }
-    function dpv(k) { return clamp(num(DP && DP[k], 1), 0.2, 20); }   // Phase A: room for the bike-strength scaling
+    function dpv(k) { return clamp(num(DP && DP[k], 1), 0.2, /Hp$/.test(k) ? 60 : 20); }   // Phase A: room for the bike-strength scaling (world 3 / Leggenda: hp up to ×60)
     var dCount = dpv('enemyCount'), dAggr = dpv('aggression'), dBossHp = dpv('bossHp');
     var dBossDmgK = dpv('bossDmg') / dpv('enemyDmg');
     var dTung = !!(DP && DP.tungtung);
@@ -2444,6 +2444,7 @@
           }
           b.x += b.vx * dt; b.y += b.vy * dt;
           if (b.y < gyb + 1.2) b.y = gyb + 1.2;
+          if (b.grounded && b.x > xEnd) { b.x = xEnd; b.vx = min(0, b.vx); }   // a stunned flyer skids to a halt inside the arena, never into the barricade
         }
         b.angle += (clamp(b.vy * 0.03 - (b.grounded ? 0.18 : 0), -0.5, 0.5) - b.angle) * min(1, 5 * dt);
       } else {

@@ -1,4 +1,5 @@
-/* data-words.js — RB.data.words: German <-> Italian vocabulary (A2 -> B1), 13 topics, Malta flavour.
+/* data-words.js — RB.data.words: German <-> Italian vocabulary (A2 -> B1), 15 topics (+ cielo, frutta), Malta flavour.
+   RB.data.fruitTier: {wordId: 1|2|3} difficulty tiers of the Fruttivendolo's fruit.
    Row format (compact): [idSuffix, italian, german, lvl, pos, example.it, example.de]
    pos: 'n' noun (with article) | 'v' verb (infinitive) | 'adj' adjective (m. form) | 'adv' adverb/preposition
         | 'x' expression / phrase | 'num' number word
@@ -676,6 +677,102 @@
     ['nascosto', "nascosto", "versteckt", 'B1', 'adj', "C'è una porta nascosta dietro la roccia.", "Hinter dem Felsen gibt es eine versteckte Tür."],
     ['in_fondo', "in fondo", "ganz unten; ganz hinten", 'A2', 'adv', "In fondo alla scala c'è la sala dell'oracolo.", "Ganz unten an der Treppe liegt der Orakelraum."],
     ['ho_paura_del_buio', "ho paura del buio", "ich habe Angst im Dunkeln", 'A2', 'x', "Nonna, ho paura del buio! – Accendi il faro, allora.", "Nonna, ich habe Angst im Dunkeln! – Dann schalte den Scheinwerfer ein."]
+  ];
+
+  // ------------------------------------------------------------ cielo — Himmel (world 3 "Malta nel Cielo")
+  T.cielo = [
+    ["ala", "l'ala", "der Flügel", "A2", "n", "L'ala dell'aliante è piena di toppe.", "Der Flügel des Gleiters ist voller Flicken."],
+    ["alto", "alto", "hoch", "A2", "adj", "Le isole volanti sono molto alte.", "Die schwebenden Inseln sind sehr hoch."],
+    ["basso", "basso", "niedrig; tief", "A2", "adj", "Vola basso, sotto le nuvole!", "Flieg tief, unter den Wolken!"],
+    ["pilota", "il pilota", "der Pilot", "A2", "n", "Il pilota saluta dal biplano.", "Der Pilot winkt aus dem Doppeldecker."],
+    ["elica", "l'elica", "der Propeller", "B1", "n", "L'elica gira sempre più veloce.", "Der Propeller dreht sich immer schneller."],
+    ["grandine", "la grandine", "der Hagel", "B1", "n", "La grandine batte sul casco.", "Der Hagel trommelt auf den Helm."],
+    ["arcobaleno", "l'arcobaleno", "der Regenbogen", "A2", "n", "Dopo la tempesta c'è un arcobaleno sopra Malta.", "Nach dem Sturm steht ein Regenbogen über Malta."],
+    ["uragano", "l'uragano", "der Orkan", "B1", "n", "Il vento soffia come un uragano.", "Der Wind bläst wie ein Orkan."],
+    ["temporale", "il temporale", "das Gewitter", "A2", "n", "Arriva un temporale: torna a casa!", "Ein Gewitter kommt: Fahr nach Hause!"],
+    ["aquila", "l'aquila", "der Adler", "A2", "n", "Un'aquila vola accanto alla moto.", "Ein Adler fliegt neben dem Motorrad."],
+    ["piuma", "la piuma", "die Vogelfeder", "A2", "n", "Quassù sei leggero come una piuma.", "Hier oben bist du leicht wie eine Feder."],
+    ["nido", "il nido", "das Nest", "A2", "n", "Il gabbiano ha fatto il nido sulla gru.", "Die Möwe hat ihr Nest auf dem Kran gebaut."],
+    ["gancio", "il gancio", "der Haken", "B1", "n", "Il gancio del rampino si attacca alla roccia.", "Der Haken des Enterhakens hakt sich am Felsen fest."],
+    ["bussola", "la bussola", "der Kompass", "B1", "n", "Senza bussola ci perdiamo tra le nuvole.", "Ohne Kompass verirren wir uns in den Wolken."],
+    ["volo", "il volo", "der Flug", "A2", "n", "Che volo! Siamo atterrati sull'isola.", "Was für ein Flug! Wir sind auf der Insel gelandet."],
+    ["altezza", "l'altezza", "die Höhe", "A2", "n", "A questa altezza l'aria è fredda.", "In dieser Höhe ist die Luft kalt."],
+    ["vuoto", "il vuoto", "die Leere; der Abgrund", "B1", "n", "Sotto il ponte di catene c'è solo il vuoto.", "Unter der Kettenbrücke ist nur die Leere."],
+    ["leggero", "leggero", "leicht", "A2", "adj", "Con poca gravità la moto è leggera.", "Bei wenig Schwerkraft ist das Motorrad leicht."],
+    ["pesante", "pesante", "schwer", "A2", "adj", "L'ancora è pesante: attento alla testa!", "Der Anker ist schwer: Pass auf deinen Kopf auf!"],
+    ["sospeso", "sospeso", "schwebend; hängend", "B1", "adj", "Mdina è sospesa tra le nuvole.", "Mdina schwebt zwischen den Wolken."],
+    ["azzurro", "azzurro", "himmelblau", "A2", "adj", "Sopra le nuvole il cielo è sempre azzurro.", "Über den Wolken ist der Himmel immer himmelblau."],
+    ["galleggiare", "galleggiare", "schweben; treiben", "B1", "v", "Le pietre della Finestra Azzurra galleggiano nell'aria.", "Die Steine des Azurfensters schweben in der Luft."],
+    ["sollevare", "sollevare", "hochheben; anheben", "B1", "v", "L'Arca solleva pezzi di Malta nel cielo.", "Die Arche hebt Stücke von Malta in den Himmel."],
+    ["oscillare", "oscillare", "schaukeln; schwingen", "B1", "v", "Il ponte di catene oscilla nel vento.", "Die Kettenbrücke schaukelt im Wind."],
+    ["planare", "planare", "gleiten", "B1", "v", "Apri l'aliante e plana fino all'isola.", "Öffne den Gleiter und gleite bis zur Insel."],
+    ["precipitare", "precipitare", "abstürzen", "B1", "v", "Il biplano fantasma precipita nel mare.", "Der Geister-Doppeldecker stürzt ins Meer ab."],
+    ["sorvolare", "sorvolare", "überfliegen", "B1", "v", "Sorvoliamo il Grand Harbour in mongolfiera.", "Wir überfliegen den Grand Harbour im Heißluftballon."],
+    ["mongolfiera", "la mongolfiera", "der Heißluftballon", "B1", "n", "Una mongolfiera arrugginita è legata all'isola.", "Ein rostiger Heißluftballon ist an der Insel festgebunden."],
+    ["dirigibile", "il dirigibile", "das Luftschiff", "B1", "n", "Il dirigibile dei Corsari lancia bombe.", "Das Luftschiff der Korsaren wirft Bomben ab."],
+    ["aquilone", "l'aquilone", "der Drachen (zum Steigenlassen)", "A2", "n", "Il predone vola su un aquilone di ruggine.", "Der Plünderer fliegt auf einem Rostdrachen."],
+    ["paracadute", "il paracadute", "der Fallschirm", "A2", "n", "Il paracadutista apre il paracadute rattoppato.", "Der Fallschirmjäger öffnet den geflickten Fallschirm."],
+    ["biplano", "il biplano", "der Doppeldecker", "B1", "n", "Tre biplani volano in formazione.", "Drei Doppeldecker fliegen in Formation."],
+    ["hangar", "l'hangar", "der Hangar; die Flugzeughalle", "B1", "n", "Nell'hangar dell'Arca dormono cento dirigibili.", "Im Hangar der Arche schlafen hundert Luftschiffe."],
+    ["pista_decollo", "la pista di decollo", "die Startbahn", "B1", "n", "La pista di decollo finisce nel vuoto.", "Die Startbahn endet im Nichts."],
+    ["cintura_sicurezza", "la cintura di sicurezza", "der Sicherheitsgurt", "A2", "n", "Allacciati la cintura di sicurezza: si decolla!", "Schnall den Sicherheitsgurt an: Wir heben ab!"],
+    ["lassu", "lassù", "dort oben", "A2", "adv", "Guarda lassù: è l'Arca della Ruggine!", "Schau dort oben: Das ist die Rost-Arche!"],
+    ["quaggiu", "quaggiù", "hier unten", "A2", "adv", "Quaggiù ci sono solo nuvole.", "Hier unten gibt es nur Wolken."],
+    ["tieniti_forte", "tieniti forte!", "halt dich fest!", "A2", "x", "Tieniti forte, arriva una raffica!", "Halt dich fest, eine Böe kommt!"],
+    ["corrente_ascensionale", "la corrente ascensionale", "der Aufwind", "B1", "n", "La corrente ascensionale ti spinge in alto.", "Der Aufwind drückt dich nach oben."],
+    ["vertigine", "la vertigine", "der Schwindel; die Höhenangst", "B1", "n", "Non guardare giù se soffri di vertigini!", "Schau nicht nach unten, wenn du Höhenangst hast!"],
+    ["parafulmine", "il parafulmine", "der Blitzableiter", "B1", "n", "Il fulmine colpisce il parafulmine della torre.", "Der Blitz schlägt in den Blitzableiter des Turms ein."],
+    ["antenna", "l'antenna", "die Antenne", "A2", "n", "Ġużè ha montato un'antenna sulla moto per la radio.", "Ġużè hat eine Antenne für den Funk ans Motorrad montiert."],
+    ["cannocchiale", "il cannocchiale", "das Fernrohr", "B1", "n", "Il Gabbiere ci guarda con il cannocchiale.", "Der Ausguck beobachtet uns mit dem Fernrohr."],
+    ["ammiraglio", "l'ammiraglio", "der Admiral", "B1", "n", "L'ammiraglio comanda la fortezza volante.", "Der Admiral befehligt die fliegende Festung."],
+    ["gravita", "la gravità", "die Schwerkraft", "B1", "n", "Quassù la gravità è più debole: salti altissimo!", "Hier oben ist die Schwerkraft schwächer: Du springst sehr hoch!"],
+    ["quota", "la quota", "die Flughöhe", "B1", "n", "Il dirigibile perde quota sopra il mare.", "Das Luftschiff verliert über dem Meer an Flughöhe."]
+  ];
+
+  // ------------------------------------------------------------ frutta — Obst (only for "il Fruttivendolo" near Nonna:
+  // never a level / crate topic). Difficulty tier per word in FRUIT_TIER (1 everyday, 2 less common, 3 exotic + Maltese).
+  T.frutta = [
+    ["pera", "la pera", "die Birne", "A2", "n", "Nonna taglia una pera per la merenda.", "Nonna schneidet eine Birne für die Zwischenmahlzeit."],
+    ["banana", "la banana", "die Banane", "A2", "n", "Una banana prima della gara dà energia.", "Eine Banane vor dem Rennen gibt Energie."],
+    ["fragola", "la fragola", "die Erdbeere", "A2", "n", "Le fragole di Mġarr sono dolcissime.", "Die Erdbeeren aus Mġarr sind sehr süß."],
+    ["uva", "l'uva", "die Weintraube", "A2", "n", "A settembre a Gozo si raccoglie l'uva.", "Im September erntet man auf Gozo die Trauben."],
+    ["ciliegia", "la ciliegia", "die Kirsche", "A2", "n", "Il fruttivendolo mi regala una ciliegia.", "Der Obsthändler schenkt mir eine Kirsche."],
+    ["pesca", "la pesca", "der Pfirsich", "A2", "n", "Questa pesca è matura e profuma.", "Dieser Pfirsich ist reif und duftet."],
+    ["anguria", "l'anguria", "die Wassermelone", "A2", "n", "D'estate mangiamo l'anguria in spiaggia.", "Im Sommer essen wir Wassermelone am Strand."],
+    ["melone", "il melone", "die Zuckermelone", "A2", "n", "Il melone è fresco e dolce.", "Die Zuckermelone ist frisch und süß."],
+    ["prugna", "la prugna", "die Pflaume", "A2", "n", "Nonna fa la marmellata di prugne.", "Nonna macht Pflaumenmarmelade."],
+    ["albicocca", "l'albicocca", "die Aprikose", "A2", "n", "Un'albicocca costa venti centesimi.", "Eine Aprikose kostet zwanzig Cent."],
+    ["kiwi", "il kiwi", "die Kiwi", "A2", "n", "Il kiwi è verde dentro e marrone fuori.", "Die Kiwi ist innen grün und außen braun."],
+    ["mandarino", "il mandarino", "die Mandarine", "A2", "n", "A Natale Nonna mette i mandarini sul tavolo.", "An Weihnachten legt Nonna Mandarinen auf den Tisch."],
+    ["ananas", "l'ananas", "die Ananas", "A2", "n", "L'ananas ha una corona di foglie.", "Die Ananas hat eine Krone aus Blättern."],
+    ["pompelmo", "il pompelmo", "die Grapefruit", "B1", "n", "Il succo di pompelmo è un po' amaro.", "Grapefruitsaft ist ein bisschen bitter."],
+    ["lampone", "il lampone", "die Himbeere", "B1", "n", "I lamponi sono piccoli e rossi.", "Himbeeren sind klein und rot."],
+    ["mirtillo", "il mirtillo", "die Heidelbeere", "B1", "n", "Ġużè mette i mirtilli nello yogurt.", "Ġużè gibt Heidelbeeren in den Joghurt."],
+    ["mora", "la mora", "die Brombeere", "B1", "n", "Le more crescono vicino al muretto.", "Die Brombeeren wachsen neben der Steinmauer."],
+    ["ribes", "il ribes", "die Johannisbeere", "B1", "n", "Il ribes rosso è acido.", "Die rote Johannisbeere ist sauer."],
+    ["noce_cocco", "la noce di cocco", "die Kokosnuss", "B1", "n", "Apri la noce di cocco con il martello di Ġużè!", "Öffne die Kokosnuss mit Ġużès Hammer!"],
+    ["clementina", "la clementina", "die Clementine", "B1", "n", "La clementina non ha semi.", "Die Clementine hat keine Kerne."],
+    ["castagna", "la castagna", "die Esskastanie", "B1", "n", "D'inverno compriamo castagne calde.", "Im Winter kaufen wir heiße Esskastanien."],
+    ["noce", "la noce", "die Walnuss", "B1", "n", "Nonna rompe le noci con le mani.", "Nonna knackt die Walnüsse mit den Händen."],
+    ["mandorla", "la mandorla", "die Mandel", "B1", "n", "I dolci maltesi sono pieni di mandorle.", "Maltesische Süßigkeiten sind voller Mandeln."],
+    ["nocciola", "la nocciola", "die Haselnuss", "B1", "n", "Il gelato alla nocciola è il mio preferito.", "Haselnusseis ist mein Lieblingseis."],
+    ["pistacchio", "il pistacchio", "die Pistazie", "B1", "n", "Un sacchetto di pistacchi per il viaggio.", "Eine Tüte Pistazien für die Reise."],
+    ["lime", "il lime", "die Limette", "B1", "n", "Il lime è più piccolo del limone.", "Die Limette ist kleiner als die Zitrone."],
+    ["avocado", "l'avocado", "die Avocado", "B1", "n", "L'avocado è maturo quando è morbido.", "Die Avocado ist reif, wenn sie weich ist."],
+    ["guava", "la guava", "die Guave", "B1", "n", "Il fruttivendolo ha una cassetta di guave dal Brasile.", "Der Obsthändler hat eine Kiste Guaven aus Brasilien."],
+    ["melograno", "il melograno", "der Granatapfel", "B1", "n", "Il melograno è pieno di chicchi rossi.", "Der Granatapfel ist voller roter Kerne."],
+    ["nespola", "la nespola", "die Mispel", "B1", "n", "In primavera Nonna raccoglie le nespole in giardino.", "Im Frühling pflückt Nonna die Mispeln im Garten."],
+    ["carruba", "la carruba", "das Johannisbrot", "B1", "n", "Con la carruba a Malta si fa uno sciroppo.", "Aus Johannisbrot macht man auf Malta einen Sirup."],
+    ["gelso", "il gelso", "die Maulbeere", "B1", "n", "Il gelso macchia le mani di viola.", "Die Maulbeere färbt die Hände lila."],
+    ["cachi", "il cachi", "die Kaki", "B1", "n", "Il cachi è arancione come il tramonto.", "Die Kaki ist orange wie der Sonnenuntergang."],
+    ["mango", "il mango", "die Mango", "B1", "n", "Un mango maturo profuma di vacanza.", "Eine reife Mango duftet nach Urlaub."],
+    ["papaya", "la papaya", "die Papaya", "B1", "n", "La papaya ha tanti semi neri.", "Die Papaya hat viele schwarze Kerne."],
+    ["dattero", "il dattero", "die Dattel", "B1", "n", "Il dattero è dolce come il miele.", "Die Dattel ist süß wie Honig."],
+    ["fico", "il fico", "die Feige", "B1", "n", "Sotto il fico di Nonna fa sempre fresco.", "Unter Nonnas Feigenbaum ist es immer kühl."],
+    ["giuggiola", "la giuggiola", "die Jujube", "B1", "n", "La giuggiola sembra una piccola mela.", "Die Jujube sieht aus wie ein kleiner Apfel."],
+    ["mela_cotogna", "la mela cotogna", "die Quitte", "B1", "n", "Con la mela cotogna Nonna fa una gelatina.", "Aus der Quitte macht Nonna ein Gelee."],
+    ["frutto_passione", "il frutto della passione", "die Passionsfrucht", "B1", "n", "Il frutto della passione è viola fuori e giallo dentro.", "Die Passionsfrucht ist außen lila und innen gelb."],
+    ["litchi", "il litchi", "die Litschi", "B1", "n", "Il litchi ha la buccia ruvida e rosa.", "Die Litschi hat eine raue, rosa Schale."]
   ];
 
   // ============================================================ v2 "MASSIF" — officina, pirati, acrobazie,
@@ -1583,7 +1680,102 @@
     "ho_paura_del_buio": ["tengo miedo a la oscuridad", "Nonna, ¡tengo miedo a la oscuridad! – Pues enciende el faro."]
   };
 
-  var ORDER = ['saluti', 'direzioni', 'veicolo', 'cibo', 'mare', 'citta', 'tempo', 'storia', 'viaggio', 'emozioni', 'azione', 'numeri', 'sottoterra'];
+  // Spanish for the world-3 topics (cielo) and the Fruttivendolo (frutta)
+  var ES3 = {
+    "ala": ["el ala", "El ala del planeador está llena de parches."],
+    "alto": ["alto", "Las islas voladoras están muy altas."],
+    "basso": ["bajo", "¡Vuela bajo, por debajo de las nubes!"],
+    "pilota": ["el piloto", "El piloto saluda desde el biplano."],
+    "elica": ["la hélice", "La hélice gira cada vez más rápido."],
+    "grandine": ["el granizo", "El granizo golpea el casco."],
+    "arcobaleno": ["el arcoíris", "Después de la tormenta hay un arcoíris sobre Malta."],
+    "uragano": ["el huracán", "El viento sopla como un huracán."],
+    "temporale": ["el temporal", "Llega un temporal: ¡vuelve a casa!"],
+    "aquila": ["el águila", "Un águila vuela al lado de la moto."],
+    "piuma": ["la pluma", "Aquí arriba eres ligero como una pluma."],
+    "nido": ["el nido", "La gaviota ha hecho su nido en la grúa."],
+    "gancio": ["el gancho", "El gancho del garfio se agarra a la roca."],
+    "bussola": ["la brújula", "Sin brújula nos perdemos entre las nubes."],
+    "volo": ["el vuelo", "¡Qué vuelo! Hemos aterrizado en la isla."],
+    "altezza": ["la altura", "A esta altura el aire está frío."],
+    "vuoto": ["el vacío", "Debajo del puente de cadenas solo está el vacío."],
+    "leggero": ["ligero", "Con poca gravedad la moto es ligera."],
+    "pesante": ["pesado", "El ancla es pesada: ¡cuidado con la cabeza!"],
+    "sospeso": ["suspendido", "Mdina está suspendida entre las nubes."],
+    "azzurro": ["celeste", "Sobre las nubes el cielo siempre es celeste."],
+    "galleggiare": ["flotar", "Las piedras de la Ventana Azul flotan en el aire."],
+    "sollevare": ["levantar", "El Arca levanta trozos de Malta hacia el cielo."],
+    "oscillare": ["balancearse", "El puente de cadenas se balancea con el viento."],
+    "planare": ["planear", "Abre el planeador y planea hasta la isla."],
+    "precipitare": ["estrellarse", "El biplano fantasma se estrella en el mar."],
+    "sorvolare": ["sobrevolar", "Sobrevolamos el Grand Harbour en globo."],
+    "mongolfiera": ["el globo aerostático", "Un globo aerostático oxidado está atado a la isla."],
+    "dirigibile": ["el dirigible", "El dirigible de los corsarios lanza bombas."],
+    "aquilone": ["la cometa", "El saqueador vuela en una cometa de óxido."],
+    "paracadute": ["el paracaídas", "El paracaidista abre el paracaídas remendado."],
+    "biplano": ["el biplano", "Tres biplanos vuelan en formación."],
+    "hangar": ["el hangar", "En el hangar del Arca duermen cien dirigibles."],
+    "pista_decollo": ["la pista de despegue", "La pista de despegue termina en el vacío."],
+    "cintura_sicurezza": ["el cinturón de seguridad", "Abróchate el cinturón de seguridad: ¡despegamos!"],
+    "lassu": ["allá arriba", "Mira allá arriba: ¡es el Arca del Óxido!"],
+    "quaggiu": ["aquí abajo", "Aquí abajo solo hay nubes."],
+    "tieniti_forte": ["¡agárrate fuerte!", "¡Agárrate fuerte, viene una ráfaga!"],
+    "corrente_ascensionale": ["la corriente ascendente", "La corriente ascendente te empuja hacia arriba."],
+    "vertigine": ["el vértigo", "¡No mires abajo si tienes vértigo!"],
+    "parafulmine": ["el pararrayos", "El rayo cae en el pararrayos de la torre."],
+    "antenna": ["la antena", "Ġużè ha montado una antena en la moto para la radio."],
+    "cannocchiale": ["el catalejo", "El Vigía nos mira con el catalejo."],
+    "ammiraglio": ["el almirante", "El almirante manda la fortaleza voladora."],
+    "gravita": ["la gravedad", "Aquí arriba la gravedad es más débil: ¡saltas altísimo!"],
+    "quota": ["la altitud", "El dirigible pierde altitud sobre el mar."],
+    "pera": ["la pera", "Nonna corta una pera para la merienda."],
+    "banana": ["el plátano", "Un plátano antes de la carrera da energía."],
+    "fragola": ["la fresa", "Las fresas de Mġarr son dulcísimas."],
+    "uva": ["la uva", "En septiembre en Gozo se recoge la uva."],
+    "ciliegia": ["la cereza", "El frutero me regala una cereza."],
+    "pesca": ["el melocotón", "Este melocotón está maduro y huele bien."],
+    "anguria": ["la sandía", "En verano comemos sandía en la playa."],
+    "melone": ["el melón", "El melón está fresco y dulce."],
+    "prugna": ["la ciruela", "Nonna hace mermelada de ciruelas."],
+    "albicocca": ["el albaricoque", "Un albaricoque cuesta veinte céntimos."],
+    "kiwi": ["el kiwi", "El kiwi es verde por dentro y marrón por fuera."],
+    "mandarino": ["la mandarina", "En Navidad Nonna pone mandarinas en la mesa."],
+    "ananas": ["la piña", "La piña tiene una corona de hojas."],
+    "pompelmo": ["el pomelo", "El zumo de pomelo es un poco amargo."],
+    "lampone": ["la frambuesa", "Las frambuesas son pequeñas y rojas."],
+    "mirtillo": ["el arándano", "Ġużè pone arándanos en el yogur."],
+    "mora": ["la zarzamora", "Las zarzamoras crecen junto al muro de piedra."],
+    "ribes": ["la grosella", "La grosella roja es ácida."],
+    "noce_cocco": ["el coco", "¡Abre el coco con el martillo de Ġużè!"],
+    "clementina": ["la clementina", "La clementina no tiene pepitas."],
+    "castagna": ["la castaña", "En invierno compramos castañas calientes."],
+    "noce": ["la nuez", "Nonna rompe las nueces con las manos."],
+    "mandorla": ["la almendra", "Los dulces malteses están llenos de almendras."],
+    "nocciola": ["la avellana", "El helado de avellana es mi favorito."],
+    "pistacchio": ["el pistacho", "Una bolsa de pistachos para el viaje."],
+    "lime": ["la lima", "La lima es más pequeña que el limón."],
+    "avocado": ["el aguacate", "El aguacate está maduro cuando está blando."],
+    "guava": ["la guayaba", "El frutero tiene una caja de guayabas de Brasil."],
+    "melograno": ["la granada", "La granada está llena de granos rojos."],
+    "nespola": ["el níspero", "En primavera Nonna recoge los nísperos en el jardín."],
+    "carruba": ["la algarroba", "Con la algarroba en Malta se hace un jarabe."],
+    "gelso": ["la mora de morera", "La mora de morera mancha las manos de morado."],
+    "cachi": ["el caqui", "El caqui es naranja como el atardecer."],
+    "mango": ["el mango", "Un mango maduro huele a vacaciones."],
+    "papaya": ["la papaya", "La papaya tiene muchas semillas negras."],
+    "dattero": ["el dátil", "El dátil es dulce como la miel."],
+    "fico": ["el higo", "Bajo la higuera de Nonna siempre hace fresco."],
+    "giuggiola": ["la azufaifa", "La azufaifa parece una manzana pequeña."],
+    "mela_cotogna": ["el membrillo", "Con el membrillo Nonna hace una jalea."],
+    "frutto_passione": ["el maracuyá", "El maracuyá es morado por fuera y amarillo por dentro."],
+    "litchi": ["el lichi", "El lichi tiene la piel áspera y rosada."]
+  };
+  for (var ek in ES3) if (Object.prototype.hasOwnProperty.call(ES3, ek)) ES[ek] = ES3[ek];
+  // Fruttivendolo difficulty tier per word id (includes the fruit of other topics: mela / arancia / limone in 'cibo',
+  // the jackfruit of Nonna's stew in 'cibo')
+  var FRUIT_TIER = { "w_pera": 1, "w_banana": 1, "w_fragola": 1, "w_uva": 1, "w_ciliegia": 1, "w_pesca": 1, "w_anguria": 1, "w_melone": 1, "w_prugna": 1, "w_albicocca": 1, "w_kiwi": 1, "w_mandarino": 1, "w_ananas": 1, "w_pompelmo": 2, "w_lampone": 2, "w_mirtillo": 2, "w_mora": 2, "w_ribes": 2, "w_noce_cocco": 2, "w_clementina": 2, "w_castagna": 2, "w_noce": 2, "w_mandorla": 2, "w_nocciola": 2, "w_pistacchio": 2, "w_lime": 2, "w_avocado": 2, "w_guava": 3, "w_melograno": 3, "w_nespola": 3, "w_carruba": 3, "w_gelso": 3, "w_cachi": 3, "w_mango": 3, "w_papaya": 3, "w_dattero": 3, "w_fico": 3, "w_giuggiola": 3, "w_mela_cotogna": 3, "w_frutto_passione": 3, "w_litchi": 3, "w_mela": 1, "w_arancia": 1, "w_limone": 1, "w_fico_d_india": 3, "w_jackfruit": 3 };
+
+  var ORDER = ['saluti', 'direzioni', 'veicolo', 'cibo', 'mare', 'citta', 'tempo', 'storia', 'viaggio', 'emozioni', 'azione', 'numeri', 'sottoterra', 'cielo', 'frutta'];
   var words = [];
   for (var t = 0; t < ORDER.length; t++) {
     var topic = ORDER[t], rows = T[topic];
@@ -1596,4 +1788,5 @@
     }
   }
   RB.data.words = words;
+  RB.data.fruitTier = FRUIT_TIER;
 })();

@@ -22,6 +22,9 @@
     azione:           { it: 'Azione e movimento',      de: 'Bewegung & Action',          kind: 'vocab' },
     numeri:           { it: 'Numeri e prezzi',         de: 'Zahlen & Preise',            kind: 'vocab' },
     sottoterra:       { it: 'Sottoterra',              de: 'Unter der Erde',             kind: 'vocab', es: 'Bajo tierra' },
+    cielo:            { it: 'Cielo',                   de: 'Himmel',                     kind: 'vocab', es: 'Cielo' },
+    // 'manual': only asked on purpose (the Fruttivendolo near Nonna), never picked automatically for rides / crates
+    frutta:           { it: 'Frutta',                  de: 'Obst',                       kind: 'vocab', es: 'Fruta', manual: true },
     articoli:         { it: 'Gli articoli',            de: 'Die Artikel',                kind: 'grammar' },
     presente:         { it: 'Il presente',             de: 'Das Präsens',                kind: 'grammar' },
     passato_prossimo: { it: 'Il passato prossimo',     de: 'Das Perfekt',                kind: 'grammar' },
@@ -37,6 +40,9 @@
   };
   var VOCAB_TOPICS = [], GRAMMAR_TOPICS = [];
   for (var tk in TOPICS) { if (TOPICS[tk].kind === 'vocab') VOCAB_TOPICS.push(tk); else GRAMMAR_TOPICS.push(tk); }
+  // vocab topics the game may pick by itself (quiz-gate review, crates without a topic, "any topic" fallbacks)
+  var AUTO_TOPICS = VOCAB_TOPICS.filter(function (t) { return !TOPICS[t].manual; });
+  function isManualWord(w) { return !!(w && TOPICS[w.topic] && TOPICS[w.topic].manual); }
 
   // ================================================================================== constants
   var SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -1001,7 +1007,7 @@
       if (!e || typeof e.due !== 'number' || e.due > t) continue;
       if (recent.indexOf(id) >= 0 || (exclude && exclude[id])) continue;
       var f = findItem(id);
-      if (!f) continue;
+      if (!f || (f.type === 'word' && isManualWord(f.item))) continue;
       items.push(f);
       weights.push(1 + (5 - clamp(e.box | 0, 0, 5)) * 1.2 + Math.min(6, (t - e.due) / HOUR));
     }
@@ -1056,7 +1062,7 @@
 
   function anyVocabTopic() {
     // prefer topics the learner already started, otherwise the basics
-    var started = VOCAB_TOPICS.filter(function (t) {
+    var started = AUTO_TOPICS.filter(function (t) {
       var l = wordsIdx().byTopic[t] || [];
       for (var i = 0; i < l.length; i++) if (getEntry(l[i].id)) return true;
       return false;
@@ -1204,7 +1210,7 @@
   // ================================================================================== crates
   function crateWord(topic) {
     var idx = wordsIdx();
-    var list = (topic && idx.byTopic[topic] && idx.byTopic[topic].length) ? idx.byTopic[topic] : idx.list;
+    var list = (topic && idx.byTopic[topic] && idx.byTopic[topic].length) ? idx.byTopic[topic] : idx.list.filter(function (x) { return !isManualWord(x); });
     if (!list.length) return null;
     var b1f = b1Factor(list);
     var unseenA2 = [], unseenB1 = [];
@@ -1286,8 +1292,8 @@
     res.accuracy = (ok + ko) ? ok / (ok + ko) : 0;
     // overall level estimate: B1 once most vocab topics have unlocked B1
     var unlocked = 0;
-    VOCAB_TOPICS.forEach(function (tp) { if (a2Mastery(wordsIdx().byTopic[tp] || []) >= B1_GATE) unlocked++; });
-    res.level = unlocked >= Math.ceil(VOCAB_TOPICS.length * 0.6) ? 'B1' : 'A2';
+    AUTO_TOPICS.forEach(function (tp) { if (a2Mastery(wordsIdx().byTopic[tp] || []) >= B1_GATE) unlocked++; });
+    res.level = unlocked >= Math.ceil(AUTO_TOPICS.length * 0.6) ? 'B1' : 'A2';
     return res;
   }
 
@@ -1413,7 +1419,8 @@
   // the ride rules. The briefing's "Ripassa" reviews exactly these words (no HP lost outside a ride).
   var ES_VOCAB_NAME = { saluti: 'Saludos y charla', direzioni: 'Direcciones', veicolo: 'Bici, motor y taller', cibo: 'Comida y mercado',
     mare: 'Mar y playa', citta: 'Ciudad y edificios', tempo: 'Hora, tiempo y naturaleza', storia: 'Historia y templos',
-    viaggio: 'Viaje y alojamiento', emozioni: 'Emociones y carácter', azione: 'Acción y movimiento', numeri: 'Números y precios' };
+    viaggio: 'Viaje y alojamiento', emozioni: 'Emociones y carácter', azione: 'Acción y movimiento', numeri: 'Números y precios',
+    sottoterra: 'Bajo tierra', cielo: 'Cielo', frutta: 'Fruta' };
   function topicName(id) {
     var t = TOPICS[id];
     if (!t) return { it: id || '', de: id || '', es: id || '' };
@@ -1776,9 +1783,44 @@
   };
 
   // ================================================================================== public API
+  // ================================================================================== Fruttivendolo helpers
+  // difficulty tier of a fruit word (RB.data.fruitTier: 1 everyday, 2 less common, 3 exotic + Maltese), 0 = not a fruit
+  function fruitTier(id) {
+    var ft = RB.data && RB.data.fruitTier, k = rawId(id);
+    if (!ft || typeof ft !== 'object') return 0;
+    if (k.indexOf('w_') !== 0 && ft['w_' + k]) k = 'w_' + k;
+    var t = ft[k] | 0;
+    return t >= 1 && t <= 3 ? t : 0;
+  }
+  function fruitPool() {
+    var idx = wordsIdx(), out = (idx.byTopic.frutta || []).slice(), ft = RB.data && RB.data.fruitTier;
+    if (ft && typeof ft === 'object') for (var k in ft) {
+      if (!Object.prototype.hasOwnProperty.call(ft, k)) continue;
+      var w = idx.byId[k];
+      if (w && w.topic !== 'frutta') out.push(w);
+    }
+    return out;
+  }
+  // a valid question about one given word (null if the word is unknown or has no text in this learning direction)
+  function wordQuestion(id, kind) {
+    var w = wordsIdx().byId[rawId(id)];
+    if (!w) return null;
+    var q = null;
+    for (var tries = 0; tries < 4 && !q; tries++) {
+      q = vocabQuestion(w, tries === 0 ? (kind || null) : null);
+      if (q && !validQuestion(q)) q = null;
+    }
+    if (!q) return null;
+    remember(q.itemId);
+    var ft = fruitTier(w.id);
+    if (ft) q.fruitTier = ft;
+    return q;
+  }
+
   RB.italian = {
     topics: TOPICS,
     vocabTopics: VOCAB_TOPICS.slice(),
+    autoTopics: AUTO_TOPICS.slice(),         // vocab topics the game may pick by itself (no "manual" frutta)
     grammarTopics: GRAMMAR_TOPICS.slice(),
     nextQuestion: nextQuestion,
     answer: answer,
@@ -1820,7 +1862,11 @@
     kinds: ALL_KINDS.slice(),
     validQuestion: validQuestion,
     word: function (id) { return wordsIdx().byId[rawId(id)] || null; },
-    words: function (topic) { var idx = wordsIdx(); return topic ? (idx.byTopic[topic] || []).slice() : idx.list.slice(); },
+    // (words('frutta') = the Fruttivendolo's whole pool: the frutta topic + the fruit of other topics that have a tier)
+    words: function (topic) { var idx = wordsIdx(); return topic ? (topic === 'frutta' ? fruitPool() : (idx.byTopic[topic] || []).slice()) : idx.list.slice(); },
+    // a question about exactly this word (Fruttivendolo); answer it with RB.italian.answer(q, ok) like any other
+    wordQuestion: wordQuestion,
+    fruitTier: fruitTier,
     grammarItems: function (topic) { var idx = gIdx(); return topic ? (idx.byTopic[topic] || []).slice() : idx.list.slice(); },
     hasGrammarDe: function () { return grammarDeIdx().list.length > 0; },
     hasGrammarEs: function () { return grammarEsIdx().list.length > 0; },

@@ -291,6 +291,20 @@
     var armorCap = clamp(num(dprof && dprof.armorCap, 0.75), 0, 0.75);
     var armorReduce = clamp(num(stats.armorReduce, 0), 0, armorCap);
     var gRel = clamp(num(opts.gravity, num(level && level.gravity, 1)), 0.2, 2), capHits = 0;
+    // World 3: level gravity (rt.gravity, 1 in worlds 1-2) and optional low-g fields rt.gravityZones [{x0, x1, g}]
+    // (g = absolute multiplier). gAt(x) is the multiplier at x; G * gAt(x) is the gravity there.
+    var gZones = [];
+    if (level && level.gravityZones && level.gravityZones.length) {
+      for (var gzi = 0; gzi < level.gravityZones.length; gzi++) {
+        var gz = level.gravityZones[gzi];
+        if (gz && isFinite(+gz.x0) && isFinite(+gz.x1) && +gz.x1 > +gz.x0) gZones.push({ x0: +gz.x0, x1: +gz.x1, g: clamp(num(gz.g, gRel), 0.2, 2) });
+      }
+    }
+    function gAt(x) {
+      for (var k = 0; k < gZones.length; k++) if (x >= gZones[k].x0 && x <= gZones[k].x1) return gZones[k].g;
+      return gRel;
+    }
+    var gNow = gRel;
     // flips: a deliberate "pull" (fresh gas / brake press around or after take-off) spins the whole bike towards
     // a target rate. Stock 25 -> 14.5 rad/s^2 up to 5.3 rad/s, mid 65 -> 31 / 8.3, top 140 -> 62 / 12.5.
     // v3: quicker flips (stock 25 -> 33 rad/s^2 up to 10 rad/s): a 0.8 s jump fits a full backflip
@@ -299,7 +313,11 @@
     var flipW = clamp(8.5 + 0.05 * airControl, 9.5, 13.5);
     var extras = stats.extras || [];
     function has(x) { return extras.indexOf(x) >= 0; }
-    var exSpikes = has('spikes'), exFlamer = has('flamer'), exWings = has('wings'), exMagnet = has('magnet'), exNitro = has('nitro');
+    var exSpikes = has('spikes'), exFlamer = has('flamer'), exWings = has('wings') || has('glider'), exMagnet = has('magnet'), exNitro = has('nitro');
+    // World 3: the glider (stronger wings: a slower fall) and the grappling hook (once per ride: when the bike
+    // would fall into the void, a hook yanks it onto the next ground)
+    var exGlider = has('glider'), exGrapple = has('grapple'), grappleUsed = false, grap = null;
+    var softLanding = clamp(num(stats.softLanding, 0), 0, 1);
     var boostDef = (stats.boost && num(stats.boost.max, 0) > 0) ? stats.boost : null;
     var boostMax = boostDef ? num(boostDef.max, 0) : 0;
     var boostForce = boostDef ? num(boostDef.force, 0) * (exNitro ? 1.3 : 1) : 0;
@@ -317,7 +335,7 @@
     var tracks = !!(stats.tracks || (stats.visual && stats.visual.tires === 'tracks'));
     var TRACK_SOFT = 0.72, TRACK_REACT = 0.5;                       // tracked wheels treat obstacles up to ~1.9 r as ramps (vs 1.4 r)
     if (tracks) { flipAlpha *= 0.78; flipAlphaSoft *= 0.78; flipW *= 0.85; }   // a fridge in the air
-    var wheelMud = [0, 0];    var landThresh = 6 + travel * 24;       // suspension travel decides which landings cost HP
+    var wheelMud = [0, 0];    var landThresh = 6 + travel * 24 + softLanding * 5;       // suspension travel decides which landings cost HP
 
     // ---- bodies. index 0 = chassis, 1 = rear wheel, 2 = front wheel
     var mW = clamp(totalMass * 0.09, 5, 16);
@@ -496,7 +514,9 @@
       wind: 0, windY: 0, windBase: 0,
       airRotation: 0, wheelie: 0, stoppie: 0, lastLanding: null, armorReduce: armorReduce,
       // v4
-      turboAir: false, dodge: { active: false, t: 0, cd: 0, ready: true, perfect: false, n: 0 }
+      turboAir: false, dodge: { active: false, t: 0, cd: 0, ready: true, perfect: false, n: 0 },
+      // world 3: gravity multiplier here (1 in worlds 1-2), gravity in m/s², the grappling hook while it pulls
+      gravity: gRel, g: G * gRel, grapple: null, grappleUsed: false
     };
 
     // ---- events (queued during a step, flushed afterwards)
@@ -648,6 +668,20 @@
     }
     // v4: ballistic look-ahead of the current flight (gravity + air drag, no wind): where and when the wheels
     // meet the ground again, and that ground's slope. Sets landSlopeP / returns the flight time from now (or -1).
+    function startGrapple() {
+      var tx = null, dir = 1, k, gy;
+      for (k = 2; k <= 90 && tx === null; k += 0.5) if (world.groundAt(C.x + k) !== null && world.groundAt(C.x + k + 2.5) !== null) tx = C.x + k + 2.5;
+      if (tx === null) { dir = -1; for (k = 2; k <= 60 && tx === null; k += 0.5) if (world.groundAt(C.x - k) !== null && world.groundAt(C.x - k - 2.5) !== null) tx = C.x - k - 2.5; }
+      if (tx === null) return;
+      gy = world.groundAt(tx);
+      var hc = (predHc > 0.2 && predHc < 2.5) ? predHc : R + 0.5;
+      // two legs so the bike never cuts through the cliff it hangs under: straight up to the lip, then across onto it
+      var ty = gy + hc + 0.4, dx = Math.abs(tx - C.x), dy = Math.abs(ty - C.y), T = clamp((dx + dy) / 38, 0.8, 1.6);
+      var t1 = clamp(T * dy / Math.max(0.1, dx + dy), 0.15, T - 0.2);
+      grap = { t: T - t1, t1: t1, x0: C.x, y0: C.y, tx: tx, ty: ty, dir: dir };
+      grappleUsed = true;
+      emit('grapple', { x: C.x, y: C.y, tx: tx, ty: grap.ty });
+    }
     function predictFlight() {
       predT = t;
       var x = C.x, y = C.y, vx = C.vx, vy = C.vy, dt = 1 / 60, T = 0;
@@ -656,7 +690,7 @@
       var kd = DRAG / totalMass;
       for (var n = 0; n < 420; n++) {
         var v = Math.sqrt(vx * vx + vy * vy);
-        vx -= kd * v * vx * dt; vy -= (G + kd * v * vy) * dt;
+        vx -= kd * v * vx * dt; vy -= (G * gAt(x) + kd * v * vy) * dt;
         x += vx * dt; y += vy * dt; T += dt;
         if (y < killY) break;
         if (T < 0.06) continue;
@@ -836,10 +870,13 @@
       var invH = 1 / h;
       var active = !crashed && !finished;
       var gas = active ? inGas : 0, brk = active ? inBrake : (finished ? 0.7 : 0);
+      // world 3 grappling hook: falling into the void (below every ground, nothing underneath) -> hook the next ground
+      if (exGrapple && !grappleUsed && !grap && active && airborne && C.vy < -2 && C.y < killY + 10 && world.groundAt(C.x) === null) startGrapple();
 
       // ----- external forces
       // Phase A: the wings only slow a fall (no lift while climbing)
-      var gScale = (exWings && airborne && gas > 0.1 && active && C.vy < 0) ? 0.6 : 1;
+      var gScale = (exWings && airborne && gas > 0.1 && active && C.vy < 0) ? (exGlider ? 0.42 : 0.6) : 1;
+      var gMul = gAt(C.x), Gs = G * gMul; gNow = gMul;
       var sp = Math.sqrt(C.vx * C.vx + C.vy * C.vy);
       // aero drag relative to the moving air: strong in the air (the rider is a sail), modest on the ground
       var wax = windX * (airborne ? (exWings ? 2.1 : WIND_AIR) : WIND_GROUND);
@@ -863,16 +900,17 @@
       // point, whichever is higher) a smooth, strong down-force; after AIR_T0 s in the air extra gravity
       var gExtra = 0;
       if (airborne && !finished) {
-        var gUnder = world.groundAt(C.x), ceil = takeoffY + CAP_J * gRel;
-        if (gUnder !== null && gUnder + CAP_T * gRel > ceil) ceil = gUnder + CAP_T * gRel;
+        // (low gravity: jumps are designed higher and longer, so the ceiling and the air time scale with 1/g)
+        var gUnder = world.groundAt(C.x), ceil = takeoffY + CAP_J / gMul;
+        if (gUnder !== null && gUnder + CAP_T / gMul > ceil) ceil = gUnder + CAP_T / gMul;
         var over = C.y - ceil;
         if (over > 0) {
-          gExtra += G * (0.6 + 2.2 * clamp(over / 2.5, 0, 1));
+          gExtra += Gs * (0.6 + 2.2 * clamp(over / 2.5, 0, 1));
           if (C.vy > 0) gExtra += C.vy * 6;
           capHits++;
         }
         // (a natural, unpowered descent is left alone: designed long flights stay exactly as they were)
-        if (airTime > AIR_T0 && (C.vy > 0 || boosting)) gExtra += G * 0.9 * clamp((airTime - AIR_T0) / 0.8, 0, 1);
+        if (airTime > AIR_T0 / gMul && (C.vy > 0 || boosting)) gExtra += Gs * 0.9 * clamp((airTime - AIR_T0 / gMul) / 0.8, 0, 1);
       }
       if (sailK > 0 && active && !airborne) {
         // "Full Dune Mode": the sail tacks, so wind from any side becomes forward thrust (more with gas)
@@ -881,7 +919,7 @@
       }
       for (i = 0; i < 3; i++) {
         b = bodies[i];
-        b.vy -= (G * gScale + gExtra) * h;
+        b.vy -= (Gs * gScale + gExtra) * h;
         b.vx += (wax - b.vx) * dragF + bax; b.vy += (way - b.vy) * dragF + bay;
         if (skimming && i > 0 && waterY !== null) {              // luzzu hull: the wheels plane on the water
           var dep = waterY - (b.y - R);
@@ -894,6 +932,15 @@
         }
       }
 
+      if (grap) {
+        // the hook reels the whole bike in along a straight line (rigid translation, levelled out)
+        var up = grap.t1 > 0, rem = Math.max(up ? grap.t1 : grap.t, h);
+        var gvx = clamp(((up ? grap.x0 : grap.tx) - C.x) / rem, -45, 45), gvy = clamp((grap.ty - C.y) / rem, -45, 45);
+        for (i = 0; i < 3; i++) { bodies[i].vx = gvx; bodies[i].vy = gvy; }
+        C.w = clamp(-C.a * 6, -6, 6);
+        if (up) grap.t1 -= h; else grap.t -= h;
+        if (grap.t <= 0) { for (i = 0; i < 3; i++) { bodies[i].vx = grap.dir * 5; bodies[i].vy = 0; } grap = null; }
+      }
       // v5: mud sucks at the tyres: a drag force on every wheel standing in it (deep-sinking city tyres most,
       // and the faster the more); it acts on the bike directly, so even a spinning tyre cannot skate over it
       if (wheelMud[0] + wheelMud[1] > 0) {
@@ -1511,7 +1558,7 @@
       for (i = rocks.length - 1; i >= 0; i--) {
         r = rocks[i];
         r.age += dt;
-        r.vy -= G * dt;
+        r.vy -= G * gAt(r.x) * dt;
         r.x += r.vx * dt; r.y += r.vy * dt; r.angle += r.spin * dt;
         var gy = world.groundAt(r.x);
         if (gy !== null && r.y - r.r < gy) {
@@ -1684,6 +1731,8 @@
       s.t = t; s.x = rx; s.y = ry; s.angle = C.a; s.vx = C.vx; s.vy = C.vy;
       s.speed = C.vx * cs + C.vy * sn;
       s.airborne = airborne; s.airTime = airTime; s.belt = onR;
+      s.gravity = gNow; s.g = G * gNow; s.grappleUsed = grappleUsed;
+      s.grapple = grap ? { t: grap.t, x0: grap.x0, y0: grap.y0, tx: grap.tx, ty: grap.ty } : null;
       for (var i = 0; i < 2; i++) {
         var Wb = wheelsB[i], w = s.wheels[i];
         w.x = Wb.x; w.y = Wb.y; w.angle = Wb.a; w.r = R; w.onGround = onG[i];
@@ -1885,7 +1934,8 @@
       heal: function (amount, wearRepair) { var r = heal(amount, wearRepair); flush(); return r; },
       drain: function (amount, lethal) { var r = drain(amount, lethal); flush(); return r; },
       armorCap: armorCap, armorReduce: armorReduce,
-      airRules: { thrust: AIR_THRUST, capTerrain: CAP_T * gRel, capJump: CAP_J * gRel, airT0: AIR_T0, gRel: gRel },
+      airRules: { thrust: AIR_THRUST, capTerrain: CAP_T / gRel, capJump: CAP_J / gRel, airT0: AIR_T0 / gRel, gRel: gRel },
+      gravityAt: function (x) { return gAt(+x); },
       capHits: function () { return capHits; },
       hit: function (x, y, ix, iy, dmg, source) { var r = hit(x, y, ix, iy, dmg, source); flush(); return r; },
       // v4 dodge: start one (false while cooling down) / ask whether an attack passes through it
