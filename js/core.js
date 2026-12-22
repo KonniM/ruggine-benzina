@@ -396,23 +396,23 @@
                  desc: { it: 'Il gioco come è stato pensato: i predoni crescono con la tua moto.', de: 'Das Spiel, wie es gedacht ist: Die Plünderer wachsen mit deinem Rad.', es: 'El juego tal como fue pensado: los saqueadores crecen con tu moto.' } },
     difficile: { color: '#ffb347', icon: '🔥', enemyCount: 1.3, enemyHp: 1.3, enemyDmg: 1.35, aggression: 1.2, bossHp: 1.35, bossDmg: 1.35,
                  energyUse: 1.1, energyMax: 0.95, reward: 1.05, repair: 1.25, tungtung: false,
-                 armorCap: 0.55, telegraph: 0.88, maxActive: 9, quizPenalty: 0.108, quizLethal: true, quizInstant: false,
+                 armorCap: 0.55, telegraph: 0.88, maxActive: 9, quizPenalty: 0.11, quizLethal: false, quizInstant: false,
                  bossExtraPhase: false, sahurEpic: false, bikeK: 0.85, bikeCap: 3,
                  name: { it: 'Difficile', de: 'Schwer', es: 'Difícil' }, short: { it: 'Difficile', de: 'Schwer', es: 'Difícil' },
-                 desc: { it: 'Più predoni, più forti e più cattivi; la corazza para al massimo il 55 %. Una risposta sbagliata può costarti la bici. Rottami ×1,05.', de: 'Mehr Plünderer, stärker und gemeiner; die Panzerung hält höchstens 55 % ab. Eine falsche Antwort kann dich das Rad kosten. Schrott ×1,05.', es: 'Más saqueadores, más fuertes y más malos; la coraza para como mucho el 55 %. Una respuesta equivocada puede costarte la moto. Chatarra ×1,05.' } },
+                 desc: { it: 'Più predoni, più forti e più cattivi; la corazza para al massimo il 55 %. Ogni risposta sbagliata costa l\'11 % di integrità. Rottami ×1,05.', de: 'Mehr Plünderer, stärker und gemeiner; die Panzerung hält höchstens 55 % ab. Jede falsche Antwort kostet 11 % Zustand. Schrott ×1,05.', es: 'Más saqueadores, más fuertes y más malos; la coraza para como mucho el 55 %. Cada respuesta equivocada cuesta un 11 % de integridad. Chatarra ×1,05.' } },
     estremo:   { color: '#ff4d4d', icon: '💀', enemyCount: 1.5, enemyHp: 1.6, enemyDmg: 1.6, aggression: 1.35, bossHp: 1.75, bossDmg: 1.65,
                  energyUse: 1.2, energyMax: 0.9, reward: 1.1, repair: 1.55, tungtung: false,
-                 armorCap: 0.4, telegraph: 0.78, maxActive: 10, quizPenalty: 0.128, quizLethal: true, quizInstant: false,
+                 armorCap: 0.4, telegraph: 0.78, maxActive: 10, quizPenalty: 0.14, quizLethal: false, quizInstant: false,
                  bossExtraPhase: false, sahurEpic: false, bikeK: 0.95, bikeCap: 3.2,
                  name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: { it: 'Estremo', de: 'Extrem', es: 'Extremo' },
                  desc: { it: 'Solo per piloti veri: ogni colpo fa male, la corazza para al massimo il 40 %. Rottami ×1,1.', de: 'Nur für echte Fahrer: Jeder Treffer tut weh, die Panzerung hält höchstens 40 % ab. Schrott ×1,1.', es: 'Solo para pilotos de verdad: cada golpe duele, la coraza para como mucho el 40 %. Chatarra ×1,1.' } },
     ultra:     { color: '#ff3df0', icon: '🥁', enemyCount: 1.75, enemyHp: 2, enemyDmg: 1.8, aggression: 1.6, bossHp: 2.8, bossDmg: 1.95,
                  energyUse: 1.35, energyMax: 0.8, reward: 1.15, repair: 1.9, tungtung: true,
-                 armorCap: 0.25, telegraph: 0.62, maxActive: 13, quizPenalty: 0.144, quizLethal: true, quizInstant: true,
+                 armorCap: 0.25, telegraph: 0.62, maxActive: 13, quizPenalty: 0.2, quizLethal: false, quizInstant: false,
                  bossExtraPhase: true, sahurEpic: true, bikeK: 0.9, bikeCap: 2.8,
                  name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' },
                  short: { it: 'ULTRA', de: 'Ultra', es: 'Ultra' },
-                 desc: { it: 'Brutale, anche con la moto migliore: più nemici, attacchi rapidi, boss con una fase in più, corazza al 25 %, meno energia. Ogni risposta sbagliata è fatale. Tung Tung Sahur ti dà la caccia in ogni livello. Rottami ×1,15.', de: 'Brutal, auch mit dem besten Rad: mehr Gegner, schnelle Angriffe, Bosse mit einer Extra-Phase, Panzerung höchstens 25 %, weniger Energie. Jede falsche Antwort ist tödlich. Tung Tung Sahur jagt dich in jedem Level. Schrott ×1,15.', es: 'Brutal, incluso con la mejor moto: más enemigos, ataques rápidos, jefes con una fase extra, coraza al 25 %, menos energía. Cada respuesta equivocada es fatal. Tung Tung Sahur te caza en cada nivel. Chatarra ×1,15.' } }
+                 desc: { it: 'Brutale, anche con la moto migliore: più nemici, attacchi rapidi, boss con una fase in più, corazza al 25 %, meno energia. Ogni risposta sbagliata costa il 20 % di integrità. Tung Tung Sahur ti dà la caccia in ogni livello. Rottami ×1,15.', de: 'Brutal, auch mit dem besten Rad: mehr Gegner, schnelle Angriffe, Bosse mit einer Extra-Phase, Panzerung höchstens 25 %, weniger Energie. Jede falsche Antwort kostet 20 % Zustand. Tung Tung Sahur jagt dich in jedem Level. Schrott ×1,15.', es: 'Brutal, incluso con la mejor moto: más enemigos, ataques rápidos, jefes con una fase extra, coraza al 25 %, menos energía. Cada respuesta equivocada cuesta un 20 % de integridad. Tung Tung Sahur te caza en cada nivel. Chatarra ×1,15.' } }
   };
   var DIFF_IDS = ['facile', 'normale', 'difficile', 'estremo', 'ultra'];
   RB.difficulty = {
@@ -966,7 +966,7 @@
     },
 
     // Phase A: a wrong answer during a ride costs integrity: 8 % of hpMax × the mode's damage multiplier.
-    // Facile/Normale never go below 1 HP, Difficile/Estremo can blow the bike up, on Ultra it is always fatal.
+    // No mode lets a wrong answer kill: the bike always keeps at least 1 HP (Ultra just costs the most, 20 %).
     // FURIA TOTALE does not protect, armour does not soak it. Lessons / flashcards outside a ride never get here.
     _quizPenalty: function (s, boss) {
       var st = s.sim.state, prof = s.profile || RB.difficulty.profile(s.difficulty);

@@ -421,7 +421,7 @@
     estremo: { id: 'estremo', name: { it: 'Estremo', de: 'Extrem', es: 'Extremo' }, short: 'Estremo', color: '#ff4a2e', reward: 1.1, icon: '☠️',
       desc: { it: 'Boss feroci, energia scarsa. Solo per veri piloti.', de: 'Wilde Bosse, knappe Energie. Nur für echte Fahrer.', es: 'Jefes feroces, poca energía. Solo para pilotos de verdad.' } },
     ultra: { id: 'ultra', name: { it: 'ULTRA BOSS TUNG TUNG SAHUR', de: 'Ultra Boss Tung Tung Sahur', es: 'Ultra Boss Tung Tung Sahur' }, short: 'ULTRA', color: '#c04bff', reward: 1.15, icon: '🥁',
-      desc: { it: 'Tung tung tung… Sahur ti aspetta in ogni livello. Ogni errore è fatale. Follia pura!', de: 'Tung tung tung … Sahur wartet in jedem Level. Jeder Fehler ist tödlich. Purer Wahnsinn!', es: 'Tung tung tung… Sahur te espera en cada nivel. Cada error es fatal. ¡Locura total!' } }
+      desc: { it: 'Tung tung tung… Sahur ti aspetta in ogni livello. Ogni errore costa caro. Follia pura!', de: 'Tung tung tung … Sahur wartet in jedem Level. Jeder Fehler kostet richtig. Purer Wahnsinn!', es: 'Tung tung tung… Sahur te espera en cada nivel. Cada error cuesta caro. ¡Locura total!' } }
   };
   function diffIds() {
     var l = RB.difficulty && RB.difficulty.ids;
