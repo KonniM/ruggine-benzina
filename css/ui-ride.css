@@ -200,6 +200,7 @@
 .scr-play .hud-center { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 6px; }
 .scr-play .prog { margin: 0 max(0px, calc((100% - 420px) / 2)); }
 .scr-play .fury-meter { flex: 0 1 200px; width: auto; min-width: 120px; height: 20px; }
+@media (orientation: landscape) { .scr-play .fury-meter { flex-basis: 156px; } }   /* one row with the wind chip, so that road signs never cover it */
 .s-play .layer-toasts { padding-top: calc(max(6px, env(safe-area-inset-top)) + 76px); }
 @media (orientation: portrait) {
   .s-play .layer-toasts { padding-top: calc(max(6px, env(safe-area-inset-top)) + 202px); }

@@ -11,11 +11,18 @@
   var HAS_DOM = (typeof document !== 'undefined');
 
   var ctx = null;              // AudioContext (created only inside unlock())
-  var master = null, comp = null, sfxBus = null, engineBus = null, musicBus = null, musicIn = null, filmIn = null, musicHeld = null, wetHeld = null, scoreIn = null, engineTone = null, bedBus = null, mufIn = null, mufF = null, storyBus = null;
+  var master = null, comp = null, sfxBus = null, engineBus = null, musicBus = null, musicIn = null, filmIn = null, musicHeld = null, wetHeld = null, scoreIn = null, engineTone = null, bedBus = null, mufIn = null, mufF = null, storyBus = null, voiceBus = null;
+  // the three sliders (Musica, Suoni, Voci): one gain per way out, see volumes()
+  var volNodes = { music: [], sound: [], voice: [] }, hallSfx = null, hallMus = null, clipBus = null, bikeBus = null, ambK = null;
   var intenseBus = null, scoreBus = null, scoreWet = null, scoreDuck = null, windBus = null;
   // world 4: cutscene cues, a duck gain for the music under them, the ambience bus and two reverbs (hall = music / cues,
   // cave = engine and effects inside tunnels, amount from RB.ambience.tunnel)
   var cueBus = null, musicDuck = null, ambBus = null, hallIn = null, caveIn = null, engineSend = null, sfxSend = null, musicWet = null, bedWet = null;
+  // THE MIX, in LUFS at the output (K-weighted, sliders at 100; measured with w4/sound/lvjobs.js + lvrep.py, once more behind a 200 Hz high-pass = phone speaker):
+  //   ride music -19 · boss music -17.5 · menus -20 · films -18 · place (sea, rain, tunnel) 3 to 6 below the music, a storm level with it · motor and bike -24 to -20
+  //   recorded voices -15, everything else then ducked · single sounds by class (SFX_CLASS), the loudest 0.4 s: keys and clicks -31 … big blows -17
+  var MIX = { place: 0.25, placeFilm: 0.42, bike: 1.9, motor: 1, ride: 2.27, boss: 1.55, cue: 1.12, voice: 1 };
+  var MOTOR_TRIM = { vtwin: -4.5, twostroke: -4, jet: -0.5 };          // dB: the big engines are deeper, not louder
   var HALL = 0.9, CUE = 0.42, SCORE = 0.42;    // hall reverb return, cue level
   var LITE = false;            // phones and small machines: shorter reverb, fewer music voices
   var noiseBuf = null;
@@ -27,8 +34,36 @@
   // ------------------------------------------------------------------ helpers
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function settings() { return (RB.save && RB.save.settings) || {}; }
-  function soundOn() { return settings().sound !== false; }
-  function musicSetting() { return settings().music !== false; }
+  // Volumes: settings.volMusic / volSound / volVoice (0..1, missing = 1) say how loud, the older switches music / sound / voice = false mean "muted" and keep
+  // the volume for later. An old save with a switch off therefore starts at 0. (settings.tts is no volume: it says whether lines are read out by themselves.)
+  var VOL = { music: 'volMusic', sound: 'volSound', voice: 'volVoice' };
+  function volRaw(k) { var v = settings()[VOL[k]]; return typeof v === 'number' && isFinite(v) ? clamp(v, 0, 1) : 1; }
+  function volOf(k) { return settings()[k] === false ? 0 : volRaw(k); }
+  function dB(x) { return x ? Math.pow(10, x / 20) : 1; }
+  function volGain(v) { return v <= 0 ? 0 : Math.pow(v, 1.7); }          // half way down sounds half as loud (-10 dB)
+  function soundOn() { return volOf('sound') > 0; }
+  function musicSetting() { return volOf('music') > 0; }
+  // all audio goes through gain nodes: iPhones ignore the volume of media elements
+  function volumes(sec) {
+    if (!ctx || ctx.state === 'closed') return; var t = ctx.currentTime;
+    Object.keys(VOL).forEach(function (k) { var g = volGain(volOf(k)); volNodes[k].forEach(function (n) { if (sec === 0) n.gain.value = g; else { try { n.gain.cancelScheduledValues(t); } catch (e) { } set(n.gain, g, t, (sec || 0.12) / 3); } }); });
+  }
+  function setVolume(k, v) {
+    if (!VOL[k]) return 0; var s = settings();
+    if (v === true || v === false) { s[k] = v; if (v && volRaw(k) < 0.05) s[VOL[k]] = 0.5; }                    // mute / unmute
+    else { v = clamp(+v || 0, 0, 1); if (v > 0) { s[VOL[k]] = Math.round(v * 100) / 100; s[k] = true; } else s[k] = false; }
+    if (k === 'music' && volOf(k) > 0) music_.requested = true;
+    volumes(); applyDuck(); if (ctx) musicTick(); return volOf(k);
+  }
+  // two sung syllables on the way of the recorded voices: what the Voci slider does, where no line may be spoken (a film stands still)
+  function voiceTest() {
+    if (!running() || volOf('voice') <= 0) return false; var t = ctx.currentTime + 0.02;
+    [[0, 165, 700, 1150], [0.24, 196, 420, 1900]].forEach(function (q) {
+      var o = osc('sawtooth', q[1]), g = gain(0), a = filt('bandpass', q[2], 5), b = filt('bandpass', q[3], 7), p = g.gain, at = t + q[0];
+      o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(voiceBus); p.setValueAtTime(0.0001, at); p.linearRampToValueAtTime(0.5, at + 0.04); p.setValueAtTime(0.5, at + 0.13); p.linearRampToValueAtTime(0.0001, at + 0.22); o.start(at); o.stop(at + 0.24);
+    });
+    return true;
+  }
   function nowMs() {
     try { if (root.performance && root.performance.now) return root.performance.now(); } catch (e) { }
     return Date.now();
@@ -122,33 +157,40 @@
       try { ctx = new AC(); } catch (e2) { ctx = null; return null; }
     }
     try {
-      var wetHp; master = gain(0.9);
+      var wetHp; master = gain(0.9); volNodes = { music: [], sound: [], voice: [] };
+      var vol = function (k, to) { var g = gain(volGain(volOf(k))); volNodes[k].push(g); g.connect(to); return g; };
       comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4;
       comp.attack.value = 0.004; comp.release.value = 0.2;
       var limPre = gain(0.5), lim = ctx.createWaveShaper(); lim.curve = limiterCurve();
       master.connect(comp); comp.connect(limPre); limPre.connect(lim); lim.connect(ctx.destination);
       try { var nv = root.navigator || {}; LITE = /Android|iPhone|iPad|iPod|Mobile/i.test(nv.userAgent || '') || (nv.hardwareConcurrency > 0 && nv.hardwareConcurrency <= 4); } catch (eN) { LITE = false; }
-      sfxBus = gain(0.85); mufIn = gain(1); mufF = filt('lowpass', 20000, 0.5); mufIn.connect(mufF); mufF.connect(master); sfxBus.connect(mufIn);      // mufIn: everything of the outside world (muffle)
-      storyBus = gain(0.9); storyBus.connect(master);
+      // low blows (landing, rock, steps of a giant) have nothing a phone can play: a little of their overtones goes along
+      var lowIn = filt('lowpass', 125, 0.55), low2 = filt('lowpass', 125, 1.2), lowDrive = shaper(12), lowOut = filt('highpass', 260, 0.7), lowK = gain(0.55);
+      sfxBus = gain(0.85); mufIn = gain(1); mufF = filt('lowpass', 20000, 0.5); mufIn.connect(mufF); mufF.connect(master); sfxBus.connect(vol('sound', mufIn)); sfxBus.connect(lowIn); chain([lowIn, low2, lowDrive, lowOut, lowK, volNodes.sound[0]]);      // mufIn: everything of the outside world (muffle)
+      storyBus = gain(0.9); storyBus.connect(vol('sound', master)); voiceBus = gain(MIX.voice); voiceBus.connect(vol('voice', comp));      // recorded voices go past the master bus: the speech ducking must not touch them
       // v11: music, engine and wind run through one "bed" gain so the hype clip can duck them together
-      bedBus = gain(1); bedBus.connect(mufIn);
-      engineBus = gain(0.75); engineTone = filt('lowpass', 20000, 0.5); engineBus.connect(engineTone); engineTone.connect(bedBus);
-      musicBus = gain(0); musicDuck = gain(1); musicHeld = gain(1); musicBus.connect(musicHeld); musicHeld.connect(musicDuck); musicDuck.connect(bedBus);
+      bedBus = gain(1); bedBus.connect(mufIn); var musVol = vol('music', bedBus), bedVol = vol('sound', bedBus);
+      clipBus = vol('music', mufIn);
+      engineBus = gain(0.75 * MIX.motor); engineTone = filt('lowpass', 20000, 0.5); engineBus.connect(engineTone); engineTone.connect(bedVol);
+      musicBus = gain(0); musicDuck = gain(1); musicHeld = gain(1); musicBus.connect(musicHeld); musicHeld.connect(musicDuck); musicDuck.connect(musVol);
       // tone of the synth music: sub kept short of booming, presence and air for small speakers; the reverb gets no sub at all. Recordings need none of this
       var synthTone = function (to) { var eq = [filt('highpass', 27, 0.6), filt('lowshelf', 82), filt('peaking', 1900, 0.5), filt('highshelf', 5200)]; eq[1].gain.value = -5; eq[2].gain.value = 4.5; eq[3].gain.value = 4; chain(eq).connect(to); return eq[0]; };
       musicIn = synthTone(musicBus);
       // recorded rides: quiet passages must stay audible over motor and wind, so the range is halved gently
       filmIn = ctx.createDynamicsCompressor(); filmIn.threshold.value = -32; filmIn.knee.value = 14; filmIn.ratio.value = 2; filmIn.attack.value = 0.03; filmIn.release.value = 0.6; filmIn.connect(musicBus);
-      cueBus = gain(CUE); cueBus.connect(master); musicWet = gain(0);
-      windBus = gain(0.8); windBus.connect(bedBus);
-      ambBus = gain(0.9); ambBus.connect(bedBus);
+      cueBus = gain(CUE); cueBus.connect(vol('music', master)); musicWet = gain(0);
+      windBus = gain(0.55); windBus.connect(bedVol);
+      // the place never shouts: rain, tunnel and gale are held together before they reach the mix
+      var ambC = ctx.createDynamicsCompressor(); ambK = gain(MIX.place); ambC.threshold.value = -24; ambC.knee.value = 12; ambC.ratio.value = 3; ambC.attack.value = 0.03; ambC.release.value = 0.5;
+      ambBus = gain(0.9); ambBus.connect(ambC); ambC.connect(ambK); ambK.connect(bedVol); bikeBus = gain(MIX.bike); bikeBus.connect(bedVol);
       noiseBuf = makeNoiseBuffer();
       hallIn = reverb(LITE ? 1.6 : 3.2, 0.55, LITE ? 1 : 2, LITE ? HALL * 0.7 : HALL, master);      // (the senders carry the duck levels)
-      bedWet = gain(1); wetHeld = gain(1); musicWet.connect(wetHeld); wetHeld.connect(bedWet); wetHp = filt('highpass', 120, 0.5); bedWet.connect(wetHp); wetHp.connect(hallIn);      // bedWet follows bedBus under the hype clip
-      scoreDuck = gain(1); scoreBus = gain(SCORE); scoreBus.connect(scoreDuck); scoreDuck.connect(bedBus); scoreIn = synthTone(scoreBus);
+      hallSfx = vol('sound', hallIn); hallMus = vol('music', hallIn);
+      bedWet = gain(1); wetHeld = gain(1); musicWet.connect(wetHeld); wetHeld.connect(bedWet); wetHp = filt('highpass', 120, 0.5); bedWet.connect(wetHp); wetHp.connect(hallMus);      // bedWet follows bedBus under the hype clip
+      scoreDuck = gain(1); scoreBus = gain(SCORE); scoreBus.connect(scoreDuck); scoreDuck.connect(musVol); scoreIn = synthTone(scoreBus);
       scoreWet = gain(SCORE); scoreWet._d = gain(1); scoreWet.connect(bedWet);
-      caveIn = reverb(LITE ? 0.7 : 1.3, 0.75, LITE ? 1 : 2, 0.8, bedBus);
+      caveIn = reverb(LITE ? 0.7 : 1.3, 0.75, LITE ? 1 : 2, 0.8, bedVol);
       engineSend = gain(0); engineTone.connect(engineSend); engineSend.connect(caveIn);
       sfxSend = gain(0); sfxBus.connect(sfxSend); sfxSend.connect(caveIn);
     } catch (e) { ctx = null; return null; }
@@ -223,7 +265,7 @@
   function wire() {
     if (wired || !RB.bus) return;
     wired = true;
-    RB.bus.on('screen', function () { musicTick(); });
+    RB.bus.on('screen', function (e) { var p = e && e.params; if (e && e.id === 'briefing') { track_.lvl = p && p.levelId || null; track_.scr = null; } musicTick(); });
     RB.bus.on('boostStart', function () { if (engine.voice) engine.boostKick = true; });
     RB.bus.on('land', function (e) {
       if (e && !e.hard && e.airTime > 0.35) play('softland');
@@ -314,10 +356,11 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
   // or a listening question is open ('quiz') the whole master bus (music, engine, wind, sfx) is ramped
   // down hard. Reasons are counted separately; the lowest level wins.
   var MASTER = 0.9;
-  var DUCK_LEVEL = { tts: 0.12, quiz: 0.22 };
+  var DUCK_LEVEL = { tts: 0.12, quiz: 0.22, voice: 0.38 };      // voice: a recording (js/voice.js) is as loud as the music, so that may stay audible
   var duckReasons = {};
   function duckLevel() {
     var l = 1;
+    if (volOf('voice') <= 0) return 1;          // nobody hears the voice: nothing has to make room for it
     for (var k in duckReasons) if (duckReasons[k]) l = Math.min(l, duckReasons[k]);
     return l;
   }
@@ -1067,7 +1110,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
   // starts at the drop and runs 4 s.
   var HYPE = { src: 'audio/tiki.mp4', start: 0, dur: null, short: 4.0, shortStart: 2.07, fade: 0.3, vol: 0.95, cooldown: 4.0, duck: 0.3 };
   var hype_ = { buf: null, el: null, loading: false, failed: false, mode: null, lastAt: -1e9, until: 0, want: 0, why: null, timer: null, plays: 0, err: null };
-  function hypeAllowed() { return soundOn() && settings().hype !== false; }
+  function hypeAllowed() { return musicSetting() && settings().hype !== false; }          // a song: the music slider
   function pageOk() {
     var loc = root.location, pr = loc && loc.protocol;
     return HAS_DOM && (pr === 'http:' || pr === 'https:' || pr === 'file:');
@@ -1103,6 +1146,11 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       hype_.el = a; hype_.mode = 'element';
     } catch (e) { hype_.failed = true; hype_.err = String(e && e.message || e); }
   }
+  // the element, too, goes through a gain node (not from file://, there the browser would hand over silence)
+  function hypeWire(a) {
+    if (a._g) return true; if (!running() || root.location.protocol === 'file:' || !ctx.createMediaElementSource) return false;
+    try { var m = ctx.createMediaElementSource(a); a._g = gain(HYPE.vol); m.connect(a._g); a._g.connect(clipBus); return true; } catch (e) { return false; }
+  }
   // triggers ask for a level (1 = short, 2 = full) — requests of one moment (a landing fires several tricks)
   // are merged for 40 ms, then the clip plays once; never stacked, cooldown from the start of the last one
   function hypeWant(level, why) {
@@ -1136,7 +1184,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       g.gain.linearRampToValueAtTime(HYPE.vol, t + 0.012);
       g.gain.setValueAtTime(HYPE.vol, t + len - fade);
       g.gain.linearRampToValueAtTime(0.0001, t + len);
-      src.connect(g); g.connect(sfxBus);
+      src.connect(g); g.connect(clipBus);
       src.start(t, span.off, len + 0.02);
       track(t + len);
       if (bedBus) {                                      // duck music, engine and wind under the clip
@@ -1150,11 +1198,11 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       var a = hype_.el;
       try {
         if (a.pause) a.pause();
-        a.currentTime = span.off; a.volume = HYPE.vol;
+        a.currentTime = span.off; var elV = hypeWire(a) ? 1 : HYPE.vol * volGain(volOf('music')); a.volume = elV;
         var p = a.play(); if (p && p.catch) p.catch(function () { });
         var stopAt = len, steps = 5;
         for (var k = 1; k <= steps; k++) (function (k) {
-          root.setTimeout(function () { try { a.volume = Math.max(0, HYPE.vol * (1 - k / steps)); if (k === steps && a.pause) a.pause(); } catch (e) { } }, (stopAt - fade + fade * k / steps) * 1000);
+          root.setTimeout(function () { try { a.volume = Math.max(0, elV * (1 - k / steps)); if (k === steps && a.pause) a.pause(); } catch (e) { } }, (stopAt - fade + fade * k / steps) * 1000);
         })(k);
       } catch (e) { return false; }
     } else return false;
@@ -1168,8 +1216,16 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     var fn = SFX[name];
     if (!fn) return;
     if (!budgetOk(name, GAP[name] != null ? GAP[name] : 0.05, !!IMPORTANT[name])) return;
-    try { fn(ctx.currentTime + 0.01, opts || null); } catch (e) { }
+    var bus = sfxBus; sfxBus = trimBus(name);          // the sound writes to the trimmed way, whatever it is built of
+    try { fn(ctx.currentTime + 0.01, opts || null); } catch (e) { } finally { sfxBus = bus; }
   }
+  var trims = { of: null };
+  function trimBus(name) {
+    var k = SFX_TRIM[name] || 0; if (!k) return sfxBus; if (trims.of !== sfxBus) trims = { of: sfxBus };
+    if (!trims[k]) { trims[k] = gain(dB(k)); trims[k].connect(sfxBus); } return trims[k];
+  }
+  // dB per sound, so that sounds of one class are equally loud (made by w4/sound/trims.py from the measured table)
+  var SFX_TRIM = {ballista: -1, bigwin: -1.5, bookslam: -4, boostsoft: 12, bossDefeated: -3.5, bossPhase: 1.5, bossStart: -4, buy: -2, cardflip: 6, carhorn: 3.5, chalk: 5, checkpoint: -2, clank: 7, click: 5, clockblade: 6.5, combo: 1, comboLost: 2, correct: -2.5, crash: -3, crate: -4, crunch: -4.5, cucu: -2, dodgeFail: -1, dodgeNow: 7.5, dodgeOk: 5.5, dodgePerfect: -4.5, dodgeWarn: -9, empty: -2, enemyHit: 4.5, explode: -1.5, finish: -3, flamesweep: 3, flip: 2, goldenHour: -3.5, harpoon: 7.5, helmetBump: 3, horn: 3, land: -4, laser: 2, lose: 7, midnight: -5, missile: 2.5, molotov: 3.5, morph: -6, morphpaper: -3, nonnabot: 5, paperstorm: 1.5, pickup: 1.5, playerHit: -1.5, pop: 2.5, propeller: 7.5, quiz: -1.5, radio: 5.5, reel: 11, reelstop: -6, repair: 3, rewind: -3.5, robbed: 2, robot: 7, rockfall: -1, roulette: 5, sahurWarn: -5.5, scan: 1, schoolbell: 3, shot_cannon: -6, shot_flamer: 6.5, shot_scrap: -1.5, sixseven: -7, softland: -2.5, splash: -2, sputter: 3, squeakroar: -3, stamp: -6, stew: -1, tesla: 3.5, tick: 1.5, timeFast: 4, timeSlow: -2, trick: 3.5, tung: 3, unlock: -5, whistle: -2, win: -2, windup: 11, wrong: -1.5};
 
   // big war drum (shared by boss stingers and the intense music layer)
   function warDrum(t, v, dest) {
@@ -1584,7 +1640,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     var duck = 1;
     try { var s = RB.game && RB.game.session; if (s && s.quiz) duck = 0.3; } catch (e) { }
     var ek = RB.bikeSound && typeof RB.bikeSound.engineK === 'number' ? RB.bikeSound.engineK : 1;      // 0 is a real value: a frame without a motor sound
-    set(engine.gainNode.gain, duck * ek, t, 0.08);
+    set(engine.gainNode.gain, duck * ek * dB(MOTOR_TRIM[type]), t, 0.08);
     set(engineTone.frequency, 20000 * Math.pow(0.11, stormNow().k), t, 0.4);      // sand swallows the top of the motor, in the eye it is clear again
   }
 
@@ -1669,10 +1725,32 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       desc: { it: 'Organo, un orologio senza il terzo battito e archi che salgono senza fine.', de: 'Orgel, eine Uhr ohne dritten Schlag und Streicher, die endlos steigen.', es: 'Órgano, un reloj sin su tercer latido y cuerdas que suben sin fin.' } }
   ];
   function isTrack(id) { for (var i = 0; i < SOUNDTRACKS.length; i++) if (SOUNDTRACKS[i].id === id) return true; return false; }
+  // Which ride music plays: the game decides (settings.soundtrack of older saves is ignored). The place comes first, then the weather, then the hour.
+  //   deserto   open roads of world 1 by day · magnetic motorway · map of Malta, title
+  //   tempesta  sandstorm, dust and gales: every ride with weather dust / storm or a storm behind the player, the storm sky of world 3
+  //   guerra    war places: the bunkers and railway tunnels of world 2, the Arca, the siege of 1565, rides hunted by corsairs, the two harbour fortresses
+  //   sogno     sky islands · Malta 3000 · night, fog and rain in world 1
+  //   profezia  caves, hypogeum and temples · the clock worlds
+  // Bosses have their own pieces (FAMILY), films their moods; both begin and end over the music of the place.
+  var TRACK_OF = { autostrada_magnetica: 'deserto', birgu: 'guerra', grand_harbour: 'guerra', cielo_1940: 'guerra' };
+  var TRACK_PLACE = { assedio: 'guerra', arca: 'guerra', mine: 'guerra', cave: 'profezia', hypogeum: 'profezia', orologio: 'profezia', futuro: 'sogno', isole: 'sogno', storm: 'tempesta', tempesta: 'tempesta' };
+  var TRACK_VIEW = { sopra: 'deserto', sotto: 'profezia', cielo: 'sogno', tempo: 'profezia' };          // the four maps
+  function trackOf(d) {
+    if (!d) return 'deserto'; var w = String(d.weather && d.weather.type || d.weather || ''), c = d.chase && d.chase.type;
+    if (TRACK_OF[d.id]) return TRACK_OF[d.id]; if (c === 'raiders') return 'guerra'; if (TRACK_PLACE[d.theme]) return TRACK_PLACE[d.theme];
+    if (c === 'storm' || w === 'dust' || w === 'storm') return 'tempesta'; if (d.theme === 'temple') return 'profezia';
+    return d.theme === 'night' || w === 'fog' || w === 'rain' ? 'sogno' : 'deserto';
+  }
+  function levelDef(id) { try { return id && RB.levels && RB.levels.get && RB.levels.get(id) || null; } catch (e) { return null; } }
+  var track_ = { id: null, scr: null, lvl: null };
   function trackWanted() {
     if (music_.preview) return music_.preview.id;
-    var id = settings().soundtrack;
-    return isTrack(id) ? id : 'deserto';
+    var g = RB.game || {}, sc = g.screen, id = track_.id;
+    if (sc === 'play' && g.session && g.session.def) { if (track_.d !== g.session.def || track_.scr !== sc) { id = trackOf(track_.d = g.session.def); } }
+    else if (sc === 'briefing') { if (track_.scr !== sc && track_.lvl) id = trackOf(levelDef(track_.lvl)); }          // the ride announces itself, and its files are loaded in time
+    else if (sc === 'map') id = TRACK_VIEW[RB.save && RB.save.world2 && RB.save.world2.view] || 'deserto';
+    else if (sc === 'title' || !id) id = 'deserto';          // garage, results, settings and the rest go on with what was playing
+    track_.scr = sc; return (track_.id = id);
   }
   // the colour of the world we ride through (menus: surface)
   var COLOUR_KEY = { surface: 0, under: -2, sky: 2, siege: 0, neon: -2, clock: -1 };
@@ -2260,8 +2338,8 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     scoreTick(t);
     var want = musicWanted();
     var sc = RB.game && RB.game.screen;
-    var level = sc === 'play' ? 0.62 : 1;
-    try { var s = RB.game && RB.game.session; if (sc === 'play' && s && s.paused) level = 0.8; } catch (e) { }
+    var level = sc === 'play' ? 0.62 : 0.69;
+    try { var s = RB.game && RB.game.session; if (sc === 'play' && s && s.paused) level = 0.62; } catch (e) { }
     if (pv) level = 1;
     var id = trackWanted(), col = colourWanted(), g = music_.gen;
     // recordings first: the ride, or the piece of the boss we fight. The synth only plays while (or because) there is no file
@@ -2291,7 +2369,8 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     }
     if (music_.duck < 1 && t > music_.duckUntil) { music_.duck = 1; set(musicDuck.gain, 1, t, 0.7); }
     if (music_.hallCut && t > (music_.hallUntil || 0)) hallLevel(1, 0.3);
-    var lvl = want ? 0.42 * level * (g && g.film ? (g.film.g.rage ? FILM_VOL.boss : FILM_VOL.ride) : TRACKS[id].vol) : 0;
+    var lvl = want ? 0.42 * level * (g && g.film ? (g.film.g.rage ? FILM_VOL.boss * dB(BOSS_TRIM[g.id]) : FILM_VOL.ride * dB(RIDE_TRIM[g.id])) : TRACKS[id].vol) : 0;
+    set(ambK.gain, score_.on ? MIX.placeFilm : MIX.place, t, 0.4);          // in a film no motor covers the place
     set(musicBus.gain, lvl, t, want ? 0.6 : (score_.on ? 0.5 : 0.15));
     set(musicWet.gain, lvl * 0.9 * music_.duck, t, want ? 0.6 : (score_.on ? 0.5 : 0.15));
     // v2 intensity: fades in fast (~1 s) when danger appears, out slowly (~3 s)
@@ -2324,7 +2403,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     }
   }
 
-  // about 12 s of one soundtrack for the settings (calm, danger, boss); preview(null) stops it
+  // about 12 s of one soundtrack (calm, danger, boss) for tests; preview(null) stops it
   function preview(id) {
     if (!ctx || !running() || !isTrack(id)) { music_.preview = null; if (ctx) musicTick(); return false; }
     var t = ctx.currentTime;
@@ -2332,16 +2411,6 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     music_.intensity = 0;
     music_.preview = { id: id, until: t + 13, hotAt: t + 5, bossAt: t + 8 };
     musicTick();
-    return true;
-  }
-  function setSoundtrack(id) {
-    if (!isTrack(id)) return false;
-    if (RB.save && RB.save.settings) {
-      RB.save.settings.soundtrack = id;
-      try { if (RB.store && RB.store.save) RB.store.save(); } catch (e) { }
-    }
-    music_.preview = null;
-    if (ctx) musicTick();
     return true;
   }
 
@@ -2379,13 +2448,14 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     gigante: { k: -5, bt: 60 / 76, sb: 5, L: 60 / 76 * 30, g: { base: 0.989, rage: 0.653 } },
     ferro: { k: 2, bt: 60 / 144, sb: 7, L: 60 / 144 * 56, g: { base: 1.012, rage: 0.740 } }
    };
-  var FILM_DIR = 'audio/score/', FILM_PAD = 0.25, FILM_VOL = { ride: 1.55, boss: 1.55, cue: 1.25, hit: 1.2 };
+  var FILM_DIR = 'audio/score/', FILM_PAD = 0.25, FILM_VOL = { ride: MIX.ride, boss: MIX.boss, cue: MIX.cue, hit: 1.2 },
+    BOSS_TRIM = { aaron: 1.3, capitano: -0.5, ferro: 0.6, francesco: 3, gigante: 0.2, mare: -0.4, nonna3000: 1.5, orologiaio: 4.5, vento: 1.1 }, RIDE_TRIM = { sogno: -3.2, tempesta: -0.6, guerra: 0.4, profezia: 0.3 };          // dB: every piece equally loud
   var FILM_HITS = ['title', 'boom', 'braam', 'heartbeat', 'metal', 'subdrop', 'tick', 'rcheck', 'rdanger', 'rphase', 'rlast', 'rfinish', 'bell', 'choir', 'choirshout', 'cut', 'drone', 'drumroll', 'reverse', 'riser2', 'riser4', 'riser8', 'warhorn', 'whisper'];
   var FAMILY = { boss_aaron: 'aaron', boss_francesco: 'francesco', boss_orologiaio: 'orologiaio', boss_nonna3000: 'nonna3000', boss_nonna: 'nonna3000', boss_corsaro: 'capitano', boss_ammiraglio: 'capitano',
     boss_pescatore: 'mare', boss_regina: 'mare', boss_basilisco: 'mare', boss_tempesta: 'vento', boss_gabbiere: 'vento', boss_elefante: 'gigante', boss_gigante: 'gigante', boss_treno: 'gigante',
     boss_rottame: 'ferro', boss_cavaliere: 'ferro', boss_gladiatori: 'ferro' };
   // how the place of the ride mixes the layers: b = base, r = drive, d = least danger, lp = dull (Hz)
-  var FILM_MIX = { open: {}, hunted: { d: 0.3 }, memory: { r: 0.35 }, storm: { d: 0.2 }, deep: { r: 0.8, lp: 2600 }, sky: { b: 1.1, r: 0.7 }, machine: { r: 1.15 }, siege: { d: 0.4 }, future: { r: 1.1 }, time: { b: 1.1, r: 0.6 } };
+  var FILM_MIX = { open: {}, hunted: { d: 0.3 }, memory: { r: 0.35 }, storm: { d: 0.2 }, deep: { r: 0.8, lp: 4600 }, sky: { b: 1.1, r: 0.7 }, machine: { r: 1.15 }, siege: { d: 0.4 }, future: { r: 1.1 }, time: { b: 1.1, r: 0.6 } };
   var film_ = { buf: {}, st: {}, q: [], busy: 0, used: {}, bad: 0, good: 0, wait: {}, pos: {}, lag: 0.02 };
   function filmCan() { return !!(ctx && root.fetch && root.location && /^https?:$/.test(root.location.protocol || '') && !(film_.bad > 2 && !film_.good)); }
   var FILM_BIG = { wonder: 60 / 76 * 16, finale: 60 / 80 * 32 };          // seconds into the piece where it becomes large
@@ -2492,7 +2562,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     return true;
   }
   function filmStart() {            // after the first gesture: the chosen ride, then the hits
-    if (!filmCan()) return; if (musicSetting()) filmNeed(filmNames(trackWanted())); if (soundOn()) filmNeed(FILM_HITS.map(function (h) { return 'h_' + h + '-hit'; })); }
+    if (!filmCan()) return; if (musicSetting()) filmNeed(filmNames(trackWanted())); if (musicSetting()) filmNeed(FILM_HITS.map(function (h) { return 'h_' + h + '-hit'; })); }
 
   // ================================================================== HOLD: a big moment of the ride takes the music away and gives it back (RB.audio.musicHold)
   // A fader of its own behind musicBus / musicWet, so it never fights with cueDuck, hush or the level of the screen. Only ride and boss music pass through it.
@@ -2536,7 +2606,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
   // a cue gets its own fader (so 'silence' / 'stop' can take all of them away); returns {d: dry in, w: wet in}
   function cueOut(sec, wet) {
     var t = ctx.currentTime, f = gain(1), w = gain(wet * CUE), wf = gain(1);
-    f.connect(cueBus); w.connect(wf); wf.connect(hallIn);
+    f.connect(cueBus); w.connect(wf); wf.connect(hallMus);
     var inp = gain(1); inp.connect(f); inp.connect(w); inp._mus = true;
     var o = { t0: t, end: t + sec, f: f, wf: wf };
     cueLive.push(o);
@@ -2578,7 +2648,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     if (s.t0 == null && s.q.length && running()) s.t0 = t - (nowMs() - s.wall) / 1000 - scoreLat();
     if (!s.paused) runPlan(t);
     g = s.gen;          // runPlan may have come through here itself (scoreMood calls musicTick): never go on with the old one, or two would play
-    var want = s.on && s.mood && s.mood !== 'silence' && running() && musicSetting() && !s.paused;
+    var want = s.on && s.mood && s.mood !== 'silence' && running() && musicSetting() && (!s.paused || s.keep);
     var at = Math.max(t + 0.02, s.at || 0);
     var cue = s.mood, cs = want && FILM[cue] ? (g && g.film && g.id === cue ? 'ready' : filmState(cue, 2500)) : 'no';
     if (g && !g.film && cs === 'ready' && !s.swap) { s.swap = true; s.fade = 1; at = t + 0.02; }          // the recording has arrived: it takes over from the synth
@@ -2626,7 +2696,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
   // at = audio time of the cut
   function fireHit(kind, at, v, o) {
     var h = HITS[kind], t = ctx.currentTime, len = h.pre || 0, st;
-    if (!running() || !soundOn()) return false;
+    if (!running() || !musicSetting()) return false;          // the hits are part of the score
     at = Math.max(at, t + 0.006); st = Math.max(at - len, t + 0.006);
     if (len && at - st < Math.min(0.12, len)) return false;
     v = clamp(v == null ? 1 : +v || 0, 0, 1.5);
@@ -2661,7 +2731,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     sec = clamp(sec == null ? 1.6 : +sec || 0, 0.02, 12);
     if (!score_.on && !score_.q.length) return false;
     if (score_.gen) keepTune(score_.gen); else if (score_.theme) { theme_.state = score_.theme; theme_.at = nowMs(); theme_.live = true; }
-    score_.theme = null; score_.ins = null; score_.bar = 0; score_.pos = {}; score_.off = null; score_.held = null; muffle(0, 0.4);
+    score_.theme = null; score_.ins = null; score_.bar = 0; score_.pos = {}; score_.off = null; score_.keep = false; score_.held = null; muffle(0, 0.4);
     score_.on = false; score_.mood = null; score_.until = 0; score_.paused = 0; score_.fade = sec; score_.at = 0;
     scoreCancel(sec);
     if (ctx) musicTick();
@@ -2694,10 +2764,11 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
     plan: scorePlan,
     // the scene tells its own clock now and then: entries that are still waiting move with it
     sync: function (sceneT) { if (!running() || score_.t0 == null || !isFinite(sceneT)) return 0; var w = ctx.currentTime - sceneT - scoreLat(), d = w - score_.t0; if (Math.abs(d) > 0.012) { score_.t0 = w; if (score_.until && d > 0) score_.until += d; } scoreTouch(); return d; },
-    pause: function (on) {
-      if (!ctx) return false; var t = ctx.currentTime; scoreTouch();
+    // keep: the plan stands still, the music goes on (the volume panel in a film: you hear what you set)
+    pause: function (on, keep) {
+      if (!ctx) return false; var t = ctx.currentTime; scoreTouch(); score_.keep = !!on && !!(keep || score_.keep);
       if (on && !score_.paused) { score_.paused = Math.max(t, 0.001); cueFade(0.08); }
-      else if (!on && score_.paused) { if (score_.t0 != null) score_.t0 += t - score_.paused; if (score_.until) score_.until += t - score_.paused; score_.paused = 0; score_.fade = 0.8; }
+      else if (!on && score_.paused) { if (score_.t0 != null) score_.t0 += t - score_.paused; if (score_.until) score_.until += t - score_.paused; score_.paused = 0; score_.fade = 0.8; if (score_.gen) score_.held = null; }
       musicTick(); return true;
     },
     cancel: function () { scoreCancel(); return true; },
@@ -2815,7 +2886,7 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
   // the old cue names play the matching hit (duration optional)
   var CUE_HIT = { drone: 'drone', swell: 'riser4', hit: 'boom', silence: 'silence', choir: 'choir', wind: 'windgust', title: 'title', tick: 'tick' };
   function cue(name, o) {
-    if (!running() || !soundOn()) return false;
+    if (!running() || !musicSetting()) return false;
     if (name === 'stop') { cueFade(0.2); music_.duckUntil = 0; return true; }
     var h = CUE_HIT[name] || (HITS[name] && name); if (!h) return false;
     o = typeof o === 'number' ? { dur: o } : (o || {});
@@ -2843,10 +2914,9 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       music_.requested = !!on;
       try { musicTick(); } catch (e) { }
     },
-    // five soundtracks (settings.soundtrack), a ~12 s taste for the settings screen, cutscene cues
+    // five rides, chosen by the game (trackOf: which level gets which), a ~12 s taste for tests, cutscene cues
     SOUNDTRACKS: SOUNDTRACKS,
-    get soundtrack() { var id = settings().soundtrack; return isTrack(id) ? id : 'deserto'; },
-    setSoundtrack: function (id) { try { return setSoundtrack(id); } catch (e) { return false; } },
+    get soundtrack() { return track_.id || 'deserto'; }, trackOf: function (d) { return trackOf(typeof d === 'string' ? levelDef(d) : d); },
     preview: function (id) { try { return preview(id); } catch (e) { return false; } },
     get previewing() { return music_.preview && ctx && ctx.currentTime < music_.preview.until ? music_.preview.id : null; },
     cue: function (name, opts) { try { return cue(name, opts); } catch (e) { return false; } },
@@ -2869,12 +2939,19 @@ on('enemySpawn', function (e) { var n = SPAWN[String(e.enemy && e.enemy.type || 
       moods: function () { return Object.keys(MOODS).concat('silence'); }, hits: function () { return Object.keys(HITS); }, lead: function (kind) { return HITS[kind] && HITS[kind].pre || 0; },
       get on() { return score_.on; }, get mood() { return score_.mood; } },
     get ready() { return running(); },
+    // the three sliders: volume('music' | 'sound' | 'voice') → 0..1 (0 = muted); setVolume(k, 0..1 | true | false) sets it at once (smooth), the caller saves
+    volume: function (k) { return VOL[k] ? volOf(k) : 1; }, volumeSet: function (k) { return VOL[k] ? volRaw(k) : 1; }, setVolume: function (k, v) { try { return setVolume(k, v); } catch (e) { return volOf(k); } },
+    // for recorded lines: past the master (the speech ducking does not touch it), behind the Voci slider; null before the first gesture
+    voiceTest: function () { try { return voiceTest(); } catch (e) { return false; } },
+    voiceBus: function () { return ctx && voiceBus ? { ctx: ctx, out: voiceBus } : null; },
     // for other sound modules: 'ambience' → {ctx, out (ducked with speech, quiz and the hype clip), reverbSend}; null before the first gesture
     bus: function (name) {
       if (!ctx) return null;
       if (name === 'ambience') return { ctx: ctx, out: ambBus, reverbSend: caveIn, noise: noiseBuf, lite: LITE };
-      if (name === 'story') return { ctx: ctx, out: storyBus, reverbSend: hallIn, noise: noiseBuf, lite: LITE };
-      if (name === 'sfx') return { ctx: ctx, out: sfxBus, reverbSend: hallIn, noise: noiseBuf, lite: LITE };
+      if (name === 'bike') return { ctx: ctx, out: bikeBus, reverbSend: caveIn, noise: noiseBuf, lite: LITE };          // js/bike-sound.js
+      if (name === 'story') return { ctx: ctx, out: storyBus, reverbSend: hallSfx, noise: noiseBuf, lite: LITE };
+      if (name === 'voice') return { ctx: ctx, out: voiceBus };
+      if (name === 'sfx') return { ctx: ctx, out: sfxBus, reverbSend: hallSfx, noise: noiseBuf, lite: LITE };
       return null;
     },
     // speech priority: duck the master bus while speech plays (on=false releases that reason)

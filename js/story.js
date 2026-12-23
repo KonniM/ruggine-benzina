@@ -45,14 +45,15 @@
   }
   // speech for the main line (italian.js speak() knows 'it' | 'de' | 'es')
   function canSpeak(l) { return l === 'it' || l === 'de' || l === 'es'; }
-  function speakMain(o, force) {
+  // v: {who, ep} = a line of a scene, spoken by somebody (it may have a recording, js/voice.js); without v always the neutral voice
+  function speakMain(o, force, v) {
     var p = T(o);
     if (!p.main || !RB.italian || !RB.italian.speak) return;
     if (!force && settings().tts === false) return;
     if (!canSpeak(p.mainLang)) return;
     var s = settings(), old = s.tts;
     if (force) s.tts = true;
-    try { RB.italian.speak(p.main, 0.95, { lang: p.mainLang, prio: force ? 3 : 1 }); } catch (e) { log(e); }
+    try { RB.italian.speak(p.main, 0.95, { lang: p.mainLang, prio: force ? 3 : 1, who: v ? v.who : undefined, ep: v ? v.ep : undefined }); } catch (e) { log(e); }
     if (force) s.tts = old;
   }
   function stopSpeech() { try { if (RB.italian && RB.italian.stopSpeak) RB.italian.stopSpeak(); } catch (e) { } }
@@ -194,7 +195,7 @@
     { d: 3.4, paint: 'tankers', who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.08],
       line: L3('Poi le navi della benzina non sono più arrivate. La benzina è diventata oro.', 'Dann kamen keine Tankschiffe mehr. Benzin wurde zu Gold.', 'Luego dejaron de llegar los barcos de gasolina. La gasolina se convirtió en oro.') },
     { d: 3.4, paint: 'convoy', who: 'nonna', cam: [-60, 0, 1.05, 60, 0, 1.05], shake: 0.25,
-      line: L3('E la ruggine è diventata moneta. Così sono nati i Corsari della Ruggine.', 'Und Rost wurde zur Währung. So entstanden die Rost-Korsaren.', 'Y el óxido se convirtió en moneda. Así nacieron los corsarios del Óxido.'),
+      line: L3('La ruggine è diventata moneta. Così sono nati i Corsari della Ruggine.', 'Rost wurde zur Währung. So entstanden die Rost-Korsaren.', 'El óxido se convirtió en moneda. Así nacieron los corsarios del Óxido.'),
       card: { t: L3('I CORSARI DELLA RUGGINE', 'DIE ROST-KORSAREN', 'LOS CORSARIOS DEL ÓXIDO'), s: L3('Corsari Rossi · Ciurma del Sale · Banda della Ruggine · Pirati di Gozo', 'Rote Korsaren · Salz-Crew · Rost-Bande · Gozo-Piraten', 'Corsarios Rojos · Tripulación de la Sal · Banda del Óxido · Piratas de Gozo') } },
     { d: 3.0, paint: 'flags', who: 'nonna', cam: [0, 10, 1.0, 0, -10, 1.1],
       line: L3('Marinai senza nave, bande delle discariche: quattro bande e un solo capo.', 'Seeleute ohne Schiff, Banden vom Schrottplatz: vier Banden und ein einziger Boss.', 'Marineros sin barco, bandas de los desguaces: cuatro bandas y un solo jefe.') },
@@ -204,7 +205,7 @@
     { d: 3.6, paint: 'workshop', p: { giunto: true }, who: 'guze', cam: [0, 0, 1.0, 20, -10, 1.1], sfx: 'radio',
       line: L3('Qui Ġużè, da Żebbuġ. Il cavo si può riparare! Manca un pezzo: il Giunto. Ce l\'ha il Corsaro.', 'Hier Ġużè, aus Żebbuġ. Das Kabel lässt sich reparieren! Es fehlt ein Teil: das Verbindungsstück. Der Korsar hat es.', 'Aquí Ġużè, desde Żebbuġ. ¡El cable se puede arreglar! Falta una pieza: el Empalme. La tiene el Corsario.') },
     { d: 3.4, paint: 'hero', p: { pan: true }, who: 'nonna', cam: [-80, 0, 1.15, 40, 0, 1.15],
-      line: L3('E poi ci sei tu: una bici verde, un motore fatto in casa e niente benzina da pagare.', 'Und dann gibt es dich: ein grünes Fahrrad, einen selbstgebauten Motor und kein Benzin zum Bezahlen.', 'Y luego estás tú: una bici verde, un motor casero y nada de gasolina que pagar.') },
+      line: L3('Per fortuna ci sei tu: una bici verde, un motore fatto in casa e niente benzina da pagare.', 'Zum Glück gibt es dich: mit grünem Fahrrad und selbstgebautem Motor. Benzin brauchst du nicht.', 'Por suerte estás tú: una bici verde, un motor casero y nada de gasolina que pagar.') },
     { d: 3.8, paint: 'brake', who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.08], flash: 0.35,
       line: L3('Hai un freno solo: il destro è rotto. Ma il coraggio non ti manca. Vai!', 'Du hast nur eine Bremse: Die rechte ist kaputt. Aber Mut hast du genug. Los!', 'Tienes un solo freno: el derecho está roto. Pero valor no te falta. ¡Vamos!'),
       card: { t: 'RUGGINE & BENZINA', s: L3('Malta · Gozo · Comino', 'Malta · Gozo · Comino', 'Malta · Gozo · Comino'), big: true } }
@@ -2342,7 +2343,7 @@
       disc(c, sx2, gy - 168, 16, '#3a2a2a'); line(c, sx2 + 30, gy - 20, sx2 + 30, gy - 150, '#2a2a2a', 3); disc(c, sx2 + 22, gy - 156, 6, '#2a2a2a');
       rateEmit('note', sx2, gy - 190, 2.2, dt, { dir: -PI / 2, spread: 1.2, speed: 40, r: 12, life: 3 });
       rateEmit('note', px, gy - 140, 1.4, dt, { dir: -PI / 2, spread: 1.2, speed: 40, r: 10, life: 3 });
-      tungCameo(c, px + 240, gy - 2, T);
+      if (RB.save && RB.save.settings && RB.save.settings.difficulty === 'ultra') tungCameo(c, px + 240, gy - 2, T);   // he belongs to the Ultra mode only
     }
     // potted plant
     block(c, W * 0.92, gy - 80, 70, 80, '#a86a4a');
@@ -2580,10 +2581,17 @@
     if (e.stopPropagation) e.stopPropagation();
     if (e.preventDefault) e.preventDefault();
   }
-  function shotDur(sh) {        // reading time for learners: the line stays long enough at A2 speed
-    var ln = lineOf(sh), len = ln ? T(ln).main.length : 0;
-    return Math.max(sh.d || 3, len ? 1.5 + len / 21 : 0);
+  function shotDur(sh, id) {        // reading time for learners: the line stays long enough at A2 speed; with the scene's id also long enough for its recording
+    var ln = lineOf(sh), p = ln ? T(ln) : null, len = p ? p.main.length : 0, v = len && id && RB.voice ? RB.voice.length(p.main, p.mainLang, { who: sh.who || null, ep: id }) : 0;
+    return Math.max(sh.d || 3, len ? 1.5 + len / 21 : 0, v ? v + 0.45 : 0);
   }
+  // loads the recordings of the next lines of a scene, from shot i on
+  function voiceAhead(sc, id, i) {
+    if (!RB.voice) return; var l = [], lg = 'it'; for (; i < sc.shots.length && l.length < 3; i++) { var ln = lineOf(sc.shots[i]), p = ln ? T(ln) : null; if (p && p.main) { lg = p.mainLang; l.push({ text: p.main, who: sc.shots[i].who || null }); } }
+    if (l.length) RB.voice.ahead(l, lg, id, 3);
+  }
+  // a recording that came late may finish its line before the cut (two seconds at most)
+  function voiceHolds(cur) { return !cur.silent && !!RB.voice && RB.voice.busy && cur.t < cur.dur + 2; }
   // one ending for everybody: the table. The other versions stay in the code and play only when they are asked for by name (old saves that have seen them)
   function endingNow(want) { return /^(table|ship|keeper|hidden)$/.test(want || '') ? want : 'table'; }
   function endingFresh() { return 'table'; }
@@ -2604,7 +2612,7 @@
     try { list = sc.pick(endingNow(ending)); } catch (e) { log(e); } if (!list || !list.length) return sc;
     o = {}; for (k in sc) o[k] = sc[k]; o.shots = list; return o;
   }
-  function sceneDur(id) { var sc = live(id); return sc ? sc.shots.reduce(function (a, q) { return a + shotDur(q); }, 0) : 0; }
+  function sceneDur(id) { var sc = live(id); return sc ? sc.shots.reduce(function (a, q) { return a + shotDur(q, id); }, 0) : 0; }
   // the name above the line: on the shot itself (label: { it, de, es, col }), in the scene (cast: { id: { it, de, es, col } }) or from the table WHO
   function whoOf(sh, id) {
     if (sh.who === 'boss') return { name: bossText(id.replace(/_(intro|defeat)$/, '')).name, col: WHO.boss.col };
@@ -2664,7 +2672,7 @@
       var b = A.big(m.mood); if (b > 0) m.off = Math.max(0, b - (q.t - m.t)); m = null;
     });
   }
-  function scoreList(sc) {
+  function scoreList(sc, id) {
     var out = [], t = 0;
     var add = function (at, q, first) {
       var hit = q.hit || (q.card && q.card.big ? 'title' : null), mood = q.score || (first ? sc.score || moodOf(sc) : null);
@@ -2672,7 +2680,7 @@
       if (hit) { var r = q.rise || 0; while (r > 2 && at < r * 0.6) r /= 2; if (r >= 2) out.push({ t: at, hit: 'riser' + r }); out.push({ t: at, hit: hit }); }
     };
     out.cuts = [];
-    sc.shots.forEach(function (q, i) { out.cuts[i] = t; add(t, q, i === 0); (q.at || []).forEach(function (a) { add(t + a.t, a); }); t += shotDur(q); });
+    sc.shots.forEach(function (q, i) { out.cuts[i] = t; add(t, q, i === 0); (q.at || []).forEach(function (a) { add(t + a.t, a); }); t += shotDur(q, id); });
     out.sort(function (a, b) { return a.t - b.t; });
     aim(out);
     out.total = t;
@@ -2682,7 +2690,7 @@
     var A = scoreApi(); if (!A) return;
     try {
       if (!cur.score) {
-        var l = cur.score = scoreList(cur.sc), first = l.filter(function (q) { return q.mood; })[0];
+        var l = cur.score = scoreList(cur.sc, cur.film && cur.silent ? null : cur.id), first = l.filter(function (q) { return q.mood; })[0];
         if (A.start) A.start(first.mood, { dur: l.total, fade: 0.8, off: first.off });
         A.plan(l.filter(function (q) { return q !== first; }));
       } else if (tapped) {
@@ -2698,7 +2706,7 @@
     cur.i++;
     if (cur.i >= cur.sc.shots.length) { finish(); return; }
     var sh = cur.sc.shots[cur.i];
-    cur.t = over > 0 ? Math.min(over, 0.1) : 0; cur.dur = shotDur(sh); cur.typed = 0; cur.shake = sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact ? 0 : -9;
+    cur.t = over > 0 ? Math.min(over, 0.1) : 0; cur.dur = shotDur(sh, cur.id); cur.typed = 0; cur.shake = sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact ? 0 : -9;
     parts = [];
     if (sh.flash) flashA = Math.max(flashA, sh.flash);
     if (sh.sfx) sfx(sh.sfx);
@@ -2724,11 +2732,12 @@
       void dom.card.offsetWidth;
       dom.card.className = 'st-card show' + (cd.big ? ' big' : '') + (cd.boss ? ' boss' : '') + (cd.cls ? ' ' + cd.cls : '');
       dom.cardT.style.fontSize = '';          // one line only: shrink a long title until it fits
-      try { var room = (root.innerWidth || 800) * 0.92, wide = dom.cardT.scrollWidth; if (wide > room && root.getComputedStyle) dom.cardT.style.fontSize = (parseFloat(root.getComputedStyle(dom.cardT).fontSize) * room / wide).toFixed(1) + 'px'; } catch (e) { }
+      try { var room = /\bsky\b/.test(cd.cls || '') ? dom.card.clientWidth : (root.innerWidth || 800) * 0.92, wide = dom.cardT.scrollWidth; if (wide > room && root.getComputedStyle) dom.cardT.style.fontSize = (parseFloat(root.getComputedStyle(dom.cardT).fontSize) * room / wide).toFixed(1) + 'px'; } catch (e) { }
     }
     var dots = dom.dots.children;
     for (var k = 0; k < dots.length; k++) dots[k].className = k < cur.i ? 'done' : (k === cur.i ? 'on' : '');
-    if (ln) speakMain(ln, false);
+    if (ln) speakMain(ln, false, { who: sh.who || null, ep: cur.id });
+    voiceAhead(cur.sc, cur.id, cur.i);
   }
   function advance() {
     var cur = story.cur; if (!cur) return;
@@ -2749,6 +2758,7 @@
     try { if (RB.bus) RB.bus.emit('storyEnd', { id: cur.id, skipped: cur.i < cur.sc.shots.length, said: said }); } catch (e) { log(e); }      // said: the boss's start line was fully shown (enemies.js does not repeat it)
     parts = []; flashA = 0;
     if (RB.cine) { try { RB.cine.free(); } catch (e) { } }
+    picFree(true);
     if (RB.storySide && RB.storySide.free) { try { RB.storySide.free(); } catch (e) { } }
     if (dom) { dom.el.classList.remove('on'); dom.el.classList.remove('noskip'); dom.el.classList.remove('punish'); dom.card.className = 'st-card'; }
     if (cur.id === 'punished') punishRep = null;
@@ -2762,11 +2772,13 @@
 
   // ---- canvas sizing: logical stage is W × 720 (W ≥ 960); portrait shows a centred band
   var view = { cw: 0, ch: 0, dpr: 1, k: 1, W: 1280, oy: 0 };
+  var TALL = [0.21, 0.53];      // upright: top and height of the picture, as parts of the screen
   function fit(cv) {
-    var cw = root.innerWidth || 844, ch = root.innerHeight || 390, dpr = Math.min(2, root.devicePixelRatio || 1);
+    var bx = dom && dom.el, cw = (bx && bx.clientWidth) || root.innerWidth || 844, ch = (bx && bx.clientHeight) || root.innerHeight || 390, dpr = Math.min(2, root.devicePixelRatio || 1);   // the layer's own size: iPhone home-screen apps report a too small innerHeight
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
-    var aspect = cw / ch, W, k, oy = 0;
+    var aspect = cw / ch, W, k, oy = 0, tall = !!(story.cur && story.cur.sc.tall);
     if (aspect >= 960 / 720) { k = ch / H; W = cw / k; }
+    else if (tall) { k = Math.min(cw / 600, Math.max(cw / 960, ch * TALL[1] / H)); W = cw / k; oy = Math.max(0, Math.min(ch * TALL[0], ch - H * k)); }      // painted scenes fill more of a tall screen
     else { W = 960; k = cw / W; oy = (ch - H * k) / 2; }
     view.cw = cw; view.ch = ch; view.dpr = dpr; view.k = k; view.W = W; view.oy = oy;
     return view;
@@ -2776,10 +2788,155 @@
     var v = fit(cv);
     if (cur.sc.shots[cur.i]) paintShot(c, cv, cur, { W: v.W, base: v.dpr * v.k, oy: v.oy * v.dpr }, dt);
   }
+  // =================================================================== PAINTED PICTURES: a shot with `pic` is drawn by the engine of js/story-levels.js
+  // One silent session per scene shows exactly the shot and the second this player is at; without the engine the older picture (cine / paint) plays.
+  // pic: {n: number in PICS[scene].list, n2, cut: second at which n2 follows}. The engine moves the camera itself.
+  var PICS = {}, picS = null, picT = 0, picOff = false;
+  function picFree(all) { var s = picS; picS = null; if (picT) { root.clearTimeout(picT); picT = 0; } SEA.free(); if (s) { if (all) s.opt.keepSets = false; try { s.ses.stop(); } catch (e) { /* already gone */ } s.cv.width = s.cv.height = 1; } }
+  function picFor(id, w, h) {
+    var L = RB.storyLevels, D = PICS[id]; if (!D || !HAS_DOM || picOff || !L || !L.film || !L.addArt) return null;
+    if (picS && picS.id === id) { if (picS.cv.width !== w || picS.cv.height !== h) { picS.cv.width = w; picS.cv.height = h; } return picS; }
+    picFree(); if (!PICS.art.done) { PICS.art.done = 1; L.addArt(PICS.art); }
+    var ep = picEp(id), opt = { silent: true, panel: true, keepSets: true }, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    opt.canvas = cv; var ses = L.film(ep, opt); if (!ses || !ses.at) return null;
+    ses.preload(); return (picS = { id: id, cv: cv, ses: ses, ep: ep, opt: opt });
+  }
+  function picEp(id) { var D = PICS[id]; return { id: id, at: D.list[0].lit === 0 ? 'sliema' : 'end', set: D.list[0].set, time: D.list[0].time, cast: D.cast || {}, shots: D.list }; }
+  function picDraw(c, cur, sh, v, base) {
+    var p = sh.pic, n = p && p.n, t0 = 0, q, s; if (!p || !cur.id) return false;
+    if (p.cut != null && cur.t >= p.cut) { n = p.n2; t0 = p.cut; }
+    try {
+      q = clamp(Math.round(base * 20) / 20, 0.5, 1.4); s = picFor(cur.id, Math.round(v.W * q), Math.round(H * q)); if (!s) return false;
+      s.ep.at = s.ep.shots[n].lit === 0 ? 'sliema' : 'end';      // the lamps of the towns: on before the blackout and after the end
+      s.ses.at(n, cur.t - t0 + (t0 ? num0(p.t2) : 0), cur.dur + (t0 ? num0(p.t2) - t0 : 0));
+      if (picT) root.clearTimeout(picT); picT = root.setTimeout(function () { picFree(true); }, 4000);
+      if (!s.ses.ready() && cur.t < (cur.i ? 0.2 : 1)) { c.fillStyle = grad(c, 0, H, [[0, '#2a1c20'], [1, '#120c10']]); c.fillRect(0, 0, v.W, H); return true; }      // the first pictures are still on their way
+      c.save(); c.globalAlpha = 1; c.drawImage(s.cv, 0, 0, v.W, H); if (p.over) p.over(c, v.W, cur.t, cur); c.restore();
+    } catch (e) { picOff = true; log(e); return false; }
+    return true;
+  }
+  // a new player sees the prologue first: its pictures are fetched while the title screen is open
+  function picAhead(id) { try { if (story.cur || picS || !PICS[id] || isSeen(id) || !picFor(id, 320, 180)) return; if (picT) root.clearTimeout(picT); picT = root.setTimeout(function () { picFree(true); }, 500); } catch (e) { log(e); } }
+  function num0(x) { return x || 0; }
+
+  // ------------------------------------------------------------------- the cable on the bottom of the sea: one picture, painted once; light, fish, bubbles and sparks move
+  var SEA = (function () {
+  var seaP = null;
+  function seaFree() { if (seaP) { seaP.cv.width = seaP.cv.height = 1; seaP = null; } }
+  function sh1(i) { var x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
+  function path(P, n) {      // smooth way through the points [x, y, r]
+    var o = [], i, j, u, a, b, d, e, f = function (k) { return 0.5 * (2 * b[k] + (d[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * u * u * u); };
+    for (i = 0; i < P.length - 1; i++) { a = P[Math.max(0, i - 1)]; b = P[i]; d = P[i + 1]; e = P[Math.min(P.length - 1, i + 2)]; for (j = 0; j < n; j++) { u = j / n; o.push([f(0), f(1), f(2)]); } }
+    o.push(P[P.length - 1].slice()); var L = 0; o.forEach(function (q, k) { var z = o[Math.min(o.length - 1, k + 1)], y = o[Math.max(0, k - 1)], dx = z[0] - y[0], dy = z[1] - y[1], m = Math.sqrt(dx * dx + dy * dy) || 1; q[3] = -dy / m; q[4] = dx / m; if (k) L += Math.sqrt(Math.pow(q[0] - o[k - 1][0], 2) + Math.pow(q[1] - o[k - 1][1], 2)); q[5] = L; });
+    return o;
+  }
+  function band(c, Q, a, b, col) { var i; c.fillStyle = col; c.beginPath(); for (i = 0; i < Q.length; i++) c.lineTo(Q[i][0] + Q[i][3] * Q[i][2] * a, Q[i][1] + Q[i][4] * Q[i][2] * a); for (i = Q.length - 1; i >= 0; i--) c.lineTo(Q[i][0] + Q[i][3] * Q[i][2] * b, Q[i][1] + Q[i][4] * Q[i][2] * b); c.closePath(); c.fill(); }
+  // the two ends: old thick rubber skin, coming close on the left, going far away on the right
+  function cableWays(cx, fix) {
+    var g = fix ? 58 : 104;
+    return [path([[cx - 1000, 700, 78], [cx - 640, 668, 74], [cx - 380, 612, 68], [cx - 210, 566, 62], [cx - g, 522, 58]], 26), path([[cx + g, fix ? 522 : 534, 54], [cx + 210, 566, 49], [cx + 350, 560, 41], [cx + 500, 508, 30], [cx + 640, 468, 20], [cx + 830, 450, 12], [cx + 1100, 444, 7]], 22)];
+  }
+  function cableSkin(c, Q, seed) {
+    var i, k, q, a, r, L = Q[Q.length - 1][5];
+    c.save(); c.translate(0, 0); c.globalAlpha = 0.55; c.fillStyle = '#04161c'; c.beginPath();      // the shadow on the sand
+    for (i = 0; i < Q.length; i++) c.lineTo(Q[i][0] + 8, Q[i][1] + Q[i][2] * 0.72); for (i = Q.length - 1; i >= 0; i--) c.lineTo(Q[i][0] + Q[i][2] * 0.5, Q[i][1] + Q[i][2] * (1.28 + 0.08 * Math.sin(i))); c.closePath(); c.fill(); c.restore();
+    band(c, Q, -1, 1, '#0b1215'); [[-0.93, -0.72, '#1d3036'], [-0.76, -0.5, '#3d5f68'], [-0.66, -0.56, '#7fa9ad'], [-0.5, -0.2, '#263b42'], [-0.2, 0.15, '#18262b'], [0.62, 0.8, '#13252b'], [0.8, 0.9, '#2a5058']].forEach(function (z) { band(c, Q, z[0], z[1], z[2]); });
+    for (i = 0; i < Q.length; i++) {      // the wound skin: slanting seams and brush marks
+      q = Q[i]; r = q[2]; if (r < 9) continue;
+      for (k = 0; k < 5; k++) { a = sh1(seed + i * 7 + k * 31) * 1.7 - 0.85; c.strokeStyle = a < -0.3 ? 'rgba(150,196,198,' + (0.08 + 0.16 * sh1(i + k)).toFixed(2) + ')' : 'rgba(' + (sh1(i * 3 + k) < 0.6 ? '4,9,11' : '62,92,98') + ',.22)'; c.lineWidth = 1 + r * 0.045 * sh1(i * 5 + k); c.beginPath(); c.moveTo(q[0] + q[3] * r * a - q[4] * r * 0.3, q[1] + q[4] * r * a + q[3] * r * 0.3); c.lineTo(q[0] + q[3] * r * a + q[4] * r * 0.35, q[1] + q[4] * r * a - q[3] * r * 0.35); c.stroke(); }
+      if (i % 3 === 0) { c.strokeStyle = 'rgba(3,7,9,.75)'; c.lineWidth = Math.max(1.2, r * 0.07); seam(c, q, r, 0); c.strokeStyle = 'rgba(120,164,168,.28)'; c.lineWidth = Math.max(1, r * 0.035); seam(c, q, r, r * 0.09); }
+    }
+    for (i = 6; i < Q.length - 4; i += 5) { q = Q[i]; r = q[2]; if (r < 14 || sh1(seed + i) < 0.45) continue; for (k = 0; k < 7; k++) { a = -0.95 + sh1(i + k * 3) * 0.6; var x = q[0] + q[3] * r * a + q[4] * (sh1(i * 3 + k) - 0.5) * r * 0.9, y = q[1] + q[4] * r * a - q[3] * (sh1(i * 3 + k) - 0.5) * r * 0.9, z = r * (0.05 + 0.07 * sh1(k + i)); disc(c, x + 1, y + 2, z, '#1c2a26'); disc(c, x, y, z * 0.85, ['#b9b79a', '#8fa089', '#c9b48a'][k % 3]); disc(c, x, y, z * 0.35, '#3a4038'); } }      // barnacles
+    for (i = 0; i < Q.length; i += 2) { q = Q[i]; r = q[2]; c.fillStyle = i % 4 ? '#3f6d63' : '#6f8f74'; c.beginPath(); c.moveTo(q[0] - r * 0.7, q[1] + r * 1.02); c.quadraticCurveTo(q[0] + r * (sh1(i) - 0.5) * 0.4, q[1] + r * (0.62 + 0.25 * sh1(i * 5 + seed)), q[0] + r * 0.8, q[1] + r * 1.05); c.quadraticCurveTo(q[0], q[1] + r * 1.3, q[0] - r * 0.7, q[1] + r * 1.02); c.fill(); }      // half sunk in the sand
+  }
+  function seam(c, q, r, d) { c.beginPath(); c.moveTo(q[0] + q[3] * -r + q[4] * (d - r * 0.35), q[1] + q[4] * -r - q[3] * (d - r * 0.35)); c.quadraticCurveTo(q[0] + q[4] * (d + r * 0.3), q[1] - q[3] * (d + r * 0.3), q[0] + q[3] * r + q[4] * (d + r * 0.1), q[1] + q[4] * r - q[3] * (d + r * 0.1)); c.stroke(); }
+  function wire(c, x0, y0, x1, y1, x2, y2, w, col, hi) { c.lineCap = 'round'; [['#0c1a1f', w + 3.5, 0], [col, w, 0], [hi, w * 0.32, -w * 0.2]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x0, y0 + z[2]); c.quadraticCurveTo(x1, y1 + z[2], x2, y2 + z[2]); c.stroke(); }); }
+  // a torn end in its own frame: x points out of the cable
+  function cableEnd(c, x, y, a, r, seed) {
+    var i, k, f, u, n = 17, P = []; c.save(); c.translate(x, y); c.rotate(a);
+    for (i = 0; i < n; i++) { f = i / (n - 1) * 2 - 1; P.push({ f: f, b: i % 2, l: 1.05 + 1.15 * sh1(seed + i * 3), d: (f < 0 ? -1 : 1) * (0.25 + 0.95 * sh1(seed + i * 5)) * (0.35 + Math.abs(f)) }); }
+    var steel = function (p) { wire(c, -r * 0.1, p.f * r * 0.84, r * p.l * 0.62, p.f * r * 0.9, r * p.l, (p.f * 0.9 + p.d) * r, r * 0.085, p.b ? '#5d7780' : '#92adb3', '#e6f6f2'); };
+    c.fillStyle = '#05090b'; c.beginPath(); c.ellipse(0, 0, r * 0.26, r * 0.98, 0, 0, TAU); c.fill();
+    P.forEach(function (p) { if (p.b) steel(p); });
+    c.fillStyle = '#6d4d2c'; c.beginPath(); c.moveTo(-4, -r * 0.62); c.lineTo(r * 0.72, -r * 0.58); c.lineTo(r * 0.62, -r * 0.3); c.lineTo(r * 0.84, -r * 0.08); c.lineTo(r * 0.66, r * 0.2); c.lineTo(r * 0.8, r * 0.44); c.lineTo(r * 0.58, r * 0.6); c.lineTo(-4, r * 0.62); c.closePath(); c.fill();      // oiled paper round the copper
+    c.fillStyle = '#b98c56'; c.beginPath(); c.moveTo(0, -r * 0.58); c.lineTo(r * 0.7, -r * 0.54); c.lineTo(r * 0.6, -r * 0.3); c.lineTo(0, -r * 0.2); c.closePath(); c.fill(); c.fillStyle = '#e3c188'; c.fillRect(0, -r * 0.5, r * 0.6, r * 0.09);
+    for (i = 0; i < 6; i++) { c.strokeStyle = 'rgba(60,36,18,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(r * (0.08 + i * 0.1), -r * 0.58); c.lineTo(r * (0.02 + i * 0.1), r * 0.58); c.stroke(); }
+    [-0.36, 0.36, 0].forEach(function (y0, j) {      // three cores, each a bundle of copper wires
+      for (k = 0; k < 11; k++) { u = k / 10 * 2 - 1; f = r * (1.2 + 0.55 * sh1(seed + j * 17 + k)); wire(c, r * 0.3, (y0 + u * 0.13) * r, f * 0.7, (y0 + u * 0.15) * r, f, (y0 * 1.15 + u * 0.32 + (sh1(k + j * 9 + seed) - 0.5) * 0.14) * r, r * 0.055, k % 3 ? '#d06a2c' : '#a84a1c', '#ffd49a'); }
+      c.fillStyle = '#2a1a12'; c.fillRect(r * 0.1, (y0 - 0.2) * r, r * 0.4, r * 0.4); c.fillStyle = '#c9a06a'; c.fillRect(r * 0.1, (y0 - 0.17) * r, r * 0.38, r * 0.34); c.fillStyle = '#f0d6a0'; c.fillRect(r * 0.1, (y0 - 0.13) * r, r * 0.38, r * 0.07);
+    });
+    P.forEach(function (p) { if (!p.b && Math.abs(p.f) > 0.3) steel(p); });
+    c.fillStyle = '#0b1215'; c.beginPath(); c.moveTo(-r * 0.5, -r);      // the rubber: ragged, a few flaps bent outwards
+    for (i = 0; i <= 12; i++) { f = i / 12 * 2 - 1; u = Math.sqrt(Math.max(0, 1 - f * f)); c.lineTo(r * (0.05 + (i % 2 ? 0.34 : 0) * (0.5 + sh1(seed + i))) - r * 0.2 * u, f * r * (i % 2 ? 1.1 : 1)); }
+    c.lineTo(-r * 0.5, r); c.closePath(); c.fill();
+    c.fillStyle = '#3d5f68'; c.beginPath(); c.moveTo(-r * 0.5, -r * 0.78); c.lineTo(-r * 0.02, -r * 0.74); c.lineTo(-r * 0.1, -r * 0.52); c.lineTo(-r * 0.5, -r * 0.5); c.closePath(); c.fill();
+    [[-1, 0.5], [-0.55, 0.3], [0.7, 0.36], [1, 0.46]].forEach(function (z, j) { c.save(); c.translate(r * 0.02, z[0] * r * 0.92); c.rotate(z[0] * (0.7 + 0.2 * j)); c.fillStyle = '#070c0e'; c.beginPath(); c.moveTo(-r * 0.26, -r * 0.17); c.lineTo(r * z[1], -r * 0.1); c.lineTo(r * z[1] * 1.15, r * 0.05); c.lineTo(-r * 0.2, r * 0.18); c.closePath(); c.fill(); c.fillStyle = '#4c727a'; c.beginPath(); c.moveTo(-r * 0.2, -r * 0.13); c.lineTo(r * z[1], -r * 0.08); c.lineTo(r * z[1] * 0.9, -r * 0.01); c.lineTo(-r * 0.18, -r * 0.03); c.closePath(); c.fill(); c.restore(); });
+    c.restore();
+  }
+  function seaArt(id) { var A = RB.paint; try { return A && A.art && RB.artIndex && RB.artIndex[id] ? A.art(id) : null; } catch (e) { return null; } }
+  function seaPicture(W, q, fix) {
+    var hulk = seaArt('sets/h_hulk'), rk = seaArt('world/rock_a'), rk2 = seaArt('world/rock_b'), key = [Math.round(W), q, fix, !!(hulk && hulk.ready), !!(rk && rk.ready), !!(rk2 && rk2.ready)].join(); if (seaP && seaP.key === key) return seaP;
+    seaFree(); var cv = document.createElement('canvas'), c, i, x, y, u, X0 = -60, X1 = W + 60, cx = W / 2, A = RB.paint, sand, r; cv.width = Math.round((W + 120) * q); cv.height = Math.round(780 * q); c = cv.getContext('2d'); c.scale(q, q); c.translate(60, 30); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.fillStyle = grad(c, -30, 480, [[0, '#6fc3bd'], [0.16, '#3a9aa3'], [0.5, '#1c6175'], [1, '#12465a']]); c.fillRect(X0, -30, W + 120, 780); glow(c, cx - 90, -60, 620, '#d8ffe6', 0.55);
+    for (i = 0; i < 620; i++) { x = X0 + sh1(i) * (W + 120); y = -30 + Math.pow(sh1(i * 3), 0.8) * 500; u = 20 + sh1(i * 7) * 70; c.strokeStyle = sh1(i * 5) < 0.5 ? 'rgba(170,232,220,' + (0.05 + 0.1 * (1 - y / 500)).toFixed(3) + ')' : 'rgba(6,40,58,.1)'; c.lineWidth = 3 + sh1(i * 11) * 9; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + u * 0.5, y + (sh1(i * 13) - 0.5) * 12, x + u, y + 3); c.stroke(); }
+    // far reefs, then the sunk ship
+    [['#2b7383', 408, 46, 3], ['#1f6071', 432, 34, 8]].forEach(function (z, k) { c.fillStyle = z[0]; c.beginPath(); c.moveTo(X0, 520); for (x = X0; x <= X1; x += 14) c.lineTo(x, z[1] - Math.abs(Math.sin((x - cx) * 0.0062 + z[3])) * z[2] - sh1(Math.round((x - cx) / 14) + k * 50) * 9); c.lineTo(X1, 520); c.fill(); if (!k && hulk && hulk.ready) { A.drawArt(c, 'sets/h_hulk', cx + (W > 900 ? 330 : 190), 470, { h: W > 900 ? 330 : 270, tint: '#1f5f70', tintA: 0.72 }); } });
+    // the bottom: sand in the light, stones, ripples
+    c.fillStyle = grad(c, 440, 750, [[0, '#2f7480'], [0.18, '#5f9488'], [0.5, '#4d7c72'], [1, '#17383e']]); c.beginPath(); c.moveTo(X0, 760); for (x = X0; x <= X1; x += 20) c.lineTo(x, 452 + 10 * Math.sin((x - cx) * 0.009 + 1) + 4 * Math.sin((x - cx) * 0.031)); c.lineTo(X1, 760); c.fill();
+    for (i = 0; i < 760; i++) { u = Math.pow(sh1(i * 3 + 1), 0.7); y = 462 + u * 290; x = X0 + sh1(i * 5 + 2) * (W + 120); r = 8 + u * 60 * sh1(i * 7); sand = sh1(i * 9); c.strokeStyle = sand < 0.36 ? 'rgba(190,214,170,' + (0.3 - 0.2 * u).toFixed(2) + ')' : sand < 0.7 ? 'rgba(18,58,62,.3)' : 'rgba(104,150,130,.32)'; c.lineWidth = 1.5 + u * 5 * sh1(i * 11); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + r * 0.5, y - 3 - u * 6, x + r, y + 1); c.stroke(); }
+    glow(c, cx, 560, 420, '#c8f0c8', 0.2);
+    var W0 = cableWays(cx, fix), rock = function (id, dx, y1, h, f, a) { if (seaArt(id) && seaArt(id).ready) { c.fillStyle = 'rgba(4,24,30,.45)'; c.beginPath(); c.ellipse(cx + dx + h * 0.2, y1 - 2, h * 0.95, h * 0.13, 0, 0, TAU); c.fill(); A.drawArt(c, id, cx + dx, y1, { h: h, flip: !!f, tint: '#174b58', tintA: a || 0.6 }); } };
+    rock('world/rock_b', -430, 500, 104, 0, 0.7); rock('world/rock_a', -300, 486, 66, 1, 0.72); rock('world/rock_a', 520, 604, 92, 0, 0.62); rock('world/rock_a', 268, 484, 40, 1, 0.74);
+    cableSkin(c, W0[1], 5); cableSkin(c, W0[0], 40);
+    if (!fix) { var e0 = W0[0][W0[0].length - 1], e1 = W0[1][0]; c.fillStyle = 'rgba(5,16,18,.42)'; c.beginPath(); c.ellipse(cx, 596, 175, 30, 0, 0, TAU); c.fill(); cableEnd(c, e0[0], e0[1], -0.27, e0[2], 3); cableEnd(c, e1[0], e1[1], PI + 0.25, e1[2], 71); }
+    rock('world/rock_a', -600, 742, 150, 0, 0.62); rock('world/rock_b', 640, 760, 190, 1, 0.66); rock('world/rock_a', -238, 742, 84, 1, 0.5); rock('world/rock_a', 262, 744, 66, 0, 0.5);
+    for (i = 0; i < 26; i++) { x = cx + (sh1(i * 3) - 0.5) * 1300; y = 640 + sh1(i * 5) * 80; r = 4 + sh1(i * 7) * 10; c.fillStyle = '#0f3138'; c.beginPath(); c.ellipse(x + 2, y + r * 0.4, r * 1.2, r * 0.6, 0, 0, TAU); c.fill(); c.fillStyle = ['#7ba596', '#5b857f', '#93ae93'][i % 3]; c.beginPath(); c.ellipse(x, y, r, r * 0.62, 0, 0, TAU); c.fill(); }
+    c.fillStyle = grad(c, 560, 750, [[0, 'rgba(4,20,28,0)'], [1, 'rgba(4,20,28,.62)']]); c.fillRect(X0, 560, W + 120, 190);
+    return (seaP = { key: key, cv: cv, ways: W0, lamps: lampsOf(W0) });
+  }
+  function lampsOf(ways) { var o = []; ways.forEach(function (Q, k) { var L = Q[Q.length - 1][5], i, d, at = k ? 120 : L - 130, n = 0; while (at > 0 && at < L && n < 12) { for (i = 1; i < Q.length && Q[i][5] < at; i++) { } d = Q[Math.min(i, Q.length - 1)]; o.push({ x: d[0] + d[3] * d[2] * (k ? 1 : 1) * -0.98, y: d[1] + d[4] * d[2] * -0.98, q: d, r: d[2], n: n++ }); at += (k ? 1 : -1) * Math.max(46, d[2] * 2.7); } }); return o; }
+  function weed(c, x, y, h, t, seed, cols) { var i, k, a, b, X, s; for (k = 0; k < 5; k++) { X = x + (k - 2) * h * 0.09; s = h * (0.6 + 0.4 * sh1(seed + k)); c.fillStyle = cols[k % cols.length]; c.beginPath(); a = []; for (i = 0; i <= 6; i++) { b = i / 6; a.push([X + (Math.sin(t * 1.1 + seed + k + b * 2.4) * 0.16 + (k - 2) * 0.09) * s * b * b * 1.6 + Math.sin(b * 9 + k) * h * 0.02, y - s * b, h * 0.055 * (1 - b * 0.85)]); } for (i = 0; i <= 6; i++) c.lineTo(a[i][0] - a[i][2], a[i][1]); for (i = 6; i >= 0; i--) c.lineTo(a[i][0] + a[i][2], a[i][1]); c.closePath(); c.fill(); } }
+  function fish(c, x, y, s, t, col, dir) {
+    var w = Math.sin(t * 7 + x * 0.02) * 0.16; c.save(); c.translate(x, y); c.scale(dir * s, s); c.rotate(w * 0.12); c.fillStyle = col[0]; c.beginPath(); c.moveTo(-30, 0); c.lineTo(-54, -17 + w * 40); c.lineTo(-47, w * 30); c.lineTo(-54, 17 + w * 40); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-6, -15); c.lineTo(8, -27); c.lineTo(20, -13); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-36, 0); c.quadraticCurveTo(-8, -26, 24, -13); c.quadraticCurveTo(40, -5, 42, 2); c.quadraticCurveTo(20, 24, -36, 0); c.fill();
+    c.fillStyle = col[1]; c.beginPath(); c.moveTo(-30, 1); c.quadraticCurveTo(0, 20, 40, 3); c.quadraticCurveTo(8, 8, -30, 1); c.fill(); c.strokeStyle = col[2]; c.lineWidth = 4; [-12, 4, 18].forEach(function (z) { c.beginPath(); c.moveTo(z, -14); c.quadraticCurveTo(z + 4, 0, z - 2, 9); c.stroke(); }); disc(c, 32, -4, 4.2, '#f4f0d8'); disc(c, 33, -4, 2.2, '#0c1418'); c.restore();
+  }
+  function arc(c, x0, y0, x1, y1, a, seed) { [['rgba(120,220,255,' + (0.5 * a).toFixed(2) + ')', 9], ['rgba(240,252,255,' + a.toFixed(2) + ')', 3]].forEach(function (z) { var i, u; c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x0, y0); for (i = 1; i < 7; i++) { u = i / 7; c.lineTo(lerp(x0, x1, u) + (sh1(seed + i) - 0.5) * 34, lerp(y0, y1, u) + (sh1(seed + i * 9) - 0.5) * 46); } c.lineTo(x1, y1); c.stroke(); }); }
+  function undersea(c, S, fix) { c.save(); under(c, S, fix); c.restore(); }
+  function under(c, S, fix) {
+    var W = S.W, t = S.time, cx = W / 2, m = c.getTransform ? Math.abs(c.getTransform().a) : 1, P = seaPicture(W, clamp(Math.round(m * 20) / 20, 0.5, 1.5), fix), i, x, y, u, a, st, dead = 2.3, on, k;
+    c.translate(0, -30); c.drawImage(P.cv, -60, -30, W + 120, 780); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); c.globalCompositeOperation = 'lighter'; for (i = 0; i < 5; i++) { x = cx - 420 + i * 190 + Math.sin(t * 0.35 + i * 2) * 26; u = 60 + 40 * sh1(i * 3); a = 0.13 + 0.05 * Math.sin(t * 0.8 + i * 1.7); c.fillStyle = grad(c, -20, 600, [[0, 'rgba(210,255,236,' + a.toFixed(3) + ')'], [1, 'rgba(210,255,236,0)']]); c.beginPath(); c.moveTo(x, -30); c.lineTo(x + u, -30); c.lineTo(x + u * 2.2 - 150, 620); c.lineTo(x - 170, 620); c.closePath(); c.fill(); } c.restore();
+    for (i = 0; i < 9; i++) { x = cx - 60 + (i % 5) * 44 - Math.floor(i / 5) * 24 - t * 46 - (W > 900 ? 120 : 40); y = 210 + (i * 37 % 60) + Math.sin(t * 1.3 + i) * 6 - Math.floor(i / 5) * 20; fish(c, x, y, 0.34 + 0.08 * sh1(i), t + i, ['#2d7584', '#7fc0bd', '#1f5c6c'], -1); }
+    weed(c, cx - 330, 560, 150, t, 3, ['#1f5a4c', '#2f7a5c', '#174a42']); weed(c, cx + 300, 505, 110, t, 9, ['#1f5a4c', '#36806a']); weed(c, cx + 440, 640, 170, t, 14, ['#1d5145', '#3a8a62', '#256650']);
+    // the lamps on the cable show the current: they die from the tear outwards, and come back from the joint
+    P.lamps.forEach(function (z) {
+      on = fix ? clamp((t - 1.1 - z.n * 0.17) * 5, 0, 1) : clamp((dead - 1.75 + z.n * 0.3 - t) * 7, 0, 1); if (!fix && on > 0 && on < 1) on *= sh1(Math.floor(t * 24) + z.n) < 0.5 ? 0.3 : 1; var r = z.r, q = z.q;
+      c.strokeStyle = '#0a1518'; c.lineWidth = r * 0.38; c.beginPath(); c.moveTo(q[0] - q[3] * r * 0.98, q[1] - q[4] * r * 0.98); c.quadraticCurveTo(q[0] + q[4] * r * 0.3, q[1] - q[3] * r * 0.3, q[0] + q[3] * r * 0.7 + q[4] * r * 0.12, q[1] + q[4] * r * 0.7 - q[3] * r * 0.12); c.stroke(); c.strokeStyle = '#3f5254'; c.lineWidth = r * 0.27; c.stroke(); c.strokeStyle = '#7f9a98'; c.lineWidth = r * 0.06; c.stroke();
+      disc(c, z.x, z.y - r * 0.12, r * 0.25, '#0a1518'); disc(c, z.x, z.y - r * 0.14, r * 0.19, on > 0.4 ? '#ffd66a' : '#3b4a48'); if (on > 0.05) { disc(c, z.x - r * 0.04, z.y - r * 0.18, r * 0.09, 'rgba(255,250,220,' + on.toFixed(2) + ')'); c.save(); c.globalCompositeOperation = 'lighter'; glow(c, z.x, z.y - r * 0.1, r * 2.8, '#ffb43a', 0.4 * on); glow(c, z.x, z.y, r * 0.8, '#ffe6a0', 0.6 * on); c.restore(); }
+    });
+    if (fix) {
+      u = clamp((t - 0.35) / 0.7, 0, 1); y = 520 - (1 - u * u) * 260; c.fillStyle = '#0b1215'; if (!(RB.paint && RB.paint.drawArt && RB.paint.drawArt(c, 'w4/pc_joint', cx - 98, y - 98, { h: 196 }))) { disc(c, cx, y, 88, '#4a4a54'); disc(c, cx, y, 40, '#43d3e8'); }
+      c.save(); c.globalCompositeOperation = 'lighter'; glow(c, cx, y, 170 + 50 * u, '#43f3ff', 0.2 + 0.2 * u + 0.06 * Math.sin(t * 9)); if (t > 1.05) glow(c, cx, y, 420, '#aef6ff', 0.6 * clamp(1.6 - t, 0, 0.55) / 0.55); c.restore();
+      if (t > 1 && t < 1.7) for (i = 0; i < 4; i++) arc(c, cx + (i % 2 ? 80 : -80), y - 20 + i * 14, cx + (i % 2 ? 150 : -150), y - 60 + i * 34, 0.9, Math.floor(t * 18) * 5 + i * 40);
+    } else {
+      st = Math.floor(t * 18); a = t < dead ? 1 : (t > 2.55 && t < 2.7) || (t > 3.1 && t < 3.18) ? 0.7 : 0;
+      if (a) { c.save(); c.globalCompositeOperation = 'lighter'; glow(c, cx, 520, 220 + 70 * sh1(st), '#4fc8ea', (0.22 + 0.3 * sh1(st * 3)) * a); glow(c, cx, 520, 60, '#ffffff', 0.55 * a * Math.max(0, sh1(st * 5) - 0.35)); c.restore(); if (sh1(st * 7) < 0.8) arc(c, cx - 28, 500 + sh1(st) * 30, cx + 34, 506 + sh1(st * 2) * 36, a, st * 13); if (sh1(st * 11) < 0.45) arc(c, cx - 30, 520, cx - 10 + sh1(st) * 60, 430 + sh1(st * 3) * 40, 0.8 * a, st * 17); }
+      for (i = 0; i < 26; i++) { u = (t * 1.25 + sh1(i * 3)) % 1; if (t - u / 1.25 > dead || t < u / 1.25) continue; x = cx + (sh1(i * 5 + Math.floor(t * 1.25 + sh1(i * 3)) * 7) - 0.5) * 420 * u; y = 515 - Math.sin(u * 2.4) * 150 * sh1(i * 7) + u * u * 120; disc(c, x, y, 3.6 * (1 - u) + 1, i % 3 ? '#ffd27a' : '#fff6d8'); }
+    }
+    for (i = 0; i < 34; i++) { u = (t * (0.2 + 0.16 * sh1(i)) + sh1(i * 3)) % 1; x = cx + (i < 22 ? (sh1(i * 5) - 0.5) * 150 : (sh1(i * 5) - 0.5) * W) + Math.sin(t * 2.2 + i) * 9; y = (i < 22 ? 500 : 690) - u * (i < 22 ? 520 : 600); k = (2.5 + 9 * sh1(i * 7)) * (0.5 + u * 0.7); c.strokeStyle = 'rgba(214,250,244,.75)'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, k, 0, TAU); c.stroke(); c.fillStyle = 'rgba(190,240,236,.14)'; c.fill(); disc(c, x - k * 0.35, y - k * 0.35, k * 0.2, 'rgba(255,255,255,.85)'); }
+    x = W > 900 ? cx + 250 - t * 20 : cx + 175 - t * 12; fish(c, x, 372 + Math.sin(t * 1.5) * 6, W > 900 ? 1.7 : 1.3, t, ['#c98545', '#f2cf94', '#7d4526'], -1);
+    weed(c, cx - 520, 760, 260, t, 21, ['#0e3a36', '#14493f']); weed(c, cx + 590, 770, 300, t, 27, ['#0e3a36', '#14493f', '#0b2f2f']); if (W < 900) { weed(c, cx - 300, 770, 170, t, 5, ['#0e3a36', '#14493f']); }
+  }
+  return { draw: undersea, free: seaFree, rnd: sh1 };
+  })();
+  PAINT.undersea = function (c, S) { SEA.draw(c, S, false); };
+  PAINT.undersea_fix = function (c, S) { SEA.draw(c, S, true); };
+
   // v: {W, base: px per logical unit, oy: px}. cur.film: no fades at the ends, no bars (the cinema has its own), cur.silent: no sounds
   function paintShot(c, cv, cur, v, dt) {
     var sh = cur.sc.shots[cur.i], film = !!cur.film;
-    var u = clamp(cur.t / cur.dur, 0, 1);
+    var u = clamp(cur.t / cur.dur, 0, 1), picOn = false;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
     var cine = RB.cine, useCine = !!(cine && sh.cine), rm = !!(cine && cine.reduced());
@@ -2802,7 +2959,8 @@
     c.save();
     c.beginPath(); c.rect(0, 0, v.W, H); c.clip();
     nowT = cur.t + cur.i * 7.3;
-    if (useCine) {
+    if (sh.pic && (c.save(), c.translate(sx, sy), picOn = picDraw(c, cur, sh, v, base), c.restore(), picOn)) { /* painted by the engine of the level films */ }
+    else if (useCine) {
       c.translate(sx, sy);
       try { S.dur = cur.dur; S.film = !!cur.film; S.who = sh.line && cur.t > 0.3 && cur.t < cur.dur - 0.9 ? sh.who : null; cine.draw(c, S, sh.cine, base, sh.move || sh.angle || sh.focus || sh.joint ? sh : null); } catch (err) { log(err); }
     } else {
@@ -2821,7 +2979,7 @@
     // the lens: vignette, grain and 2.39:1 bars that ease in at the start and out at the end
     var bars = Math.min(cur.i === 0 ? clamp(cur.t / 1.1, 0, 1) : 1, last ? clamp((cur.dur - cur.t) / 0.6, 0, 1) : 1);
     if (film) bars = 0;
-    if (cine) cine.lens(c, S, { bars: bars, noBars: film, maxBar: v.oy > 0 ? 64 : 96, vig: useCine ? 0.6 : 0.5 });
+    if (cine) cine.lens(c, S, { bars: bars, noBars: film, maxBar: v.oy > 0 ? (cur.sc.tall && !film ? 0.01 : 64) : 96, vig: useCine ? 0.6 : 0.5 });
     else {
       var vg = c.createRadialGradient(v.W / 2, H / 2, H * 0.35, v.W / 2, H / 2, v.W * 0.75);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -2840,17 +2998,17 @@
   function film(id, o) {
     o = o || {}; var cv = o.canvas, c = cv && cv.getContext ? cv.getContext('2d') : null, sc = live(id, o.ending);
     if (!sc || !c || !HAS_DOM) return null;
-    var cur = { id: id, sc: sc, i: -1, t: 0, film: true, silent: !!o.silent, replay: true }, cuts = [], dur = 0, keep = null, paused = false, dead = false;
-    sc.shots.forEach(function (q, i) { cuts[i] = dur; dur += shotDur(q); });
+    var cur = { id: id, sc: sc, i: -1, t: 0, film: true, silent: !!o.silent, replay: true }, vid = o.silent ? null : id, cuts = [], dur = 0, keep = null, paused = false, dead = false;
+    sc.shots.forEach(function (q, i) { cuts[i] = dur; dur += shotDur(q, vid); });
     var tell = function (f, a) { if (typeof f === 'function') { try { f(a); } catch (e) { log(e); } } };
     var draw = function (dt) { try { paintShot(c, cv, cur, { W: 1280, base: cv.width / 1280, oy: (cv.height - cv.width * 0.5625) / 2 }, dt); } catch (e) { log(e); } };
     var enter = function (i, t, seek) {
       var sh = sc.shots[i], ln = lineOf(sh), late = seek && t > 0.4; if (cur.said) tell(o.onLine, null);
-      cur.i = i; cur.t = t; cur.dur = shotDur(sh); cur.shake = late ? 0 : sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact && !late ? 0 : -9; parts = []; if (seek) flashA = 0;
+      cur.i = i; cur.t = t; cur.dur = shotDur(sh, vid); cur.shake = late ? 0 : sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact && !late ? 0 : -9; parts = []; if (seek) flashA = 0;
       if (seek) while (sh.at && cur.atN < sh.at.length && sh.at[cur.atN].t <= t) cur.atN++;
       if (sh.flash && !late) flashA = Math.max(flashA, sh.flash);
       if (!cur.silent) { if (sh.sfx && !late) sfx(sh.sfx); planScore(cur, t, seek, cuts[i] + t); if (RB.soundStory) { if (seek) RB.soundStory.sceneStart(id, sc); RB.soundStory.shot(sh, { dur: cur.dur, t: t, set: sh.set || sc.set, time: sh.time || sc.time, last: i === sc.shots.length - 1 }); } }
-      cur.said = !!(ln && T(ln).main); if (cur.said) tell(o.onLine, { who: whoOf(sh, id), text: ln });
+      cur.said = !!(ln && T(ln).main); if (cur.said) tell(o.onLine, { who: whoOf(sh, id), text: ln, id: sh.who || null, ep: id }); if (vid) voiceAhead(sc, id, i);
       if (sh.card) { var cd = sh.card, bt = cd.boss ? bossText(cd.boss) : null; tell(o.onCard, { k: cd.k, t: bt ? bt.name : cd.t, s: bt ? bt.title : cd.s, big: !!cd.big, boss: !!cd.boss }); }
     };
     var hold = function () {      // the last picture, kept as it is: the layers are free for the next scene
@@ -2864,10 +3022,11 @@
         if (ses.ended) { if (keep) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(keep, 0, 0, cv.width, cv.height); } return ses; }
         filmCur = cur; cur.t += dt;
         while (cur.t >= cur.dur) {
+          if (voiceHolds(cur)) break;
           if (cur.i >= sc.shots.length - 1) { cur.t = cur.dur - 0.001; ses.t = dur; ses.ended = true; hold(); if (cur.said) tell(o.onLine, null); cur.said = false; return ses; }
-          enter(cur.i + 1, cur.t - cur.dur, false);
+          enter(cur.i + 1, Math.min(cur.t - cur.dur, 0.1), false);
         }
-        ses.t = cuts[cur.i] + cur.t; draw(dt); return ses;
+        ses.t = cuts[cur.i] + Math.min(cur.t, cur.dur); draw(dt); return ses;
       },
       seek: function (t) {
         if (dead) return ses; t = clamp(+t || 0, 0, Math.max(0, dur - 0.05)); var i = cuts.length - 1; while (i > 0 && cuts[i] > t) i--;
@@ -2886,14 +3045,16 @@
   }
   // builds one layer of the first picture of a scene per call → true when all are there. Only does something while the running film is in its last shot
   function filmPrepare(id, canvas) {
-    var sc = live(id), sh = sc && sc.shots[0]; if (!sh || !sh.cine || !RB.cine || !canvas) return true;
+    var sc = live(id), sh = sc && sc.shots[0], L = RB.storyLevels;
+    if (sh && sh.pic && canvas && L && L.filmPrepare) { if (filmPrepare.id !== id) { filmPrepare.id = id; if (!PICS.art.done && L.addArt) { PICS.art.done = 1; L.addArt(PICS.art); } L.filmPrepare(picEp(id), canvas); } return true; }
+    if (!sh || !sh.cine || !RB.cine || !canvas) return true;
     if (filmCur && filmCur.i < filmCur.sc.shots.length - 1) return false;
     try { return RB.cine.prepare(sh.cine, 1280, canvas.width / 1280) !== false; } catch (e) { log(e); return true; }
   }
 
   // =================================================================== main-loop hook
   function frame(dt) {
-    dt = clamp(+dt || 0, 0, 0.1);
+    dt = clamp(+dt || 0, 0, 0.1); if (story.cur && story.cur.still) dt = 0;      // the volume panel is open (ui.js)
     cortadoTick();
     if (story.pendingDefeat) {
       story.pendingDefeat.t -= dt;
@@ -2909,11 +3070,16 @@
       // subtitles fade in as a whole; the help line follows a moment later
       if (cur.typed < cur.text.length && cur.t > 0.9) { cur.typed = cur.text.length; dom.help.classList.add('vis'); }
       try { renderShot(dt); } catch (e) { log(e); }
-      if (story.cur === cur && cur.t >= cur.dur) nextShot(cur.t - cur.dur);
+      if (story.cur === cur && cur.t >= cur.dur && !voiceHolds(cur)) nextShot(cur.t - cur.dur);
     }
     if (story.cafeOpen) cafeFrame(dt);
   }
   function holding() { return !!story.cur; }
+  // the picture stands still while the volume panel is open; a recorded line goes on where it stopped, a line of the browser voice ends
+  function still(on) {
+    var I = RB.italian; if (!on && I && I.pauseSpeak) I.pauseSpeak(false); if (!story.cur) return false; story.cur.still = !!on;
+    if (on && !(I && I.pauseSpeak && I.pauseSpeak(true))) stopSpeech(); return true;
+  }
 
   // =================================================================== game hooks
   // core.startLevel: chapter intro (+ prologue / café intro) first, then cb starts the ride
@@ -3908,6 +4074,204 @@
   })();
   // <<< STAGING END
 
+  // =================================================================== THE PAINTED PICTURES of the scenes (drawn by picDraw above): one entry per shot
+  PICS.art = { props: {}, colossi: {}, pics: { st_tanker: 'sets/w_ship', st_jeep: ['stage/jeep', 'sets/d_puff0', 'sets/d_puff1'], st_car: 'stage/car', st_ferry: 'stage/ferry', st_ark: 'sets/s_ark', st_lever: 'stage/brake', st_key: 'w4/pc_key', st_wagon: 'world/cart' } };      // pics: painted things the engine loads ahead
+  (function () {
+    if (HAS_DOM && root.setTimeout) root.setTimeout(function () { picAhead('prologue'); }, 2500);
+    var P = PICS.art.props, k; var sh1 = SEA.rnd; function put(a, o) { for (var z in o || {}) a[z] = o[z]; return a; }
+    function art(c, id, s, o) { var A = RB.paint; return !!(A && A.drawArt && A.drawArt(c, id, 0, 46, put({ scale: s }, o))); }
+    function banner(c, t, g, x, h, w, foot) {      // a torn flag of a gang on a crooked pole
+      var i, u, y, top = 46 - h, f = function (v) { return Math.sin(t * 5 - v * 4.2) * w * 0.09 * v; }; c.lineCap = 'round'; foot = foot || 46; line(c, x, foot, x + 1.5, top - 3, '#1b1210', 3.4); line(c, x - 0.5, foot, x + 1, top - 2, '#8a6240', 1.5);
+      var edge = function (d) { c.beginPath(); c.moveTo(x + 1, top + d); for (i = 1; i <= 10; i++) { u = i / 10; c.lineTo(x + u * w, top + d + f(u)); } [0.92, 1.03, 0.9, 1.02, 0.93].forEach(function (z, j) { u = z; c.lineTo(x + u * w, top + d + f(1) + (j + 1) / 6 * w * 0.62); }); for (i = 10; i >= 0; i--) { u = i / 10; c.lineTo(x + 1 + u * w * 0.95, top + d + w * 0.62 + f(u)); } c.closePath(); };
+      edge(0); c.fillStyle = g.flag; c.fill(); c.strokeStyle = '#140c0a'; c.lineWidth = 1.6; c.stroke(); c.save(); edge(0); c.clip();
+      for (i = 0; i < 34; i++) { u = sh1(i * 3); y = top + sh1(i * 7) * w * 0.62 + f(u); c.strokeStyle = sh1(i * 5) < 0.5 ? 'rgba(255,220,180,.16)' : 'rgba(0,0,0,.22)'; c.lineWidth = 1 + sh1(i) * 1.6; c.beginPath(); c.moveTo(x + u * w, y); c.lineTo(x + u * w + w * 0.16, y + f(u + 0.16) - f(u)); c.stroke(); }
+      for (i = 0; i < 4; i++) { u = (i / 4 + t * 0.16) % 1; c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(x + u * w, top - 9, w * 0.09, w); } c.restore(); return [x + w * 0.5, top + w * 0.31 + f(0.5), w * 0.19];
+    }
+    function sign(c, i, m, g) {      // gear · anchor · scrap teeth · moon: one sign per gang
+      var x = m[0], y = m[1], r = m[2], j; c.strokeStyle = c.fillStyle = g.sym; c.lineWidth = r * 0.26; c.lineCap = 'round';
+      if (i === 0) { for (j = 0; j < 8; j++) line(c, x + Math.cos(j * PI / 4) * r * 0.8, y + Math.sin(j * PI / 4) * r * 0.8, x + Math.cos(j * PI / 4) * r * 1.2, y + Math.sin(j * PI / 4) * r * 1.2, g.sym, r * 0.34); c.beginPath(); c.arc(x, y, r * 0.68, 0, TAU); c.stroke(); disc(c, x, y, r * 0.2, g.sym); }
+      else if (i === 1) { c.beginPath(); c.arc(x, y - r * 0.9, r * 0.24, 0, TAU); c.stroke(); line(c, x, y - r * 0.6, x, y + r, g.sym, r * 0.26); line(c, x - r * 0.55, y - r * 0.3, x + r * 0.55, y - r * 0.3, g.sym, r * 0.22); c.beginPath(); c.arc(x, y + r * 0.1, r * 0.9, 0.35, PI - 0.35); c.stroke(); }
+      else if (i === 2) { c.beginPath(); c.moveTo(x - r * 1.1, y + r * 0.8); [-0.7, -0.35, 0, 0.35, 0.7, 1.1].forEach(function (z, q) { c.lineTo(x + r * z, y + (q % 2 ? r * 0.7 : -r * 0.9)); }); c.closePath(); c.fill(); }
+      else { c.beginPath(); c.arc(x, y, r, 0.6, TAU - 0.6); c.quadraticCurveTo(x - r * 0.1, y, x + r * Math.cos(0.6), y + r * Math.sin(0.6)); c.fill(); }
+    }
+    for (k = 0; k < 4; k++) (function (i) { P['st_flag' + i] = function (c, t) { sign(c, i, banner(c, t + i * 1.3, GANGS[i], 0, 122, 46), GANGS[i]); }; })(k);
+    P.st_tanker = function (c, t) { art(c, 'sets/w_ship', 0.4, { tint: '#5a3048', tintA: 0.3 }, t); };
+    var car = function (id, s, tint, ta, fx, i, fh, y, turn) { return function (c, t) { var b = Math.abs(Math.sin(t * 9 + i)) * 1.2, A = RB.paint; c.save(); if (turn) c.scale(-1, 1); c.save(); c.translate(0, -b); sign(c, i, banner(c, t + i, GANGS[i], fx, fh, 30, 22), GANGS[i]); if (A && A.drawArt) A.drawArt(c, id, 0, y, { scale: s, tint: tint, tintA: ta }); c.restore(); if (RB.paint && RB.paint.drawArt) for (var j = 0; j < 4; j++) { var u = (t * 0.9 + j / 4) % 1; RB.paint.drawArt(c, 'sets/d_puff' + (j % 2), 40 + u * 60, 50 - u * 8, { h: 14 + u * 34, alpha: 0.75 * (1 - u) }); } c.restore(); }; };
+    P.st_jeep = car('stage/jeep', 0.27, '#8a3a1a', 0.42, 22, 0, 98, 20, 1); P.st_car = car('stage/car', 0.24, '#6a3a30', 0.6, 14, 1, 100, 18, 1); P.st_wagon = car('world/cart', 1, '#6a3a22', 0.35, 14, 2, 96, 46, 1);
+    P.st_can = function (c, t, o) {      // a petrol canister
+      c.fillStyle = '#1a0d0a'; c.fillRect(-25, -22, 50, 69); c.fillStyle = '#a8362a'; c.fillRect(-22, -19, 44, 63); c.fillStyle = '#d2604a'; c.fillRect(-22, -19, 44, 7); c.fillStyle = '#7c221c'; c.fillRect(10, -12, 12, 56); line(c, -14, -8, 14, 36, '#d2604a', 4); line(c, 14, -8, -14, 36, '#d2604a', 4); line(c, -14, -30, 12, -30, '#1a0d0a', 9); line(c, -14, -30, 12, -30, '#a8362a', 4); c.fillStyle = '#d9b45a'; c.fillRect(-20, -32, 10, 12);
+    };
+    P.st_ferry = function (c, t) { c.save(); c.scale(-1, 1); c.rotate(Math.sin(t * 1.1) * 0.012); art(c, 'stage/ferry', 0.4, 0, t); c.restore(); };
+    P.st_lever = function (c, t) { var A = RB.paint; if (A && A.drawArt) A.drawArt(c, 'stage/brake', 0, 0, { h: 74 + t * 0 }); };
+    P.st_key = function (c, t) { c.save(); c.rotate(Math.sin(t * 3.2) * 0.5); var A = RB.paint; if (A && A.drawArt) A.drawArt(c, 'w4/pc_key', -44, -39, { h: 78 + t * 0 }); c.restore(); };      // the wind-up key of the tin soldiers
+    P.st_ark = function (c, t) { art(c, 'sets/s_ark', 0.12, 0, t); };
+    P.st_wash = function (c, t) {      // washing on a line between two poles
+      var i, u, x, y, s; [-52, 52].forEach(function (z) { line(c, z, 46, z, -16, '#2a1a12', 3.4); line(c, z - 0.5, 46, z - 0.5, -15, '#8a6240', 1.6); }); c.strokeStyle = '#2a1a12'; c.lineWidth = 1; c.beginPath(); c.moveTo(-52, -14); c.quadraticCurveTo(0, -6, 52, -14); c.stroke();
+      ['#e9e2d0', '#b8402f', '#3f7f9a', '#e2b04a'].forEach(function (k, j) { x = -44 + j * 23; y = -12 + 3.4 * Math.sin((j + 0.8) / 4 * PI); s = Math.sin(t * 2.6 + j * 1.3) * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18, y); c.quadraticCurveTo(x + 19 + s, y + 14, x + 17 + s, y + 27 + (j % 2) * 5); c.lineTo(x + 1 + s, y + 26 + (j % 2) * 5); c.quadraticCurveTo(x - 1 + s, y + 12, x, y); c.closePath(); c.fillStyle = k; c.fill(); c.strokeStyle = '#1b1210'; c.lineWidth = 1; c.stroke(); for (i = 0; i < 4; i++) { u = x + 3 + i * 4; c.strokeStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.2)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(u, y + 2); c.lineTo(u + s * 0.8, y + 24); c.stroke(); } });
+    };
+    // bosses as dark shapes in the haze. shot.shades: [[boss, x (-1..1), size, 1 = beaten], …], shot.soft: how dark (0..1). Drawn 12 times a second
+    var bcv = null; PICS.art.colossi.st_shade = function (c, W, t, tm, sh) {
+      var B = RB.cine, h = 720, g, n = Math.floor(t * 12), L = sh.shades || [], half = Math.min(W * 0.5, 600), k = W < 900 ? (L.length > 1 ? 0.62 : 0.84) : 1; if (!B || !B.drawBoss) return; bcv = bcv || document.createElement('canvas'); if (bcv.width !== Math.round(W)) { bcv.width = Math.round(W); bcv.height = h; bcv.n = null; }
+      if (bcv.n !== n || bcv.sh !== sh) { bcv.n = n; bcv.sh = sh; g = bcv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bcv.width, h); L.forEach(function (z) { B.drawBoss(g, z[0], W / 2 + z[1] * half, 690, z[2] * k, t, !!z[3]); }); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(26,10,14,' + (sh.soft || 0.88) + ')'; g.fillRect(0, 0, W, h); g.globalCompositeOperation = 'source-over'; }
+      L.forEach(function (z) { glow(c, W / 2 + z[1] * half, 330, 500, tm && tm.sun ? tm.hor : '#ff7a3a', 0.5); }); c.drawImage(bcv, 0, -60);
+    };
+  })();
+  (function () {
+    function put(a, o) { for (var k in o || {}) a[k] = o[k]; return a; }
+    function w(set, time, size, chars, props, o) { var q = put({ type: 'wide', set: set, time: time, size: size, move: 'static', chars: chars || [], props: props || [] }, o); if (size === 'ews' && q.vista !== 0) q.props.forEach(function (z) { if (z.y === 0) delete z.y; }); return q; }
+    function p(id, x, expr, pose, look, o) { return put({ id: id, x: x, expr: expr || 'neutral', pose: pose || 'idle', look: look || null }, o); }
+    function o(id, x, s, q) { return put({ id: id, x: x, s: s || 1, y: 0 }, q); }
+    function face(set, time, who, expr, q) { return put({ type: 'close', size: 'cu', set: set, time: time, who: who, expr: expr, move: 'push' }, q); }
+    var sh1 = SEA.rnd;
+    // scene(id, cast, {shot number: picture | [picture, picture, second of the cut] | {paint: name}}): the shots that are left out keep their picture
+    function pics(id, cast, map) {
+      var sc = SCENES[id], L = [], k, q, sh, z; if (!sc || !sc.shots) return;
+      for (k in map) { sh = sc.shots[k]; q = map[k]; if (!sh) continue; if (q.paint) { sh.paint = q.paint; sh.cine = null; sh.pic = null; sh.cam = q.cam || [0, 0, 1, 0, 0, 1.06]; if (q.set) sh.set = q.set; continue; }
+        [].concat(q).forEach(function (z) { if (typeof z !== 'object') return; z.d = sh.d || 4; if (z.say) { z.who = z.who || sh.who; z.line = sh.line; } else z.oneway = 1; delete z.say; });
+        if (Array.isArray(q)) { sh.pic = { n: L.length, n2: L.length + 1, cut: q[2], t2: q[3] || 0 }; L.push(q[0], q[1]); } else { sh.pic = { n: L.length, over: q.over }; delete q.over; L.push(q); }
+        z = [].concat(q)[0]; if (z.set) sh.set = z.set; if (z.time) sh.time = z.time;      // the sound follows the place in the picture
+      }
+      if (L.length) PICS[id] = { cast: cast, list: L };
+    }
+    // the right brake lever of the green bike hangs broken from its cable
+    function brokenBrake(c, W, t) {
+      var x = W / 2 + 0.26 * Math.min(W * 0.5, 600) + 60, y = 388, a = Math.sin(t * 2.6) * 0.16 + 0.12, L = function (P, w, col) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); P.forEach(function (z) { c.lineTo(z[0], z[1]); }); c.stroke(); };
+      c.save(); c.translate(x, y); c.lineCap = 'round'; c.lineJoin = 'round';
+      L([[-14, -3], [4, 1], [13, 6]], 12, '#1a1210'); L([[-14, -3], [4, 1], [12, 5]], 7, '#c9d2d4'); c.fillStyle = '#e8503a'; c.beginPath(); c.moveTo(8, -4); c.lineTo(20, 2); c.lineTo(14, 5); c.lineTo(20, 10); c.lineTo(8, 12); c.closePath(); c.fill();      // the stump on the handlebar
+      c.save(); c.translate(6, 8); c.rotate(-a); c.strokeStyle = '#1a1210'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(24, 14, 26, 40); c.stroke(); c.strokeStyle = '#9fb0b4'; c.lineWidth = 2; c.stroke();
+      c.translate(26, 40); c.rotate(-a * 1.6 + 0.25); L([[0, 0], [3, 24], [-3, 46], [5, 64]], 15, '#1a1210'); L([[0, 0], [3, 24], [-3, 46], [5, 64]], 9.5, '#dfe7e6'); L([[-2, 2], [0, 24], [-5, 45]], 2.6, '#ffffff'); disc(c, 5, 66, 9, '#1a1210'); disc(c, 5, 66, 6, '#dfe7e6'); c.fillStyle = '#e8503a'; c.beginPath(); c.moveTo(-8, 4); c.lineTo(-5, -9); c.lineTo(0, -2); c.lineTo(4, -10); c.lineTo(8, 4); c.closePath(); c.fill(); c.restore();
+      c.restore();
+    }
+    var quay = [p('melita', -0.46, 'happy', 'idle', 'right'), p('frutt', -0.2, 'happy', 'idle', 'melita')], quay2 = [p('melita', -0.46, 'alarm', 'reach', 'up'), p('frutt', -0.2, 'shocked', 'point', 'up')];
+    pics('prologue', {}, {
+      0: [w('harbour', 'night', 'ws', quay, [], {}), w('harbour', 'night', 'ws', quay2, [], { lit: 0 }), 2.05],
+      1: { paint: 'undersea' },
+      2: w('desert', 'dusk', 'ews', [p('madre', -0.62, 'worried', 'idle', 'right'), p('ragazzo', -0.54, 'sad', 'idle', 'right'), p('professore', -0.46, 'worried', 'crossed', 'right'), p('pescivendola', -0.38, 'sad', 'hips', 'right')], [o('st_tanker', 0.2, 7.4, { air: 1 }), o('st_can', -0.58, 0.5), o('st_can', -0.42, 0.5), o('st_can', -0.34, 0.5)], { vista: 'convoy', move: 'pan' }),
+      3: w('desert', 'golden', 'ws', [], [o('st_wagon', 0.86, 6, { go: { x: 0.56 } }), o('st_car', 0.34, 7, { go: { x: 0.02 } }), o('st_jeep', -0.24, 8, { go: { x: -0.58 } })], { vista: 'convoy', angle: 'low', weather: 'dust' }),
+      4: w('desert', 'dusk', 'ws', [p('corsaro', -0.6, 'angry', 'crossed', 'right'), p('pescatore', -0.2, 'determined', 'hips', 'right'), p('rottame', 0.2, 'angry', 'crossed', 'left'), p('gabbiere', 0.6, 'proud', 'hips', 'left')], [o('st_flag0', -0.72, 8, { air: 1 }), o('st_flag1', -0.32, 8, { air: 1 }), o('st_flag2', 0.08, 8, { air: 1 }), o('st_flag3', 0.48, 8, { air: 1 })], { vista: 'dunes', angle: 'low', weather: 'dust' }),
+      5: w('harbour', 'dusk', 'ws', [], [], { colossus: 'st_shade', shades: [['boss_corsaro', 0.24, 40]], move: 'tiltup', angle: 'low', lit: 0 }),
+      6: { type: 'medium', size: 'ms', set: 'officina', time: 'golden', move: 'push', say: 1, expr: 'happy', chars: [p('guze', -0.1, 'happy', 'point', 'right')], props: [o('radio', 0.42, 1.5, { y: 0.1 })] },
+      7: w('desert', 'dawn', 'ws', [], [], { vista: 'dunes', ride: { from: -0.6, to: -0.06 }, move: 'push' }),
+      8: w('strada', 'golden', 'ws', [], [o('bike', 0.26, 2, { rider: true })], { vista: 0, over: brokenBrake })
+    });
+    // ---- the other scenes: which picture stands for which shot
+    var TIN = { base: 'cavaliere_vecchio', col: '#ff9a8a', skin: '#d8b08a', hair: '#3a2a20', hairStyle: 'short', beard: 'moustache', hat: 'cap', outfit: 'uniform', top: '#b8322a', bottom: '#e6dcc4', accent: '#d9a441', build: 0.9, tall: 0.92, age: 0.2, metal: 1 }, WAITER = { base: 'ragazzo', tall: 1, age: 0.2, col: '#9ff0ff', skin: '#c8d4dc', hat: 'none', outfit: 'uniform', top: '#2a3240', bottom: '#1c222c', accent: '#ff5a7a', metal: 1 }, home = function (who, expr, pose, prop, q) { return put({ type: 'medium', size: 'ms', set: who === 'nonna' ? 'cucina' : 'officina', time: 'golden', move: 'push', say: 1, expr: expr, chars: [p(who, -0.12, expr, pose, 'right')], props: prop ? [o(prop, 0.42, 1.4, { y: 0.1 })] : [] }, q); };
+    function bike(set, time, x, x1, q) { return w(set, time, 'ws', [], [o('bike', x, 1.25, x1 == null ? { rider: true } : { rider: true, go: { x: x1 } })], put({ vista: 0 }, q)); }
+    function ride(vista, time, size, a, b, q) { return w('desert', time, size, [], [], put({ vista: vista, ride: b == null ? { x: a, still: 1 } : { from: a, to: b }, move: size === 'ews' ? 'push' : 'static' }, q)); }
+    function under(land, size, a, b, q) { return w('mine', 'dark', size, [], [], put({ land: land, ride: b == null ? { x: a, still: 1, light: true } : { from: a, to: b, light: true }, move: 'push' }, q)); }
+    function shade(set, time, list, chars, props, q) { return w(set, time, 'ws', chars, props, put({ colossus: 'st_shade', shades: list, angle: 'low', move: 'tiltup' }, q)); }
+    function feast(q) { return w('city', 'night', 'ws', [p('guze', -0.62, 'laugh', 'up', 'right'), p('nonna', -0.36, 'happy', 'heart', 'right'), p('rider', -0.06, 'laugh', 'up', 'up'), p('bambina', 0.2, 'laugh', 'up', 'up'), p('frutt', 0.44, 'happy', 'hips', 'up'), p('melita', 0.68, 'happy', 'idle', 'left')], [o('fireworks', 0.12, 3.2, { y: 0.8, air: 1 }), o('fireworks', 0.46, 4.2, { y: 0.74, air: 1 }), o('fireworks', 0.86, 3, { y: 0.8, air: 1 })], put({ move: 'crane' }, q)); }
+    // a red crack that opens in the street
+    function crack(c, W, t) {
+      var u = clamp((t - 2.2) / 0.9, 0, 1), x = W / 2 + 70, i, k, a = [], b = [], j; if (u <= 0) return; u = 1 - Math.pow(1 - u, 3);
+      for (i = 0; i <= 12; i++) { k = i / 12; a.push([x + (k - 0.5) * 760 * u + (sh1(i) - 0.5) * 50, 604 - Math.sin(k * PI) * (4 + 30 * sh1(i * 3 + 1)) * u]); b.push([x + (k - 0.5) * 760 * u + (sh1(i + 40) - 0.5) * 50, 610 + Math.sin(k * PI) * (8 + 62 * sh1(i * 5 + 2)) * u]); }
+      c.fillStyle = '#1a0a0a'; c.beginPath(); a.forEach(function (z) { c.lineTo(z[0], z[1] - 7); }); b.slice().reverse().forEach(function (z) { c.lineTo(z[0], z[1] + 5); }); c.closePath(); c.fill();
+      for (j = 0; j < 9; j++) { i = 1 + j; k = j % 2 ? b[i] : a[i]; c.strokeStyle = '#1a0a0a'; c.lineWidth = 5; c.beginPath(); c.moveTo(k[0], k[1]); c.lineTo(k[0] + (sh1(j) - 0.5) * 60 * u, k[1] + (j % 2 ? 26 : -18) * u); c.lineTo(k[0] + (sh1(j) - 0.5) * 150 * u, k[1] + (j % 2 ? 44 : -26) * u); c.stroke(); }
+      c.fillStyle = grad(c, 570, 690, [[0, '#ff7a2a'], [0.5, '#d2301a'], [1, '#5a0f12']]); c.beginPath(); a.forEach(function (z) { c.lineTo(z[0], z[1]); }); b.slice().reverse().forEach(function (z) { c.lineTo(z[0], z[1]); }); c.closePath(); c.fill();
+      c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, 610, 460 * u, '#ff4a1a', 0.5 + 0.1 * Math.sin(t * 11)); c.restore();
+      for (i = 0; i < 16; i++) { k = (t * 0.8 + sh1(i)) % 1; disc(c, x + (sh1(i * 7) - 0.5) * 640 * u, 610 - k * 330, 2 + 3 * sh1(i * 3) * (1 - k), i % 2 ? '#ffb45a' : '#ff6a2a'); }
+    }
+    // rust that glows and grows on a wall
+    function rustGlow(c, W, t) { var i, k, x, y, g = clamp(0.35 + t * 0.2, 0, 1); c.save(); c.lineCap = 'round'; for (i = 0; i < 7; i++) { x = W * (0.06 + i * 0.147); y = 150 + sh1(i) * 90; [['rgba(255,90,30,' + (0.22 * g).toFixed(2) + ')', 15], ['rgba(255,150,70,' + (0.75 * g).toFixed(2) + ')', 3.6]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x, y); for (k = 1; k < 9 * g; k++) c.lineTo(x + (sh1(i * 13 + k) - 0.5) * 110, y + k * 40); c.stroke(); }); } c.globalCompositeOperation = 'lighter'; for (i = 0; i < 5; i++) glow(c, W * (0.1 + i * 0.2), 330 + 60 * sh1(i), 210, '#ff4a1a', 0.2 * g + 0.05 * Math.sin(t * 3 + i)); c.restore(); }
+    // the pillar of fire out of the island
+    function column(c, W, t) { var i, k, x = W / 2 + (W > 900 ? 150 : 60), a = clamp(t / 0.5, 0, 1), f = Math.floor(t * 12), top = 640 - 720 * a; [['#7a1a14', 92], ['#d8401c', 68], ['#ff8a2e', 44], ['#ffe08a', 20]].forEach(function (z, j) { c.fillStyle = z[0]; c.beginPath(); for (i = 0; i <= 10; i++) { k = i / 10; c.lineTo(x - z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 3 + j)), lerp(610, top, k)); } for (i = 10; i >= 0; i--) { k = i / 10; c.lineTo(x + z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 5 + j + 9)), lerp(610, top, k)); } c.closePath(); c.fill(); });
+      if (RB.paint && RB.paint.drawArt) for (i = 0; i < 13; i++) RB.paint.drawArt(c, 'sets/d_puff' + (i % 2), x + (i / 12 - 0.5) * 640 * (0.4 + 0.6 * a), 668 - Math.sin(i / 12 * PI) * 46 - 18 * sh1(i * 5), { h: (70 + 90 * sh1(i * 3)) * a, rot: sh1(i) * 6, tint: '#5a2018', tintA: 0.35 }); c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, 420, 620, '#ff6a2a', 0.42 * a); c.restore();
+      for (i = 0; i < 18; i++) { k = (t * 0.55 + sh1(i * 3)) % 1; disc(c, x + (sh1(i * 7) - 0.5) * 900 * k, 560 - Math.sin(k * 2.6) * 480 * (0.5 + 0.5 * sh1(i)), 4 + 8 * sh1(i * 11), i % 3 ? '#3a1a16' : '#ff9a4a'); } }
+
+    pics('ending', {}, {
+      0: { paint: 'undersea_fix' },
+      1: [w('harbour', 'night', 'ws', [p('rider', -0.46, 'worried', 'phone', 'up'), p('bambina', -0.26, 'surprised', 'idle', 'up')], [], { lit: 0 }), w('harbour', 'night', 'ws', [p('rider', -0.46, 'laugh', 'up', 'up'), p('bambina', -0.26, 'laugh', 'up', 'up')], []), 0.9],
+      2: w('harbour', 'dawn', 'ws', [p('corsaro', -0.56, 'happy', 'idle', 'bambina'), p('madre', -0.28, 'happy', 'hold', 'corsaro'), p('rottame', 0, 'proud', 'hips', 'frutt'), p('frutt', 0.26, 'happy', 'hold', 'rottame'), p('ragazzo', 0.52, 'laugh', 'wave', 'left')], [o('st_can', -0.42, 1.2), o('st_can', -0.14, 1.2), o('st_can', 0.13, 1.2), o('barrel', 0.68, 1.4)]),
+      3: w('mare', 'dawn', 'ws', [p('pescatore', -0.12, 'happy', 'wave', 'right')], [o('net', 0.24, 1.3), o('gull', 0.5, 1.6, { y: 0.55, air: 1, go: { x: 0.2, y: 0.66 } })], { move: 'pan' }),
+      4: { type: 'two', size: 'ms', set: 'cafe', time: 'golden', say: 1, expr: 'warm', move: 'static', chars: [p('corsaro_grande', -0.36, 'happy', 'mug', 'nonna'), p('nonna', 0.36, 'warm', 'heart', 'corsaro_grande')] },
+      5: put({ type: 'insert', size: 'ecu', set: 'officina', time: 'golden', prop: 'st_lever', s: 1.9, move: 'push' }, {}),
+      6: face('coast', 'dusk', 'rider', 'happy', { say: 1 }),
+      7: feast()
+    });
+    pics('crollo', {}, {
+      0: put(w('city', 'night', 'ws', [p('rider', -0.42, 'happy', 'phone', 'right')], []), { over: crack }),
+      1: put(w('city', 'night', 'ws', [p('rider', -0.42, 'alarm', 'reach', 'down')], []), { over: function (c, W, t) { crack(c, W, 3.4 + t); } }),
+      2: w('cave', 'dark', 'ews', [], [o('bike', -0.05, 2.2, { rider: true, y: 0.72, rot: -0.7, air: 1, go: { x: 0.05, y: -0.1, rot: 1.6 } })], { vista: 'cathedral' }),
+      3: under('galleria_mdina', 'ews', -0.42), 4: w('cave', 'dark', 'ews', [], [], { vista: 'cathedral', ride: { from: -0.5, to: -0.1, light: true }, move: 'pull' }),
+      5: put(w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'surprised', 'reach', 'right')], [o('lantern', -0.44, 1)]), { over: rustGlow }),
+      6: put(under('ruggine_madre', 'ews', -0.5), { over: rustGlow })
+    });
+    pics('ch1', {}, {
+      1: bike('coast', 'dawn', -0.6, -0.1, { move: 'push' }), 2: ride('cliffs', 'dawn', 'ws', -0.5, 0.05), 3: shade('harbour', 'dusk', [['boss_corsaro', 0.1, 38]], [], [], { lit: 0 }),
+      4: face('coast', 'dawn', 'rider', 'determined', { say: 1, size: 'mcu' }), 5: shade('desert', 'dusk', [['boss_pescatore', -0.5, 26], ['boss_rottame', 0.5, 26]], [], []),
+      6: bike('strada', 'dawn', -0.5, 0.4), 7: home('nonna', 'happy', 'stir', 'pot', { say: 0 }), 8: bike('city', 'dawn', -0.5, 0.3, { move: 'pan' })
+    });
+    pics('ch2', {}, {
+      1: ride('storm', 'day', 'ews', -0.5, -0.2), 2: w('desert', 'dusk', 'ws', [p('rider', -0.62, 'worried', 'idle', 'right')], [o('barrier', -0.1, 2.4), o('st_jeep', 0.2, 6), o('st_wagon', 0.62, 5)], { vista: 'convoy' }), 3: bike('desert', 'day', -0.5, 0.1),
+      4: shade('storm', 'storm', [['boss_cavaliere', -0.46, 26], ['boss_tempesta', 0.5, 22]], [], []), 5: bike('strada', 'day', -0.5, 0.4), 6: ride('dome', 'golden', 'ews', -0.5, -0.1), 7: home('guze', 'happy', 'point', 'radio')
+    });
+    pics('ch3', {}, {
+      0: w('mare', 'night', 'ws', [], [o('lantern', 0.1, 1)], { move: 'pan' }), 1: bike('cliffs', 'night', -0.5, -0.05, { move: 'push' }), 2: w('harbour', 'dusk', 'ws', [p('guze', -0.5, 'happy', 'point', 'right')], [o('st_ferry', 0.4, 6, { y: 0.15, air: 1, go: { x: 0.14 } })]),
+      3: w('temple', 'night', 'ws', [p('corsaro', -0.3, 'happy', 'crossed', 'right'), p('rottame', 0.06, 'laugh', 'hips', 'left'), p('pescatore', 0.42, 'happy', 'mug', 'left')], [o('fire', -0.12, 1.5), o('fire', 0.24, 1.5), o('st_flag0', -0.6, 5, { air: 1 }), o('st_flag3', 0.62, 5, { air: 1 })]),
+      4: shade('temple', 'dusk', [['boss_gigante', 0.24, 42]], [], []), 5: ride('temple', 'dusk', 'ews', -0.5, 0.1), 6: home('nonna', 'care', 'hold', 'scarf', { time: 'night' })
+    });
+    pics('ch4', {}, {
+      1: under('galleria_mdina', 'ews', -0.5, -0.2), 2: under('lascaris', 'ws', -0.5, -0.1), 3: w('mine', 'dark', 'ws', [p('madre', -0.56, 'care', 'heart', 'bambina'), p('bambina', -0.32, 'tired', 'idle', 'madre'), p('ragazzo', 0.06, 'worried', 'idle', 'up'), p('melita', 0.34, 'sad', 'pray', 'up')], [o('candle', -0.12, 1), o('suitcase', 0.6, 1.2)], { land: 'rifugi_mosta' }),
+      4: under('ferrovia_floriana', 'ws', -0.5, 0.4), 5: w('mine', 'dark', 'ws', [p('rider', -0.4, 'surprised', 'think', 'right')], [], { land: 'ferrovia_floriana', over: function (c, W, t) { c.save(); c.globalCompositeOperation = 'lighter'; var a = clamp((t - 0.7) * 1.2, 0, 1); glow(c, W * 0.86, 440, 90 + 420 * a, '#a8ffd8', 0.75 * a); glow(c, W * 0.86, 440, 46 * a + 4, '#ffffff', a); c.restore(); } }),
+      6: shade('mine', 'dark', [['boss_treno', 0.2, 34]], [], []), 7: home('guze', 'thinking', 'phone')
+    });
+    pics('ch5', {}, {
+      1: ride('convoy', 'dusk', 'ews', -0.5, -0.1), 2: ride('dunes', 'dusk', 'ws', -0.6, 0), 3: w('cave', 'day', 'ews', [], [], { land: 'ghar_dalam', ride: { from: -0.5, to: -0.2, light: true }, move: 'push' }), 4: w('cave', 'dark', 'ws', [p('rider', -0.3, 'surprised', 'point', 'right')], [o('lantern', -0.46, 1)], { land: 'ghar_dalam' }),
+      5: w('cave', 'day', 'ws', [p('rider', -0.3, 'happy', 'hips', 'right')], []), 6: home('nonna', 'care', 'hold', 'scarf')
+    });
+    pics('ch6', {}, {
+      1: under('tarxien', 'ews', -0.5, -0.2), 2: under('ipogeo_superiore', 'ews', -0.4, -0.1), 3: w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'scared', 'hold', 'right')], [o('lantern', -0.46, 1)]), 4: shade('hypogeum', 'dark', [['boss_regina', 0.2, 34]], [], [], { over: rustGlow }), 5: face('hypogeum', 'dark', 'rider', 'determined', { say: 1 }), 6: home('guze', 'care', 'heart')
+    });
+    pics('finale2', {}, {
+      0: put(under('ruggine_madre', 'ews', -0.7), { over: rustGlow }), 1: shade('hypogeum', 'dark', [['boss_regina', 0.16, 34, 1]], [p('rider', -0.6, 'surprised', 'idle', 'right')], [], { over: rustGlow }), 2: w('harbour', 'night', 'ws', [p('guze', -0.46, 'happy', 'point', 'up'), p('nonna', -0.2, 'happy', 'heart', 'up')], []),
+      3: w('hypogeum', 'dark', 'ws', [p('rider', -0.2, 'happy', 'reach', 'down')], [o('rust', 0.12, 1.6), o('lantern', -0.4, 1)]), 4: under('rifugi_mosta', 'ws', -0.6, 0), 5: w('coast', 'dawn', 'ws', [p('rider', -0.2, 'laugh', 'up', 'right')], [o('bike', -0.5, 1.25)], { move: 'push' }),
+      6: w('cafe', 'golden', 'ws', [p('rider', 0, 'laugh', 'point', 'left'), p('bambina', -0.3, 'surprised', 'idle', 'rider'), p('corsaro', -0.56, 'surprised', 'mug', 'rider'), p('guze', 0.34, 'happy', 'mug', 'rider')], [], { say: 1 }), 7: feast()
+    });
+    pics('eruzione', {}, {
+      0: w('cave', 'dark', 'ews', [], [], { vista: 'heart', ride: { x: -0.4, still: 1, light: true }, move: 'push' }), 1: put(w('harbour', 'dusk', 'ws', [], [], { vista: 0 }), { over: column }), 2: w('cielo', 'golden', 'ws', [], [o('bike', -0.2, 1.4, { rider: true, y: 0.02, rot: -0.5, air: 1, go: { x: 0.1, y: 0.5, rot: -0.9 } })], { vista: 0 }),
+      3: w('isole', 'day', 'ws', [p('rider', -0.4, 'surprised', 'point', 'right')], [], { move: 'pan' }), 4: ride('ark', 'day', 'ews', -0.5), 5: ride('islands', 'day', 'ews', -0.5, -0.3), 6: shade('arca', 'dark', [['boss_ammiraglio', 0.14, 34]], [], []), 7: bike('isole', 'golden', -0.5, 0.1)
+    });
+    pics('ch7', {}, {
+      1: ride('islands', 'day', 'ews', -0.6, -0.3), 2: w('isole', 'day', 'ws', [p('rider', -0.36, 'surprised', 'up', 'right')], [o('bike', -0.62, 1.25)]), 3: bike('isole', 'day', -0.5, 0), 4: shade('cielo', 'day', [['boss_gabbiere', 0.24, 28]], [], [], { soft: 0.7 }), 5: ride('islands', 'day', 'ws', -0.5, 0.3), 6: bike('isole', 'dusk', -0.5, 0.1),
+      7: w('isole', 'day', 'ws', [p('rider', -0.46, 'happy', 'point', 'right'), p('bambina', 0.52, 'happy', 'wave', 'left')], [o('st_wash', 0.12, 6, { air: 1 })])
+    });
+    pics('ch8', {}, {
+      1: ride('islands', 'golden', 'ews', -0.5, -0.2), 2: ride('ark', 'day', 'ews', -0.4), 3: w('tempesta', 'storm', 'ws', [], [], { weather: 'storm', move: 'pan' }), 4: bike('tempesta', 'storm', -0.5, 0.2, { weather: 'storm' }), 5: shade('cielo', 'storm', [['boss_gladiatori', 0.1, 24]], [], [], { weather: 'rain' }), 6: ride('ark', 'storm', 'ews', -0.4, -0.2, { weather: 'rain' }), 7: home('nonna', 'care', 'heart')
+    });
+    pics('ch9', {}, {
+      1: ride('islands', 'dawn', 'ews', -0.5, -0.1), 2: bike('isole', 'day', -0.5, 0.1), 3: ride('ark', 'golden', 'ews', -0.5), 4: w('arca', 'dark', 'ews', [], [], { vista: 'heart', move: 'push' }), 5: shade('arca', 'dark', [['boss_ammiraglio', 0.2, 34]], [p('rider', -0.62, 'surprised', 'idle', 'right')], []), 6: home('guze', 'thinking', 'shrug')
+    });
+    pics('finale3', {}, {
+      0: w('arca', 'dark', 'ews', [p('rider', -0.4, 'laugh', 'up', 'right')], [], { vista: 'heart' }), 1: w('isole', 'dawn', 'ws', [p('rider', -0.4, 'happy', 'up', 'right')], [], { move: 'tiltdown' }), 2: w('harbour', 'golden', 'ws', [p('nonna', -0.4, 'happy', 'point', 'right'), p('bambina', -0.16, 'laugh', 'up', 'right')], []),
+      3: w('coast', 'dusk', 'ws', [p('rider', -0.5, 'happy', 'hips', 'right')], [o('st_ark', 0.34, 10, { y: 0.12, rot: 0.16, air: 1 })], { move: 'push' }), 4: home('guze', 'laugh', 'wrench', 'wheel'), 5: w('cafe', 'golden', 'ws', [p('rider', -0.1, 'laugh', 'up', 'right'), p('guze', -0.42, 'happy', 'mug', 'rider'), p('nonna', 0.24, 'happy', 'heart', 'rider'), p('pescatore', 0.54, 'happy', 'mug', 'rider')], [], { say: 1 }), 6: home('nonna', 'laugh', 'stir', 'pot'), 7: feast()
+    });
+    pics('frattura', {}, {
+      0: w('mare', 'night', 'ws', [p('rider', -0.2, 'worried', 'think', 'right')], [], { move: 'push' }), 1: w('night', 'night', 'ws', [p('rider', -0.3, 'thinking', 'point', 'right')], [], { colossus: 'church_clocks', angle: 'low' }), 4: home('nonna', 'worried', 'idle', 'clock', { time: 'night' }), 5: w('orologio', 'dusk', 'ws', [], [o('bike', -0.45, 1.25, { rider: true })], { vista: 0, over: function (c, W, t) { crack(c, W, t + 0.8); } }),
+      6: w('orologio', 'dark', 'ws', [], [o('bike', -0.12, 1.3, { rider: true, y: 0.75, rot: -0.6, air: 1, go: { x: 0.08, y: -0.2, rot: 1.4 } })], { vista: 0 }), 7: w('assedio', 'golden', 'ws', [p('rider', -0.36, 'confused', 'hold', 'up')], [o('bike', -0.62, 1.25)], { move: 'crane' })
+    });
+    pics('ch10', { soldato: TIN, s2: TIN, s3: TIN, cameriere: WAITER }, {
+      0: ride('siege', 'golden', 'ews', -0.5, -0.3), 1: w('assedio', 'golden', 'ws', [p('soldato', -0.1, 'deadpan', 'idle', 'right'), p('s2', 0.2, 'deadpan', 'idle', 'right'), p('s3', 0.5, 'deadpan', 'idle', 'right'), p('rider', -0.56, 'confused', 'shrug', 'right')], []), 2: put({ type: 'insert', size: 'ecu', set: 'assedio', time: 'golden', prop: 'st_key', s: 1.6, move: 'push' }, {}),
+      3: w('assedio', 'golden', 'ws', [], [], { move: 'pan' }), 4: face('assedio', 'golden', 'rider', 'worried', { say: 1 }), 5: shade('assedio', 'dusk', [['boss_basilisco', 0.2, 34]], [], []), 6: ride('siege', 'golden', 'ws', -0.5, 0.3), 7: home('guze', 'worried', 'point', 'radio')
+    });
+    pics('ch11', { soldato: TIN, s2: TIN, s3: TIN, cameriere: WAITER }, {
+      1: ride('neon', 'dusk', 'ews', -0.4, -0.2), 2: bike('futuro', 'dusk', -0.5, 0), 3: w('futuro', 'golden', 'ws', [p('rider', -0.3, 'surprised', 'up', 'right')], [], { move: 'tiltup' }), 4: w('futuro', 'day', 'fs', [p('rider', -0.3, 'disgust', 'idle', 'cameriere'), p('cameriere', 0.3, 'deadpan', 'hold', 'rider')], [o('plate', 0.08, 0.9, { y: 0.16, air: 1 })]), 5: shade('futuro', 'dusk', [['boss_nonna3000', 0.2, 34]], [p('rider', -0.6, 'surprised', 'point', 'right')], []), 6: home('nonna', 'angry', 'hips')
+    });
+    pics('ch12', { soldato: TIN, s2: TIN, s3: TIN, cameriere: WAITER }, {
+      1: w('orologio', 'dusk', 'ws', [p('rider', -0.4, 'determined', 'point', 'up')], [], { move: 'push' }), 2: w('harbour', 'dusk', 'ws', [p('gan', -0.36, 'cry', 'idle', 'right')], [o('st_ferry', 0.3, 4, { y: 0.17, air: 1, flip: 1, go: { x: 0.56, y: 0.19 } })]), 3: shade('orologio', 'dark', [['boss_orologiaio', 0.14, 32]], [], []),
+      4: w('orologio', 'dusk', 'ws', [p('rider', -0.42, 'determined', 'point', 'right'), p('soldato', -0.12, 'determined', 'idle', 'rider'), p('cameriere', 0.18, 'deadpan', 'idle', 'rider'), p('s2', 0.48, 'determined', 'idle', 'rider')], []), 5: home('nonna', 'care', 'heart', 'pot')
+    });
+    pics('finale4', {}, {
+      0: home('nonna', 'happy', 'spoon', 'pot'), 1: w('harbour', 'dusk', 'ws', [p('rider', -0.46, 'laugh', 'wave', 'right')], [o('st_ferry', 0.7, 6, { y: 0.15, air: 1, go: { x: 0.3 } })]), 2: { type: 'two', size: 'ms', set: 'harbour', time: 'golden', say: 1, expr: 'guilt', move: 'static', chars: [p('rider', -0.34, 'guilt', 'heart', 'mila'), p('mila', 0.34, 'listen', 'idle', 'rider')] },
+      3: w('harbour', 'golden', 'ws', [p('rider', -0.16, 'happy', 'heart', 'mila'), p('mila', 0.08, 'happy', 'heart', 'rider')], [o('st_ferry', 0.56, 6, { y: 0.15, air: 1 })], { say: 1, move: 'pull' }), 4: w('cucina', 'night', 'ws', [p('guze', -0.6, 'happy', 'mug', 'right'), p('mila', -0.32, 'laugh', 'idle', 'nonna'), p('nonna', 0, 'happy', 'up', 'left'), p('rider', 0.28, 'laugh', 'idle', 'nonna'), p('corsaro_grande', 0.6, 'happy', 'mug', 'left')], [], { say: 1, move: 'pull' }),
+      5: { type: 'two', size: 'ms', set: 'cucina', time: 'night', say: 1, expr: 'care', move: 'static', chars: [p('nonna', -0.34, 'care', 'hold', 'orologiaio'), p('orologiaio', 0.36, 'warm', 'idle', 'nonna')] }, 6: face('cucina', 'night', 'orologiaio', 'warm', { say: 1, size: 'mcu' }), 7: face('cucina', 'night', 'rider', 'happy', { say: 1 }),
+      8: w('night', 'night', 'ws', [p('guze', -0.5, 'happy', 'point', 'up'), p('nonna', -0.24, 'happy', 'heart', 'up'), p('rider', 0.26, 'laugh', 'up', 'up'), p('mila', 0.5, 'laugh', 'up', 'up')], [], { colossus: 'clock_lit', hour: 0.02, move: 'crane' })
+    });
+    if (SCENES.finale4 && SCENES.finale4.pick) (function (sc) { var old = sc.pick, S = sc.shots; sc.pick = function (e) { var L = old(e), n = L.length; return L.map(function (q, i) { var s = i < 5 ? S[i] : i >= n - 2 ? S[S.length - (n - i)] : (n === S.length && q.line === S[i].line ? S[i] : null); if (s) ['pic', 'set', 'time', 'card'].forEach(function (k) { if (s[k]) q[k] = s[k]; }); return q; }); }; })(SCENES.finale4);
+    (function (C) { Object.keys(PICS).forEach(function (id) { if (SCENES[id]) SCENES[id].shots.forEach(function (s, i) { var k = (C[id] || {})[i]; if (s.card && s.pic) { s.card = put({}, s.card); s.card.cls = k || s.card.cls || 'hi'; } }); }); })({ prologue: { 0: 'hi dk', 8: 'sky' }, ending: { 1: 'hi dk', 7: 'sky' }, finale2: { 7: 'sky' }, finale3: { 7: 'sky' }, ch12: { 1: 'sky dk' }, finale4: { 8: 'sky' }, crollo: { 6: 'hi dk' } });      // titles stand in the calm part of the picture (css/story.css)
+    Object.keys(PICS).forEach(function (id) { if (SCENES[id] && id !== 'art') SCENES[id].tall = true; });
+  })();
+
+
   RB.story = {
     get enabled() { return story.enabled; },
     set enabled(v) { story.enabled = !!v; },
@@ -3940,6 +4304,7 @@
     shotDur: function () { return story.cur ? story.cur.dur : 0; },
     sceneDur: sceneDur, filmSeconds: sceneDur, endings: endings, film: film, filmPrepare: filmPrepare,
     holding: holding,
+    still: still,
     skip: skipAll,
     advance: advance,
     frame: frame,

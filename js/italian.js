@@ -544,8 +544,10 @@
       .replace(/[*#<>{}\[\]|]/g, ' ')
       .replace(/\s+/g, ' ').trim();
   }
-  function duck(on) {
-    try { if (RB.audio && typeof RB.audio.duckForSpeech === 'function') RB.audio.duckForSpeech(!!on, 'tts'); } catch (e) { }
+  // loudness of all voices from the settings, 0..1 (js/audio.js). 0 = muted: then nobody speaks and there are no listening questions
+  function voiceVol() { try { var A = RB.audio, v = A && A.volume ? +A.volume('voice') : 1; return v >= 0 && v <= 1 ? v : 1; } catch (e) { return 1; } }
+  function duck(on, reason) {
+    try { if (RB.audio && typeof RB.audio.duckForSpeech === 'function') RB.audio.duckForSpeech(!!on, reason || 'tts'); } catch (e) { }
   }
   function speaking() { var a = synthState.active; return !!(a && !a.done); }
   function finishActive(a, why) {
@@ -553,6 +555,7 @@
     a.done = true;
     if (a.failT) { clearTimeout(a.failT); a.failT = null; }
     if (a.safeT) { clearTimeout(a.safeT); a.safeT = null; }
+    if (a.stop) { var st = a.stop; a.stop = null; try { st(); } catch (e) { } duck(false, 'voice'); }      // a recorded voice (js/voice.js)
     if (synthState.active === a) { synthState.active = null; duck(false); }
     if (synthState.current === a.u) synthState.current = null;
     var cb = why === 'fail' ? a.onfail : a.onend;
@@ -561,27 +564,31 @@
   // speak(text, rate, opts) — opts: string lang ('it'|'de'|'es') or {lang, prio, onstart, onend, onfail, failMs}.
   // Returns true when the utterance was handed to speechSynthesis, false when it was not (disabled,
   // unavailable, empty text, or blocked by a higher-priority utterance / hold).
+  // opts.who (speaker id, null = narrator) and opts.ep (scene): a story line. If there is a recording of it (js/voice.js), that plays instead
+  // of the browser voice, under the same rules; if the file is missing or late, the browser speaks after all.
   function speak(text, rate, opts) {
     if (typeof opts === 'string') opts = { lang: opts };
     opts = opts || {};
     if (!ttsEnabled()) return false;
-    var s = synth(); if (!s) return false;
+    var s = synth(), clip = null, vol = voiceVol(); if (!(vol > 0)) return false;
+    if (opts.who !== undefined && RB.voice) { try { clip = RB.voice.find(text, langOf(opts.lang), opts); } catch (e) { } }
+    if (!s && !clip) return false;
     var t = cleanForSpeech(text);
     if (!t) return false;
     var prio = typeof opts.prio === 'number' ? opts.prio : PRIO.normal;
     if (synthState.hold > prio) return false;                         // a quiz card is open
     var cur = synthState.active;
-    if (cur && !cur.done && cur.prio > prio) return false;          // never cut a more important utterance
+    if (cur && !cur.done && cur.prio > prio && !cur.paused) return false;          // never cut a more important utterance
     hookVoices();
     var lang = langOf(opts.lang);
     if (!synthState.voiceBy[lang]) loadVoices();
     var voice = synthState.voiceBy[lang];
     var u;
-    try { u = new root.SpeechSynthesisUtterance(t); } catch (e) { return false; }
+    try { u = s ? new root.SpeechSynthesisUtterance(t) : {}; } catch (e) { return false; }
     u.lang = (voice && voice.lang) ? String(voice.lang).replace('_', '-') : LANG_TAG[lang];
     if (voice) { try { u.voice = voice; } catch (e) { } }
     u.rate = clamp(typeof rate === 'number' && isFinite(rate) ? rate : 0.9, 0.4, 1.6);
-    u.pitch = 1; u.volume = 1;
+    u.pitch = 1; u.volume = vol;
     // the previous utterance is replaced: it ends silently (its onend is not a real end)
     if (cur && !cur.done) { cur.onend = null; cur.onfail = null; finishActive(cur, 'cut'); }
     var a = { u: u, prio: prio, lang: lang, text: t, started: false, done: false, id: ++synthState.seq,
@@ -600,7 +607,6 @@
       if (err === 'interrupted' || err === 'canceled') { finishActive(a, 'cut'); return; }
       finishActive(a, a.started ? 'end' : 'fail');
     };
-    duck(true);
     var failMs = typeof opts.failMs === 'number' ? opts.failMs : 1500;
     var armTimers = function () {
       // no 'start' within failMs: iOS dropped it silently
@@ -610,27 +616,44 @@
       a.safeT = setTimeout(function () { a.safeT = null; finishActive(a, 'end'); }, Math.min(15000, est + 2500));
     };
     if (synthState.timer) { clearTimeout(synthState.timer); synthState.timer = null; }
-    try {
-      var busy = s.speaking || s.pending;
-      s.cancel();
-      if (s.paused && s.resume) s.resume();
-      if (busy) {
-        // iOS drops an utterance queued in the same tick as cancel(): give it a moment
-        synthState.timer = setTimeout(function () {
-          synthState.timer = null;
-          if (synthState.active === a && !a.done) { try { s.speak(u); armTimers(); } catch (e) { finishActive(a, 'fail'); } }
-        }, 90);
-      } else { s.speak(u); armTimers(); }
-    } catch (e) { finishActive(a, 'fail'); return false; }
-    return true;
+    if (clip) {
+      if (s && (s.speaking || s.pending)) { try { s.cancel(); } catch (e) { } }
+      duck(true, 'voice');
+      a.stop = RB.voice.play(clip, { start: u.onstart, end: function () { finishActive(a, 'end'); },
+        fail: function () { if (a.done) return; a.stop = null; duck(false, 'voice'); if (s) bySynth(); else finishActive(a, 'fail'); } });
+      return true;
+    }
+    return bySynth();
+    function bySynth() {
+      duck(true);
+      try {
+        var busy = s.speaking || s.pending;
+        s.cancel();
+        if (s.paused && s.resume) s.resume();
+        if (busy) {
+          // iOS drops an utterance queued in the same tick as cancel(): give it a moment
+          synthState.timer = setTimeout(function () {
+            synthState.timer = null;
+            if (synthState.active === a && !a.done) { try { s.speak(u); armTimers(); } catch (e) { finishActive(a, 'fail'); } }
+          }, 90);
+        } else { s.speak(u); armTimers(); }
+      } catch (e) { finishActive(a, 'fail'); return false; }
+      return true;
+    }
   }
   function stopSpeak() {
-    var s = synth(); if (!s) return;
+    var s = synth();
     if (synthState.timer) { clearTimeout(synthState.timer); synthState.timer = null; }
     var a = synthState.active;
     if (a && !a.done) { a.onend = null; a.onfail = null; finishActive(a, 'cut'); }
     synthState.current = null;
-    try { s.cancel(); } catch (e) { }
+    if (s) try { s.cancel(); } catch (e) { }
+  }
+  // holds a recorded line where it is (on = true) and goes on with it later (false). → true if something was held / goes on.
+  // The browser voice cannot do this reliably: false, nothing happens. stopSpeak() and a new speak() drop a held line.
+  function pauseSpeak(on) {
+    var a = synthState.active; if (!a || a.done || !a.stop || !a.stop.pause || !a.stop.pause(!!on)) return false;
+    a.paused = !!on; duck(!on, 'voice'); return true;
   }
   // block automatic speech below `level` (0 = release). Returns the previous level.
   function holdSpeech(level) {
@@ -638,7 +661,7 @@
     synthState.hold = Math.max(0, +level || 0);
     return prev;
   }
-  function canListen() { return !!synth() && ttsEnabled(); }
+  function canListen() { return !!synth() && ttsEnabled() && voiceVol() > 0; }
   // iOS: speech must be "unlocked" by a user gesture once; prime it silently on the first touch.
   function installUnlock() {
     if (typeof document === 'undefined' || !root.addEventListener) return;
@@ -2014,7 +2037,7 @@
     hasPhrase: hasPhrase,
     phraseKinds: PHRASE_KINDS.slice(),
     speak: speak,
-    stopSpeak: stopSpeak,
+    stopSpeak: stopSpeak, pauseSpeak: pauseSpeak,
     canSpeak: canListen,
     PRIO: PRIO,
     holdSpeech: holdSpeech,

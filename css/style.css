@@ -1,5 +1,8 @@
 /* RUGGINE & BENZINA — UI stylesheet (rusted-metal road-war HUD, mobile first, safe-area aware) */
 
+/* 'Russo One' has no Ġ ġ Ħ Ċ ċ: these five letters (same shapes with dot or bar, SIL Open Font License 1.1) stand behind it in every font list */
+@font-face { font-family: 'RB Malta'; font-weight: 100 900; font-display: block; unicode-range: U+010A-010B, U+0120-0121, U+0126; src: url(data:font/woff;base64,d09GRgABAAAAAATgAAoAAAAABbwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC8AAABgRrpFXWNtYXAAAAGsAAAAPwAAAEwCSgPSZ2x5ZgAAAfwAAAHsAAACRFA8ONVoZWFkAAAA9AAAADYAAAA2MJQ/RWhoZWEAAAEsAAAAIAAAACQGegHcaG10eAAAAZQAAAAYAAAAGA6IALJsb2NhAAAB7AAAAA4AAAAOAi8BgW1heHAAAAFMAAAAGAAAACAACgA7bmFtZQAAA+gAAADpAAABWXj/DM1wb3N0AAAE1AAAAAwAAAAgAAMAAAABAAAAAQAA8XTutl8PPPUAAwPoAAAAAOdRfcoAAAAA51F9ygAS/0wCyAOFAAAAAwACAAAAAAAAeJxjYGRgYJ737yUDA9MtBiEGIaYTDEARFMAGAHOfBFt4nGNgZGBgYGOwZGBmAAEmBjQAAAbZAEZ4nGNgZsphnMDAysDCQBigqLEHAgYGRi5GNeZ5/14yMDDPYxRHU6/AwAAA24IFnwAB9AAAArwAKAJsACgCbAAoAiYAKALaABJ4nGNgYGBiYGBgBmIRIMkIplkYLIA0BxAC5Ri5GRUZ1f7/B7K4GBUgLAaGf/eBajkYuEBsoCoWII8ZANENBx4AAAAAAABBAHwAzAEFASIAAHicTdExiBNBGIbhmX92Z+Ymu7Mzm+wmt4x7SfaIUdSAuiZcYUQOC7EQi2OxFLGwsrA4bISAnmgaxcraQiwkRTgs0mh1diJWtmKncpXCwa1OcoLH3w68D98gQN0/v+E5eYCOoZMI4agVEL3i9PMsb+kAsh7TQ1FnORTl24bmhDBPrb8Y4XN3Rjc3T7WTRmXJJcQVvq7Fptn8jF/DbEylCsup9AXF7tPN8n5lyeF+aOIkaePrHZM2atoTlHx4gscIzQW/oLCCDB2dC9y5gPT7EWOH6pMwsHWq45evvt+4dKJjIsEZocI7CG8vwpj6qlHOlCcdp7KlCeYqMrVkDRedpokPV4mtXoE1+GKbZ9HAdnVAe5DX60OSB9Cj+ZDXA7JChpBV61lun/LqcjsxxaOHk7ue4HDxwuXVVZNIDoQxGclEdU971MHgBPLaefxsbEXh/se02V6uMoKZN/IIMCEGHsPE02nSTD8Zo+JY+C59TLl8I6kPwL/hq+Pxv1W49f1fJVqscoATcxMvfyruAjBl7o1u3d4YdEwjVBQcwSs6jNNkMjdsYZeJ8L0UArtiJKyF+7W4091Na0YquwknO4tiaD9jB2aoggKEqvqMvWxxLG9Fu3vT6d70OGzDrPyBq/vr+Ej5FWbviuIv1HBpTXicLU7LbsIwEJzQqo8DbT9hvwApZ24ckIhMI4VTjwY2KJKxUeykyn/0gzsx7MqzM7OrXQN4wTcKzFHgLeMcC7xS3fkSFT7xhOL5nc4Xfh58gQ90D77EH36bjeytS7bRy+Bsf9gZqW/qZRt8EtOd1EeVclWupe1GFacpaR/FtizSDDEGqb3KcZIqjNb7SYxeg7dnNNhAsIeFQyI2UFwwUFn0OGAHw36NG31PtkVgTWSGXzxlNxIFJVZ8a7KWnTF7jpiYyl2R2rJ3V8JLA73IffN+n+ePmIgVvZGznjnlS4prvmtx/gf8NkEoAAAAeJxjYGbACwAAfQAE) format('woff'); }
+
 :root {
   --ink: #140b05;
   --cream: #fff3dc;
@@ -11,8 +14,8 @@
   --green: #7cff6b;
   --muted: rgba(255, 236, 205, .62);
   --de: #a9e6ee;
-  --f-title: 'Black Ops One', 'Russo One', Impact, 'Arial Black', sans-serif;
-  --f-ui: 'Russo One', 'Arial Black', system-ui, sans-serif;
+  --f-title: 'Black Ops One', 'Russo One', 'RB Malta', Impact, 'Arial Black', sans-serif;
+  --f-ui: 'Russo One', 'RB Malta', 'Arial Black', system-ui, sans-serif;
   --f-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --pt: max(8px, env(safe-area-inset-top));
   --pr: max(12px, env(safe-area-inset-right));
@@ -34,6 +37,12 @@ html, body {
   -webkit-touch-callout: none;
 }
 body { position: fixed; inset: 0; }
+/* Home-screen app on an iPhone, upright: iOS lays the page out one status bar too short and leaves a brown strip at
+   the bottom. The taller root gives it the full screen; the dark root colour keeps any rest invisible behind stories. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  html { height: auto; min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+}
+html:has(.st-layer.on), html:has(.sl.on), html:has(.st-layer.on) body, html:has(.sl.on) body { background: #000; }
 
 #game {
   position: fixed; left: 0; top: 0; width: 100%; height: 100%;
@@ -290,7 +299,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .compass circle { fill: rgba(10, 30, 35, .5); stroke: rgba(255, 220, 160, .4); stroke-width: .3; }
 .compass path { fill: rgba(255, 220, 160, .55); }
 .compass .cn { fill: #ff6a2a; }
-.compass text { font-family: 'Russo One', sans-serif; font-size: 2.6px; fill: var(--gold); text-anchor: middle; }
+.compass text { font-family: 'Russo One', 'RB Malta', sans-serif; font-size: 2.6px; fill: var(--gold); text-anchor: middle; }
 .route { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .45; stroke-dasharray: 1.2 1.2; }
 .route.done { stroke: #ff9a3a; stroke-dasharray: none; stroke-width: .6; }
 .true-dot { fill: #1a0f08; stroke: #ffd27a; }

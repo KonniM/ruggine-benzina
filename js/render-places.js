@@ -301,6 +301,7 @@
   var HAZE = ['n_sky', 'n_pier', 'n_fig0', 'n_fig1', 'n_dune', 'h_head'].map(full), hazeG = null;
   // 0..1 while the rider flies over the gap: the whole haze lights up
   function flying() { var g = RB.game && RB.game.session, q = g && g.setpiece; return q && q.id === 'leap' && q.phase === 'takeoff' ? sst(0, 0.22, q.k) * sst(1, 0.78, q.k) : 0; }
+  var hazeM = null;      // one band of mist, painted once
   function haze(c, o) {
     var lit = flying();
     var i, W = o.W, H = o.H, hz = o.hz, t = o.calm ? 0 : o.t, e, s, k, x, a, h, m = min(H, W * 1.25), g, vs = o.vs || 0; for (i = 0; i < HAZE.length; i++) if (!art(HAZE[i])) return false;
@@ -325,7 +326,7 @@
     c.restore(); return true;
     function row(f, d, sd, fn) { var D = d * m, q = o.X * f, k = Math.floor((q - m) / D), x; for (; k * D - q < W + m; k++) { x = k * D - q + (hv(k * 13 + sd) - 0.5) * 0.36 * D; fn(((k % 97) + 97) % 97, x + 0.4 * W); } }
     function put(id, x, y, h, al, flip) { var e = art(id), w = h * e.w / e.h; if (x + w < 0 || x - w > W) return; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.globalAlpha = al; c.drawImage(e.img, -w / 2, -h * (id === 'sets/h_head' ? 0.88 : 0.98), w, h); c.restore(); }
-    function mist(d, al) { var y = hz + d * H, g = c.createLinearGradient(0, y, 0, y + 0.3 * H); g.addColorStop(0, 'rgba(226,122,52,0)'); g.addColorStop(0.62, 'rgba(226,122,52,' + al + ')'); g.addColorStop(1, 'rgba(226,122,52,0)'); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, y, W, 0.3 * H); }
+    function mist(d, al) { var y = hz + d * H, g, x; if (!hazeM) { hazeM = document.createElement('canvas'); hazeM.width = 4; hazeM.height = 256; x = hazeM.getContext('2d'); g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(226,122,52,0)'); g.addColorStop(0.62, 'rgba(226,122,52,1)'); g.addColorStop(1, 'rgba(226,122,52,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); } c.globalAlpha = al; c.drawImage(hazeM, 1, 0, 2, 256, 0, y, W, 0.3 * H); c.globalAlpha = 1; }
   }
   function hazeLight(c, W, H) { if (!art(HAZE[0])) return false; var k = flying(), q = function (v) { return Math.round(v + (255 - v) * 0.7 * k); }; c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(255,' + q(210) + ',' + q(166) + ')'; c.fillRect(0, 0, W, H); c.restore(); return true; }
   // ---- under the road of the flying islands (world 3): torn rock with teeth, roots and falling stones; under the ark's deck its riveted hull with chains

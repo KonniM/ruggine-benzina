@@ -203,8 +203,8 @@
       hp: 66, scrap: 8, hw: 0.9, y0: 0, y1: 1.7, maxV: 44, acc: 30, life: 30, from: 'behind', gap: 5
     }
   };
-  // Where Tung Tung Tung Sahur shows up (x = road metre where he jumps out behind the bike): always in the two
-  // early night levels; in the night finale only at "sahur time" (real clock 2:00–4:59, or RB.enemies.sahurHour)
+  // Tung Tung Tung Sahur belongs to the Ultra mode only (difficulty profile .tungtung). Here: his own road metre in
+  // the night levels (night finale: at "sahur time", real clock 2:00–4:59 or RB.enemies.sahurHour); elsewhere 22 % in
   var SAHUR = { st_julians: { x: 175 }, mosta: { x: 390 }, grand_harbour: { x: 470, sahurTime: true } };
   function sahurTime() {
     var h = RB.enemies && typeof RB.enemies.sahurHour === 'number' ? RB.enemies.sahurHour : null;
@@ -987,10 +987,10 @@
         }
         spawns.sort(function (a, b) { return a.x - b.x; });
       }
-      // Tung Tung Tung Sahur (def.sahur overrides the table; def.sahur === false switches him off)
+      // Tung Tung Tung Sahur (Ultra only; def.sahur overrides the table; def.sahur === false switches him off)
       sahurDef = null;
       var sh = def.sahur !== undefined ? def.sahur : SAHUR[def.id];
-      if (sh && typeof sh.x === 'number' && isFinite(sh.x) && (!sh.sahurTime || sahurTime())) sahurDef = { x: sh.x, done: false };
+      if (dTung && sh && typeof sh.x === 'number' && isFinite(sh.x) && (!sh.sahurTime || sahurTime())) sahurDef = { x: sh.x, done: false };
       // ULTRA BOSS TUNG TUNG SAHUR: he is on the road in every level (early on, whatever the hour)
       if (!sahurDef && dTung && def.sahur !== false) {
         var sx0 = num(level.startX, 0), sLen = finishX - sx0;

@@ -48,7 +48,7 @@
     },
     fmtTime: function (sec) {
       if (sec == null || !isFinite(sec)) return '–';
-      var m = Math.floor(sec / 60), s = sec - m * 60;
+      var z = Math.round(sec * 10), m = Math.floor(z / 600), s = (z - m * 600) / 10;   // whole tenths first: 9.96 is 0:10.0, not 0:010.0
       return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
     },
     esc: function (s) {

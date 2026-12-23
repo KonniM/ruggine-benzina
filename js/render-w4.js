@@ -30,7 +30,7 @@
   function c2d(c) { try { return c ? c.getContext('2d') : null; } catch (e) { return null; } }
   function free(c) { if (c) { c.width = 0; c.height = 0; } }
   function kitOf(v) { return (v && v.kit) || (RB.render && RB.render.kit) || null; }
-  var SERIF = '"Cinzel","Times New Roman",Georgia,serif', SANS = '"Russo One","Rubik",system-ui,sans-serif';
+  var SERIF = '"Cinzel","Times New Roman",Georgia,serif', SANS = '"Russo One","RB Malta","Rubik",system-ui,sans-serif';
   var ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 
   // ------------------------------------------------------------------ pen (current context g; same meaning as in render.js, y up)

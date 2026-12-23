@@ -225,3 +225,14 @@
 .st-row[disabled], .st-row.st-collapsed { cursor: default; opacity: .6; }
 .st-grp.collapsed h3 { letter-spacing: .3em; opacity: .7; }
 .st-row small { opacity: .7; font-weight: 400; }
+
+/* titles of the painted scenes: sky = one line in the calm sky on the left, upright above the picture; hi = higher in the sky; dk = a soft shadow behind the letters */
+.st-card.sky { left: 29%; width: 52%; top: 27%; }
+.st-card.sky .st-card-t { white-space: nowrap; letter-spacing: .14em; padding-left: .14em; font-weight: 400; font-size: clamp(20px, 2.6vw + 2vh, 60px); }
+.st-card.hi { top: 25%; }
+.st-card.dk { padding: 1.4em 0; background: radial-gradient(closest-side, rgba(5, 8, 22, .72), rgba(5, 8, 22, 0)); }
+@media (max-aspect-ratio: 1/1) {
+  .st-card.sky { left: 50%; width: 96%; top: 14%; }
+  .st-card.sky .st-card-t { font-size: clamp(18px, 6.2vw, 46px); }
+  .st-card.hi { top: 31%; }
+}

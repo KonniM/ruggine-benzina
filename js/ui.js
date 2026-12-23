@@ -18,7 +18,7 @@
   function fmtTime(t) {
     if (RB.util && RB.util.fmtTime) return RB.util.fmtTime(t);
     if (t == null || !isFinite(t)) return '–';
-    var m = Math.floor(t / 60), s = t - m * 60;
+    var z = Math.round(t * 10), m = Math.floor(z / 600), s = (z - m * 600) / 10;   // whole tenths first: 9.96 is 0:10.0, not 0:010.0
     return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
   }
   function S() { return (RB.save && RB.save.settings) || {}; }
@@ -1044,7 +1044,6 @@
       var k = a.getAttribute('data-key'), s = S();
       s[k] = !s[k];
       a.classList.toggle('on', !!s[k]);
-      if (k === 'music' && RB.audio && RB.audio.music) { try { RB.audio.music(!!s.music); } catch (e) { /* ignore */ } }
       persist();
     },
     qans: function (a) { answerRideQuiz(parseInt(a.getAttribute('data-i'), 10)); },
@@ -1073,7 +1072,6 @@
       s[k] = !s[k];
       a.classList.toggle('on', !!s[k]);
       a.setAttribute('aria-pressed', s[k] ? 'true' : 'false');
-      if (k === 'music' && RB.audio && RB.audio.music) { try { RB.audio.music(!!s.music); } catch (e) { /* ignore */ } }
       if (k === 'tts' && s.tts) { if (learn() === 'de') speak('Hallo! Ich spreche Deutsch.', true, { lang: 'de' }); else if (learn() === 'es') speak('¡Hola! Hablo español.', true, { lang: 'es' }); else speak('Ciao! Io parlo italiano.', true); }
       if (k === 'haptics' && s.haptics) buzz(20);
       persist();
@@ -1193,15 +1191,7 @@
     // v13 difficulty: chooser cards, title chip / ultra badge, settings segment
     diff: function (a) { chooseDiff(a.getAttribute('data-val')); },
     'diff-open': function () { showDiffChooser(); },
-    strk: function (a) {
-      var v = a.getAttribute('data-val'), box = q1('.set-body'), y = box ? box.scrollTop : 0;
-      if (!((RB.audio && RB.audio.SOUNDTRACKS) || []).some(function (x) { return x.id === v; })) return;
-      S().soundtrack = v;
-      try { if (RB.audio.setSoundtrack) RB.audio.setSoundtrack(v); } catch (e) { log(e); }
-      persist(); showSettings();
-      box = q1('.set-body'); if (box) box.scrollTop = y;
-    },
-    'strk-play': function (a) { try { RB.audio.preview(a.getAttribute('data-val')); } catch (e) { log(e); } },
+    'vol-mute': function (a) { volMute(a.getAttribute('data-val')); },
     diffset: function (a) {
       var v = a.getAttribute('data-val');
       if (diffIds().indexOf(v) < 0) return;
@@ -3761,7 +3751,8 @@
           '<button class="btn" data-act="retry">' + ico('retry') + ' ' + lab('Ricomincia', 'Neustart', 'Reiniciar') + '</button>' +
           '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
         '</div>' +
-        '<div class="pause-togs">' + tog('sound', 'speaker', PL('Suoni', 'Töne', 'Sonidos')) + tog('music', 'music', PL('Musica', 'Musik', 'Música')) + tog('tts', 'voice', PL('Voce', 'Stimme', 'Voz')) + tog('hype', 'flame', 'Clip TIKI') +
+        volRows('pause') +
+        '<div class="pause-togs">' + tog('hype', 'flame', 'Clip TIKI') +
           '<button class="tog-pill help" data-act="tricks-help">' + ico('up') + esc(PL('Acrobazie', 'Tricks', 'Acrobacias')) + '</button></div>' +
       '</div>');
   }
@@ -4579,6 +4570,110 @@
   }
   function finishLessonPractice() { if (!les) return; les.phase = 'done'; if (les.ok >= Math.ceil(les.n * 0.8)) sfx('finish'); renderLesson(); }
 
+  // =================================================================== volumes: Musica / Suoni / Voci
+  // One set of sliders for the settings, the pause menu and the films (small speaker beside "Salta"). The numbers live in js/audio.js (volume / setVolume).
+  // The bar takes the pointer itself: a finger may land anywhere on it, and a swipe that scrolls the settings changes nothing.
+  var VOLS = [['music', 'music', { it: 'Musica', de: 'Musik', es: 'Música' }], ['sound', 'speaker', { it: 'Suoni', de: 'Geräusche', es: 'Sonidos' }], ['voice', 'voice', { it: 'Voci', de: 'Stimmen', es: 'Voces' }]];
+  var vdrag = null, vpanel = null, vsave = null, vtick = 0;
+  function volNow(k) { var A = RB.audio; return A && A.volume ? Math.round(A.volume(k) * 100) : 100; }
+  function volRows(where) {
+    return '<div class="vol-rows ' + where + '">' + VOLS.map(function (q) {
+      var v = volNow(q[0]), p = P(q[2]);
+      return '<div class="vol-row' + (v ? '' : ' off') + '" data-vol="' + q[0] + '" style="--v:' + v + '"><button type="button" class="vol-mute" data-act="vol-mute" data-val="' + q[0] + '" aria-pressed="' + !v + '" aria-label="' + esc(p.main + ': ' + PL('muto', 'stumm', 'silencio')) + '">' + ico(q[1]) + '</button>' +
+        '<span class="vol-lbl"><b>' + esc(p.main) + '</b>' + de(p.help) + '</span><div class="vol-track"><i></i><input class="vol-in" type="range" min="0" max="100" step="5" value="' + v + '" aria-label="' + esc(p.main) + '"></div><output class="vol-num">' + v + '</output></div>';
+    }).join('') + '</div>';
+  }
+  function volPaint() {
+    if (!HAS_DOM) return; var l = document.querySelectorAll('.vol-row');
+    for (var i = 0; i < l.length; i++) {
+      var v = volNow(l[i].getAttribute('data-vol')), n = l[i].querySelector('.vol-in'), o = l[i].querySelector('.vol-num'), m = l[i].querySelector('.vol-mute');
+      if (l[i].style.setProperty) l[i].style.setProperty('--v', v); l[i].classList.toggle('off', !v); if (n && +n.value !== v) n.value = v; if (o) o.textContent = v; if (m) m.setAttribute('aria-pressed', v ? 'false' : 'true');
+    }
+  }
+  function volSet(k, v) { if (RB.audio && RB.audio.setVolume) RB.audio.setVolume(k, v); volPaint(); if (vsave) clearTimeout(vsave); vsave = setTimeout(function () { vsave = null; persist(); }, 400); }
+  function volHear(k) {                                    // after the change: something to hear it by (the music plays anyway)
+    if (!volNow(k)) return; if (k === 'sound') { sfx('pickup'); return; } if (k !== 'voice') return;
+    var l = learn(), w = l === 'de' ? 'Hallo!' : l === 'es' ? '¡Hola!' : 'Ciao!';
+    if ((vpanel || !speak(w, true, { lang: l })) && RB.audio && RB.audio.voiceTest) RB.audio.voiceTest();
+  }
+  function volMute(k) { volSet(k, !volNow(k)); volHear(k); }
+  function volAt(d, x) { var r = d.tr.getBoundingClientRect(), v = Math.round((x - r.left - 14) / Math.max(1, r.width - 28) * 100); v = Math.max(0, Math.min(100, v)); if (v < 4) v = 0; if (v !== volNow(d.k)) volSet(d.k, v / 100); }
+  function volDown(e) {
+    var tr = e.target && e.target.closest && e.target.closest('.vol-track'); if (!tr || e.button > 0) return;
+    vdrag = { id: e.pointerId, tr: tr, k: tr.parentNode.getAttribute('data-vol'), x: e.clientX, live: e.pointerType === 'mouse' };
+    try { tr.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ } if (vdrag.live) volAt(vdrag, e.clientX);
+    var n = tr.querySelector('.vol-in'); if (vdrag.live && n && n.focus) { try { n.focus({ preventScroll: true }); } catch (x) { /* ignore */ } e.preventDefault(); }
+  }
+  function volMove(e) { var d = vdrag; if (!d || e.pointerId !== d.id) return; if (!d.live && Math.abs(e.clientX - d.x) > 4) d.live = true; if (d.live) volAt(d, e.clientX); }
+  function volUp(e) { var d = vdrag; if (!d || e.pointerId !== d.id) return; vdrag = null; if (e.type === 'pointercancel' && !d.live) return; if (e.type !== 'pointercancel') volAt(d, e.clientX); volHear(d.k); }
+  if (HAS_DOM && document.addEventListener) {
+    document.addEventListener('pointerdown', volDown, true); document.addEventListener('pointermove', volMove, true); document.addEventListener('pointerup', volUp, true); document.addEventListener('pointercancel', volUp, true);
+    ['input', 'change'].forEach(function (t) { document.addEventListener(t, function (e) {          // the keyboard moves the real slider
+      var n = e.target; if (!n || !n.classList || !n.classList.contains('vol-in') || vdrag) return; var k = n.closest('.vol-row').getAttribute('data-vol'); if (t === 'input') volSet(k, +n.value / 100); else volHear(k);
+    }, true); });
+    document.addEventListener('visibilitychange', function () { if (vpanel && !document.hidden) setTimeout(function () { if (vpanel) volFreeze(true); }, 0); });
+  }
+  // ---- in a film: which one runs, the button beside "Salta", the panel. The film stands still meanwhile, its music plays on so that you hear what you set
+  function volFilm() {
+    var S1 = RB.story, S2 = RB.storyLevels, K = RB.cinema && RB.cinema._ui;
+    try {
+      if (K && K.open && K.view === 'hall' && K.reel && !K.relay && !K.end) return { host: K.el, reel: K.reel };
+      if (S2 && S2.playing && S2.playing()) return { host: document.getElementById('sl-layer'), skip: '.sl-skip', by: S2 };
+      if (S1 && S1.playing && S1.playing()) return { host: document.getElementById('story-layer'), skip: '.st-skip', by: S1 };
+    } catch (e) { log(e); }
+    return null;
+  }
+  function volFreeze(on) {
+    var f = vpanel && vpanel.film, A = RB.audio && RB.audio.score; if (!f) return;
+    try {
+      if (on && A && A.pause) A.pause(true, true);
+      if (f.reel) { if (!on || !f.reel.paused) f.reel.pause(on); }
+      else { if (f.by.still) f.by.still(on); if (RB.soundStory && RB.soundStory.pause) RB.soundStory.pause(on); if (!on && A && A.pause) A.pause(false); }
+    } catch (e) { log(e); }
+  }
+  function volOpen() {
+    var f = volFilm(); if (!f || vpanel) return; var el = document.createElement('div'), t = P('Volume', 'Lautstärke', 'Volumen'), was = f.reel && f.reel.paused;
+    el.className = 'vol-panel' + (S().german === 'hide' ? ' de-hide' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.main);
+    el.innerHTML = '<div class="vol-card plate"><h3>' + esc(t.main) + '</h3>' + volRows('film') + '<button type="button" class="btn btn-big btn-cyan" data-act="vol-close">' + ico('play') + ' ' + lab('Continua', 'Weiter', 'Seguir') + '</button></div>';
+    el.addEventListener('click', function (e) {
+      e.stopPropagation(); if (e.target === el) { volClose(); return; } var a = e.target.closest && e.target.closest('[data-act]'); if (!a) return;
+      if (a.getAttribute('data-act') === 'vol-mute') volMute(a.getAttribute('data-val')); else volClose();
+    });
+    document.body.appendChild(el); vpanel = { el: el, film: f, was: was, at: Date.now() }; volFreeze(true);
+    if (KB.on) { var n = el.querySelector('.vol-in'); if (n && n.focus) n.focus(); }
+  }
+  function volClose() {
+    if (!vpanel || Date.now() - vpanel.at < 250) return; if (vpanel.was) { var A = RB.audio && RB.audio.score; if (A && A.pause) { A.pause(false); A.pause(true); } } else volFreeze(false);
+    if (vpanel.el.parentNode) vpanel.el.parentNode.removeChild(vpanel.el); vpanel = null; persist();
+  }
+  function volTick(dt) {                                  // puts the button where a film runs; three times a second is enough
+    vtick -= dt; if (vtick > 0 || !HAS_DOM) return; vtick = 0.3; var f = volFilm();
+    if (vpanel && !f) { vpanel.at = 0; volClose(); } if (!f || !f.host) return;
+    var b = f.host.querySelector('.film-vol'), sk = f.skip && f.host.querySelector(f.skip), t = PL('Volume', 'Lautstärke', 'Volumen');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'film-vol'; b.tabIndex = -1; b.innerHTML = ico('speaker');
+      b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); volOpen(); }); ['pointerdown', 'pointerup'].forEach(function (n) { b.addEventListener(n, function (e) { e.stopPropagation(); }); }); f.host.appendChild(b);
+    }
+    if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); } b.classList.toggle('off', !(volNow('music') || volNow('sound') || volNow('voice')));
+    var w = sk && sk.offsetWidth ? Math.round(sk.offsetWidth) + 8 : 0; if (b._w !== w) { b._w = w; if (b.style.setProperty) b.style.setProperty('--skip', w + 'px'); }
+  }
+  // first in line: the films swallow every key. V opens and closes the panel, M mutes
+  function volKey(e) {
+    if (!e || e.ctrlKey || e.metaKey || e.altKey) return; var c = e.code || '', f = vpanel ? null : volFilm(); if (!vpanel && !(f && !e.repeat && (c === 'KeyV' || c === 'KeyM'))) return;
+    e._rbUI = true; if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else e.stopPropagation();
+    if (c === 'KeyM' && !e.repeat) { e.preventDefault(); kbMute(); return; }
+    if (!vpanel) { e.preventDefault(); KB.on = true; if (document.documentElement) document.documentElement.classList.add('rb-kbd'); volOpen(); return; }
+    var on = e.target, isIn = on && on.classList && on.classList.contains('vol-in'), btn = on && on.tagName === 'BUTTON' && vpanel.el.contains(on);
+    if (isIn && /^(ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(c)) return;
+    if (btn && /^(Enter|NumpadEnter|Space)$/.test(c)) { if (e.repeat) e.preventDefault(); return; }
+    e.preventDefault(); if (e.repeat) return;
+    if (/^(Escape|KeyV|Enter|NumpadEnter|Backspace)$/.test(c)) { volClose(); return; }
+    if (c === 'Tab' || /^Arrow/.test(c)) {
+      var l = Array.prototype.slice.call(vpanel.el.querySelectorAll(c === 'Tab' ? 'button, .vol-in' : '.vol-in, [data-act="vol-close"]')), i = l.indexOf(on), d = c === 'ArrowUp' || c === 'ArrowLeft' || e.shiftKey ? -1 : 1; l[i < 0 ? 0 : (i + d + l.length) % l.length].focus();
+    }
+  }
+  if (HAS_DOM && root.addEventListener) root.addEventListener('keydown', volKey, true);
+
   // =================================================================== settings
   function settingsDiffRow() {
     var cur = diffId(), cp = diffProfile(cur);
@@ -4592,17 +4687,6 @@
       '<div class="seg seg-diff">' + segs + '</div>' +
       '<small class="muted diff-now"><b style="color:' + esc(cp.color || '#43f3ff') + '">' + esc(dn.main) + '</b> · ' + esc(dd.main) +
         ' · ' + ico('gear') + diffMulTxt(cp.reward) + '<span class="de always">' + esc(dn.help) + ' · ' + esc(dd.help) + '</span></small></div>';
-  }
-  function soundtrackRow() {
-    var L = RB.audio && RB.audio.SOUNDTRACKS;
-    if (!L || !L.length) return '';
-    var cur = S().soundtrack || L[0].id, t = P('Colonna sonora', 'Soundtrack', 'Banda sonora');
-    return '<div class="set-row col set-strk"><span class="set-lbl"><b>' + esc(t.main) + '</b>' + de(t.help) + '</span><div class="strk-list" role="radiogroup">' + L.map(function (x) {
-      var n = P(x.name || { it: x.id }), d = P(x.desc || { it: '' }), on = x.id === cur;
-      return '<div class="strk' + (on ? ' on' : '') + '"><button class="strk-pick" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-act="strk" data-val="' + esc(x.id) + '">' +
-        '<b>' + esc(n.main) + '</b><small>' + esc(d.main) + '</small>' + de(d.help) + '</button>' +
-        (typeof RB.audio.preview === 'function' ? '<button class="btn btn-metal strk-play" data-act="strk-play" data-val="' + esc(x.id) + '" aria-label="' + esc(PL('Ascolta', 'Anhören', 'Escuchar') + ': ' + n.main) + '">' + ico('play') + '</button>' : '') + '</div>';
-    }).join('') + '</div></div>';
   }
   function showSettings() {
     var s = S();
@@ -4618,8 +4702,7 @@
     ui.scr.innerHTML = topBar(PL('Impostazioni', 'Einstellungen', 'Ajustes'), helpTxt('Impostazioni', 'Einstellungen')) +
       '<div class="set-body scroll">' +
         '<section class="plate accent set-card">' +
-          tog('sound', 'speaker', 'Effetti sonori', 'Soundeffekte', 'Efectos de sonido') +
-          tog('music', 'music', 'Musica', 'Musik', 'Música') + soundtrackRow() +
+          volRows('set') +
           tog('tts', 'voice', learn() === 'de' ? 'Lettura automatica (l\'altoparlante funziona sempre)' : 'Lettura automatica',
             learn() === 'de' ? 'Deutsch automatisch vorlesen' : (learn() === 'es' ? 'Spanisch' : 'Italienisch') + ' automatisch vorlesen (der Lautsprecher geht immer)', 'Lectura automática') +
           tog('haptics', 'bolt', 'Vibrazione', 'Vibration', 'Vibración') +
@@ -4949,7 +5032,7 @@
     if (scr === 'play') { updatePlay(); updateQuiz(dt); }
     else if (scr === 'garage') updateGarage(dt);
     else if (scr === 'results') updateResults(dt);
-    if (KB.on) kbTick(dt);
+    volTick(dt); if (KB.on) kbTick(dt);
   }
 
   // =================================================================== v4 keyboard: menus, overlays, quiz, key hints
@@ -4994,7 +5077,7 @@
     for (var i = 0; i < all.length; i++) {
       var e = all[i];
       if (e.closest && e.closest('[data-act]') !== e && e.closest('[data-act]') && e.tagName !== 'BUTTON') continue;   // nested in a pressable
-      if (e.getAttribute('data-ctl')) continue;
+      if (e.getAttribute('data-ctl') || e.classList.contains('vol-mute')) continue;          // volumes: the slider itself, Enter mutes it
       if (out.indexOf(e) < 0 && kbVisible(e)) out.push(e);
     }
     return out;
@@ -5008,6 +5091,7 @@
     try { if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
   }
   function kbRect(el) {
+    if (el.classList && el.classList.contains('vol-in')) el = el.closest('.vol-row') || el;          // a slider is as wide as its row
     var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     return r && (r.width || r.height) ? r : null;
   }
@@ -5025,7 +5109,7 @@
           var b = kbRect(e); if (!b) return;
           var dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
           var along = dir === 'right' ? dx : dir === 'left' ? -dx : dir === 'down' ? dy : -dy;
-          var side = (dir === 'right' || dir === 'left') ? Math.abs(dy) : Math.abs(dx);
+          var side = (dir === 'right' || dir === 'left') ? Math.abs(dy) : Math.abs(dx); if (dy && (dir === 'up' || dir === 'down') && e.classList.contains('vol-in') && ax > b.left && ax < b.left + b.width) side = 0;
           if (along < 4) return;
           var score = along + side * 2.2;
           if (score < best) { best = score; next = e; }
@@ -5035,14 +5119,11 @@
     }
     kbSetFocus(next);
   }
-  function kbClick(el) { if (el && !el.disabled && el.click) el.click(); }
+  function kbClick(el) { if (el && el.classList && el.classList.contains('vol-in')) { volMute(el.closest('.vol-row').getAttribute('data-vol')); return; } if (el && !el.disabled && el.click) el.click(); }
   function kbMute() {
-    var s = S(), on = !(s.sound || s.music);
-    s.sound = on; s.music = on;
-    if (RB.audio && RB.audio.music) { try { RB.audio.music(on); } catch (e) { /* ignore */ } }
-    persist();
-    var pills = document.querySelectorAll('[data-act="ptog"]');
-    for (var i = 0; i < pills.length; i++) { var k = pills[i].getAttribute('data-key'); if (k === 'sound' || k === 'music') pills[i].classList.toggle('on', on); }
+    var s = S(), on = !(volNow('sound') || volNow('music'));
+    if (RB.audio && RB.audio.setVolume) { RB.audio.setVolume('sound', on); RB.audio.setVolume('music', on); RB.audio.setVolume('voice', on); } else { s.sound = on; s.music = on; }
+    volPaint(); persist();
     toast(on ? 'Audio acceso' : 'Audio spento', on ? 'Ton an' : 'Ton aus', { kind: 'info', es: on ? 'Sonido activado' : 'Sonido desactivado' });
   }
   // number keys: the n-th answer of the question card (options, word tiles, pairs) or of the flashcard
@@ -5068,7 +5149,8 @@
     if (ui.extOpen) return;                 // library and quest log have their own keys
     try { if (RB.story && RB.story.playing && RB.story.playing()) return; } catch (err) { /* ignore */ }
     var t = e.target, tag = t && t.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (t && t.classList && t.classList.contains('vol-in')) { if (/^(ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(code)) { e._rbUI = true; if (e.stopImmediatePropagation) e.stopImmediatePropagation(); return; } }          // left / right move the slider
+    else if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     var done = false;
     var use = function () {
       done = true;

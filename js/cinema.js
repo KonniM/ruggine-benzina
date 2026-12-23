@@ -31,7 +31,8 @@
   function helpShown() { return settings().german !== 'hide'; }
   function pair(o) { var m = M(o), h = H(o); return '<b>' + mark(m) + '</b>' + (h && h !== m && helpShown() ? '<small>' + mark(h) + '</small>' : ''); }
   function sfx(n, o) { try { if (RB.audio && RB.audio.sfx) RB.audio.sfx(n, o); } catch (e) { } }
-  function say(text) { try { if (settings().tts !== false && RB.italian && RB.italian.speak) RB.italian.speak(String(text).replace(/\*/g, ''), 0.95, { lang: lang(), prio: 1 }); } catch (e) { } }
+  // v: {id, ep} of a scene line (it may have a recording, js/voice.js); without v the neutral voice
+  function say(text, v) { try { if (settings().tts !== false && RB.italian && RB.italian.speak) RB.italian.speak(String(text).replace(/\*/g, ''), 0.95, { lang: lang(), prio: 1, who: v ? v.id : undefined, ep: v ? v.ep : undefined }); } catch (e) { } }
   function hush() { try { if (RB.italian && RB.italian.stopSpeak) RB.italian.stopSpeak(); } catch (e) { } }
   function sound(fn, a, b, c) { try { var s = RB.soundStory; if (s && s[fn]) s[fn](a, b, c); } catch (e) { log(e); } }
   function score(fn, a, b) { try { var s = RB.audio && RB.audio.score; if (s && s[fn]) s[fn](a, b); } catch (e) { log(e); } }
@@ -209,7 +210,7 @@
     }
     for (; i < this.list.length; i++) {
       e = this.list[i]; E = engineOf(e.kind);
-      try { s = E && E.film ? E.film(e.id, { canvas: this.work, silent: !!this.o.silent, keepScore: true, keepSets: i < this.list.length - 1, ending: e.ending || null, onLine: function (l) { if (l && !me.o.silent && E === RB.story) say(M(l.text)); me.line(l); }, onCard: function () { } }) : null; } catch (x2) { log(x2); s = null; }
+      try { s = E && E.film ? E.film(e.id, { canvas: this.work, silent: !!this.o.silent, keepScore: true, keepSets: i < this.list.length - 1, ending: e.ending || null, onLine: function (l) { if (l && !me.o.silent && E === RB.story) say(M(l.text), l); me.line(l); }, onCard: function () { } }) : null; } catch (x2) { log(x2); s = null; }
       if (s && s.step) break; s = null;
     }
     this.i = i; this.t = 0;

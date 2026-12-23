@@ -7,7 +7,7 @@
 
   var PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min,
     max = Math.max, floor = Math.floor, ceil = Math.ceil, sqrt = Math.sqrt, atan2 = Math.atan2, round = Math.round;
-  var FONT = '"Russo One","Rubik",system-ui,-apple-system,sans-serif';
+  var FONT = '"Russo One","RB Malta","Rubik",system-ui,-apple-system,sans-serif';
   var CYAN = '#62f1ff', ORANGE = '#ff8a2a';
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -375,7 +375,7 @@
   function fillView(st, dt) {
     V.W = W; V.H = H; V.DPR = DPR; V.portrait = portrait; V.ppm = view.ppm; V.x = view.x; V.y = view.y; V.ax = view.ax; V.ay = view.ay;
     V.clock = clock; V.t = clock; V.dt = dt; V.frame = frameNo; V.state = st; V.wind = wind; V.lights = nLights;
-    V.level = L.level; V.def = L.def; V.P = L.P; V.theme = L.w4 ? L.def.theme : L.theme; V.night = L.night; V.under = L.under; V.sky = L.sky; V.w4 = L.w4;
+    V.q = gov.q; V.rx = RX; V.ry = RY; V.phone = onPhone(); V.level = L.level; V.def = L.def; V.P = L.P; V.theme = L.w4 ? L.def.theme : L.theme; V.night = L.night; V.under = L.under; V.sky = L.sky; V.w4 = L.w4;
     V.wx0 = view.x - (W * view.ax + view.ox) / view.ppm; V.wx1 = V.wx0 + W / view.ppm; V.tunnelK = tunnelK;
   }
 
@@ -4425,6 +4425,18 @@
     }
   }
 
+  // the empty rows above a strip cost as much as painted ones: they are looked up once (coarse copy) and left out
+  function stripTop(l) {
+    var h = l.cv.height, n = max(8, ceil(h / 8)), c = mk(48, n), q = c2d(c), d, i, top = 0;
+    try { q.drawImage(l.cv, 0, 0, 48, n); d = q.getImageData(0, 0, 48, n).data; for (i = 3; i < d.length && !d[i]; i += 4) { /* clear */ } top = max(0, floor((i / 4 | 0) / 48) - 2) * floor(h / n); } catch (e) { top = 0; }
+    freeCv(c); return min(top, h - 2);
+  }
+  function drawStrip(l, off, y) {
+    var t = l.top, a, h = l.cv.height, w = l.cv.width; if (t === undefined) t = l.top = stripTop(l);
+    if (y + h > H) h = max(t + 1, H - y); h -= t;
+    a = min(w - off, W); if (a > 0) ctx.drawImage(l.cv, off, t, a, h, 0, y + t, a, h);
+    if (l.w - off < W) { a = min(w, W - l.w + off); ctx.drawImage(l.cv, 0, t, a, h, l.w - off - (RX === 1 ? 0 : 1), y + t, a, h); }
+  }
   function drawScene(S, camX, ppmRef, vshift) {
     var i, l, off, y, t = clock, hz = S.hz;
     ctx.drawImage(S.sky, 0, 0);
@@ -4458,8 +4470,7 @@
       // a strip with nothing painted under its ground line (the far coast over the sea) must never lift off the
       // horizon of the sky canvas, or a band of sky would show under its bastions and boats
       if (!l.below && y < hz + l.off * S.band - l.byPx) y = round(hz + l.off * S.band - l.byPx);
-      ctx.drawImage(l.cv, -off, y);
-      if (l.w - off < W) ctx.drawImage(l.cv, l.w - off, y);
+      drawStrip(l, off, y);
       if (l.fires && l.fires.length) {
         // painted fires flicker: two additive blobs each
         ctx.globalCompositeOperation = 'lighter';
@@ -6578,6 +6589,7 @@
         case 'quiz':
           if (o._gB == null) o._gB = gateBase(o.x, 1.85, 0.5, o.y);
           base = o._gB;
+          if (mod('renderGate', 'draw')) { gateFeet(o.x, 1.4, 0.42, base, RB.renderGate.feet(L.def)); if (RB.renderGate.draw(ctx, o, { def: L.def, X: sx(o.x), Y: sy(base), p: p, t: t, base: base, light: addLight })) break; }      // js/render-gate.js; the arch below stays as a stand-in
           if (!L.qcol) L.qcol = shade(mix(L.P.ground, '#f0dfb5', 0.5), -0.08);
           gateFeet(o.x, 1.85, 0.5, base, L.qcol);
           drawSprite(OBJ.quiz(), o.x, base, 0);
@@ -6756,7 +6768,7 @@
   function drawStorm(st, pic, part) {
     if (pic && mod('renderPlaces', 'storm')) {      // painted storm of rolling billows (js/render-places.js)
       var g = groundY(st.chaseX + 2); if (g != null) stormGy = g; else if (stormGy == null) stormGy = st.y - 0.6;
-      if (RB.renderPlaces.storm(ctx, pic, { X: sx(st.chaseX), gy: sy(stormGy), p: view.ppm, W: W, H: H, t: clock, calm: calm(), low: lowQ || min(W, H) < 520 * DPR, part: part, in: st.stormIn || null, bx: sx(st.x), by: sy(st.y), gx: farGy() })) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
+      if (RB.renderPlaces.storm(ctx, pic, { X: sx(st.chaseX), gy: sy(stormGy), p: view.ppm, W: W, H: H, t: clock, calm: calm(), low: gov.q > 1 || min(W, H) < 520 * DPR, part: part, in: st.stormIn || null, bx: sx(st.x), by: sy(st.y), gx: farGy() })) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
     }
     if (part !== 'front') return;
     var p = view.ppm, X = sx(st.chaseX), t = clock, P = L.P, j, i;
@@ -6808,7 +6820,7 @@
   var vigCv = null, vigKey = '', hurtCv = null;
   function drawVignette(theme, own) {
     var G = own || GRADE[theme] || GRADE.coast;
-    var own2 = lowQ || calm() || !mod('paint', 'grade'), vk = theme + (L && L.under ? 'u' : '') + (L && L.night ? 'n' : '') + (own2 ? 'o' : '');
+    var own2 = calm() || !mod('paint', 'grade'), flat = !own2 && (onPhone() || gov.q > 0) && !!mod('paint', 'gradeFlat'), gw = (L && L.def.world) || 1, vk = theme + (L && L.under ? 'u' : '') + (L && L.night ? 'n' : '') + (own2 ? 'o' : flat ? 'f' + gw : '');
     if (!vigCv || vigKey !== vk) {
       var vw = min(1024, W), vh = max(8, round(vw * H / W)), c;
       if (!vigCv) vigCv = mk(vw, vh); else { vigCv.width = vw; vigCv.height = vh; }
@@ -6830,10 +6842,11 @@
         }
         c.globalAlpha = own2 ? 0.016 : 0; c.fillStyle = '#2a1022'; for (i = 0; i < vw; i += 3) c.fillRect(i, 0, 1, vh); c.fillStyle = '#ffe9bd'; for (i = 0; i < vh; i += 3) c.fillRect(0, i, vw, 1);
         c.globalAlpha = 1;
+        if (flat) try { RB.paint.gradeFlat(c, vw, vh, { world: gw, night: !!(L && L.night), strength: 0.7 }); } catch (x) { modErr('paint', 'gradeFlat', x); }     // phones: one picture instead of a full-screen overlay blend per frame
       }
     }
     ctx.drawImage(vigCv, 0, 0, W, H);
-    var pt = lowQ || calm() ? null : mod('paint', 'grade');
+    var pt = own2 || flat ? null : mod('paint', 'grade');
     if (pt) { ctx.save(); try { pt.grade(ctx, W, H, { world: (L && L.def.world) || 1, night: !!(L && L.night), theme: theme, strength: 0.7 }); } catch (x) { modErr('paint', 'grade', x); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   }
   // red pulse at the screen edges when the bike is hit, heartbeat when it is nearly wrecked
@@ -7107,7 +7120,7 @@
   }
   // the bike on the road: its own small canvas → plum shade strokes low down, warm strokes above, a thin bright rim on the
   // sun's side. lowQ (slow devices) draws it straight.
-  var bkA = null, bkB = null, bkTex = null, lowQ = false, slowN = 0;
+  var bkA = null, bkB = null, bkTex = null, lowQ = false;
   // the rider becomes a dark shape in front of the low sun (great leap) and inside the sandstorm
   function bikeShade() {
     var s = cur.session, st = s && s.sim && s.sim.state, q = s && s.setpiece, u; if (!st || mode !== 'play') return 0;
@@ -7132,12 +7145,13 @@
       bkTex = mk(256, 256); tc2 = c2d(bkTex);
       if (tc2) for (i = 0; i < 150; i++) { k = i * 5; d = hash(k, 62); tc2.fillStyle = d < 0.52 ? '#ffe9bd' : '#4a2140'; tc2.globalAlpha = 0.1 + 0.13 * hash(k, 63); bru(tc2, hash(k, 61) * 256, d * 256, 0.9 + (hash(k, 64) - 0.5) * 0.7, 14 + 24 * hash(k, 65), 3 + 5 * hash(k, 66), k); }
     }
+    // light, shade and storm tint first (they keep the outline): bkA is finished before bkB reads it, so the browser needs no second copy of it in every frame
+    ac.setTransform(1, 0, 0, 1, 0, 0); ac.globalAlpha = 1; ac.globalCompositeOperation = 'source-atop'; ac.drawImage(bkTex, w * 0.5 - 1.6 * p, h * 0.6 - 1.9 * p, 3.2 * p, 2.7 * p);
+    if ((k = bikeShade()) > 0.01) { ac.globalAlpha = k; ac.fillStyle = '#1e0c0e'; ac.fillRect(0, 0, w, h); ac.globalAlpha = 1; }
     d = max(1.2, p * 0.022); rw = bkB.width; rh = bkB.height; rx = round(w * 0.5 - rw * 0.5); ry = round(h * 0.6 - rh * 0.62);
     bc.setTransform(1, 0, 0, 1, 0, 0); bc.globalCompositeOperation = 'copy'; bc.globalAlpha = 1; bc.drawImage(bkA, -rx, -ry);
     bc.globalCompositeOperation = 'destination-out'; bc.drawImage(bkA, d - rx, d * 1.15 - ry);
     bc.globalCompositeOperation = 'source-in'; bc.fillStyle = rimCol(); bc.fillRect(0, 0, rw, rh);
-    ac.setTransform(1, 0, 0, 1, 0, 0); ac.globalAlpha = 1; ac.globalCompositeOperation = 'source-atop'; ac.drawImage(bkTex, w * 0.5 - 1.6 * p, h * 0.6 - 1.9 * p, 3.2 * p, 2.7 * p);
-    if ((k = bikeShade()) > 0.01) { ac.globalAlpha = k; ac.fillStyle = '#1e0c0e'; ac.fillRect(0, 0, w, h); ac.globalAlpha = 1; }
     bkAt[0] = ox + rx; bkAt[1] = oy + ry; bkAt[2] = frameNo;
     ctx.drawImage(bkA, ox, oy); ctx.globalAlpha = 0.8 * (1 - 0.7 * tunnelK); ctx.drawImage(bkB, ox + rx, oy + ry); ctx.globalAlpha = 1;
   }
@@ -7197,8 +7211,23 @@
     ctx.save(); call4('objects', ctx, V, layer); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   }
 
+  // the screen height under which only opaque ground is seen (H when a gap, an island or a missing tile lets the background through)
+  function groundCut() {
+    if (L.sky || L.level.leap || L.level.flight || cineS.on) return H;
+    var p = view.ppm, x0 = view.x - (W * view.ax + view.ox) / p, n = 36, i, y, lo = -Infinity, hk = mod('renderPlaces', 'hangKind') ? RB.renderPlaces.hangKind(L.def) : '';
+    if (hk === 'r' || hk === 'h') return H;
+    for (i = floor((x0 - 0.5) / TILE); i <= floor((x0 + W / p + 0.5) / TILE); i++) if (!L.tiles[i] || L.tiles[i].empty) return H;
+    for (i = 0; i <= n; i++) { y = groundY(x0 + W / p * i / n); if (y == null) return H; y = sy(y); if (y > lo) lo = y; }
+    return min(H, ceil(lo + 0.5 * p));
+  }
+
   function draw(session, dt) {
     if (!ctx || !session || !session.sim || !session.sim.state) return;
+    var t0 = nowMs(); govern(t0, dt > 0 && !session.over);
+    drawRide(session, dt);
+    gov.cpu = nowMs() - t0;
+  }
+  function drawRide(session, dt) {
     checkSize(); artTick();
     if (W < 2 || H < 2) return;
     var sim = session.sim, st = sim.state, level = session.level || {};
@@ -7206,12 +7235,11 @@
     frameDt = dt;
     flushSprites();
     if (mode !== 'play') { mode = 'play'; resetFx(); view.init = false; dropTiles(); L = null; }
-    if (!L || L.level !== level) { setLevel(level); if (!(cineS.on && cineS.t === 0)) cineS.on = false; L_at = frameNo; view.init = false; resetFx(); simRec.sim = null; rotateHint(); }
+    if (!L || L.level !== level) { govRide(); setLevel(level); if (!(cineS.on && cineS.t === 0)) cineS.on = false; L_at = frameNo; view.init = false; resetFx(); simRec.sim = null; rotateHint(); }
     cur.session = session; cur.sim = sim; cur.level = level; cur.stats = session.stats || null;
     tickSlow();
     var vis = normVis((session.stats && session.stats.visual) || fallbackVisual());
     clock += dt; frameNo++;
-    if (dt > 0) { slowN = clamp(slowN + (dt > 0.038 ? 1 : dt < 0.03 ? -0.6 : -0.1), 0, 200); if (slowN > 150 && !lowQ) lowQ = true; else if (slowN < 1 && lowQ && frameNo % 1200 === 0) lowQ = false; }
     portrait = H > W * 1.05;
     updateWind(st, L.def, dt);
     updateCamera(st, dt);
@@ -7223,9 +7251,11 @@
     var sunK = V.sun = sunLeft(); bgEase = S.ease || 0; bgHz = S.hz;
     fillView(st, dt);
     V.hz = S.hz; V.band = S.band; V.camX = view.x; V.ppmRef = W / (portrait ? 10 : 15); V.vshift = clamp((view.y - (level.startY || 0)) * view.ppm * 0.25 + (view.ay - ayS) * H, -H * 0.6, H * 0.6); V.sunX = S.sunX; V.sunY = S.sunY;
+    // nothing behind the solid ground is painted: the far layers, the shafts and the weather behind stop at the lowest visible road
+    var cutY = groundCut(), cut = cutY < H - 24; if (cut) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, cutY); ctx.clip(); }
     ctx.save(); var bd4 = L.w4 ? call4('backdrop', ctx, V) : false; ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (!bd4) drawScene(S, V.camX, V.ppmRef, V.vshift);
-    if (S.rays && !bd4 && sunK > 0.03) {
+    if (S.rays && !bd4 && sunK > 0.03 && !lowQ) {
       // god rays from the low sun, breathing slowly
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (0.55 + 0.3 * sin(clock * 0.35)) * sunK;
       ctx.drawImage(S.rays, sin(clock * 0.11) * W * 0.012, 0, W, H);
@@ -7233,6 +7263,7 @@
     }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     drawWeather('back');
+    if (cut) ctx.restore();
     leapPart('sky');
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (st.stormIn && st.chaseX != null && S.dust) drawStorm(st, S.dust, 'far');
@@ -7309,6 +7340,7 @@
   function roadY(x) { return 0.55 * sin(x * 0.09) + 0.3 * sin(x * 0.23 + 1.3) + 0.1 * sin(x * 0.61 + 0.4); }
   function drawBackdrop(dt) {
     if (!ctx) return;
+    govern(nowMs(), false);
     checkSize(); artTick();
     if (W < 2 || H < 2) return;
     dt = (dt > 0 && isFinite(dt)) ? min(dt, 0.1) : 0;
@@ -7486,29 +7518,121 @@
     }
   }
 
+  // ------------------------------------------------------------------ smooth ride: canvas size and automatic quality
+  // W, H, DPR stay the same in every quality level: only the real canvas behind them gets smaller (RS), the context scales by itself.
+  // So a level change costs one canvas, no picture is painted again, and nothing outside of this file notices (physics never does).
+  // Levels: 0 full … 2 also thinner weather … 3 also no sun shafts, no foreground, rider without the light edge … 5.
+  // The page address with #fps shows the numbers, #fps=3 holds level 3.
+  var RSQ = [1, 0.86, 0.75, 0.67, 0.6, 0.52], QMAX = RSQ.length - 1, RS = 1, RX = 1, RY = 1, coarse = null, GKEY = 'ruggine_benzina_gfx';
+  var gov = { q: 0, hold: -1, last: 0, n: 0, sum: 0, slow: 0, fast: 0, lo: 1e9, hi: 0, skip: 45, cap: 0, sharp: -1e9, trial: null, first: null, ride: 0, down: false, good: 0, need: 2, up: false, cpu: 0 };
+  function onPhone() { if (coarse === null) { try { coarse = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches); } catch (e) { coarse = false; } } return coarse; }
+  // canvas pixels per css pixel: 2 at most; a phone gets about 1.1 million pixels, a tablet 2.2 million
+  function screenDpr(cw, chh) {
+    var d = min(2, root.devicePixelRatio || 1), m;
+    if (d > 1 && onPhone() && cw > 0 && chh > 0) { m = Math.sqrt((min(cw, chh) < 560 ? 1.1e6 : 2.2e6) / (cw * chh)); d = max(1, min(d, floor(m * 20) / 20)); }
+    return d;
+  }
+  // every transform of the picture canvas goes through the scale of the quality level; reading it gives the unscaled one back
+  function scaleCtx(c) {
+    var set = c.setTransform, get = c.getTransform; if (!set || !get) return false;
+    try {
+      c.setTransform = function (a, b, cc, d, e, f) {
+        if (a && typeof a === 'object') { f = a.f; e = a.e; d = a.d; cc = a.c; b = a.b; a = a.a; } else if (a === undefined) { a = d = 1; b = cc = e = f = 0; }
+        if (RX === 1 && RY === 1) set.call(c, a, b, cc, d, e, f); else set.call(c, a * RX, b * RY, cc * RX, d * RY, e * RX, f * RY);
+      };
+      c.resetTransform = function () { c.setTransform(1, 0, 0, 1, 0, 0); };
+      c.getTransform = function () { var m = get.call(c); if (RX !== 1 || RY !== 1) { m.a /= RX; m.c /= RX; m.e /= RX; m.b /= RY; m.d /= RY; m.f /= RY; } return m; };
+    } catch (e) { return false; }
+    return true;
+  }
+  var canScale = false;
+  function sizeCanvas() {
+    var k = canScale ? RSQ[gov.q] : 1, nw = max(2, round(W * k)), nh = max(2, round(H * k));
+    if (cv.width !== nw) cv.width = nw; if (cv.height !== nh) cv.height = nh;
+    cv.artW = W; cv.artH = H;                                    // for picture sizes: the same in every level
+    RS = k; RX = nw / W; RY = nh / H; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function setQ(q) { q = clamp(q | 0, 0, QMAX); if (q === gov.q) return; gov.q = q; lowQ = q >= 3; if (ctx && W > 1) sizeCanvas(); gov.skip = 14; govWin(); }
+  function govWin() { gov.n = gov.sum = gov.slow = gov.fast = gov.hi = 0; gov.lo = 1e9; }
+  function govSave() { try { root.localStorage.setItem(GKEY, JSON.stringify({ v: 1, q: gov.q, good: gov.good, need: gov.need })); } catch (e) { /* private mode */ } }
+  function govLoad() {
+    var o = null, m; try { o = JSON.parse(root.localStorage.getItem(GKEY) || 'null'); } catch (e) { o = null; }
+    if (o && o.v === 1) { gov.q = clamp(o.q | 0, 0, QMAX); gov.good = clamp(o.good | 0, 0, 99); gov.need = clamp(o.need | 0, 2, 16); }
+    m = /[#&]fps(?:=(\d))?/.exec((root.location && root.location.hash) || ''); if (m) { fpsBox = fpsBox || {}; if (m[1]) { gov.hold = min(QMAX, +m[1]); gov.q = gov.hold; } }
+    lowQ = gov.q >= 3;
+  }
+  // a better level is only tried when a new ride starts, after some rides without a slow stretch; if it was too much, the wait doubles
+  function govRide() {
+    if (gov.hold >= 0) return;
+    if (gov.ride > 25 && !gov.down) { gov.good++; if (gov.up) gov.need = 2; if (gov.q > 0 || gov.up) govSave(); gov.up = false; }
+    if (gov.ride > 0) { gov.ride = 0; if (gov.q > 0 && gov.good >= gov.need) { gov.good = 0; gov.up = true; setQ(gov.q - 1); } }
+    gov.down = false; gov.trial = gov.first = null; gov.skip = 45; govWin();
+  }
+  function govLower(k) {
+    gov.down = true; gov.good = 0; if (gov.up) { gov.up = false; gov.need = min(16, gov.need * 2); }
+    setQ(gov.q + k); govSave();
+  }
+  function govern(t, riding) {
+    var d = t - gov.last, G = gov, avg, want, T; G.last = t;
+    if (fpsBox) fpsTick(t, d);
+    if (!(d > 0) || d > 250) { G.skip = max(G.skip, 10); govWin(); return; }
+    if (d < 21) G.sharp = t;                                     // this display does show 60 pictures a second (or more)
+    if (!riding || G.hold >= 0) { if (G.n) govWin(); G.skip = max(G.skip, 20); return; }
+    G.ride += d / 1000;
+    if (G.skip > 0) { G.skip--; return; }
+    want = max(16.7, G.cap); G.n++; G.sum += min(d, want * 2.5); if (d > want * 1.5) G.slow++; if (d < want * 0.7) G.fast++; if (d < G.lo) G.lo = d; if (d > G.hi) G.hi = d;
+    if (G.sum < (G.trial ? 900 : 1500) || G.n < 16) return;
+    avg = G.sum / G.n; T = G.trial;
+    if (T) {                                                     // the trial: much less to paint, is it faster now?
+      G.trial = null;
+      if (avg < T.avg * 0.85) { setQ(T.q); govLower(avg < T.avg * 0.6 ? 2 : 1); } else { G.cap = T.avg; setQ(T.q); }      // no: the display itself is slower (low-power mode), everything goes back
+      return;
+    }
+    if (G.cap && G.fast > G.n * 0.3) { G.cap = 0; govWin(); return; }
+    if (avg > want * 1.2 && G.q === QMAX && G.first && avg > G.first.avg * 0.9) { G.cap = avg; G.down = false; setQ(G.first.q); G.first = null; govSave(); return; }      // nothing helped: it was never the picture, so it gets its quality back
+    if ((avg > want * 1.2 || G.slow > G.n * 0.25) && G.q < QMAX) {
+      // evenly slow and never fast in the last minute: perhaps the display only shows 30 a second
+      if (G.lo > avg * 0.85 && G.hi < avg * 1.2 && t - G.sharp > 6e4) { T = { q: G.q, avg: avg }; setQ(QMAX); G.trial = T; return; }
+      if (!G.first) G.first = { q: G.q, avg: avg };
+      govLower(avg > want * 2 ? 2 : 1); return;
+    }
+    if (avg < want * 1.1) G.first = null;
+    govWin();
+  }
+  // the counter: pictures per second, longest one, level, canvas, time of the script
+  var fpsBox = null;
+  function fpsTick(t, d) {
+    var B = fpsBox, el = B.el, a; if (!(d > 0) || d > 1500) { B.n = B.s = B.m = B.c = 0; return; }
+    if (B.s === undefined) B.n = B.s = B.m = B.c = 0;
+    B.n++; B.s += d; if (d > B.m) B.m = d; B.c += gov.cpu; if (B.s < 500) return;
+    if (!el) { if (typeof document === 'undefined' || !document.body) return; el = B.el = document.createElement('div'); el.id = 'fps-box'; el.style.cssText = 'position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:2px 8px;border-radius:4px;background:#120a08;color:#ffe2a8;font:600 11px/15px ui-monospace,Menlo,monospace;white-space:nowrap'; document.body.appendChild(el); }
+    a = B.s / B.n; el.textContent = Math.round(1000 / a) + ' fps · max ' + Math.round(B.m) + ' ms · script ' + (B.c / B.n).toFixed(1) + ' ms · Q' + gov.q + (gov.hold >= 0 ? ' fix' : '') + (gov.cap ? ' cap ' + Math.round(1000 / gov.cap) : '') + ' · ' + cv.width + '×' + cv.height;
+    B.n = B.s = B.m = B.c = 0;
+  }
+  function nowMs() { return root.performance && root.performance.now ? root.performance.now() : Date.now(); }
+
   // ------------------------------------------------------------------ init / resize
   var sizeTick = 0;
   function resize() {
     if (!cv) return;
-    DPR = min(2, root.devicePixelRatio || 1);
     try {
       if (root.getComputedStyle && cv.style) {
         var pos = root.getComputedStyle(cv).position;
         if (pos !== 'fixed' && pos !== 'absolute') { cv.style.position = 'fixed'; cv.style.left = '0'; cv.style.top = '0'; cv.style.width = '100%'; cv.style.height = '100%'; }
       }
     } catch (e) { /* ignore */ }
-    var cw = cv.clientWidth || root.innerWidth || 800, chh = cv.clientHeight || root.innerHeight || 450,
-      nw = max(2, round(cw * DPR)), nh = max(2, round(chh * DPR));
-    if (nw === W && nh === H && cv.width === nw && cv.height === nh) return;
-    cv.width = nw; cv.height = nh; W = nw; H = nh; portrait = H > W * 1.05; SPPM = texPpm(26, 56);
+    var cw = cv.clientWidth || root.innerWidth || 800, chh = cv.clientHeight || root.innerHeight || 450, d = screenDpr(cw, chh),
+      nw = max(2, round(cw * d)), nh = max(2, round(chh * d));
+    if (nw === W && nh === H && d === DPR && cv.width === round(W * RX) && cv.height === round(H * RY)) return;
+    DPR = d; W = nw; H = nh; if (ctx) sizeCanvas(); else { cv.width = nw; cv.height = nh; } portrait = H > W * 1.05; SPPM = texPpm(26, 56);
     dropScenes(); freeCv(vigCv); vigCv = null; vigKey = ''; resetSprites(true); view.init = false;
     if (L) { dropTiles(); L.tppm = texPpm(32, 54); L.waterGrad = null; prepGrade(L.def, L.night); }
   }
   function checkSize() {
     if (!cv) return;
     if (W < 2 || (sizeTick++ % 30) === 0) {
-      var cw = cv.clientWidth || root.innerWidth || 0, chh = cv.clientHeight || root.innerHeight || 0, d = min(2, root.devicePixelRatio || 1);
-      if (cw && chh && (abs(round(cw * d) - W) > 1 || abs(round(chh * d) - H) > 1 || cv.width !== W || cv.height !== H)) resize();
+      var cw = cv.clientWidth || root.innerWidth || 0, chh = cv.clientHeight || root.innerHeight || 0, d = screenDpr(cw, chh);
+      if (cw && chh && (abs(round(cw * d) - W) > 1 || abs(round(chh * d) - H) > 1 || cv.width !== round(W * RX) || cv.height !== round(H * RY))) resize();
     }
   }
   function init(canvas) {
@@ -7516,7 +7640,8 @@
     if (!cv || !cv.getContext) { ctx = null; return; }
     try { ctx = cv.getContext('2d', { alpha: false }); } catch (e) { ctx = null; }
     if (!ctx) ctx = c2d(cv);
-    W = 0; H = 0; inited = true;
+    W = 0; H = 0; inited = true; canScale = !!ctx && scaleCtx(ctx); govLoad();
+    try { document.fonts.load('20px "RB Malta"', 'ĠġĦĊċ'); } catch (e) { /* no FontFace API */ }      // canvas signs are painted once, the letters have to be there
     resize();
     wire();
   }
@@ -7570,6 +7695,8 @@
     // v2 hooks: punch(strength 0..1, cssColour?) = flash + speed lines + zoom kick + a blink of slow motion (big tricks, boss hits);
     // wind() = the wind the renderer currently shows {x, y} in m/s
     cine: cine,
+    // picture quality right now: {q 0 best … 5, scale, w, h, cap: ms per frame of a slow display}
+    quality: function (q) { if (q !== undefined) { gov.hold = q < 0 ? -1 : min(QMAX, q | 0); if (q >= 0) setQ(q); } return { q: gov.q, scale: RS, w: cv ? cv.width : 0, h: cv ? cv.height : 0, cap: gov.cap, need: gov.need, good: gov.good }; },
     punch: function (k, col) { k = clamp(+k || 1, 0, 1); bigHit(8 * k, 0.32 * k, '190,245,255', typeof col === 'string' ? col : CYAN, mode === 'play' ? 0.14 * k : 0); },
     wind: function () { return { x: wind.x, y: wind.y }; },
     // the world rectangle the camera shows right now (metres, y up) + pixels per metre (canvas pixels);

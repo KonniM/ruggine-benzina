@@ -174,7 +174,7 @@
   function log(e) { if (!err && root.console) { err = 1; console.error('[bike-sound]', e); } }
   function on() { var s = RB.save && RB.save.settings; return !(s && s.sound === false); }
   function attach() {
-    var A = RB.audio, b = null; try { b = A && A.bus && A.bus('ambience'); } catch (e) { b = null; } if (!b || !b.ctx || !b.out || !on()) return false;
+    var A = RB.audio, b = null; try { b = A && A.bus && (A.bus('bike') || A.bus('ambience')); } catch (e) { b = null; } if (!b || !b.ctx || !b.out || !on()) return false;
     if (b.ctx !== ctx) { ctx = b.ctx; bufs = {}; live = []; loops = {}; out = null; }
     lite = !!b.lite;
     if (!out || dest !== b.out) { dest = b.out; out = ctx.createGain(); out.gain.value = 0; out.connect(dest); wet = ctx.createGain(); wet.gain.value = 0; out.connect(wet); if (b.reverbSend) wet.connect(b.reverbSend); }

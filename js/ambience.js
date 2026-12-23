@@ -462,6 +462,7 @@
     st.scene = lastCall = nowMs(); watchdog();
     i.dt = dt > 0 && dt < 0.25 ? dt : 0.05; i.tc = t - (st.cutAt || 0) < 0.4 ? 0.06 : 0.4; i.n = n; i.night = tm === 'night'; i.day = tm === 'night' || tm === 'dark' ? 0 : (tm === 'dusk' ? 0.4 : 1); i.pw = power(n, t);
     i.tunnel = 0; i.wet = 0; i.flash = 0; st.eye = o.eye ? 1 : 0; st.wind = clamp(1.4 * windOf(t, 1.3), -1, 1); i.gs = i.gust = clamp(0.5 + 0.55 * Math.abs(st.wind), 0, 1); i.sea = set1 !== 'desert' && set1 !== 'city'; i.hot = false; i.timeK = 1;
+    if (!w && tm === 'storm' && /^(tempesta|cielo|isole|arca|mare)$/.test(set1)) w = 'storm';      // up there and at sea a storm has no sand
     i.wtype = /storm|rain|lightning/.test(w) ? (/rain/.test(w) ? 'rain' : 'storm') : (/dust|sand/.test(w) || set1 === 'storm' || (!w && tm === 'storm') ? 'dust' : 'clear'); i.wk = i.wtype === 'clear' ? 0 : clamp(num(o.weatherK, 0.5), 0, 1); i.dry = /rain|storm/.test(i.wtype) ? 0 : (tm === 'overcast' ? 0.3 : i.day);
     var L = function (nm, v) { if (v > (want[nm] || 0)) want[nm] = v; };
     still = o.frozen || (n >= 71 && n <= 74 && OUTSIDE[set1]);              // the hour that does not pass: no wind, no gull, no pot

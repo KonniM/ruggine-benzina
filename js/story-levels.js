@@ -59,15 +59,24 @@
     return out + (open ? '</em>' : '');
   }
   function helpOn() { return settings().german !== 'hide'; }
-  function speak(o, force, cb) {
+  // v: {who, ep} = a line of the story, spoken by somebody (it may have a recording, js/voice.js); without v always the neutral voice
+  function speak(o, force, cb, v) {
     var p = T(o), it = RB.italian;
     if (!p.main || !it || !it.speak) return false;
     if (!force && settings().tts === false) return false;
     var s = settings(), old = s.tts, ok = false;
     if (force) s.tts = true;
-    try { ok = it.speak(plain(p.main), 0.95, { lang: p.mainLang, prio: force ? 3 : 2, onend: cb, onfail: cb }); } catch (e) { log(e); }
+    try { ok = it.speak(plain(p.main), 0.95, { lang: p.mainLang, prio: force ? 3 : 2, onend: cb, onfail: cb, who: v ? v.who : undefined, ep: v ? v.ep : undefined }); } catch (e) { log(e); }
     if (force) s.tts = old;
     return !!ok;
+  }
+  // seconds a line needs because of its recording, 0 without one
+  function voiceDur(o, who, ep) { var p = o && T(o); if (!p || !p.main || !RB.voice) return 0; var s = RB.voice.length(plain(p.main), p.mainLang, { who: who || null, ep: ep }); return s ? s + 0.35 : 0; }
+  // loads the recordings of the next lines, from shot i on. → a promise for the first one, or null
+  function voiceAhead(steps, i, ep) {
+    if (!RB.voice || mute) return null; var l = [], lg = 'it';
+    for (; i < steps.length && l.length < 4; i++) { var q = steps[i]; if (!q || SIDE[q.type]) continue; [[q.line, q.who], [q.line2, q.who2]].forEach(function (x) { if (x[0]) { var p = T(x[0]); lg = p.mainLang; l.push({ text: plain(p.main), who: x[1] || null }); } }); }
+    return l.length ? RB.voice.ahead(l, lg, ep, 3) : null;
   }
   function hush() { if (mute) return; try { if (RB.italian && RB.italian.stopSpeak) RB.italian.stopSpeak(); } catch (e) { } }
 
@@ -1786,7 +1795,7 @@
 
   function fit() {
     if (run && run.film) { var fw = dom.cv.width; if (run.o.panel) { if (view.cw === fw && view.ch === dom.cv.height) return false; view.cw = fw; view.ch = dom.cv.height; view.k = view.ch / H; view.W = fw / view.k; view.sh = H; view.dpr = 1; view.pt = false; return true; } if (view.cw === fw && view.ch === dom.cv.height) return false; view.cw = fw; view.ch = dom.cv.height; view.k = fw / 1280; view.W = 1280; view.sh = H; view.dpr = 1; view.pt = false; return true; }
-    var cw = root.innerWidth || 844, ch = root.innerHeight || 390, dpr = low ? 1 : Math.min(2, root.devicePixelRatio || 1), pt = cw < ch * 0.95;
+    var cw = dom.el.clientWidth || root.innerWidth || 844, ch = dom.el.clientHeight || root.innerHeight || 390, dpr = low ? 1 : Math.min(2, root.devicePixelRatio || 1), pt = cw < ch * 0.95;
     view.cw = cw; view.ch = ch; view.pt = pt; view.dpr = dpr; view.sh = pt ? Math.round(ch * 0.55) : ch; view.k = view.sh / H; view.W = cw / view.k;
     if (view.W < 560) { view.W = 560; view.k = cw / 560; view.sh = Math.min(view.sh, Math.round(H * view.k)); }
     var w = Math.round(cw * dpr), h = Math.round(view.sh * dpr);
@@ -2315,6 +2324,7 @@
     var who = [sh.who, sh.who2, sh.other].concat((sh.chars || []).map(function (q) { return q.id || q; })).filter(function (w) { return typeof w === 'string'; });
     l.push(setCall('preload', [sh.set || ep.set])); var vi = shotPics(sh); if (vi.length && RB.paint && RB.paint.preload) try { run.hold = 3.2; l.push(RB.paint.preload(vi, { max: 3 })); } catch (e3) { log(e3); } if (RB.stageBodies && RB.stageBodies.preload && who.length) try { l.push(RB.stageBodies.preload(who.map(function (w) { return castOf(ep, w) || w; }))); } catch (e) { log(e); }
     if (RB.face && RB.face.preload && who.length) try { l.push(RB.face.preload(who.map(function (w) { return run.ep && run.ep.cast && run.ep.cast[w] ? castOf(run.ep, w) : w; }))); } catch (e2) { log(e2); }
+    var va = voiceAhead(steps, 0, run.id); if (va) { l.push(va); run.hold = Math.max(run.hold, 1.6); }
     l = l.filter(function (q) { return q && q.then; }); if (!l.length || typeof Promise === 'undefined') { go(); return; } Promise.all(l).then(go, go);
   }
   function finish(stop) {
@@ -2345,7 +2355,7 @@
   function loop(ts) {
     if (!run) return;
     raf = requestAnimationFrame(loop);
-    var dt = lastT ? (ts - lastT) / 1000 : 0.016; lastT = ts;
+    var dt = lastT ? (ts - lastT) / 1000 : 0.016; lastT = ts; if (run.still) return;                 // the volume panel is open (ui.js)
     if (dt > 0.034) slowN++; else slowN = Math.max(0, slowN - 0.5);
     if (slowN > 40 && !low) { low = true; slowN = 0; }                    // weak device: no edge light, no grain, fewer pixels
     if (run.hold) { run.hold -= Math.min(dt, 0.1); if (run.ready || run.hold <= 0) { run.hold = 0; next(); } return; }
@@ -2441,11 +2451,13 @@
   function say(o, who, minD, quiet) {
     if (!SIDE[cur.sh.type]) o = bare_(o); var p = T(o), n = plain(p.main).length, me = cur;
     cur.text = p.main; cur.len = n; cur.typed = 0; cur.speaker = who || null; cur.lineT = cur.t; cur.voice = false; cur.tts = false;
-    cur.dur = cur.t + Math.max(minD || 0, readTime(p.main)); dom.sub.classList.toggle('sl-long', Math.max(n, plain(p.help || '').length) > 78);
+    var own = n && !quiet && !SIDE[cur.sh.type] && !run.o.manual ? { who: who || null, ep: run.id } : null;      // words, rule and check keep the neutral voice
+    cur.dur = cur.t + Math.max(minD || 0, readTime(p.main), own ? voiceDur(o, own.who, own.ep) : 0); dom.sub.classList.toggle('sl-long', Math.max(n, plain(p.help || '').length) > 78);
     dom.sub.classList.toggle('on', !!n); dom.sub.classList.toggle('sl-far', !!cur.sh.oneway); dom.main.innerHTML = ''; dom.help.innerHTML = mark(p.help); dom.help.className = 'sl-help';
     dom.who.textContent = who && n ? nameOf(who) : ''; dom.who.style.color = who ? colOf(who) : '';
     if (n && !quiet && run.film && run.onLine) { run.lineOn = true; try { run.onLine({ who: who ? { name: nameOf(who), col: colOf(who), id: who } : null, text: o }); } catch (e) { log(e); } }
-    if (n && !quiet && !run.o.manual) cur.tts = speak(o, false, function () { me.tts = false; });
+    if (n && !quiet && !run.o.manual) cur.tts = speak(o, false, function () { me.tts = false; }, own);
+    if (own) voiceAhead(run.steps, Math.max(0, run.i), run.id);
   }
   var quick = 0, quickN = 0;                    // tests only: draw every n-th step
   function tick(dt) {
@@ -2752,14 +2764,15 @@
     if (out.length) { var a = out[0], z = out[out.length - 1]; a['in'] = a['in'] || ep['in']; z.out = z.out || ep.out; if (a.type === 'wide' && a.line) a.lead = 1.1; out.forEach(function (s) { if (s !== a) delete s['in']; if (s !== z) delete s.out; }); }
     return out;
   }
-  function filmSeconds(x) { var ep = filmSource(x), s = 0; if (!ep || !ep.shots) return 0; filmPlan(ep).forEach(function (sh) { s += shotDur(sh) + (sh.line2 ? lineTime(sh.line2) : 0); }); return Math.round(s * 10) / 10; }
+  function lineRoom(sh, ep) { return Math.max(shotDur(sh), voiceDur(sh.line, sh.who, ep)) + (sh.line2 ? Math.max(lineTime(sh.line2), voiceDur(sh.line2, sh.who2, ep)) : 0); }
+  function filmSeconds(x) { var ep = filmSource(x), s = 0; if (!ep || !ep.shots) return 0; filmPlan(ep).forEach(function (sh) { s += lineRoom(sh, x && x.id || x); }); return Math.round(s * 10) / 10; }
   var sessions = [];
   // o = {canvas (16:9), onLine({who:{name,col}, text} | null), silent, keepScore}
   function film(x, o) {
     o = o || {}; var ep = filmSource(x), steps, offs = [], S, i, total = 0;
     if (!HAS_DOM || !ep || !ep.shots || !o.canvas || !o.canvas.getContext) return null;
     steps = filmPlan(ep); if (!steps.length) return null;
-    steps.forEach(function (sh) { offs.push(total); total += shotDur(sh) + (sh.line2 ? lineTime(sh.line2) : 0); });
+    steps.forEach(function (sh) { offs.push(total); total += o.silent ? shotDur(sh) + (sh.line2 ? lineTime(sh.line2) : 0) : lineRoom(sh, x.id || x); });
     var el = {}; ['el', 'dots', 'title', 'panel', 'sub', 'note', 'who', 'main', 'help', 'cards', 'rule', 'opts', 'chip', 'facts', 'skip'].forEach(function (k) { el[k] = stubEl(); }); el.cv = o.canvas;
     var st = { run: { id: x.id || (typeof x === 'string' ? x : 'scene'), ep: ep, def: null, steps: steps, i: -1, n: -1, clock: 0, actors: {}, done: null, o: { manual: !!o.silent, panel: !!o.panel }, mood: null, film: true, ended: false, offs: offs, onLine: o.onLine }, cur: null, dom: el, view: { cw: 0, ch: 0, k: 1, W: 1280, sh: 0, dpr: 1, pt: false } };
     try { var L = RB.levels && RB.levels.get && RB.levels.get(st.run.id); st.run.def = L || null; } catch (e) { }
@@ -2992,8 +3005,13 @@
       rideHp = st && st.hpMax ? st.hp / st.hpMax : 1; lastRide = crashes > 1 ? 'crash' : (rideHp < 0.3 ? 'narrow' : 'clean'); crashes = 0;
     });
   }
+  // the picture stands still while the volume panel is open; a recorded line goes on where it stopped, a line of the browser voice ends
+  function still(on) {
+    var I = RB.italian; if (!on && I && I.pauseSpeak) I.pauseSpeak(false); if (!run) return false; run.still = !!on;
+    if (on && !(I && I.pauseSpeak && I.pauseSpeak(true))) { hush(); if (cur) cur.tts = false; } return true;
+  }
   RB.storyLevels = {
-    has: has, play: play, playScene: playScene,
+    still: still, has: has, play: play, playScene: playScene,
     playing: function () { return run ? run.id : null; }, holding: function () { return !!run; }, skip: function () { finish(); },
     preview: function (id, shot, o) { var ok = play(id, null, { replay: true, manual: o && o.manual }); if (ok && shot) { run.i = shot - 1; next(); } return ok; },
     validate: function (id) { return validate(id); }, advice: function (x) { var w = [], sc = x && x.shots ? x : null; validate(sc ? 'scene' : x, sc, w); return w; }, validateScene: function (sc) { return validate('scene', sc); }, seconds: seconds,

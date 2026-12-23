@@ -270,8 +270,7 @@
     S.lx = v.x; S.ly = v.y;
     S.tw = floor(v.clock * 12 + 0.01);             // drawings change on twos, the same 12 a second as RB.paint.twos
     if (dt > 0) {
-      S.slow += ((dt > 0.026 ? 1 : 0) - S.slow) * 0.02;            // a struggling phone gets fewer particles
-      if (S.slow > 0.6) S.low = true; else if (S.slow < 0.1) S.low = false;
+      S.low = num(v.q, 0) >= 2;                                    // a struggling phone gets fewer particles (quality level of js/render.js)
       var g = S.gust, ag = abs(g), p = v.ppm;
       var w = 0; try { w = num(root.RB.render && RB.render.wind && (RB.render.wind().x || 0), 0); } catch (e) { w = 0; }
       S.wind = clamp((isFinite(w) ? w * 0.4 : 0) + g * 4, -9, 9);
@@ -338,7 +337,12 @@
     w = Math.round(w); var x = Math.round(wrap(off - S.cx * par, w)) - w; ctx.globalAlpha = min(1, a);
     for (; x < v.W; x += w) ctx.drawImage(sp.cv, x, Math.round(y), w, Math.round(h));
   }
-  function wash(ctx, v, col, a) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = min(1, a); ctx.fillStyle = css(col, 1); ctx.fillRect(0, 0, v.W, v.H); ctx.globalCompositeOperation = 'source-over'; }
+  function wash(ctx, v, col, a) {
+    if (v.phone || v.q > 0) {                    // phones: the same darkening as plain painting (exact for middle tones), no multiply over the whole screen
+      var A = min(1, a), r = 1 - A * (1 - col[0] / 255), g = 1 - A * (1 - col[1] / 255), b = 1 - A * (1 - col[2] / 255), m = max(1 - r, 1 - g, 1 - b), u = 127.5 / (m || 1);
+      if (m < 0.004) return; ctx.globalAlpha = m; ctx.fillStyle = css([(r - 1 + m) * u, (g - 1 + m) * u, (b - 1 + m) * u], 1); ctx.fillRect(0, 0, v.W, v.H); return;
+    }
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = min(1, a); ctx.fillStyle = css(col, 1); ctx.fillRect(0, 0, v.W, v.H); ctx.globalCompositeOperation = 'source-over'; }
   // streaks (rain, blown sand): one path per call
   function streaks(ctx, v, n, seed, par, ox, oy, len, dx, dy, lw, style, a, top, bot, dodge) {
     var W = v.W + len * 2, H = bot - top, i, x, y, m, g, q, cam = S.cx * par, camy = S.cy * par, wx, k = v.ppm;
@@ -635,7 +639,7 @@
       if (!hz || hz.width !== cw || hz.height !== ch) hz = mk(cw, ch);
       c = c2d(hz);
       if (c) {
-        c.drawImage(ctx.canvas, 0, y0, W, bh, 0, 0, cw, ch);
+        c.drawImage(ctx.canvas, 0, y0 * num(v.ry, 1), W * num(v.rx, 1), bh * num(v.ry, 1), 0, 0, cw, ch);
         ctx.globalAlpha = 0.85; sh = bh / n;
         for (i = 0; i < n; i++) {
           var u = i / (n - 1); dx = (sin(S.tw * 0.43 + i * 0.95) + 0.6 * sin(S.tw * 0.69 + i * 1.7)) * H * 0.0042 * k * (0.25 + 0.75 * u);

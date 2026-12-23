@@ -1,0 +1,83 @@
+/* ui-sound.css — the three volume sliders (Musica, Suoni, Voci) of js/ui.js: settings, pause menu and the panel in films.
+   --v on .vol-row is the volume, 0 to 100. The bar is 44 px high to the finger and 10 px to the eye. */
+
+.vol-rows { display: grid; gap: 2px; }
+.vol-row { display: grid; grid-template-columns: 44px minmax(84px, 132px) minmax(110px, 1fr) 34px; align-items: center; column-gap: 10px; min-height: 48px; }
+
+.vol-mute {
+  position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-sign, 6px); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: var(--calcare-hi, #f6e6c1);
+  background: rgba(12, 6, 2, .36); box-shadow: inset 0 0 0 1px var(--ferro-line, rgba(224, 178, 104, .26));
+}
+.vol-mute .ico { width: 24px; height: 24px; }
+.vol-mute:active { transform: translateY(1px); }
+.vol-mute::after { content: ''; position: absolute; left: 7px; right: 7px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #ff8a5c; box-shadow: 0 0 0 2px #22130c; transform: rotate(-45deg) scaleX(0); transition: transform .15s; }
+.vol-row.off .vol-mute::after { transform: rotate(-45deg) scaleX(1); }
+.vol-row.off .vol-mute .ico { opacity: .55; }
+
+.vol-lbl { min-width: 0; text-align: left; line-height: 1.15; }
+.vol-lbl b { display: block; font-family: var(--f-ui, sans-serif); font-weight: 400; font-size: 16px; }
+.vol-lbl .de { display: block; font-size: 12px; }
+
+.vol-track { position: relative; height: 44px; cursor: pointer; touch-action: pan-y; }
+.vol-rows.film .vol-track { touch-action: none; }
+.vol-track::before, .vol-track > i { content: ''; position: absolute; top: 17px; height: 10px; border-radius: 5px; left: 0; pointer-events: none; }
+.vol-track::before { right: 0; background: #17100b; box-shadow: inset 0 0 0 1px rgba(236, 200, 140, .4); }
+.vol-track > i { width: calc(14px + (100% - 28px) * var(--v, 100) / 100); background: var(--giallo, #f2b430); }
+.vol-row.off .vol-track > i { background: transparent; }
+
+/* the real slider: only for the keyboard and for screen readers, the pointer goes to the bar */
+.vol-in { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; padding: 0; background: none; border: 0; outline: none; pointer-events: none; }
+.vol-in::-webkit-slider-runnable-track { height: 44px; background: none; border: 0; }
+.vol-in::-moz-range-track { height: 44px; background: none; border: 0; }
+.vol-in::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: 8px; border-radius: 50%; border: 3px solid #2b1709; background: var(--calcare-hi, #f6e6c1); box-shadow: none; }
+.vol-in::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #2b1709; background: var(--calcare-hi, #f6e6c1); }
+.vol-row.off .vol-in::-webkit-slider-thumb { background: #a8937a; }
+.vol-row.off .vol-in::-moz-range-thumb { background: #a8937a; }
+.rb-kbd .vol-in:focus::-webkit-slider-thumb { box-shadow: 0 0 0 4px #74ddd3; }
+.rb-kbd .vol-in:focus::-moz-range-thumb { box-shadow: 0 0 0 4px #74ddd3; }
+.vol-num { text-align: right; font-family: var(--f-ui, sans-serif); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- where they stand */
+.vol-rows.set { padding: 4px 0 8px; border-bottom: 1px solid rgba(236, 200, 140, .16); }
+.vol-rows.pause { max-width: 520px; margin: 12px auto 0; }
+
+/* ---------------------------------------------------------------- films: the button beside "Salta" and the panel */
+.film-vol {
+  position: absolute; z-index: 6; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  top: max(6px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + var(--skip, 0px));
+  border-radius: 50%; color: #fff3dc; background: rgba(20, 12, 8, .42); border: 1px solid rgba(255, 243, 220, .26); opacity: .8;
+}
+.kino .film-vol { z-index: 9; top: max(8px, env(safe-area-inset-top)); }
+.film-vol .ico { width: 22px; height: 22px; }
+.film-vol:active { background: rgba(255, 138, 31, .5); }
+.film-vol.off { color: #ff9a70; }
+.rb-kbd .film-vol::after { content: 'V'; position: absolute; right: -3px; bottom: -3px; min-width: 17px; height: 17px; border-radius: 4px; background: #f6e6c1; color: #2b1709; font: 700 11px/17px var(--f-body, sans-serif); text-align: center; }
+
+.vol-panel {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 6, 8, .55); color: var(--cream, #fff3dc); font-family: var(--f-body, Rubik, sans-serif);
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); -webkit-user-select: none; user-select: none; touch-action: none;
+}
+.vol-card { width: min(520px, 100%); max-height: 100%; overflow-y: auto; padding: 14px 18px 16px; }
+.vol-card h3 { margin: 0 0 6px; font-family: var(--f-ui, sans-serif); font-weight: 400; font-size: 20px; text-align: left; }
+.vol-card .btn { display: block; width: 100%; margin-top: 10px; }
+
+@media (max-width: 420px) {
+  .vol-row { grid-template-columns: 44px minmax(70px, 84px) minmax(90px, 1fr) 30px; column-gap: 8px; }
+}
+@media (max-height: 340px) {
+  .vol-row { min-height: 44px; }
+  .vol-card { padding: 8px 14px 10px; }
+  .vol-card h3 { font-size: 17px; margin-bottom: 0; }
+  .vol-card .btn { margin-top: 4px; }
+  .vol-rows.pause { margin-top: 4px; gap: 0; }
+  /* the pause card on the smallest phone: title and help in one line, so that all three sliders stand in view */
+  .ov-pause .ov-card { padding-top: 6px; }
+  .ov-pause .h-stencil.big { display: inline-block; margin: 0 8px 0 0; font-size: 22px; }
+  .ov-pause .h-stencil.big + .de { display: inline-block; }
+  .de-hide .ov-pause .h-stencil.big + .de { display: none; }
+  .ov-pause .ov-sub { margin: 0 0 4px; }
+  .ov-pause .ov-btns { margin-top: 0; }
+  .ov-pause .ov-btns .btn { min-height: 46px; padding-top: 3px; padding-bottom: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .vol-mute::after { transition: none; } }

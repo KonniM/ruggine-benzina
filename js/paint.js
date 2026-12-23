@@ -526,6 +526,18 @@
     c.restore(); return true;
   }
 
+  /* gradeFlat: the same look as one see-through picture for normal painting (exact for middle tones), so that a phone needs no overlay blend over the whole
+     screen in every frame. c = the canvas that is kept (the vignette of render.js), painted over it once. */
+  function gradeFlatImpl(c, W, H, o) {
+    o = o || {}; var a = clamp(num(o.strength, 1), 0, 1), g, q, d, D, i, r, s, b, m, cv; if (!c || a <= 0 || reduced()) return false; g = gradeTex(W, H, o.world === undefined ? 1 : o.world, o.night ? 1 : 0); if (!g) return false;
+    cv = mk(g.width, g.height); q = cx(cv, true); if (!q) return false; q.drawImage(g, 0, 0); d = pixels(q, g.width, g.height); if (!d) return false; D = d.data;
+    for (i = 0; i < D.length; i += 4) {
+      r = (D[i] / 127.5 - 1) * a; s = (D[i + 1] / 127.5 - 1) * a; b = (D[i + 2] / 127.5 - 1) * a; m = max(abs(r), abs(s), abs(b), 1 / 255);
+      D[i] = 127.5 * (1 + r / m); D[i + 1] = 127.5 * (1 + s / m); D[i + 2] = 127.5 * (1 + b / m); D[i + 3] = round(m * 255);
+    }
+    q.putImageData(d, 0, 0); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(cv, 0, 0, W, H); c.restore(); cv.width = cv.height = 0; return true;
+  }
+
   // ================================================================ public
   var api = {
     version: 1, quality: 1, res: 230, tints: 40, memory: undefined, artMemory: undefined, artBase: '', lastError: null, PAL: PAL,
@@ -535,7 +547,7 @@
     sprite: quiet(sprite, null), stamp: quiet(stampImpl, false), forget: quiet(forget),
     art: quiet(art, NONE), preload: quiet(preload, null), release: quiet(function (l) { release(l); }), drawArt: quiet(drawArt, false), artIds: quiet(function (l) { return ids(l); }, []),
     twos: twos, smoke: quiet(smokeImpl), dust: quiet(dustImpl), spark: quiet(sparkImpl), burst: quiet(burstImpl),
-    prepare: quiet(function (W, H, o) { o = o || {}; atlas(); if (W > 0 && H > 0) gradeTex(W, H, o.world === undefined ? 1 : o.world, o.night ? 1 : 0); }), impact: quiet(impact, false), impactFrame: quiet(impactFrame, false), paintImpact: quiet(paintImpact), grade: quiet(gradeImpl, false), reduced: quiet(reduced, false),
+    prepare: quiet(function (W, H, o) { o = o || {}; atlas(); if (W > 0 && H > 0) gradeTex(W, H, o.world === undefined ? 1 : o.world, o.night ? 1 : 0); }), impact: quiet(impact, false), impactFrame: quiet(impactFrame, false), paintImpact: quiet(paintImpact), grade: quiet(gradeImpl, false), gradeFlat: quiet(gradeFlatImpl, false), reduced: quiet(reduced, false),
     stats: function () { return { sprites: SPR.size, bytes: SPB, tints: TINTL.length, art: ART.size, artBytes: ARB }; },
     _k: { num: num, clamp: clamp, lerp: lerp, ss: ss, rng: rng, hash: hash, vn: vn, mk: mk, cx: cx, pixels: pixels, blank: blank, rgb: rgb, hex: hex, toLab: toLab, fromLab: fromLab, put: put, tables: tables, blur: blur, fillP: fillP, clipP: clipP, trace: trace, flat: flat, boxOf: boxOf, scaleOf: scaleOf, lightDir: lightDir, ramp: ramp, smooth: smooth, outline: outline }
   };
