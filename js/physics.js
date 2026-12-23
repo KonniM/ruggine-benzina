@@ -335,6 +335,9 @@
     // skill tree (skills.js applyStats): slower wear, quicker / longer dodge, a perfect dodge gives the next one back, one last stand per ride
     var wearK = WEAR_K * clamp(num(stats.wearMul, 1), 0.5, 1), dodgeDur = DODGE_T + clamp(num(stats.dodgeTAdd, 0), 0, 0.1), dodgeWait = DODGE_CD - clamp(num(stats.dodgeCdCut, 0), 0, 0.5);
     var dodgeRefund = Math.max(0, num(stats.dodgeRefund, 0)), lastStand = clamp(num(stats.lastStand, 0), 0, 0.3), lastUsed = false;
+    // abilities of the high tiers: a wider reach, one push in the air per jump (two quick taps on the gas), blows that bounce off, one rebirth per ride
+    var magnetAdd = clamp(num(stats.magnetAdd, 0), 0, 3), airPush = !!stats.airPush, airPushed = false, lidMax = clamp(num(stats.lid, 0), 0, 3) | 0, lidN = lidMax;
+    var phoenix = clamp(num(stats.phoenix, 0), 0, 0.6), phoenixUsed = false;
     var boostDef = (stats.boost && num(stats.boost.max, 0) > 0) ? stats.boost : null;
     var boostMax = boostDef ? num(boostDef.max, 0) : 0;
     var boostForce = boostDef ? num(boostDef.force, 0) * (exNitro ? 1.3 : 1) : 0;
@@ -631,7 +634,7 @@
       var i;
       furyOn = false; furyT = 0; skimming = false; skimT = 0;
       lp.s = 0; lp.n = 0; lp.T = 0; lp.t = 0; lp.hold = 0; if (leap) leap.broken = false;
-      golden = 0; tzNow = 1; lastUsed = false; rewindUsed = false; rew = null; rewSafe = 0; trail.length = 0; trailT = 0; nonnaUsed = false; grappleUsed = false; grap = null;
+      golden = 0; tzNow = 1; lastUsed = false; rewindUsed = false; rew = null; rewSafe = 0; trail.length = 0; trailT = 0; nonnaUsed = false; grappleUsed = false; grap = null; lidN = lidMax; phoenixUsed = false; airPushed = false;
       for (i = 0; i < hammers.length; i++) hammers[i].last = -1;
       for (i = 0; i < objects.length; i++) {
         var o = objects[i]; if (!o) continue;
@@ -682,6 +685,26 @@
       emit('rewind', { x: x0, y: y0, tx: rew.tx, ty: rew.ty });
       return true;
     }
+    // skill "Fenice": the same way back for everyone without the watch, later in the ride too; it keeps the place, not the time
+    function tryPhoenix() {
+      if (!phoenix || phoenixUsed || finished || !trail.length) return false;
+      var e = trail[trail.length - 1], x0 = refX(), y0 = refY(), keepBoost = boost, wasEnergy = energy;
+      resetDyn(); placeAt(e.x);
+      boost = keepBoost; energy = Math.max(wasEnergy, 0.15 * energyMax);
+      phoenixUsed = true; hp = phoenix * hpMax; rocks.length = 0;
+      if (chaseX !== null) { chaseX = Math.min(chaseX, refX() - 25); chaseHold = 2.5; }
+      prevRefX = refX(); prevRefY = refY(); trail.length = 0;
+      rew = { t: 0.9, x0: x0, y0: y0, tx: refX(), ty: refY(), v: clamp(e.v * 0.6, 3, 9), fire: true }; rewSafe = 2.4;
+      emit('phoenix', { x: x0, y: y0, tx: rew.tx, ty: rew.ty });
+      return true;
+    }
+    // skill "Doppio salto": the ceiling and the extra gravity of long flights stay as they are, the planned arcs are left alone
+    function pushUp() {
+      if (!airborne || airPushed || airTime < 0.12 || turboAir || lp.s || rew || crashed || finished || frozen) return;
+      airPushed = true;
+      for (var q = 0; q < 3; q++) bodies[q].vy = Math.max(bodies[q].vy, 0) + 4.6 * Math.sqrt(Math.max(0.2, gNow));
+      emit('airPush', { x: refX(), y: refY() });
+    }
     // the sandstorm as a scene (level.storm): the wall gains with the distance, swallows the rider at xi and lets go at xb. It costs a little integrity
     // when it catches a slow rider early, it never kills. sm.s: 0 waiting, 1 chasing, 2 inside, 3 behind the rider again
     var sm = { s: 0, k: 0, caught: false };
@@ -730,7 +753,7 @@
     function setCrash(reason) {
       if (crashed || finished || rew) return;
       if (leapSaves(reason)) return;
-      if (tryRewind()) return;
+      if (tryRewind() || (reason !== 'quiz' && tryPhoenix())) return;
       crashed = true; crashReason = reason; boosting = false; crashX = refX();
       emit('crash', { reason: reason, x: refX(), y: refY() });
     }
@@ -758,7 +781,7 @@
         emit('lastStand', { x: x, y: y, hp: hp });
         return;
       }
-      if (tryRewind()) return;
+      if (tryRewind() || tryPhoenix()) return;
       setCrash('hp');
       emit('explode', { obj: { id: 'bike', type: 'bike', x: x, y: y, dead: true, exploded: true }, x: x, y: y, harmless: false, self: true, big: true });
       for (var i = 0; i < 3; i++) { bodies[i].vy += 4.5; bodies[i].vx *= 0.7; }
@@ -1405,7 +1428,7 @@
             if (eff > 0) { damage(3 + LAND_K * eff + LAND_K2 * eff * eff, 'wheels', 'landing', lx0, ly0); dmgCool = 0.4; }
           }
           if (lp.s === 1 && lx0 > leap.x1 - 2) { lp.s = 3; lp.tL = t; lp.impact = clamp(imp2 / 9, 0.25, 1); emit('leapLand', { impact: lp.impact, x: lx0, y: ly0 }); }
-          airTime = 0; turboAir = false; arcRot = 0; landSlopeP = null;
+          airTime = 0; turboAir = false; arcRot = 0; landSlopeP = null; airPushed = false;
         }
         groundedFor += h;
         if (groundedFor > 0.12) { airRot = 0; flipsThisAir = 0; }
@@ -1510,7 +1533,7 @@
       var cs = Math.cos(C.a), sn = Math.sin(C.a);
       // chest point (rider reaches a bit higher than the frame)
       var chx = rx - sn * 0.6, chy = ry + cs * 0.6;
-      var pr = exMagnet ? 3.0 : 1.0;
+      var pr = (exMagnet ? 3.0 : 1.0) + magnetAdd;
       wheelMuScale[0] = wheelMuScale[1] = wxGrip; wheelSpike[0] = wheelSpike[1] = false; wheelMud[0] = wheelMud[1] = 0;
       if (nIndexed < objects.length) syncObjects();
       stepId++;
@@ -1617,7 +1640,7 @@
         emit('nonnabot', { x: rx, y: ry, hp: 0.3 * hpMax });
       }
       // the last safe spots for the pocket watch
-      if (exRewind && !rewindUsed && active) {
+      if (((exRewind && !rewindUsed) || (phoenix && !phoenixUsed)) && active) {
         trailT -= dt;
         if (trailT <= 0 && onG[0] && onG[1] && Math.abs(C.a) < 0.7 && world.groundAt(rx - 2) !== null && world.groundAt(rx + 3) !== null) {
           trailT = 0.25; trail.push({ t: t, x: rx, v: C.vx }); if (trail.length > 40) trail.shift();
@@ -1892,7 +1915,8 @@
       s.gravity = gNow; s.g = G * gNow; s.grappleUsed = grappleUsed;
       s.grapple = grap ? { t: grap.t, x0: grap.x0, y0: grap.y0, tx: grap.tx, ty: grap.ty } : null;
       s.timeK = golden > 0 ? Math.min(tzNow, 1) * GOLD_K : tzNow; s.golden = golden;
-      s.rewind = rew ? { t: Math.max(0, rew.t), x0: rew.x0, y0: rew.y0, tx: rew.tx, ty: rew.ty } : null;
+      s.phoenixUsed = phoenixUsed; s.lid = lidN;
+      s.rewind = rew && !rew.fire ? { t: Math.max(0, rew.t), x0: rew.x0, y0: rew.y0, tx: rew.tx, ty: rew.ty } : null;
       s.rewindUsed = rewindUsed; s.nonnabotUsed = nonnaUsed; s.beltV = (belts.length && (onG[0] || onG[1])) ? beltAt(rx) : 0;
       for (var i = 0; i < 2; i++) {
         var Wb = wheelsB[i], w = s.wheels[i];
@@ -1944,7 +1968,7 @@
       var wantBoost = active && !!input.boost;
 
       // fresh presses (a "pull") are what start a flip in the air
-      if (inGas > 0.5 && !gasWas) { gasWas = true; gasPressT = t; } else if (inGas < 0.3) gasWas = false;
+      if (inGas > 0.5 && !gasWas) { gasWas = true; if (airPush && t - gasPressT < 0.36) pushUp(); gasPressT = t; } else if (inGas < 0.3) gasWas = false;
       if (inBrake > 0.5 && !brkWas) { brkWas = true; brkPressT = t; } else if (inBrake < 0.3) brkWas = false;
 
       // dodge: a fresh press of input.dodge (or sim.dodge())
@@ -2127,6 +2151,13 @@
       hit: function (x, y, ix, iy, dmg, source) { var r = hit(x, y, ix, iy, dmg, source); flush(); return r; },
       // v4 dodge: start one (false while cooling down) / ask whether an attack passes through it
       dodge: function () { var r = startDodge(); flush(); return r; },
+      // skills: a blow that bounces off the pot lid (enemies.js asks before it hurts) / a shove forward after a perfect landing
+      lid: function (x, y) { if (!(lidN > 0) || crashed || finished) return false; lidN--; emit('lid', { x: num(+x, refX()), y: num(+y, refY()), left: lidN }); flush(); return true; },
+      nudge: function (dv) {
+        if (crashed || finished || frozen || lp.s) return;
+        var cs = Math.cos(C.a), sn = Math.sin(C.a), k = clamp(1.25 * topSpeed - (C.vx * cs + C.vy * sn), 0, clamp(num(+dv, 0), 0, 6));
+        for (var q = 0; q < 3; q++) { bodies[q].vx += cs * k; bodies[q].vy += sn * k; }
+      },
       dodgeHit: function (source, x, y) { var r = dodgeHit(source, x, y); flush(); return r; },
       applyImpulse: function (ix, iy, x, y) { applyImpulse(ix, iy, x, y); state.vx = C.vx; state.vy = C.vy; },
       windAt: function (x) {            // level wind + zones at x (for render / enemies); [wx, wy]

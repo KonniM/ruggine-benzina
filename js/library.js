@@ -42,7 +42,7 @@
 
   // ------------------------------------------------------------------ state
   var ui = { el: null, open: false, view: 'room', done: null, W: 0, H: 0, dpr: 1, t: 0, last: 0, raf: 0, cam: null, from: null, to: null, k: 1, dur: 1,
-    branch: null, node: null, study: null, line: null, lineT: 0, grow: null, dirty: true, shelf: 'words', q: '', more: 1, topic: null, book: null, focus: null, ask: false, catT: -9 };
+    branch: null, node: null, study: null, line: null, lineT: 0, grow: null, tree: false, pan: null, fly: null, goal: null, leave: null, vx: 0, vy: 0, drag: null, dragged: false, knows: false, way: 0, up: false, dirty: true, shelf: 'words', q: '', more: 1, topic: null, book: null, focus: null, ask: false, catT: -9 };
   var forced = {};                                     // tests: hour, weather, still
 
   // ------------------------------------------------------------------ light: time of day and weather outside
@@ -115,11 +115,11 @@
     white: '#ead6b2', whiteS: '#b39c8a', whiteD: '#8a7f84', steel: '#b8b09c', steelD: '#6f6a70', carpet: '#5f6365', carpetD: '#3c4248', dark: '#2a2028'
   };
   var TEX = {};
-  // a bookcase front with five shelves, baked once per seed
-  function bookTex(seed) {
-    if (TEX['b' + seed]) return TEX['b' + seed];
-    var w = 220, h = 250, cv = mk(w, h), c = cv.getContext('2d'); if (!c) return cv;
-    var COLS = ['#8a3a2a', '#b45a32', '#2f5058', '#4a6248', '#cf9a40', '#55384e', '#e6cf9e', '#263840', '#94683a', '#c0623c', '#5a7470', '#dfb468', '#43342f', '#702a32'];
+  // a bookcase front with five shelves, baked once per seed; k = how much finer (the shelves seen from close by), old = dark leather and gold
+  function bookTex(seed, k0, old) {
+    var key = 'b' + seed + (k0 ? 'x' + k0 : '') + (old ? 'o' : ''); k0 = k0 || 1; if (TEX[key]) return TEX[key];
+    var w = 220, h = 250, cv = mk(w * k0, h * k0), c = cv.getContext('2d'); if (!c) return cv; c.scale(k0, k0);
+    var COLS = old ? ['#4a2430', '#3a2a24', '#23383c', '#5a3420', '#2a2030', '#6b4426', '#34402e', '#7a2f2a'] : ['#8a3a2a', '#b45a32', '#2f5058', '#4a6248', '#cf9a40', '#55384e', '#e6cf9e', '#263840', '#94683a', '#c0623c', '#5a7470', '#dfb468', '#43342f', '#702a32'];
     c.fillStyle = '#3a2716'; c.fillRect(0, 0, w, h);
     var rows = 5, rh = (h - 14) / rows;
     for (var r = 0; r < rows; r++) {
@@ -140,7 +140,7 @@
     }
     c.fillStyle = C.beech; c.fillRect(0, 0, 8, h); c.fillRect(w - 8, 0, 8, h); c.fillRect(0, 0, w, 8);
     c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, 0, w, 2); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(7, 8, 2, h);
-    return (TEX['b' + seed] = cv);
+    return (TEX[key] = cv);
   }
   function texZ(cv, x0, y0, x1, y1, z) { if (!vis(z)) return; var a = PX(x0, z), b = PX(x1, z), c = PY(y1, z), d = PY(y0, z); if (b < 0 || a > ui.W || d < 0 || c > ui.H) return; ctx.drawImage(cv, a, c, b - a, d - c); }
   // texture on a wall x = const, drawn as vertical slices
@@ -289,11 +289,12 @@
     roofPatch();
     rightWall();
     underGallery();
-    gallery();
+    if (cam.x >= -7) gallery();
     furniture();
     clutter();
     drift(-4.2, 7.0, 1.0, 0.13, 5); drift(3.4, 5.2, 1.5, 0.16, 6);
     hangLamps();
+    if (cam.x < -7) gallery();                         // seen from between the shelves everything else is behind them
     foreground();
     ctx.globalAlpha = 1;
   }
@@ -464,12 +465,31 @@
     var z, i, x = GX, y = GAL, th = 0.42;
     if (cam.y < y) flat(-13, x, y - th, cam.z + NEAR, AT.z0, '#8d7a7c');
     flat(-13, x, y, cam.z + NEAR, AT.z0, lineg(PX(-13, 12), 0, PX(x, 12), 0, [0, '#5d5a62', 1, '#9a8872']));
-    // tall beech cases standing across the gallery, one behind the other
-    for (z = 16.0; z > cam.z + 0.5; z -= 1.75) {
-      box(-12.4, y, z, -7.0, y + 2.35, z + 0.42, C.beechD, lineg(PX(-7, z + 0.42), 0, PX(-7, Math.max(z, cam.z + 1)), 0, [0, C.beechD, 1, C.beechL]), C.beechL);
-      for (i = 0; i < 3; i++) texZ(bookTex(i + (z * 4 | 0) % 11), -12.4 + i * 1.8, y + 0.04, -10.6 + i * 1.8, y + 2.32, z - 0.01);
+    if (cam.x < -7) { galleryEdge(); cases(); } else { cases(); galleryEdge(); }   // standing between the cases, the railing lies behind them
+  }
+  function cases() {
+    var z, i, y = GAL;
+    // the stacks: tall beech cases left and right of an aisle, one row behind the other, the last row closes it.
+    // Shelf views stand in this aisle (camFor), so book fronts are on every side. Nothing stands in front of the first row.
+    var near = stacks(), old, sides = [[-12.6, AISLE[0]], [AISLE[1], -7.0]];
+    for (z = 16.0; z > 6.5; z -= 1.75) {
+      if (z <= cam.z + 0.45) break;
+      old = z > 14; var hi = PS(z) > 95 ? (PS(z) * ui.dpr > 330 ? 3 : 2) : 0;
+      (z > 15.5 ? [[-12.6, AISLE[0]], [AISLE[0], AISLE[1]], [AISLE[1], -7.0]] : sides).forEach(function (c, k) {
+        box(c[0], y, z, c[1], y + 2.6, z + 0.42, C.beechD, lineg(PX(c[1], z + 0.42), 0, PX(c[1], z), 0, [0, C.beechD, 1, C.beechL]), C.beechL);
+        var n = Math.round((c[1] - c[0]) / 1.15), w = (c[1] - c[0]) / n;
+        for (i = 0; i < n; i++) texZ(bookTex(old ? 40 + (i + k) % 3 : (i + k * 3 + (z * 4 | 0)) % 11, hi, old), c[0] + i * w, y + 0.03, c[0] + (i + 1) * w, y + 2.57, z - 0.01);
+        if (near > 0) {                                // shade under every shelf row, books on top, a brass plate with the letter
+          rectZ(c[0], y, c[1], y + 0.12, z - 0.02, C.beechDD); pile(c[0] + 0.5 + 0.7 * hash(z, k), z + 0.05, y + 2.6, 2 + (z + k) % 3 | 0, z + k | 0);
+          plate(k ? c[0] + 0.2 : c[1] - 0.2, y + 2.42, z - 0.03, String.fromCharCode(65 + Math.round((z - 7.25) / 1.75) * 2 + k));
+        }
+      });
+      if (near > 0) { aisleThings(z, y); if ((z * 4 | 0) % 14 === 1) aisleLamp(z - 0.9); }
       if ((z * 4 | 0) % 7 === 0) { reader(-6.35, z + 0.4, { top: '#e9e4d8', skin: SKIN[1], hair: '#241a15', kind: 'bun' }); }
     }
+  }
+  function galleryEdge() {
+    var z, i, x = GX, y = GAL, th = 0.42;
     // white edge of the slab
     wallX(x, y - th, y, cam.z + NEAR, AT.z0, lineg(0, PY(y, AT.z0 - 4), 0, PY(y - th, 9), [0, '#ffeabc', 1, '#cfae84']));
     wallX(x + 0.005, y - 0.05, y, cam.z + NEAR, AT.z0, '#fff2cc');
@@ -486,6 +506,37 @@
     for (i = 0; i < 5; i++) { rectZ(AT.x + 0.5, GAL + 0.2 + i * 0.165, RX, GAL + 0.225 + i * 0.165, 14.6, '#c4cbd0'); }
     for (i = 0; i < 4; i++) rectZ(AT.x + 0.52 + i * 1.12, GAL - 0.05, AT.x + 0.57 + i * 1.12, GAL + 1.05, 14.59, '#dfe4e7');
     rectZ(AT.x + 0.5, GAL + 1.0, RX, GAL + 1.09, 14.58, C.beech);
+  }
+  var AISLE = [-10.45, -9.05];
+  function stacks() { return clamp((-cam.x - 4) / 3.5, 0, 1); }   // 0 in the reading room, 1 up between the shelves
+  function plate(x, y, z, ch) {
+    if (!vis(z)) return; var s = PS(z), X = PX(x, z), Y = PY(y, z), w = s * 0.13; if (w < 5) return;
+    ctx.fillStyle = '#4a2a1c'; ctx.fillRect(X - w - 1, Y - w * 0.8 - 1, w * 2 + 2, w * 1.6 + 2); ctx.fillStyle = '#e0a94a'; ctx.fillRect(X - w, Y - w * 0.8, w * 2, w * 1.6); ctx.fillStyle = '#ffe2a0'; ctx.fillRect(X - w, Y - w * 0.8, w * 2, w * 0.3);
+    ctx.fillStyle = '#3a1c12'; ctx.font = '400 ' + (w * 1.35).toFixed(1) + 'px "Russo One", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, X, Y + w * 0.08); ctx.textBaseline = 'alphabetic';
+  }
+  function aisleLamp(z) {                              // a brass lamp over the aisle, it really lights the books
+    if (!vis(z + 0.3)) return; var s = PS(z), x = (AISLE[0] + AISLE[1]) / 2, X = PX(x, z), Y = PY(GAL + 2.75, z), t = PY(CEIL, z);
+    ctx.strokeStyle = '#4a2a1c'; ctx.lineWidth = Math.max(1, s * 0.02); ctx.beginPath(); ctx.moveTo(X, t); ctx.lineTo(X, Y - s * 0.12); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; glow(X, Y + s * 0.1, s * 1.7, '255,176,86', 0.24 * stacks()); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#b87a2c'; ctx.beginPath(); ctx.moveTo(X - s * 0.05, Y - s * 0.14); ctx.lineTo(X + s * 0.05, Y - s * 0.14); ctx.lineTo(X + s * 0.22, Y + s * 0.03); ctx.lineTo(X - s * 0.22, Y + s * 0.03); ctx.fill(); ctx.fillStyle = '#ffdf8a'; ctx.beginPath(); ctx.moveTo(X + s * 0.01, Y - s * 0.13); ctx.lineTo(X + s * 0.05, Y - s * 0.14); ctx.lineTo(X + s * 0.22, Y + s * 0.03); ctx.lineTo(X + s * 0.12, Y + s * 0.03); ctx.fill();
+    ctx.fillStyle = '#fff3cc'; ctx.beginPath(); ctx.ellipse(X, Y + s * 0.03, s * 0.15, s * 0.05, 0, 0, TAU); ctx.fill();
+  }
+  function aisleThings(z, y) {                         // a ladder at the first row, book piles on the floor, the reading stand of the secret books at the end
+    var r = Math.round((z - 7.25) / 1.75), i, s, X, Y;
+    if (r === 0) {
+      s = PS(z - 0.25); var lx = -11.0, a = [PX(lx - 0.24, z - 0.62), PY(y, z - 0.62)], b = [PX(lx - 0.2, z - 0.05), PY(y + 2.5, z - 0.05)], c = [PX(lx + 0.24, z - 0.62), PY(y, z - 0.62)], d = [PX(lx + 0.2, z - 0.05), PY(y + 2.5, z - 0.05)];
+      ctx.lineCap = 'round'; [[0.075, '#4a2a1c'], [0.05, '#c98f52'], [0.018, '#f6cd86']].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = Math.max(1, s * w[0]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); for (i = 1; i < 8; i++) { var u = i / 8; ctx.moveTo(lerp(a[0], b[0], u), lerp(a[1], b[1], u)); ctx.lineTo(lerp(c[0], d[0], u), lerp(c[1], d[1], u)); } ctx.stroke(); });
+    }
+    if (r === 1) pile(AISLE[0] + 0.25, z - 0.5, y, 6, 2);
+    if (r === 2) pile(AISLE[1] - 0.24, z - 0.5, y, 4, 5);
+    if (r === 5) {                                     // the stand: an open book that glows a little
+      var sx = (AISLE[0] + AISLE[1]) / 2, sz = z - 0.5; if (!vis(sz)) return;
+      s = PS(sz); X = PX(sx, sz); Y = PY(y + 0.92, sz); box(sx - 0.07, y, sz, sx + 0.07, y + 0.88, sz + 0.14, '#6b3a24', '#5f3a34'); box(sx - 0.26, y, sz - 0.04, sx + 0.26, y + 0.07, sz + 0.2, '#5f3a34', '#4a2a1c', '#8a5a38');
+      ctx.fillStyle = '#6b3a24'; ctx.beginPath(); ctx.moveTo(X - s * 0.34, Y + s * 0.06); ctx.lineTo(X + s * 0.34, Y + s * 0.06); ctx.lineTo(X + s * 0.28, Y - s * 0.2); ctx.lineTo(X - s * 0.28, Y - s * 0.2); ctx.fill();
+      ctx.fillStyle = '#fff2cc'; ctx.beginPath(); ctx.moveTo(X, Y + s * 0.02); ctx.quadraticCurveTo(X - s * 0.14, Y - s * 0.05, X - s * 0.28, Y + s * 0.02); ctx.lineTo(X - s * 0.24, Y - s * 0.2); ctx.quadraticCurveTo(X - s * 0.12, Y - s * 0.26, X, Y - s * 0.19); ctx.quadraticCurveTo(X + s * 0.12, Y - s * 0.26, X + s * 0.24, Y - s * 0.2); ctx.lineTo(X + s * 0.28, Y + s * 0.02); ctx.quadraticCurveTo(X + s * 0.14, Y - s * 0.05, X, Y + s * 0.02); ctx.fill();
+      ctx.strokeStyle = '#a4714c'; ctx.lineWidth = Math.max(0.8, s * 0.012); ctx.beginPath(); ctx.moveTo(X, Y + s * 0.02); ctx.lineTo(X, Y - s * 0.19); for (i = 0; i < 4; i++) { ctx.moveTo(X - s * 0.21, Y - s * (0.02 + i * 0.045)); ctx.lineTo(X - s * 0.05, Y - s * (0.03 + i * 0.045)); ctx.moveTo(X + s * 0.05, Y - s * (0.03 + i * 0.045)); ctx.lineTo(X + s * 0.21, Y - s * (0.02 + i * 0.045)); } ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; glow(X, Y - s * 0.12, s * 1.5, '255,196,104', 0.5 * stacks()); ctx.globalCompositeOperation = 'source-over';
+    }
   }
   function pot(x, z, s0) {
     if (!vis(z)) return; var s = PS(z) * s0, X = PX(x, z), Y = PY(0, z), i;
@@ -554,34 +605,48 @@
     pot(2.6, 3.4, 1.0);
   }
 
-  // ------------------------------------------------------------------ the tree (drawn in the plane z = TZ, metres)
-  var TREE = null;
+  // ------------------------------------------------------------------ the tree
+  // It has its own units: 1 unit = the distance between two tiers, T.k room metres. TX/TY/TS turn them into pixels, either
+  // through the camera of the room or (TV set) straight onto the canvas the tree is painted on once: that picture is
+  // then only moved and scaled, so dragging costs two drawImage and the lanterns.
+  var TREE = null, TV = null, WOOD = null, ST = {};
+  function TX(x) { return TV ? (x - TV.x0) * TV.s : PX(x * TREE.k, TZ); }
+  function TY(y) { return TV ? (TV.y1 - y) * TV.s : PY(y * TREE.k, TZ); }
+  function TS() { return TV ? TV.s : PS(TZ) * TREE.k; }
   function branches() { var s = SK(); return (s && s.branches) || []; }
+  function branchOf(id) { var b = branches(), i; for (i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; }
   function nodeList() { var s = SK(); return (s && s.nodes) || []; }
   function nodeOf(id) { var n = nodeList(); for (var i = 0; i < n.length; i++) if (n[i].id === id) return n[i]; return null; }
-  function status(id) { try { return SK().status(id); } catch (e) { return { rank: 0, max: 1, state: 'locked', can: false, cost: 1, now: null, next: null, reason: null }; } }
+  function status(id) { if (ST[id]) return ST[id]; try { return (ST[id] = SK().status(id)); } catch (e) { return { rank: 0, max: 1, state: 'locked', can: false, cost: 1, now: null, next: null, reason: null }; } }   // kept until something is learned (render() clears it)
+  function branchMax(id) { var m = 0; nodeList().forEach(function (n) { if (n.branch === id) m += n.max * n.cost; }); return m; }
   function portrait() { return ui.W < ui.H; }
+  // where each branch leaves the trunk and where its seven tiers sit (right side; the left one is mirrored)
+  var SLOT = { guida: [-1, 0], officina: [1, 0], lingua: [-1, 1], cuore: [1, 1], cielo: [-1, 2], isola: [1, 2] };
+  var WAY = {
+    l: [[[0, 1.5], [1.75, 2.05], [2.95, 1.98], [4.1, 2.0], [5.25, 2.1], [6.35, 2.25], [7.45, 2.5], [8.5, 2.85]],
+      [[0, 3.1], [1.5, 4.4], [2.6, 4.95], [3.7, 5.4], [4.8, 5.8], [5.9, 6.15], [7.0, 6.4], [8.15, 6.55]],
+      [[0, 4.5], [0.75, 5.9], [1.35, 6.95], [1.95, 7.95], [2.75, 8.75], [3.75, 9.35], [4.85, 9.7], [6.05, 9.85]]],
+    p: [[[0, 0.95], [2.2, 1.35], [3.15, 2.45], [3.4, 3.55], [3.35, 4.6], [3.3, 5.65], [3.2, 6.7], [3.05, 7.75]],
+      [[0, 2.1], [1.0, 3.35], [1.2, 4.3], [1.2, 5.2], [1.2, 6.1], [1.25, 7.1], [1.3, 8.1], [1.35, 9.1]],
+      [[0, 8.8], [0.7, 9.95], [1.35, 10.85], [2.05, 11.65], [2.7, 12.5], [3.1, 13.45], [2.7, 14.4], [1.5, 14.95]]]
+  };
   function layout() {
     var P = portrait(), key = (P ? 'p' : 'l') + nodeList().length;
     if (TREE && TREE.key === key) return TREE;
-    // branch slots: 0 outer left, 1 inner left, 2 inner right, 3 outer right
-    var T = { key: key, pos: {}, limbs: [], sign: {}, box: {}, trunk: P ? [[0.05, 0], [-0.08, 1.2], [0.07, 2.7], [-0.03, 4.55]] : [[0.06, 0], [-0.06, 1.0], [0.05, 2.0], [0, 3.0]] };
+    var T = { key: key, k: P ? 0.455 : 0.52, pos: {}, limbs: [], sign: {}, box: {}, view: P ? { x0: -4.25, x1: 4.25, y0: 0, y1: 15.4 } : { x0: -9.1, x1: 9.1, y0: 0, y1: 10.5 },
+      rect: P ? { x0: -4.9, x1: 4.9, y0: -0.6, y1: 16.1 } : { x0: -9.9, x1: 9.9, y0: -0.6, y1: 11.3 },
+      trunk: P ? [[0.1, 0], [-0.12, 1.6], [0.12, 4.0], [-0.08, 6.6], [0, 8.95]] : [[0.1, 0], [-0.12, 1.4], [0.1, 2.9], [0, 4.65]] };
     branches().forEach(function (b, i) {
-      var dir = i < 2 ? -1 : 1, outer = i === 0 || i === 3, c = [], t, sp;
-      for (t = 1; t <= 4; t++) {
-        if (P) c.push([dir * (t === 4 ? 1.12 : 1.2), (outer ? 1.66 : 5.24) + (t - 1) * 0.78 - (t === 4 ? 0.02 : 0)]);
-        else c.push(outer ? [dir * (1.62 + (t - 1) * 0.98), 2.38 + [0, 0.06, 0.16, 0.24][t - 1]] : [dir * (1.2 + (t - 1) * 0.3), 3.95 + (t - 1) * 0.93]);
-      }
-      sp = P ? 0.68 : 0.76;
+      var q = SLOT[b.id] || [i % 2 ? 1 : -1, 1], way = WAY[P ? 'p' : 'l'][q[1]].map(function (c) { return [c[0] * q[0], c[1]]; }), x0 = 99, x1 = -99, y0 = 99, y1 = -99;
+      T.limbs.push({ b: b.id, p: way, w: q[1] === 2 ? 0.4 : 0.46, row: q[1] });
       nodeList().forEach(function (n) {
         if (n.branch !== b.id) return;
-        var q = c[clamp(n.tier, 1, 4) - 1], s = n.side || 0;
-        T.pos[n.id] = (P || !outer) ? [q[0] + s * sp, q[1] + (s ? -0.05 : 0.05)] : [q[0] + (s ? 0 : dir * 0.05), q[1] + s * sp];
+        var t = clamp(n.tier, 1, 7), c = way[t], d = way[Math.min(7, t + 1)], a = way[t - 1], dx = d[0] - a[0], dy = d[1] - a[1], l = Math.sqrt(dx * dx + dy * dy) || 1, sp = (P ? 0.6 : (q[1] === 2 ? 0.66 : 0.72)) * (n.side || 0);
+        T.pos[n.id] = [c[0] - dy / l * sp * q[0], c[1] + dx / l * sp * q[0]];
+        x0 = Math.min(x0, T.pos[n.id][0]); x1 = Math.max(x1, T.pos[n.id][0]); y0 = Math.min(y0, T.pos[n.id][1]); y1 = Math.max(y1, T.pos[n.id][1]);
       });
-      var start = P ? (outer ? [0, 1.05] : [0, 4.45]) : (outer ? [0, 1.75] : [0, 2.85]);
-      T.limbs.push({ b: b.id, p: [start].concat(c), w: outer ? 0.26 : 0.24 });
-      T.sign[b.id] = P ? [dir * 1.2, (outer ? 1.66 : 5.24) - 0.64] : (outer ? [dir * 3.1, 1.12] : [dir * 4.3, 5.0]);
-      T.box[b.id] = P ? [dir * 1.2, (outer ? 1.66 : 5.24) + 1.08, 2.3, 3.4] : (outer ? [dir * 3.02, 2.35, 4.2, 3.05] : [dir * 1.62, 5.17, 3.3, 4.2]);
+      T.box[b.id] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 + 1.5, y1 - y0 + 1.7];
+      T.sign[b.id] = P ? [[3.35, 1.55], [0.93, 2.2], [3.2, 9.6]][q[1]] : [[8.4, 0.9], [7.5, 4.45], [5.9, 8.4]][q[1]]; T.sign[b.id] = [T.sign[b.id][0] * q[0], T.sign[b.id][1]];
     });
     return (TREE = T);
   }
@@ -591,20 +656,26 @@
     return [k(0), k(1)];
   }
   function limb(p, w0, w1, col, hi) {
-    var n = 26, s = PS(TZ), i, a, L = [], R = [];
+    var n = 40, s = TS(), i, a, L = [], R = [];
     for (i = 0; i <= n; i++) {
-      a = spline(p, i / n); var b = spline(p, Math.min(1, i / n + 0.01)), c = spline(p, Math.max(0, i / n - 0.01)), dx = b[0] - c[0], dy = b[1] - c[1], l = Math.sqrt(dx * dx + dy * dy) || 1, w = lerp(w0, w1, Math.pow(i / n, 0.8)) / 2 * (1 + 0.08 * Math.sin(i * 1.9));
-      L.push([PX(a[0] - dy / l * w, TZ), PY(a[1] + dx / l * w, TZ)]); R.push([PX(a[0] + dy / l * w, TZ), PY(a[1] - dx / l * w, TZ)]);
+      a = spline(p, i / n); var b = spline(p, Math.min(1, i / n + 0.01)), c = spline(p, Math.max(0, i / n - 0.01)), dx = b[0] - c[0], dy = b[1] - c[1], l = Math.sqrt(dx * dx + dy * dy) || 1, w = lerp(w0, w1, Math.pow(i / n, 0.7)) / 2 * (1 + 0.09 * Math.sin(i * 1.9));
+      L.push([TX(a[0] - dy / l * w), TY(a[1] + dx / l * w)]); R.push([TX(a[0] + dy / l * w), TY(a[1] - dx / l * w)]);
     }
-    ctx.fillStyle = col; ctx.beginPath(); L.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); R.reverse().forEach(function (q) { ctx.lineTo(q[0], q[1]); }); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = hi; ctx.lineWidth = Math.max(0.8, s * w0 * 0.16); ctx.beginPath(); L.forEach(function (q, k) { var r = R[n - k], x = lerp(q[0], r[0], 0.8), y = lerp(q[1], r[1], 0.8); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
-    ctx.strokeStyle = 'rgba(52,24,52,.6)'; ctx.lineWidth = Math.max(0.8, s * w0 * 0.24); ctx.beginPath(); L.forEach(function (q, k) { var r = R[n - k], x = lerp(q[0], r[0], 0.2), y = lerp(q[1], r[1], 0.2); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+    function line(col2, wd, u) { ctx.strokeStyle = col2; ctx.lineWidth = Math.max(0.8, wd); ctx.beginPath(); for (var k = 0; k <= n; k++) { var x = lerp(L[k][0], R[k][0], u), y = lerp(L[k][1], R[k][1], u); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.fillStyle = col; ctx.beginPath(); L.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); for (i = n; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath(); ctx.fill();
+    line('rgba(52,24,52,.6)', s * w0 * 0.24, p[1][0] < p[0][0] ? 0.82 : 0.2); line(hi, s * w0 * 0.15, p[1][0] < p[0][0] ? 0.2 : 0.8);
+    for (i = 3; i < n - 6; i += 4) {                    // bark: short strokes along the wood
+      var q0 = L[i], q1 = R[i], r0 = L[i + 3], r1 = R[i + 3], u0 = 0.3 + 0.4 * hash(i, w0 * 9); ctx.strokeStyle = i % 8 < 4 ? 'rgba(48,24,34,.55)' : 'rgba(240,184,112,.4)'; ctx.lineWidth = Math.max(0.6, s * w0 * 0.05); ctx.beginPath(); ctx.moveTo(lerp(q0[0], q1[0], u0), lerp(q0[1], q1[1], u0)); ctx.lineTo(lerp(r0[0], r1[0], u0 + 0.08), lerp(r0[1], r1[1], u0 + 0.08)); ctx.stroke();
+    }
   }
-  // a clump of leaves, baked: tone 0 dark, 1 mid, 2 sunlit
-  function leafTex(tone, seed) {
-    var k = 'l' + tone + seed; if (TEX[k]) return TEX[k];
+  // a clump of leaves, baked: tone 0 dark, 1 mid, 2 sunlit; every branch has leaves of its own colour
+  var LEAF = { lingua: [['#2f5f6a', '#3f7d7c', '#28485e', '#5f9a86'], ['#6fae9c', '#a5cfa0', '#4f93a0', '#dfe6a0']], guida: [['#6b6a2c', '#8c7a34', '#4c5a34', '#a98a3a'], ['#d8a83c', '#f0cc62', '#b0862f', '#ffe49a']], officina: [['#7a4a34', '#8f5a3a', '#54443a', '#a8683e'], ['#cf8248', '#e8a864', '#a85c36', '#f6cf90']],
+    cuore: [['#6e3440', '#8a4348', '#3f4a3c', '#a2524a'], ['#d0605c', '#ea9078', '#8f8a44', '#f6c49a']], cielo: [['#4a4a72', '#5f5a8a', '#34466a', '#7a6c9c'], ['#9a86c4', '#c3a8dc', '#7a8ac0', '#ecd4ec']], isola: [['#2f6640', '#4a7d3c', '#28544a', '#6b933f'], ['#7da23c', '#a8b848', '#5c8a3c', '#e0cf62']] };
+  function leafTex(tone, seed, b) {
+    var k = 'l' + tone + seed + (tone ? b : ''); if (TEX[k]) return TEX[k];
     var cv = mk(190, 170), c = cv.getContext('2d'); if (!c) return cv;
-    var PAL = [['#1c3f3c', '#24503f', '#23324a', '#2f5e3c'], ['#2f6640', '#4a7d3c', '#28544a', '#6b933f'], ['#7da23c', '#a8b848', '#5c8a3c', '#e0cf62']][tone];
+    var PAL = tone ? (LEAF[b] || LEAF.isola)[tone - 1] : ['#1c3f3c', '#24503f', '#23324a', '#2f5e3c'];
     for (var i = 0; i < 230; i++) {
       var a = hash(seed * 31 + tone, i) * TAU, r = Math.sqrt(hash(seed * 13 + tone, i + 500)), x = 95 + Math.cos(a) * r * 76, y = 85 + Math.sin(a) * r * 62, l = 9 + 7 * hash(i, seed), rot = hash(i, seed + 7) * TAU;
       c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = PAL[(hash(i, 2) * 4) | 0]; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.52, l, 0); c.quadraticCurveTo(0, l * 0.52, -l, 0); c.fill();
@@ -612,76 +683,115 @@
     }
     return (TEX[k] = cv);
   }
-  function clump(x, y, r, tone, seed, a) { var s = PS(TZ) * r, X = PX(x, TZ), Y = PY(y, TZ); ctx.globalAlpha = a == null ? 1 : a; ctx.drawImage(leafTex(tone, seed % 5), X - s, Y - s * 0.9, s * 2, s * 1.8); ctx.globalAlpha = 1; }
-  function drawTree(noNew) {
-    if (!vis(TZ)) return;
-    var T = layout(), s = PS(TZ), i, P = portrait(), night = LT.star, total = 0;
-    // shadow and roots
-    ctx.fillStyle = 'rgba(40,30,20,.28)'; ctx.beginPath(); ctx.ellipse(PX(0.2, TZ), PY(0, TZ), s * 2.1, s * 0.3, 0, 0, TAU); ctx.fill();
+  function clump(x, y, r, tone, seed, a, b) { var s = TS() * r; ctx.globalAlpha = a == null ? 1 : a; ctx.drawImage(leafTex(tone, seed % 3, b), TX(x) - s, TY(y) - s * 0.9, s * 2, s * 1.8); ctx.globalAlpha = 1; }
+  // small things hanging in the branches, so each one is recognised at once: letters, pennants, cogs, pomegranates, moons, prickly pears
+  function charm(b, x, y, i) {
+    var s = TS() * (0.8 + 0.4 * hash(i, 77)), X = TX(x), Y = TY(y), l = s * (0.16 + 0.2 * hash(i, 78)), q = s * 0.105, k;
+    ctx.strokeStyle = 'rgba(60,34,30,.9)'; ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y + l); ctx.stroke(); Y += l + q;
+    if (b === 'lingua') { ctx.save(); ctx.translate(X, Y); ctx.rotate((hash(i, 79) - 0.5) * 0.5); ctx.fillStyle = '#4a2a2c'; ctx.fillRect(-q * 0.88, -q * 1.02, q * 1.8, q * 2.1); ctx.fillStyle = '#f6e6c0'; ctx.fillRect(-q * 0.8, -q, q * 1.6, q * 1.9); ctx.fillStyle = '#a03a2c'; ctx.font = '400 ' + (q * 1.6).toFixed(1) + 'px "Russo One", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('AĦBÑCÜDÈ'.charAt(i % 8), 0, q * 0.55); ctx.restore(); }
+    else if (b === 'guida') { for (k = 0; k < 2; k++) { ctx.fillStyle = ['#d0602c', '#f3cf6a', '#2f6f74'][(i + k) % 3]; ctx.beginPath(); ctx.moveTo(X, Y - q + k * q * 1.3); ctx.lineTo(X + q * 1.9, Y - q * 0.4 + k * q * 1.3); ctx.lineTo(X, Y + q * 0.2 + k * q * 1.3); ctx.fill(); } }
+    else if (b === 'officina') { ctx.fillStyle = i % 2 ? '#8a6a4c' : '#c98a3c'; for (k = 0; k < 8; k++) { ctx.save(); ctx.translate(X, Y); ctx.rotate(k * TAU / 8); ctx.fillRect(-q * 0.2, -q * 1.15, q * 0.4, q * 0.5); ctx.restore(); } ctx.beginPath(); ctx.arc(X, Y, q * 0.8, 0, TAU); ctx.fill(); ctx.fillStyle = '#3a2430'; ctx.beginPath(); ctx.arc(X, Y, q * 0.34, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,226,160,.8)'; ctx.lineWidth = q * 0.16; ctx.beginPath(); ctx.arc(X, Y, q * 0.68, -1.6, 0.1); ctx.stroke(); }
+    else if (b === 'cuore') { ctx.fillStyle = '#8f2c30'; ctx.beginPath(); ctx.arc(X, Y, q, 0, TAU); ctx.fill(); ctx.fillStyle = '#d8503f'; ctx.beginPath(); ctx.arc(X + q * 0.2, Y - q * 0.15, q * 0.66, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffb98a'; ctx.beginPath(); ctx.arc(X + q * 0.42, Y - q * 0.4, q * 0.22, 0, TAU); ctx.fill(); ctx.fillStyle = '#8f2c30'; ctx.beginPath(); ctx.moveTo(X - q * 0.4, Y + q * 1.4); ctx.lineTo(X, Y + q * 0.8); ctx.lineTo(X + q * 0.4, Y + q * 1.4); ctx.fill(); }
+    else if (b === 'cielo') { ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); if (i % 2) { ctx.arc(X, Y, q, 0.6, 5.2); ctx.quadraticCurveTo(X - q * 0.2, Y, X + Math.cos(0.6) * q, Y + Math.sin(0.6) * q); } else for (k = 0; k < 10; k++) { var a = k * TAU / 10 - Math.PI / 2, r = k % 2 ? q * 0.48 : q * 1.15; if (k) ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); else ctx.moveTo(X, Y - r); } ctx.fill(); }
+    else { ctx.fillStyle = i % 2 ? '#d9763c' : '#c2405a'; ctx.beginPath(); ctx.ellipse(X, Y, q * 0.75, q * 1.1, 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,220,150,.85)'; for (k = 0; k < 4; k++) ctx.fillRect(X + (hash(i, k) - 0.5) * q, Y + (hash(k, i) - 0.5) * q * 1.4, Math.max(1, q * 0.15), Math.max(1, q * 0.15)); }
+  }
+  function lushOf(id) { var p = 0; try { p = SK().branchPoints(id); } catch (e) { } return clamp(p / 16, 0, 1); }
+  function paintTree(skip) {                           // everything of the tree that does not move
+    var T = layout(), s = TS(), i, W2 = 2.3, X = TX(0), Y = TY(0), q, k;
+    // the bed: a ring of limestone with dark earth, so the tree stands on something wherever the view is
+    ctx.fillStyle = 'rgba(44,24,44,.35)'; ctx.beginPath(); ctx.ellipse(X, Y + s * 0.2, s * W2 * 1.12, s * 0.36, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7a5a52'; ctx.beginPath(); ctx.ellipse(X, Y + s * 0.12, s * W2, s * 0.32, 0, 0, TAU); ctx.fill();
+    for (i = 0; i < 15; i++) { var a0 = Math.PI * (i / 15), a1 = Math.PI * ((i + 0.9) / 15); ctx.fillStyle = ['#e0bd86', '#cfa56e', '#edd09a', '#b98c62'][(hash(i, 5) * 4) | 0]; ctx.beginPath(); ctx.moveTo(X + Math.cos(a0) * s * W2, Y + Math.sin(a0) * s * 0.3); ctx.lineTo(X + Math.cos(a1) * s * W2, Y + Math.sin(a1) * s * 0.3); ctx.lineTo(X + Math.cos(a1) * s * W2 * 0.985, Y + Math.sin(a1) * s * 0.3 + s * 0.19); ctx.lineTo(X + Math.cos(a0) * s * W2 * 0.985, Y + Math.sin(a0) * s * 0.3 + s * 0.19); ctx.fill(); }
+    ctx.fillStyle = '#f3dcaa'; ctx.beginPath(); ctx.ellipse(X, Y, s * W2, s * 0.3, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#4a3230'; ctx.beginPath(); ctx.ellipse(X, Y + s * 0.01, s * W2 * 0.9, s * 0.235, 0, 0, TAU); ctx.fill();
+    for (i = 0; i < 46; i++) { var gx = (hash(i, 31) * 2 - 1) * W2 * 0.82, gy = Y + s * 0.12 * (hash(i, 32) - 0.4), gl = s * (0.12 + 0.2 * hash(i, 33)); ctx.strokeStyle = ['#5d8a45', '#87ab58', '#3f6b48', '#c9b45a'][i % 4]; ctx.lineWidth = Math.max(0.7, s * 0.02); ctx.beginPath(); ctx.moveTo(X + gx * s, gy); ctx.quadraticCurveTo(X + gx * s, gy - gl * 0.7, X + gx * s + (hash(i, 34) - 0.5) * gl * 1.3, gy - gl); ctx.stroke(); }
     // back foliage: dark mass that carries the crown even while nothing is learned
-    var lush = {};
-    branches().forEach(function (b) { var pts = 0; try { pts = SK().branchPoints(b.id); } catch (e) { } lush[b.id] = clamp(pts / 9, 0, 1); total += pts; });
     T.limbs.forEach(function (L, j) {
-      for (i = 0; i < 9; i++) {
-        var q = spline(L.p, 0.24 + i * 0.095), k = j * 20 + i;
-        clump(q[0] + (hash(k, 1) - 0.5) * 1.1, q[1] + 0.12 + (hash(k, 2) - 0.5) * 0.9, 0.62 + 0.3 * hash(k, 3), 0, k, 0.85);
-      }
+      for (i = 0; i < 20; i++) { q = spline(L.p, 0.2 + i * 0.042); k = j * 20 + i; clump(q[0] + (hash(k, 1) - 0.5) * 1.5, q[1] + 0.1 + (hash(k, 2) - 0.5) * 1.35, 0.72 + 0.4 * hash(k, 3), 0, k, 0.88); }
     });
+    for (i = 0; i < 14; i++) { q = spline(T.trunk, 0.55 + 0.45 * hash(i, 41)); clump(q[0] + (hash(i, 42) - 0.5) * 2.2, q[1] + 0.3 + (hash(i, 43) - 0.3) * 1.2, 0.8, 0, i, 0.85); }
     // wood
-    limb(T.trunk, 0.62, 0.24, '#5f4029', '#d99a56');
-    limb([[-0.55, -0.05], [-0.25, 0.08], [-0.02, 0.55]], 0.08, 0.3, '#5f4029', '#c08448'); limb([[0.65, -0.05], [0.3, 0.1], [0.06, 0.6]], 0.08, 0.3, '#573a25', '#c08448');
-    T.limbs.forEach(function (L) { limb(L.p, L.w, 0.05, '#654529', '#dd9f58'); });
+    limb(T.trunk, 1.15, 0.42, '#5f4029', '#d99a56');
+    [[[-1.35, -0.06], [-0.7, 0.1], [-0.2, 0.9]], [[1.45, -0.06], [0.75, 0.12], [0.24, 1]], [[-0.55, -0.12], [-0.35, 0.15], [-0.1, 0.8]], [[0.7, -0.12], [0.4, 0.2], [0.1, 0.9]]].forEach(function (r, j) { limb(r, 0.12, 0.5, j % 2 ? '#573a25' : '#654529', '#c08448'); });
+    T.limbs.forEach(function (L) { limb(L.p, L.w, 0.07, '#654529', '#dd9f58'); });
     // leaves of the branches: more and brighter with every point
     T.limbs.forEach(function (L, j) {
-      var n = 5 + Math.round(13 * lush[L.b]);
-      for (i = 0; i < n; i++) {
-        var q = spline(L.p, 0.2 + 0.8 * hash(j, i + 60)), k = j * 40 + i;
-        clump(q[0] + (hash(k, 11) - 0.5) * 1.5, q[1] + 0.1 + (hash(k, 12) - 0.5) * 1.25, 0.3 + 0.26 * hash(k, 13), hash(k, 14) < 0.35 + lush[L.b] * 0.5 ? 2 : 1, k, 0.92);
-      }
+      var lu = lushOf(L.b), n = 12 + Math.round(26 * lu);
+      for (i = 0; i < n; i++) { q = spline(L.p, 0.16 + 0.84 * hash(j, i + 60)); k = j * 40 + i; clump(q[0] + (hash(k, 11) - 0.5) * 1.75, q[1] + 0.08 + (hash(k, 12) - 0.5) * 1.55, 0.36 + 0.3 * hash(k, 13), hash(k, 14) < 0.3 + lu * 0.5 ? 2 : 1, k, 0.92, L.b); }
+      for (i = 0; i < 9; i++) { q = spline(L.p, 0.2 + i * 0.095); charm(L.b, q[0] + (hash(i, j + 90) - 0.5) * 0.9, q[1] + (hash(i, j + 95) - 0.5) * 1.1, i + j * 9); }
     });
-    if (night) { ctx.fillStyle = 'rgba(8,16,44,.30)'; }
-    // twigs = the requirements: from the needed node (or the limb) to the node
+    // twigs = the requirements inside a branch; a need in another branch hangs over as a rope with small lamps
     nodeList().forEach(function (n) {
-      var p = T.pos[n.id]; if (!p) return; var st = status(n.id), from = [], L = null;
-      T.limbs.forEach(function (l) { if (l.b === n.branch) L = l; });
-      (n.need || []).forEach(function (id) { if (T.pos[id]) from.push([T.pos[id], status(id).rank > 0]); });
-      if (!from.length && L) from.push([L.p[0][1] ? spline(L.p, 0.12) : L.p[0], true]);
-      from.forEach(function (f) {
-        var on = f[1] && st.rank > 0, half = f[1] && st.rank === 0, x0 = PX(f[0][0], TZ), y0 = PY(f[0][1], TZ), x1 = PX(p[0], TZ), y1 = PY(p[1], TZ), mx = (x0 + x1) / 2 + (y1 - y0) * 0.10, my = (y0 + y1) / 2 - (x1 - x0) * 0.10;
-        [[0.105, 'rgba(24,14,6,.75)'], [0.062, on ? '#ffd257' : (half ? '#e39a35' : '#7a6a58')]].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = Math.max(1, s * w[0]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); });
-      });
+      var p0 = T.pos[n.id]; if (!p0) return; var st = status(n.id), from = [], L = null; T.limbs.forEach(function (l) { if (l.b === n.branch) L = l; });
+      (n.need || []).forEach(function (id) { if (!T.pos[id]) return; if (nodeOf(id).branch !== n.branch) rope(T.pos[id], p0, 0.55, status(id).rank > 0 ? '#ffd257' : '#8a7058'); else from.push([T.pos[id], status(id).rank > 0]); });
+      if (!from.length && L && n.tier === 1) from.push([spline(L.p, 0.045), true]);
+      from.forEach(function (f) { twig(f[0], p0, f[1] && st.rank > 0 && n.id !== skip ? '#ffd257' : (f[1] ? '#e39a35' : '#7a6a58')); });
     });
     // blossoms around learned nodes, in the colour of the branch
-    nodeList().forEach(function (n, j) {
-      var p = T.pos[n.id], st = status(n.id); if (!p || !st.rank || (noNew && ui.grow && ui.grow.id === n.id)) return;
-      blossom(p, n, st.rank, j, 1);
-    });
+    nodeList().forEach(function (n, j) { var st = status(n.id); if (T.pos[n.id] && st.rank && n.id !== skip) blossom(T.pos[n.id], n, st.rank, j, 1); });
+  }
+  function twig(a, b, col) {
+    var s = TS(), x0 = TX(a[0]), y0 = TY(a[1]), x1 = TX(b[0]), y1 = TY(b[1]), mx = (x0 + x1) / 2 + (y1 - y0) * 0.10, my = (y0 + y1) / 2 - (x1 - x0) * 0.10; ctx.lineCap = 'round';
+    [[0.115, 'rgba(34,16,20,.8)'], [0.07, col], [0.022, 'rgba(255,244,200,.5)']].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = Math.max(1, s * w[0]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); });
+  }
+  function ropeAt(a, b, u) { var d = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * Math.min(1.1, 0.12 * d)]; }
+  function rope(a, b, al, col, t) {
+    var s = TS(), i, q, d = Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2)), n = Math.max(3, Math.round(d / 0.8)); ctx.globalAlpha = al; ctx.lineCap = 'round';
+    [[0.05, '#2c161c'], [0.026, '#c99a62']].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = Math.max(0.9, s * w[0]); ctx.beginPath(); for (i = 0; i <= 24; i++) { q = ropeAt(a, b, i / 24); if (i) ctx.lineTo(TX(q[0]), TY(q[1])); else ctx.moveTo(TX(q[0]), TY(q[1])); } ctx.stroke(); });
+    for (i = 1; i < n; i++) { q = ropeAt(a, b, i / n); var X = TX(q[0]), Y = TY(q[1]) + s * 0.07, on = t == null ? 1 : 0.55 + 0.45 * Math.sin(t * 5 - i * 1.1); ctx.fillStyle = '#2c161c'; ctx.beginPath(); ctx.arc(X, Y, s * 0.062, 0, TAU); ctx.fill(); ctx.globalAlpha = al * on; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, s * 0.045, 0, TAU); ctx.fill(); ctx.globalAlpha = al; }
+    ctx.globalAlpha = 1;
   }
   function blossom(p, n, rank, seed, k) {
-    var s = PS(TZ), b = null, i; branches().forEach(function (x) { if (x.id === n.branch) b = x; });
-    clump(p[0], p[1] + 0.05, 0.56 * k, 2, seed, 0.95);
+    var s = TS(), b = branchOf(n.branch), i;
+    clump(p[0], p[1] + 0.05, 0.6 * k, 2, seed, 0.95, n.branch);
     for (i = 0; i < 3 + rank * 3; i++) {
-      var a = hash(seed, i) * TAU, r = 0.36 + 0.18 * hash(seed + 5, i), X = PX(p[0] + Math.cos(a) * r * k, TZ), Y = PY(p[1] + 0.05 + Math.sin(a) * r * 0.85 * k, TZ), q = s * 0.05 * k;
+      var a = hash(seed, i) * TAU, r = 0.38 + 0.18 * hash(seed + 5, i), X = TX(p[0] + Math.cos(a) * r * k), Y = TY(p[1] + 0.05 + Math.sin(a) * r * 0.85 * k), q = s * 0.05 * k;
       ctx.fillStyle = (b && b.color) || '#ffd257'; for (var j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(X + Math.cos(j * TAU / 5) * q, Y + Math.sin(j * TAU / 5) * q, q * 0.8, 0, TAU); ctx.fill(); }
       ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(X, Y, q * 0.7, 0, TAU); ctx.fill();
     }
   }
+  // the painted tree on its own canvas (at most ~5 million pixels: an old phone keeps that easily)
+  function onWood(fn) { var keep = ctx, T = layout(); ctx = WOOD.cv.getContext('2d'); if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); TV = { x0: T.rect.x0, y1: T.rect.y1, s: WOOD.s }; try { fn(); } finally { TV = null; } } ctx = keep; }
+  function woodKey() { return layout().key + lightName() + nodeList().map(function (n) { return status(n.id).rank; }).join(''); }
+  function wood() {
+    var T = layout(), g = ui.grow, key = woodKey();
+    if (WOOD && (WOOD.key === key || (g && WOOD.key.indexOf(T.key) === 0))) return WOOD;   // a leaf that is just growing is stamped on at the end
+    var R = T.rect, w = R.x1 - R.x0, h = R.y1 - R.y0, s = Math.min(170, Math.sqrt(5e6 / (w * h))), old = WOOD && WOOD.cv.width === Math.round(w * s) ? WOOD.cv : null;
+    WOOD = { cv: old || mk(w * s, h * s), key: key, s: s, job: null };
+    onWood(function () {
+      ctx.clearRect(0, 0, WOOD.cv.width, WOOD.cv.height); paintTree(g && g.id);
+      var tint = { night: 'rgba(14,34,62,.40)', golden: 'rgba(214,104,40,.10)', dawn: 'rgba(196,120,120,.10)' }[lightName()]; if (tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = tint; ctx.fillRect(0, 0, WOOD.cv.width, WOOD.cv.height); ctx.globalCompositeOperation = 'source-over'; }
+    });
+    WOOD.job = later(WOOD.cv, s / 78, { seed: 5, cold: LT.star });
+    return WOOD;
+  }
+  function drawTree() { if (!vis(TZ)) return; var w = wood(), R = layout().rect, s = TS(); ctx.drawImage(w.cv, TX(R.x0), TY(R.y1), (R.x1 - R.x0) * s, (R.y1 - R.y0) * s); }
 
   // ------------------------------------------------------------------ node glyphs (24 × 24, stroked)
   var GL = {
+    feather: 'M20 4c-7 0-13 4-13 10v3M20 4c0 7-4 12-11 12M4 21l9-10', oilcan: 'M3 11h10l3 3 6-6M3 11v9h11v-6M6 11V8h4v3M21.500 12v2.500', shout: 'M4 4h16v12h-9l-5 4v-4H4zM12 7v4M12 13.300v.2', torch: 'M9 14h6l-1 7h-4zM12 2c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 2-3 4-7z',
     book: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', bubble: 'M4 5h16v11h-9l-5 4v-4H4zM8 9h8M8 12h5', star: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.500l6.300-.7z',
     ear: 'M7 10a5 5 0 0 1 10 0c0 4-4 4-4 8a3 3 0 0 1-5 1M10 10a2 2 0 0 1 4 0c0 2-2 2-2 4', again: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', crown: 'M4 18h16M4 18L3 8l5 4 4-7 4 7 5-4-1 10',
     wing: 'M3 17c5 1 13-1 18-11-6 0-9 2-11 4M6 14c-1-2-1-4 0-6 3 3 6 4 9 4M8 17c3 0 6-1 8-3', dash: 'M3 8h8M3 12h11M3 16h8M14 5l7 7-7 7', land: 'M4 20h16M12 3v11M7 10l5 5 5-5', combo: 'M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4M12 4l3-2M12 4l3 2', bolt: 'M13 2L5 14h6l-1 8 9-13h-7z',
     wrench: 'M20 6a5 5 0 0 1-7 6l-7 8-3-3 8-7a5 5 0 0 1 6-7l-3 3 3 3z', gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3', coin: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15 9c-1-2-6-2-6 0s6 2 6 5-5 3-6 1M12 6v12', fuel: 'M5 21V4h9v17M3 21h13M7 8h5M14 11h3v6a2 2 0 0 0 4 0V9l-3-3',
     clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2', heart: 'M12 20C4 14 3 10 4 7c2-4 7-3 8 1 1-4 6-5 8-1 1 3 0 7-8 13z', pot: 'M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM2 12h2M20 12h2M9 7c-1-2 1-2 0-4M14 7c-1-2 1-2 0-4', shield: 'M12 3l8 3c0 7-2 12-8 15-6-3-8-8-8-15z', people: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-5 3-7 6-7s6 2 6 7M14 14c4-2 8 1 8 6',
     target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v5M12 18v5M1 12h5M18 12h5', wheel: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 3v7M12 14v7M3 12h7M14 12h7', balance: 'M12 4v16M6 20h12M4 8h16M4 8l-2 6h5zM20 8l-3 6h5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
-    cross: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', drop: 'M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 3 1-2 2-4 1-8z', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3'
+    cross: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', drop: 'M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 3 1-2 2-4 1-8z', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+    coins: 'M7 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM9 14a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 10.500v1M17 2v2M17 14.500v4M9 21v1', hush: 'M4 4h16v12h-9l-5 4v-4H4zM9 7.500h6l-6 5h6', letters: 'M2 18L6 6l4 12M3.500 14h5M13 8c3 2 3 6 0 8M17 5c5 4 5 10 0 14', dragon: 'M2 16c4-1 4-6 9-6l2-5 2 4 6-1-2 4 2 3h-5c-1 4-5 5-9 4l2-3zM16 11.500v.2',
+    counter: 'M4 15l6-9v6h5l-7 9v-6zM15 5l5-1-1 5M20 4l-5 5', eye: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', shock: 'M12 2v8M8.500 7l3.500 3.500L15.500 7M3 20h18M6 16c3-2 9-2 12 0M2 13c2-1 3-2 5-2M22 13c-2-1-3-2-5-2', hourglass: 'M6 3h12M6 21h12M7 3c0 6 10 7 10 18M17 3c0 6-10 7-10 18M10 18h4',
+    magnet: 'M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4', firewheel: 'M12 10a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM12 14a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM4 13C3 9 7 8 6 4c3 1 4 3 4 5M13 7c1-1 1-3 1-5 4 3 6 6 6 11', fly: 'M12 9c-2 0-3 2-3 5s1 5 3 5 3-2 3-5-1-5-3-5zM12 5a2 2 0 1 0 0 4M12 5a2 2 0 0 1 0 4M9 11C4 9 2 4 5 4s6 4 5 6M15 11c5-2 7-7 4-7s-6 4-5 6M9 15l-4 3M15 15l4 3', hammer: 'M4 5h11v6H4zM15 6l5 2-5 2M8 11v10h3V11',
+    cup: 'M4 10h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 12h2a2 2 0 0 1 0 5h-2.500M8 7c-1-2 1-2 0-4M13 7c-1-2 1-2 0-4', lid: 'M3 16a9 8 0 0 1 18 0zM12 8V6M10 5h4M2 19h20', ember: 'M12 3c1 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4M3 20l5-2M21 20l-5-2M6 21.500h12', phoenix: 'M12 21c-2-3-2-5 0-8 2 3 2 5 0 8zM12 13C8 13 3 11 2 4c5 1 8 3 10 7 2-4 5-6 10-7-1 7-6 9-10 9zM12 8V5',
+    clap: 'M7 21c-3-3-4-6-3-8l3 3-2-8 4 5 0-7 3 8M17 21c3-3 4-6 3-8l-3 3 2-8-4 5 0-7-3 8M12 4V2M8 4L7 2M16 4l1-2', pulse: 'M2 12h4l3-7 3 14 3-10 2 3h5', net: 'M4 5c5 3 11 3 16 0M4 5v7c4 6 12 6 16 0V5M9 6.700v10M15 6.700v10M4 11c5 3 11 3 16 0', spark: 'M12 2v6M12 16v6M2 12h6M16 12h6M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3', twice: 'M6 12l6-6 6 6M6 19l6-6 6 6', wind: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7', comet: 'M16 4a4 4 0 1 0 .1 0zM13 12L4 21M11 8L3 14M17 13l-6 8', stars: 'M8 3l1.500 3.500 3.700.3-2.800 2.400.9 3.700L8 11l-3.300 1.900.9-3.700L2.800 6.800l3.700-.3zM17 12l1 2.500 2.700.2-2 1.800.6 2.600-2.300-1.400-2.300 1.400.6-2.600-2-1.800 2.700-.2z',
+    clover: 'M12 12C5 12 5 5 9 5c3 0 3 3 3 7 0-4 0-7 3-7 4 0 4 7-3 7 7 0 7 7 3 7-3 0-3-3-3-7 0 4 0 7-3 7-4 0-4-7 3-7zM12 14c0 4 2 6 4 8', bee: 'M5 14a7 4.500 0 1 0 14 0 7 4.500 0 0 0-14 0zM9.500 10.500v7M14 10.300v7.500M10 9.500C5 8 6 3 9 3.500s3 4 2 6M14 9.500c5-1.500 4-6.500 1-6s-3 4-2 6M19 14h3', honey: 'M6 9h12v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM5 5h14v4H5zM9 9v4a1.500 1.500 0 0 0 3 0V9', bird: 'M2 17l5-3c0-5 3-9 8-8 1-3 5-3 6 0l2 1-3 1c0 6-4 10-9 10-3 0-6 0-9-1zM17 7v.2M9 14c2 1 4 0 5-2M11 18v3M14 17v3', catface: 'M5 10V3l4 3h6l4-3v7c1 6-3 11-7 11S4 16 5 10zM9 11v1M15 11v1M11 15l1 1 1-1M2 14h4M18 14h4', firework: 'M12 22v-9M12 9V3M9 10L5 6M15 10l4-4M8 13H3M16 13h5M9 16l-3 3M15 16l3 3', goat: 'M7 9C2 8 2 3 6 2c-1 3 1 4 3 6M17 9c5-1 5-6 1-7 1 3-1 4-3 6M9 8h6l1 6c0 3-2 5-4 5s-4-2-4-5zM10 12v.2M14 12v.2M12 19v3', hand: 'M6 13V7a1.500 1.500 0 0 1 3 0v4V4a1.500 1.500 0 0 1 3 0v7V5a1.500 1.500 0 0 1 3 0v7V8a1.500 1.500 0 0 1 3 0v7c0 4-3 7-6 7-4 0-5-2-7-5l-2-4c1-1 2-1 3 0z',
+    palm: 'M3 20c4-3 14-3 18 0M12 18c1-5 1-8 0-11M12 7C9 4 5 6 4 9c3-1 6-1 8-2zM12 7c3-3 7-1 8 2-3-1-6-1-8-2zM12 7c0-3-3-5-6-4 2 1 5 2 6 4z', whole: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14'
   };
+  var BGL = { lingua: 'bubble', guida: 'wheel', officina: 'wrench', cuore: 'heart', cielo: 'stars', isola: 'palm' };
   var DEFG = { lingua: ['bubble', 'book', 'ear', 'again', 'star', 'sun', 'crown'], guida: ['wheel', 'wing', 'dash', 'land', 'balance', 'combo', 'crown'], officina: ['wrench', 'gear', 'fuel', 'coin', 'target', 'bolt', 'crown'], cuore: ['heart', 'pot', 'shield', 'people', 'cross', 'flame', 'crown'] };
-  var GMAP = { orecchio: 'ear', curiosa: 'sun', spinta: 'bubble', perdono: 'drop', retorica: 'flame', oro: 'clock', seconda: 'again',
+  var GMAP = { orecchio: 'ear', curiosa: 'sun', spinta: 'bubble', perdono: 'drop', retorica: 'shout', oro: 'clock', seconda: 'again',
     polso: 'balance', presa: 'wheel', atterraggio: 'land', schivata: 'dash', catena: 'combo', riflessi: 'wing', contrattempo: 'bolt',
-    risparmio: 'drop', olio: 'pot', grilletto: 'target', sconto: 'coin', serbatoio: 'fuel', rottamaio: 'gear', mani_oro: 'wrench',
-    tempra: 'shield', ricetta: 'pot', ardore: 'flame', amici: 'people', fiamma: 'sun', tasche: 'lock', cuore_malta: 'heart' };
+    risparmio: 'feather', olio: 'oilcan', grilletto: 'target', sconto: 'coin', serbatoio: 'fuel', rottamaio: 'gear', mani_oro: 'wrench',
+    tempra: 'shield', ricetta: 'pot', ardore: 'flame', amici: 'people', fiamma: 'torch', tasche: 'lock', cuore_malta: 'heart',
+    pioggia: 'coins', calma: 'hush', onda_parole: 'letters', drago: 'dragon', contraccolpo: 'counter', occhio: 'eye', onda: 'shock', fermo: 'hourglass', calamita: 'magnet', gomme: 'firewheel', mosca: 'fly', martello: 'hammer', colazione: 'cup', coperchio: 'lid', brace: 'ember', fenice: 'phoenix',
+    applauso: 'clap', brivido: 'pulse', rete: 'net', scintille: 'spark', doppio: 'twice', vento: 'wind', cometa: 'comet', stelle: 'stars', fortuna: 'clover', api: 'bee', miele: 'honey', merlo: 'bird', gatto: 'catface', fuochi: 'firework', capre: 'goat', gigante: 'hand' };
   var PC = {};
   function glyph(name, x, y, s, col, w) {
     if (typeof Path2D === 'undefined') return; var p = PC[name] || (PC[name] = new Path2D(GL[name] || GL.star));
@@ -689,44 +799,63 @@
   }
   function glyphOf(n) { if (GMAP[n.id]) return GMAP[n.id]; var b = null; branches().forEach(function (x) { if (x.id === n.branch) b = x; }); var i = b && b.nodes ? b.nodes.indexOf(n.id) : 0; return (DEFG[n.branch] || DEFG.lingua)[clamp(i, 0, 6)]; }
   function disc(x, y, r, col, sd) { var n = r < 9 ? 10 : 20; ctx.fillStyle = col; ctx.beginPath(); for (var i = 0; i < n; i++) { var a = i * TAU / n, q = r * (1 + (hash(i, sd) - 0.5) * 0.055); if (i) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.moveTo(x + q, y); } ctx.closePath(); ctx.fill(); }
-  function nodeR(n) { var s = PS(TZ); return clamp(s * (n.corona ? 0.36 : 0.285), 3, n.corona ? 42 : 32); }
+  function nodeR(n) { return clamp(TS() * (n.crown ? 0.43 : (n.corona ? 0.37 : 0.31)), 3, n.crown ? 62 : (n.corona ? 52 : 44)); }
+  // a lantern: the higher the tier, the richer its metal (ring, rivets, rays, petals, cog, star with a crown)
+  function ringShape(tier, x, y, r) {
+    var n = [0, 0, 0, 0, 0, 24, 22, 18][tier] || 0, i, a, q; if (!n) return false; ctx.beginPath();
+    for (i = 0; i < n * 2; i++) { a = i * Math.PI / n - Math.PI / 2; q = tier === 5 ? 1.13 + 0.09 * Math.abs(Math.sin(a * 4)) : (tier === 6 ? (i % 4 < 2 ? 1.27 : 1.1) : (i % 4 === 0 ? 1.42 : (i % 4 === 2 ? 1.26 : 1.12))); if (i) ctx.lineTo(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q); else ctx.moveTo(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q); }
+    ctx.closePath(); return true;
+  }
+  function paintNode(n, st, x, y, r) {
+    var b = branchOf(n.branch), bc = (b && b.color) || '#f2a81d', i, on = st.rank > 0, open = st.state === 'open', full = st.rank >= st.max, a;
+    var metal = on ? (full ? '#f0b83c' : '#d99a2c') : (st.can ? '#e8a332' : (open ? '#a8642a' : '#5b5560')), shine = on || st.can || open ? '#ffe39a' : '#9a949c', dark = '#21141c';
+    // glass: learned = lit in the colour of its branch, ready = amber, the rest dark with a trace of the colour
+    var TN = on ? [mix(bc, '#5a3a2c', 0.22), mix(bc, '#2a1430', 0.55), mix(bc, '#fff0c0', 0.22), mix(bc, '#fff6d8', 0.66)] : (st.can ? ['#d9801c', '#97441f', '#f7ac34', '#ffe08a'] : (open ? ['#6d4a2a', '#472c2c', '#8d673a', '#b98a4c'] : [mix('#3a3f4c', bc, 0.14), mix('#241f2e', bc, 0.08), mix('#4d5562', bc, 0.18), mix('#7a828c', bc, 0.2)]));
+    if (n.corona) for (i = 0; i < 12; i++) { a = i * TAU / 12 - Math.PI / 2; [[1.4, dark, 0.24], [1.32, metal, 0.17]].forEach(function (q) { ctx.fillStyle = q[1]; ctx.beginPath(); ctx.moveTo(x + Math.cos(a - q[2]) * r, y + Math.sin(a - q[2]) * r); ctx.lineTo(x + Math.cos(a) * r * q[0], y + Math.sin(a) * r * q[0]); ctx.lineTo(x + Math.cos(a + q[2]) * r, y + Math.sin(a + q[2]) * r); ctx.fill(); }); }
+    if (ringShape(n.tier, x, y, r * 1.05)) { ctx.fillStyle = dark; ctx.fill(); ringShape(n.tier, x, y, r * 0.99); ctx.fillStyle = metal; ctx.fill(); ctx.save(); ringShape(n.tier, x, y, r * 0.99); ctx.clip(); ctx.fillStyle = 'rgba(66,22,34,.42)'; ctx.beginPath(); ctx.moveTo(x - r * 1.6, y - r * 0.5); ctx.lineTo(x + r * 0.9, y + r * 1.6); ctx.lineTo(x - r * 1.6, y + r * 1.6); ctx.fill(); ctx.restore(); }
+    disc(x, y, r * 1.12, dark, n.tier + 1); disc(x, y, r * 1.03, metal, n.tier + 2);
+    ctx.strokeStyle = 'rgba(66,22,34,.5)'; ctx.lineWidth = r * 0.09; ctx.beginPath(); ctx.arc(x, y, r * 0.97, 1.4, 3.4); ctx.stroke();
+    ctx.strokeStyle = shine; ctx.lineWidth = Math.max(1, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r * 0.99, -1.5, 0.25); ctx.stroke();
+    if (n.tier === 3 || n.tier >= 6) for (i = 0; i < 8; i++) { a = i * TAU / 8 + 0.39; ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.965, y + Math.sin(a) * r * 0.965, r * 0.075, 0, TAU); ctx.fill(); ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.965 + r * 0.015, y + Math.sin(a) * r * 0.965 - r * 0.02, r * 0.045, 0, TAU); ctx.fill(); }
+    disc(x, y, r * 0.88, TN[0], n.tier + 3);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.87, 0, TAU); ctx.clip();
+    ctx.fillStyle = TN[1]; ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.5); ctx.lineTo(x - r * 0.52, y - r * 0.12); ctx.lineTo(x - r * 0.3, y + r * 0.42); ctx.lineTo(x + r * 0.22, y + r * 0.66); ctx.lineTo(x + r * 0.5, y + r); ctx.lineTo(x - r, y + r); ctx.fill();
+    ctx.fillStyle = TN[2]; ctx.beginPath(); ctx.moveTo(x - r * 0.3, y - r); ctx.lineTo(x - r * 0.12, y - r * 0.5); ctx.lineTo(x + r * 0.42, y - r * 0.3); ctx.lineTo(x + r * 0.6, y + r * 0.2); ctx.lineTo(x + r, y + r * 0.34); ctx.lineTo(x + r, y - r); ctx.fill();
+    ctx.fillStyle = TN[3]; ctx.beginPath(); ctx.moveTo(x + r * 0.1, y - r * 0.84); ctx.lineTo(x + r * 0.52, y - r * 0.62); ctx.lineTo(x + r * 0.8, y - r * 0.16); ctx.lineTo(x + r * 0.56, y - r * 0.36); ctx.lineTo(x + r * 0.2, y - r * 0.62); ctx.fill();
+    if (on) { ctx.globalCompositeOperation = 'lighter'; glow(x, y + r * 0.1, r * 0.95, '255,226,150', 0.42); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.restore();
+    glyph(glyphOf(n), x + r * 0.03, y + r * 0.05, r * 1.12, on || (!st.can && !open) ? 'rgba(24,10,20,.75)' : 'rgba(255,236,180,.35)', 4.2);
+    glyph(glyphOf(n), x, y, r * 1.12, on ? '#fff8de' : (st.can ? '#351608' : (open ? '#f3d9a6' : '#b4b6bc')), 2.3);
+    if (n.crown) { ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x - r * 0.5, y - r * 1.0); ctx.lineTo(x - r * 0.6, y - r * 1.58); ctx.lineTo(x - r * 0.24, y - r * 1.34); ctx.lineTo(x, y - r * 1.72); ctx.lineTo(x + r * 0.24, y - r * 1.34); ctx.lineTo(x + r * 0.6, y - r * 1.58); ctx.lineTo(x + r * 0.5, y - r * 1.0); ctx.fill(); ctx.fillStyle = on || st.can ? '#ffc93f' : '#8a8490'; ctx.beginPath(); ctx.moveTo(x - r * 0.42, y - r * 1.06); ctx.lineTo(x - r * 0.5, y - r * 1.44); ctx.lineTo(x - r * 0.21, y - r * 1.24); ctx.lineTo(x, y - r * 1.58); ctx.lineTo(x + r * 0.21, y - r * 1.24); ctx.lineTo(x + r * 0.5, y - r * 1.44); ctx.lineTo(x + r * 0.42, y - r * 1.06); ctx.fill(); }
+    var cx = x + r * 0.8, cy = y - r * 0.76;
+    if (st.state === 'locked') { ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(cx, cy, r * 0.36, 0, TAU); ctx.fill(); glyph('lock', cx, cy - r * 0.02, r * 0.48, '#d0c6b8', 3); }
+    if (st.can) { ctx.fillStyle = '#5a2412'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.4, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.33, 0, TAU); ctx.fill(); glyph('plus', cx, cy, r * 0.5, '#b4500e', 4.5); }
+    // ranks: small lamps on a plate below
+    var pw = r * 0.36, w = st.max * pw + r * 0.14, px = x - (st.max - 1) * pw / 2, py = y + r * 1.1; ctx.fillStyle = dark; rr(x - w / 2, py - r * 0.21, w, r * 0.42, r * 0.2); ctx.fill();
+    for (i = 0; i < st.max; i++) { ctx.fillStyle = i < st.rank ? '#ffcf4a' : '#6b5a58'; ctx.beginPath(); ctx.arc(px + i * pw, py, r * 0.125, 0, TAU); ctx.fill(); if (i < st.rank) { ctx.fillStyle = '#fff8d8'; ctx.beginPath(); ctx.arc(px + i * pw + r * 0.03, py - r * 0.035, r * 0.055, 0, TAU); ctx.fill(); } }
+  }
+  // lanterns are painted once per state and then only copied; 60 of them every frame would be too much for a phone
+  var SPR = {}, HALO = {};
+  function sprite(n, st) {
+    var R = Math.round((ui.dpr > 1 ? 74 : 44) * (n.crown ? 1.25 : 1)), k = n.id + st.state + st.rank + (st.can ? 'c' : '') + R; if (SPR[k]) return SPR[k];
+    var cv = mk(R * 3.6, R * 3.6), keep = ctx, c = cv.getContext('2d'); if (c) { ctx = c; try { paintNode(n, st, R * 1.8, R * 1.9, R); } finally { ctx = keep; } } return (SPR[k] = cv);
+  }
+  function halo(x, y, r, col, a) { var h = HALO[col]; if (!h) { h = HALO[col] = mk(96, 96); var c = h.getContext('2d'), keep = ctx; if (c) { ctx = c; glow(48, 48, 48, col, 1); ctx = keep; } } var ga = ctx.globalAlpha; ctx.globalAlpha = ga * a; ctx.drawImage(h, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = ga; }
   function drawNode(n, t) {
-    var T = layout(), p = T.pos[n.id]; if (!p || !vis(TZ)) return;
-    var st = status(n.id), x = PX(p[0], TZ), y = PY(p[1], TZ), r = nodeR(n), g, i, b = null, still = calm() || forced.still;
-    branches().forEach(function (q) { if (q.id === n.branch) b = q; }); var bc = (b && b.color) || '#f2a81d';
-    if (cam.z < 11) {                                  // seen from the reading room: small lights
-      r = Math.max(2, PS(TZ) * 0.15);
-      ctx.globalCompositeOperation = 'lighter'; glow(x, y, r * 2.4, st.rank ? '190,255,120' : (st.can ? '255,190,70' : '120,140,170'), st.rank ? 0.55 : (st.can ? 0.6 : 0.15)); ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = st.rank ? '#d8ff8c' : (st.can ? '#ffc24a' : '#6d7886'); ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, TAU); ctx.fill(); return;
-    }
-    var pulse = st.can && !still ? 0.5 + 0.5 * Math.sin(t * 3 + p[0] * 2) : 0.5, sel = ui.node === n.id;
-    if (st.can || st.rank) { ctx.globalCompositeOperation = 'lighter'; glow(x, y, r * (1.9 + 0.3 * pulse), st.rank ? '170,235,90' : '255,176,56', st.can ? 0.35 + 0.35 * pulse : 0.32); ctx.globalCompositeOperation = 'source-over'; }
-    if (n.corona) { ctx.fillStyle = st.rank ? '#ffd257' : (st.can ? '#ffb53c' : '#59626f'); for (i = 0; i < 10; i++) { var a = i * TAU / 10 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a - 0.2) * r, y + Math.sin(a - 0.2) * r); ctx.lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); ctx.lineTo(x + Math.cos(a + 0.2) * r, y + Math.sin(a + 0.2) * r); ctx.fill(); } }
-    // lantern body: metal ring and glass in brushed planes, lit from the upper right
-    var TN = st.rank ? ['#2f6a3c', '#1d4238', '#6fae3e', '#c4dc62'] : (st.can ? ['#d9801c', '#97441f', '#f7ac34', '#ffe08a'] : (st.state === 'open' ? ['#6d4a2a', '#472c2c', '#8d673a', '#b98a4c'] : ['#3a4450', '#262a3a', '#4d5a62', '#76828a']));
-    disc(x, y, r * 1.12, '#21141c', p[0]); disc(x, y, r * 1.03, st.rank ? '#d99a2c' : (st.state === 'open' ? '#a8642a' : '#5b5560'), p[1]);
-    ctx.strokeStyle = st.rank || st.state === 'open' ? '#ffdf8a' : '#8f8a8c'; ctx.lineWidth = Math.max(1, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r * 0.99, -1.5, 0.25); ctx.stroke();
-    disc(x, y, r * 0.9, TN[0], p[0] + p[1]);
-    if (r > 7) {
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.89, 0, TAU); ctx.clip();
-      ctx.fillStyle = TN[1]; ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.5); ctx.lineTo(x - r * 0.52, y - r * 0.12); ctx.lineTo(x - r * 0.3, y + r * 0.42); ctx.lineTo(x + r * 0.22, y + r * 0.66); ctx.lineTo(x + r * 0.5, y + r); ctx.lineTo(x - r, y + r); ctx.fill();
-      ctx.fillStyle = TN[2]; ctx.beginPath(); ctx.moveTo(x - r * 0.3, y - r); ctx.lineTo(x - r * 0.12, y - r * 0.5); ctx.lineTo(x + r * 0.42, y - r * 0.3); ctx.lineTo(x + r * 0.6, y + r * 0.2); ctx.lineTo(x + r, y + r * 0.34); ctx.lineTo(x + r, y - r); ctx.fill();
-      ctx.fillStyle = TN[3]; ctx.beginPath(); ctx.moveTo(x + r * 0.1, y - r * 0.84); ctx.lineTo(x + r * 0.52, y - r * 0.62); ctx.lineTo(x + r * 0.8, y - r * 0.16); ctx.lineTo(x + r * 0.56, y - r * 0.36); ctx.lineTo(x + r * 0.2, y - r * 0.62); ctx.fill();
-      ctx.restore();
-    }
-    ctx.strokeStyle = hexA(bc, st.rank || st.can ? 0.95 : 0.55); ctx.lineWidth = Math.max(1, r * 0.09); ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0.5, 2.5); ctx.moveTo(x + Math.cos(2.8) * r * 0.8, y + Math.sin(2.8) * r * 0.8); ctx.arc(x, y, r * 0.8, 2.8, 5.1); ctx.stroke();
-    glyph(glyphOf(n), x, y, r * 1.05, st.rank ? '#fff6d8' : (st.can ? '#351608' : (st.state === 'open' ? '#f3d9a6' : '#b9bcc0')), 2.5);
-    if (st.state === 'locked' && r > 15) { ctx.fillStyle = '#17120d'; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.74, r * 0.36, 0, TAU); ctx.fill(); glyph('lock', x + r * 0.78, y - r * 0.76, r * 0.46, '#c4ccd6', 3); }
-    if (st.can) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.74, r * 0.36, 0, TAU); ctx.fill(); ctx.strokeStyle = '#b45c00'; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.beginPath(); ctx.moveTo(x + r * 0.58, y - r * 0.74); ctx.lineTo(x + r * 0.98, y - r * 0.74); ctx.moveTo(x + r * 0.78, y - r * 0.94); ctx.lineTo(x + r * 0.78, y - r * 0.54); ctx.stroke(); }
-    // rank pips
-    var pw = r * 0.34, px = x - (st.max - 1) * pw * 0.62;
-    for (i = 0; i < st.max; i++) { ctx.fillStyle = '#17120d'; ctx.beginPath(); ctx.arc(px + i * pw * 1.24, y + r * 1.04, pw * 0.56, 0, TAU); ctx.fill(); ctx.fillStyle = i < st.rank ? '#ffe27a' : '#6d6254'; ctx.beginPath(); ctx.arc(px + i * pw * 1.24, y + r * 1.04, pw * 0.38, 0, TAU); ctx.fill(); }
-    if (sel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.beginPath(); ctx.arc(x, y, r * 1.32, 0, TAU); ctx.stroke(); }
+    var p = layout().pos[n.id]; if (!p || !vis(TZ)) return;
+    var st = status(n.id), x = TX(p[0]), y = TY(p[1]), r = nodeR(n), still = calm() || forced.still, far = cam.z < 11;
+    if (x < -r * 3 || y < -r * 3 || x > ui.W + r * 3 || y > ui.H + r * 3) return;
+    if (far) r = Math.max(2, TS() * 0.17);             // seen from the reading room: small lights
+    var pulse = st.can && !still ? 0.5 + 0.5 * Math.sin(t * 3 + p[0] * 2) : 0.5, col = st.rank ? rgb(branchOf(n.branch).color).join(',') : (st.can ? '255,176,56' : '120,140,170');
+    if (st.can || st.rank || far) { ctx.globalCompositeOperation = 'lighter'; halo(x, y, r * (far ? 2.4 : 2 + 0.35 * pulse), col, st.can ? 0.4 + 0.4 * pulse : (st.rank ? 0.5 : 0.15)); ctx.globalCompositeOperation = 'source-over'; }
+    if (far) { ctx.fillStyle = st.rank ? mix(branchOf(n.branch).color, '#fffbe0', 0.5) : (st.can ? '#ffc24a' : '#6d7886'); ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, TAU); ctx.fill(); return; }
+    if (ui.node === n.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.setLineDash([r * 0.5, r * 0.28]); ctx.lineDashOffset = still ? 0 : -t * r * 0.5; ctx.beginPath(); ctx.arc(x, y, r * 1.62, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.drawImage(sprite(n, st), x - r * 1.8, y - r * 1.9, r * 3.6, r * 3.6);
   }
   function drawNodes(t) {
-    var z = ui.view === 'tree' && ui.branch;           // zoomed in: the other branches step back
-    if (z) { ctx.globalAlpha = 0.34; nodeList().forEach(function (n) { if (n.branch !== z) drawNode(n, 0); }); ctx.globalAlpha = 1; }
-    nodeList().forEach(function (n) { if ((!z || n.branch === z) && !(ui.grow && ui.grow.id === n.id)) drawNode(n, t); });
+    if (stacks() > 0.3) return; var sel = ui.node && nodeOf(ui.node), T = layout();
+    if (sel && cam.z > 11) (sel.need || []).forEach(function (id) { if (T.pos[id] && nodeOf(id).branch !== sel.branch) rope(T.pos[id], T.pos[sel.id], 1, status(id).rank ? '#a9e85c' : '#ffb03a', calm() ? null : t); });   // what the chosen node needs lights up
+    nodeList().forEach(function (n) { if (!(ui.grow && ui.grow.id === n.id)) drawNode(n, t); });
   }
 
   // ------------------------------------------------------------------ the painter: brush strokes over a finished layer
@@ -885,7 +1014,10 @@
     tree: L3('L’albero', 'Der Baum', 'El árbol'), shelves: L3('Gli scaffali', 'Die Regale', 'Las estanterías'), secret: L3('Libri segreti', 'Geheime Bücher', 'Libros secretos'),
     points: L3('punti', 'Punkte', 'puntos'), level: L3('Livello', 'Level', 'Nivel'), study: L3('Studia', 'Lernen', 'Estudiar'), now: L3('Adesso', 'Jetzt', 'Ahora'), next: L3('Dopo', 'Danach', 'Después'),
     cost: L3('Costo', 'Kosten', 'Coste'), pt1: L3('1 punto', '1 Punkt', '1 punto'), rank: L3('Grado', 'Stufe', 'Grado'), full: L3('Imparato del tutto', 'Vollständig gelernt', 'Aprendido del todo'),
-    hint: L3('Tocca una lanterna', 'Tippe auf eine Laterne', 'Toca un farol'), prune: L3('Pota l’albero', 'Baum zurückschneiden', 'Podar el árbol'),
+    hint: L3('Trascina per muovere l’albero', 'Zieh, um den Baum zu bewegen', 'Arrastra para mover el árbol'),
+    whole: L3('Tutto l’albero', 'Ganzer Baum', 'Todo el árbol'), zin: L3('Più vicino', 'Näher', 'Más cerca'), zout: L3('Più lontano', 'Weiter weg', 'Más lejos'),
+    need: L3('Che cosa serve', 'Das brauchst du', 'Lo que necesitas'), inBr: L3('Punti in questo ramo', 'Punkte in diesem Ast', 'Puntos en esta rama'), have: L3('Hai', 'Du hast', 'Tienes'),
+    kind1: L3('Miglioramento', 'Verbesserung', 'Mejora'), kind2: L3('Abilità', 'Fähigkeit', 'Habilidad'), kind3: L3('Capolavoro', 'Meisterstück', 'Obra maestra'), prune: L3('Pota l’albero', 'Baum zurückschneiden', 'Podar el árbol'),
     pruneQ: L3('Riprendi tutti i punti. Costa', 'Du bekommst alle Punkte zurück. Es kostet', 'Recuperas todos los puntos. Cuesta'), pruneYes: L3('Sì, pota', 'Ja, schneiden', 'Sí, poda'), no: L3('No', 'Nein', 'No'),
     lesson: L3('Prima ripassiamo', 'Erst wiederholen wir', 'Primero repasamos'), rule: L3('La regola', 'Die Regel', 'La regla'), ready: L3('Sono pronto: 3 domande', 'Ich bin bereit: 3 Fragen', 'Estoy listo: 3 preguntas'), go: L3('Avanti', 'Weiter', 'Siguiente'),
     right: L3('Giusto!', 'Richtig!', '¡Correcto!'), wrong: L3('Non proprio.', 'Nicht ganz.', 'No exactamente.'), sol: L3('Giusto è:', 'Richtig ist:', 'Lo correcto es:'),
@@ -898,11 +1030,11 @@
   // what she says; `if` picks lines that fit, the rest is small talk
   var LINES = [
     { m: 'talk', if: function (c) { return c.level <= 2 && !c.spent; }, t: L3('Benvenuto. Qui si parla piano, anche con il casco.', 'Willkommen. Hier spricht man leise, auch mit Helm.', 'Bienvenido. Aquí se habla bajito, incluso con casco.') },
-    { m: 'sly', if: function (c) { return c.points > 0; }, t: L3('L’albero ha sete di sapere. E tu hai dei punti.', 'Der Baum dürstet nach Wissen. Und du hast Punkte.', 'El árbol tiene sed de saber. Y tú tienes puntos.') },
+    { m: 'sly', if: function (c) { return c.points > 0; }, t: L3('L’albero ha sete di sapere. Tu hai dei punti.', 'Der Baum dürstet nach Wissen. Du hast Punkte.', 'El árbol tiene sed de saber. Tú tienes puntos.') },
     { m: 'look', if: function (c) { return c.points > 3; }, t: L3('Quanti punti! Non si mettono in banca, sai?', 'So viele Punkte! Die bringt man nicht zur Bank, weißt du?', '¡Cuántos puntos! No se guardan en el banco, ¿sabes?') },
-    { m: 'talk', if: function (c) { return !c.points && c.level < 40; }, t: L3('Niente punti? Allora corri, poi torna a leggere.', 'Keine Punkte? Dann fahr, und komm danach lesen.', '¿Sin puntos? Pues corre y luego vuelve a leer.') },
+    { m: 'talk', if: function (c) { return !c.points && !c.max; }, t: L3('Niente punti? Allora corri, poi torna a leggere.', 'Keine Punkte? Dann fahr, und komm danach lesen.', '¿Sin puntos? Pues corre y luego vuelve a leer.') },
     { m: 'happy', if: function (c) { return c.spent >= 6; }, t: L3('Guarda che foglie! Le ho contate due volte.', 'Schau, diese Blätter! Ich habe sie zweimal gezählt.', '¡Mira qué hojas! Las he contado dos veces.') },
-    { m: 'happy', if: function (c) { return c.spent >= 24; }, t: L3('Quest’albero è più colto di molti generali.', 'Dieser Baum ist gebildeter als viele Generäle.', 'Este árbol es más culto que muchos generales.') },
+    { m: 'happy', if: function (c) { return c.spent >= 40; }, t: L3('Quest’albero è più colto di molti generali.', 'Dieser Baum ist gebildeter als viele Generäle.', 'Este árbol es más culto que muchos generales.') },
     { m: 'sly', if: function (c) { return c.corona; }, t: L3('Una corona! Adesso non montarti la testa.', 'Eine Krone! Jetzt bild dir bloß nichts ein.', '¡Una corona! Ahora no te lo creas demasiado.') },
     { m: 'sly', if: function (c) { return c.night; }, t: L3('È tardi. I libri dormono, ma non dicono niente.', 'Es ist spät. Die Bücher schlafen, aber sie verraten nichts.', 'Es tarde. Los libros duermen, pero no dicen nada.') },
     { m: 'look', if: function (c) { return c.rain; }, t: L3('Piove. Il secchio è sotto il tetto, tu sotto i libri.', 'Es regnet. Der Eimer steht unterm Dach, du unter den Büchern.', 'Llueve. El cubo está bajo el techo, y tú bajo los libros.') },
@@ -917,7 +1049,7 @@
     { m: 'happy', t: L3('Un errore qui non costa niente. Un ritardo, sì.', 'Ein Fehler kostet hier nichts. Verspätung schon.', 'Aquí un error no cuesta nada. Un retraso, sí.') }
   ];
   var LOSE_LINE = L3('Anche l’albero perde foglie. Poi ricrescono.', 'Auch der Baum verliert Blätter. Dann wachsen sie nach.', 'El árbol también pierde hojas. Luego crecen otra vez.');
-  var PRAISE = [L3('Brava testa! E con il casco, pure.', 'Kluger Kopf! Und das mit Helm.', '¡Buena cabeza! Y encima con casco.'), L3('Bene. Quasi sorrido.', 'Gut. Ich lächle beinahe.', 'Bien. Casi sonrío.'), L3('Una foglia nuova. La scrivo nel registro.', 'Ein neues Blatt. Das kommt ins Buch.', 'Una hoja nueva. La apunto en el registro.'), L3('Silenzio ha aperto un occhio. È un applauso.', 'Stille hat ein Auge geöffnet. Das ist Applaus.', 'Silencio ha abierto un ojo. Eso es un aplauso.')];
+  var PRAISE = [L3('Brava testa! Con il casco, pure.', 'Kluger Kopf! Sogar mit Helm.', '¡Buena cabeza! Incluso con casco.'), L3('Bene. Quasi sorrido.', 'Gut. Ich lächle beinahe.', 'Bien. Casi sonrío.'), L3('Una foglia nuova. La scrivo nel registro.', 'Ein neues Blatt. Das kommt ins Buch.', 'Una hoja nueva. La apunto en el registro.'), L3('Silenzio ha aperto un occhio. È un applauso.', 'Stille hat ein Auge geöffnet. Das ist Applaus.', 'Silencio ha abierto un ojo. Eso es un aplauso.')];
   var BOOKS = [
     { lv: 2, c: '#8a2f27', t: L3('Il tetto e il seme', 'Das Dach und der Samen', 'El techo y la semilla'), p: [
       L3('Una notte il cielo è caduto sulla biblioteca. Il tetto si è rotto, ma i libri sono rimasti asciutti.', 'Eines Nachts fiel der Himmel auf die Bibliothek. Das Dach brach, doch die Bücher blieben trocken.', 'Una noche el cielo cayó sobre la biblioteca. El techo se rompió, pero los libros quedaron secos.'),
@@ -926,7 +1058,7 @@
     { lv: 5, c: '#2f5570', t: L3('Il registro dei prestiti', 'Das Ausleihbuch', 'El registro de préstamos'), p: [
       L3('Pagina quaranta: «Storia di un’ora». È il prestito più vecchio di tutti.', 'Seite vierzig: „Geschichte einer Stunde“. Es ist die älteste Ausleihe von allen.', 'Página cuarenta: «Historia de una hora». Es el préstamo más antiguo de todos.'),
       L3('Al posto del nome c’è solo una lettera: Ġ. «Non sono io», giura Ġużè.', 'Statt eines Namens steht da nur ein Buchstabe: Ġ. „Ich war es nicht“, schwört Ġużè.', 'En lugar del nombre hay solo una letra: Ġ. «No soy yo», jura Ġużè.'),
-      L3('Accanto Melita ha scritto: «In ritardo». Poi, più piccolo: «Spero che stia bene».', 'Daneben schrieb Melita: „Überfällig“. Und dann, kleiner: „Hoffentlich geht es ihm gut“.', 'Al lado Melita escribió: «Con retraso». Y luego, más pequeño: «Espero que esté bien».')] },
+      L3('Accanto Melita ha scritto: «In ritardo». Poi, più piccolo: «Spero che stia bene».', 'Daneben schrieb Melita: „Überfällig“. Darunter steht kleiner: „Hoffentlich geht es ihm gut“.', 'Al lado Melita escribió: «Con retraso». Debajo, más pequeño: «Espero que esté bien».')] },
     { lv: 9, c: '#c9922e', t: L3('Come dorme un gatto', 'Wie ein Kater schläft', 'Cómo duerme un gato'), p: [
       L3('Regola uno: scegli il libro più importante. Poi siediti sopra.', 'Regel eins: Such dir das wichtigste Buch. Dann setz dich drauf.', 'Regla uno: elige el libro más importante. Luego siéntate encima.'),
       L3('Regola due: se arrivano i pirati, non aprire gli occhi. Si vergognano e vanno via.', 'Regel zwei: Wenn Piraten kommen, mach die Augen nicht auf. Sie schämen sich und gehen.', 'Regla dos: si llegan los piratas, no abras los ojos. Les da vergüenza y se van.'),
@@ -956,7 +1088,7 @@
   function info() { try { return SK().info(); } catch (e) { return { level: 1, xp: 0, into: 0, need: 1, points: 0, spent: 0 }; } }
   function bond(id) { try { if (RB.storyLevels && RB.storyLevels.bond) return RB.storyLevels.bond(id) || 0; } catch (e) { } var s = RB.save && RB.save.story; return (s && s.bonds && s.bonds[id]) || 0; }
   function pickLine() {
-    var i = info(), c = { level: i.level, points: i.points, spent: i.spent, night: lightName() === 'night', rain: wx() === 'rain', bond: bond, corona: nodeList().some(function (n) { return n.corona && status(n.id).rank > 0; }) }, fit = [], any = [];
+    var i = info(), c = { level: i.level, max: i.max, points: i.points, spent: i.spent, night: lightName() === 'night', rain: wx() === 'rain', bond: bond, corona: nodeList().some(function (n) { return n.corona && status(n.id).rank > 0; }) }, fit = [], any = [];
     LINES.forEach(function (l) { if (l === ui.line) return; if (!l.if) any.push(l); else { try { if (l.if(c)) fit.push(l); } catch (e) { } } });
     var pool = fit.length && (!ui.line || Math.random() < 0.6) ? fit : (any.length ? any : fit);
     if (!ui.line && c.level <= 2 && !c.spent) pool = [LINES[0]];
@@ -964,7 +1096,7 @@
   }
 
   // ------------------------------------------------------------------ study: three questions that fit the branch
-  var STUDY = { guida: ['direzioni', 'azione', 'viaggio'], officina: ['veicolo', 'numeri'], cuore: ['cibo', 'emozioni', 'saluti'] };
+  var STUDY = { guida: ['direzioni', 'azione', 'viaggio'], officina: ['veicolo', 'numeri'], cuore: ['cibo', 'emozioni', 'saluti'], cielo: ['tempo', 'cielo', 'azione'], isola: ['mare', 'citta', 'frutta'] };
   function srsWords() {                                // words already met in this learning mode, the shakiest first
     var I = RB.italian, s = (RB.save && RB.save.srs) || {}, l = lang(), out = [], k;
     if (!I || !I.word) return out;
@@ -1014,21 +1146,32 @@
     if (!HAS_DOM || !document.body) return false;
     if (ui.el) return true;
     var el = document.createElement('div'); el.className = 'lib'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<canvas class="lib-cv"></canvas><div class="lib-nodes"></div><div class="lib-body"></div><div class="lib-head"></div><div class="lib-live" aria-live="polite"></div>';
-    document.body.appendChild(el); ui.el = el; ui.cv = el.querySelector('.lib-cv'); ui.body = el.querySelector('.lib-body'); ui.head = el.querySelector('.lib-head'); ui.nodes = el.querySelector('.lib-nodes');
+    el.innerHTML = '<canvas class="lib-cv"></canvas><div class="lib-nodes"><div class="lib-nin"></div></div><div class="lib-body"></div><div class="lib-head"></div><div class="lib-live" aria-live="polite"></div>';
+    document.body.appendChild(el); ui.el = el; ui.cv = el.querySelector('.lib-cv'); ui.body = el.querySelector('.lib-body'); ui.head = el.querySelector('.lib-head'); ui.nodes = el.querySelector('.lib-nin');
     el.addEventListener('click', function (e) {
+      if (ui.dragged) { ui.dragged = false; return; }   // the end of a drag is not a tap
+      if (ui.tree && ui.view === 'tree' && e.detail > 0 && onTree(e.target) && !(e.target.closest && e.target.closest('.lib-sign'))) { var hit = nodeAt(e.clientX, e.clientY); if (hit) pick(hit); else if (ui.node) act('unpick'); return; }
       var b = e.target && e.target.closest ? e.target.closest('[data-l]') : null;
-      if (b && !b.disabled) act(b.getAttribute('data-l'), b); else if (e.target === ui.cv || e.target === ui.nodes) tapScene(e.clientX, e.clientY);
+      if (b && !b.disabled) act(b.getAttribute('data-l'), b); else if (e.target === ui.cv || e.target.classList.contains('lib-nodes')) tapScene(e.clientX, e.clientY);
     });
     el.addEventListener('input', function (e) { if (e.target && e.target.classList.contains('lib-q')) { ui.q = e.target.value; ui.more = 1; fillWords(); } });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    el.addEventListener('pointerdown', treeDown);
+    el.addEventListener('wheel', function (e) {          // wheel and two fingers on a trackpad: nearer / further
+      if (!ui.tree || ui.view !== 'tree' || ui.ask || ui.leave || !onTree(e.target)) return; e.preventDefault(); stopPan();
+      zoomAt(e.clientX, e.clientY, Math.exp(-clamp(e.deltaY * (e.deltaMode ? 24 : 1), -160, 160) * (e.ctrlKey ? 0.011 : 0.0026)));
+    }, { passive: false });
+    var g0 = 1; el.addEventListener('gesturestart', function (e) { e.preventDefault(); g0 = 1; });   // Safari on a Mac sends its own pinch
+    el.addEventListener('gesturechange', function (e) { e.preventDefault(); if (ui.tree && ui.view === 'tree' && !ui.drag) { stopPan(); zoomAt(e.clientX, e.clientY, e.scale / g0); g0 = e.scale; } });
+    el.addEventListener('focusin', function (e) { if (ui.kb && ui.tree && e.target.classList.contains('lib-n')) reveal(e.target.getAttribute('data-n')); });
+    el.addEventListener('scroll', function () { el.scrollLeft = el.scrollTop = 0; });
     return true;
   }
   function live(s) { var l = ui.el && ui.el.querySelector('.lib-live'); if (l) l.textContent = s; }
   function pt(n) { return n === 1 ? TXT.pt1 : L3(n + ' punti', n + ' Punkte', n + ' puntos'); }
 
   function render() {
-    var i = info(), sub = ui.view !== 'room';
+    ST = {}; var i = info(), sub = ui.view !== 'room';
     ui.el.className = 'lib on v-' + ui.view + (ui.node ? ' has-card' : '') + (ui.branch ? ' zoomed' : '') + (helpShown() ? '' : ' no-help') + (lightName() === 'night' ? ' night' : '');
     var pc = clamp(i.max ? 100 : Math.round(100 * i.into / Math.max(1, i.need)), 0, 100);
     ui.head.innerHTML = btn(sub ? 'back' : 'close', 'lib-ic', svg(sub ? 'left' : 'x'), ' aria-label="' + esc(M(sub ? TXT.back : TXT.close)) + '"') +
@@ -1045,47 +1188,64 @@
     else if (ui.view === 'secret') h = secretHTML(i);
     ui.body.innerHTML = h;
     if (ui.view === 'shelf' && ui.shelf === 'words') fillWords();
-    placeNodes(); face();
+    placeNodes(); face(); medal();
   }
   function treeHTML(i) {
-    var h = '';
-    if (ui.node) h = cardHTML(ui.node);
-    else {
-      h = '<div class="lib-tfoot"><span class="lib-hint">' + pair(TXT.hint, 'span') + '</span>' + (i.spent ? btn('prune', 'small', svg('cut') + '<span>' + esc(M(TXT.prune)) + '</span>') : '') + '</div>';
-      if (ui.ask) { var c = 0; try { c = SK().resetCost(); } catch (e) { } h += '<div class="lib-veil"><div class="lib-ask">' + pair(TXT.prune, 'h3') + '<p>' + esc(M(TXT.pruneQ)) + ' <b>' + c + ' ⚙</b>.</p>' + (helpShown() ? '<p class="lib-h">' + esc(H(TXT.pruneQ)) + ' ' + c + ' ⚙.</p>' : '') + '<div class="lib-row">' + btn('pruneNo', '', '<span>' + pair(TXT.no) + '</span>') + btn('pruneYes', 'main', '<span>' + pair(TXT.pruneYes) + '</span>') + '</div></div></div>'; }
-    }
+    var sm = Math.min(ui.W, ui.H) < 430, h = '<div class="lib-tfoot"><div class="lib-chips">' + branches().map(function (b) {
+      var p = 0; try { p = SK().branchPoints(b.id); } catch (e) { }
+      return '<button type="button" class="lib-chip' + (ui.branch === b.id ? ' on' : '') + '" data-l="branch" data-b="' + b.id + '" style="--bc:' + b.color + ';--p:' + Math.round(100 * p / Math.max(1, branchMax(b.id))) + '%" title="' + esc(M(b.name)) + '" aria-label="' + esc(M(b.name) + ' ' + p + '/' + branchMax(b.id)) + '">' + svg(BGL[b.id] || 'star') + '</button>';
+    }).join('') + ['whole', 'zin', 'zout'].map(function (k, j) { return '<button type="button" class="lib-chip ' + (j ? 'zoom' : 'whole') + '" data-l="' + k + '" title="' + esc(M(TXT[k])) + '" aria-label="' + esc(M(TXT[k])) + '">' + svg(['whole', 'plus', 'minus'][j]) + '</button>'; }).join('') + '</div>' +
+      (!ui.node && !ui.knows ? '<span class="lib-hint">' + pair(TXT.hint, 'span') + '</span>' : '') +
+      (i.spent && !ui.node ? btn('prune', 'small', svg('cut') + (sm ? '' : '<span>' + esc(M(TXT.prune)) + '</span>'), ' aria-label="' + esc(M(TXT.prune)) + '" title="' + esc(M(TXT.prune)) + '"') : '') + '</div>';
+    if (ui.node) h += cardHTML(ui.node);
+    else if (ui.ask) { var c = 0; try { c = SK().resetCost(); } catch (e) { } h += '<div class="lib-veil"><div class="lib-ask">' + pair(TXT.prune, 'h3') + '<p>' + esc(M(TXT.pruneQ)) + ' <b>' + c + ' ⚙</b>.</p>' + (helpShown() ? '<p class="lib-h">' + esc(H(TXT.pruneQ)) + ' ' + c + ' ⚙.</p>' : '') + '<div class="lib-row">' + btn('pruneNo', '', '<span>' + pair(TXT.no) + '</span>') + btn('pruneYes', 'main', '<span>' + pair(TXT.pruneYes) + '</span>') + '</div></div></div>'; }
     return h;
   }
   function pips(r, m) { var s = ''; for (var i = 0; i < m; i++) s += '<i' + (i < r ? ' class="on"' : '') + '></i>'; return '<span class="lib-pips" role="img" aria-label="' + esc(M(TXT.rank)) + ' ' + r + '/' + m + '">' + s + '</span>'; }
+  function stars(n) { var h = ''; for (var i = 0; i < n; i++) h += svg('star'); return '<span class="lib-stars">' + h + '</span>'; }
   function cardHTML(id) {
-    var n = nodeOf(id), s = status(id), b = null; branches().forEach(function (x) { if (x.id === n.branch) b = x; });
-    var h = '<div class="lib-card s-' + s.state + (s.can ? ' can' : '') + '" style="--bc:' + (b ? b.color : '#f2a81d') + '"><button type="button" class="lib-cx" data-l="unpick" aria-label="' + esc(M(TXT.close)) + '">' + svg('x') + '</button>' +
-      '<div class="lib-cbr">' + esc(M(b && b.name)) + '</div><div class="lib-cn">' + pair(n.name, 'h3') + pips(s.rank, s.max) + '</div>';
+    var n = nodeOf(id), s = status(id), b = branchOf(n.branch), pts = info().points, bp = 0, h, req = ''; try { bp = SK().branchPoints(n.branch); } catch (e) { }
+    h = '<div class="lib-card s-' + s.state + (s.can ? ' can' : '') + (n.crown ? ' crown' : '') + '" style="--bc:' + (b ? b.color : '#f2a81d') + '"><button type="button" class="lib-cx" data-l="unpick" aria-label="' + esc(M(TXT.close)) + '">' + svg('x') + '</button>' +
+      '<div class="lib-ch"><canvas class="lib-med" width="184" height="184" data-n="' + id + '"></canvas><div class="lib-cn"><div class="lib-cbr">' + svg(BGL[n.branch] || 'star') + esc(M(b && b.name)) + '</div>' + pair(n.name, 'h3') + '<div class="lib-cr">' + pips(s.rank, s.max) + '<div class="lib-kind">' + esc(M(n.crown ? TXT.kind3 : (n.tier >= 4 ? TXT.kind2 : TXT.kind1))) + '</div></div></div></div>';
     if (s.now) h += '<div class="lib-ef"><small>' + esc(M(TXT.now)) + '</small><div>' + pair(s.now, 'span') + '</div></div>';
-    if (s.next) h += '<div class="lib-ef next"><small>' + esc(M(TXT.next)) + '</small><div>' + pair(s.next, 'span') + '</div></div>';
-    if (s.state === 'max') h += '<div class="lib-max">' + svg('ok') + '<span>' + pair(TXT.full) + '</span></div>';
-    else if (s.can) h += btn('study', 'main wide', svg('book') + '<span>' + pair(TXT.study) + '</span><em>' + esc(M(pt(s.cost))) + '</em>');
-    else h += '<div class="lib-why">' + svg(s.state === 'locked' ? 'lock' : 'star') + '<span>' + pair(s.reason, 'span') + '</span></div>';
+    if (s.next) h += '<div class="lib-ef next">' + (s.now ? '<small>' + esc(M(TXT.next)) + '</small>' : '') + '<div>' + pair(s.next, 'span') + '</div></div>';
+    if (s.state === 'max') return h + '<div class="lib-max">' + svg('ok') + '<span>' + pair(TXT.full) + '</span></div></div>';
+    if (s.state === 'locked') {                        // everything that is needed, what is already there is ticked off; a tap leads to it
+      (n.need || []).forEach(function (q) { var m = nodeOf(q), r = status(q).rank > 0; req += '<button type="button" class="lib-rq' + (r ? ' ok' : '') + '" data-l="node" data-n="' + q + '" style="--bc:' + branchOf(m.branch).color + '">' + svg(r ? 'ok' : 'lock') + '<span>' + pair(m.name) + '</span><i>' + svg(glyphOf(m)) + '</i></button>'; });
+      if (n.needBranch) req += '<div class="lib-rq pts' + (bp >= n.needBranch ? ' ok' : '') + '">' + svg(bp >= n.needBranch ? 'ok' : 'lock') + '<span>' + pair(TXT.inBr) + '<span class="lib-rb"><i style="width:' + Math.min(100, Math.round(100 * bp / n.needBranch)) + '%"></i></span></span><em>' + Math.min(bp, n.needBranch) + '/' + n.needBranch + '</em></div>';
+      h += '<div class="lib-req"><small class="lib-k">' + esc(M(TXT.need)) + '</small>' + req + '</div>';
+    }
+    h += '<div class="lib-cost' + (pts >= s.cost ? '' : ' few') + '"><span><small>' + esc(M(TXT.cost)) + '</small>' + stars(s.cost) + '<b>' + esc(M(pt(s.cost))) + '</b></span><span><small>' + esc(M(TXT.have)) + '</small><b>' + pts + '</b></span></div>';
+    if (s.can) h += btn('study', 'main wide', svg('book') + '<span>' + pair(TXT.study) + '</span>');
+    else if (s.state !== 'locked') h += '<div class="lib-why">' + svg('star') + '<span>' + pair(s.reason, 'span') + '</span></div>';
     return h + '</div>';
   }
-  // transparent buttons over the drawn lanterns: touch, keyboard and screen readers work by themselves
+  function medal() {                                   // the chosen lantern, large, in its card
+    var c = ui.el.querySelector('.lib-med'), x = c && c.getContext('2d'), n = c && nodeOf(c.getAttribute('data-n')); if (!x || !n) return; var keep = ctx, w = c.width;
+    ctx = x; try { if (status(n.id).rank || status(n.id).can) glow(w / 2, w * 0.52, w * 0.5, '255,190,80', 0.7); paintNode(n, status(n.id), w / 2, w * (n.crown ? 0.56 : 0.5), w * (n.crown ? 0.29 : 0.33)); } finally { ctx = keep; }
+  }
+  // transparent buttons over the drawn lanterns: keyboard and screen readers work by themselves. They are laid out once
+  // for a view and then moved along as one layer (moveNodes); a new scale lays them out again when the hand is off
   function placeNodes() {
     if (!ui.nodes) return;
-    if (ui.view !== 'tree' || ui.k < 1 || !cam) { ui.nodes.innerHTML = ''; return; }
-    var T = layout(), old = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-n'), h = '', s = PS(TZ), P = portrait();
+    if (ui.view !== 'tree' || !ui.tree || !ui.pan) { ui.nodes.innerHTML = ''; ui.placed = null; return; }
+    cam = ui.cam = camOf(ui.pan);
+    var T = layout(), a = document.activeElement, old = a && a.getAttribute && a.classList.contains('lib-n') && a.getAttribute('data-n'), h = '', s = TS(), P = portrait(), names = s >= (P ? 52 : 58);
     nodeList().forEach(function (n) {
-      if (ui.branch && n.branch !== ui.branch) return;
-      var p = T.pos[n.id], st = status(n.id), x = PX(p[0], TZ), y = PY(p[1], TZ), d = Math.max(44, nodeR(n) * 2.2);
-      if (!ui.branch) d = Math.min(d, s * 0.8);
+      var p = T.pos[n.id], st = status(n.id), x = TX(p[0]), y = TY(p[1]), r = nodeR(n), d = clamp(r * 2.3, 24, 120);
       h += '<button type="button" class="lib-n" data-l="node" data-n="' + n.id + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + d.toFixed(0) + 'px;height:' + d.toFixed(0) + 'px" aria-label="' + esc(M(n.name) + ', ' + M(TXT.rank) + ' ' + st.rank + '/' + st.max) + '"></button>';
-      if (ui.branch) h += '<span class="lib-nl' + (st.rank ? ' got' : (st.can ? ' can' : '')) + (ui.node === n.id ? ' sel' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + (y + nodeR(n) * 1.42).toFixed(1) + 'px;max-width:' + Math.round(s * (P || n.branch === 'guida' || n.branch === 'officina' ? 1.62 : 0.98)) + 'px">' + esc(M(n.name)) + '</span>';
+      if (names) h += '<span class="lib-nl' + (st.rank ? ' got' : (st.can ? ' can' : '')) + (ui.node === n.id ? ' sel' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + (y + r * 1.36).toFixed(1) + 'px;max-width:' + Math.round(Math.max(74, s * 1.36)) + 'px">' + esc(M(n.name)) + '</span>';
     });
-    if (!ui.branch) branches().forEach(function (b) {
-      var q = T.sign[b.id], pts = 0, m = 0; try { pts = SK().branchPoints(b.id); } catch (e) { } nodeList().forEach(function (n) { if (n.branch === b.id) m += n.max * n.cost; });
-      h += '<button type="button" class="lib-sign" data-l="branch" data-b="' + b.id + '" style="left:' + PX(q[0], TZ).toFixed(1) + 'px;top:' + PY(q[1], TZ).toFixed(1) + 'px;--bc:' + b.color + '"><b>' + esc(M(b.name)) + '</b>' + (helpShown() ? '<small>' + esc(H(b.name)) + '</small>' : '') + '<em>' + pts + '/' + m + '</em></button>';
+    branches().forEach(function (b) {
+      var q = T.sign[b.id], pts = 0; try { pts = SK().branchPoints(b.id); } catch (e) { }
+      h += '<button type="button" tabindex="-1" class="lib-sign" data-l="branch" data-b="' + b.id + '" style="left:' + TX(q[0]).toFixed(1) + 'px;top:' + TY(q[1]).toFixed(1) + 'px;--bc:' + b.color + '">' + svg(BGL[b.id] || 'star') + '<b>' + esc(M(b.name)) + '</b>' + (helpShown() && s > 44 && H(b.name) !== M(b.name) ? '<small>' + esc(H(b.name)) + '</small>' : '') + '<em>' + pts + '/' + branchMax(b.id) + '</em></button>';
     });
-    ui.nodes.innerHTML = h;
-    if (old) { var o = ui.nodes.querySelector('[data-n="' + old + '"]'); if (o) o.focus({ preventScroll: true }); }
+    ui.nodes.lang = lang(); ui.nodes.innerHTML = h; ui.placed = { x: ui.pan.x, y: ui.pan.y, s: ui.pan.s }; ui.nodes.style.transform = 'none';
+    if (old) { var o = ui.nodes.querySelector('[data-n="' + old + '"]'); if (o) { ui.quiet = true; o.focus({ preventScroll: true }); ui.quiet = false; } }
+  }
+  function moveNodes() {
+    var q = ui.placed, p = ui.pan; if (!q || !p) return; var k = p.s / q.s, c = middle();
+    ui.nodes.style.transform = 'translate3d(' + (c[0] * (1 - k) + (q.x - p.x) * p.s).toFixed(2) + 'px,' + (c[1] * (1 - k) + (p.y - q.y) * p.s).toFixed(2) + 'px,0) scale(' + k.toFixed(4) + ')';
   }
   function firstText(o) { return String(o || '').split(/\s*[;\/]\s*/)[0]; }
   function studyHTML() {
@@ -1169,15 +1329,17 @@
     if (a === 'close') { close(); return; }
     if (a === 'line') { pickLine(); sfx('click'); say(M(ui.line.t)); live(M(ui.line.t)); render(); refocus('[data-l="line"]'); return; }
     if (a === 'back') { back(); return; }
-    if (a === 'tree') { sfx('cardflip'); ui.branch = ui.node = null; setView('tree', 1.5); return; }
+    if (a === 'tree') { sfx('cardflip'); ui.branch = ui.node = null; ui.goal = null; setView('tree', 1.5); return; }
     if (a === 'shelf') { sfx('cardflip'); ui.topic = null; setView('shelf', 1.2); return; }
     if (a === 'secret') { sfx('cardflip'); ui.book = null; setView('secret', 1.2); return; }
-    if (a === 'branch') { sfx('click'); ui.branch = el.getAttribute('data-b'); ui.node = null; go(0.7); render(); return; }
-    if (a === 'node') { sfx('click'); ui.node = el.getAttribute('data-n'); var n = nodeOf(ui.node), was = ui.branch; ui.branch = n.branch; go(was === n.branch ? 0.35 : 0.7); render(); live(M(n.name)); if (ui.kb) refocus('.lib-card .main, .lib-cx'); return; }
-    if (a === 'unpick') { var id = ui.node; ui.node = null; go(0.35); render(); refocus('[data-n="' + id + '"]'); return; }
+    if (a === 'branch') { sfx('click'); ui.branch = el.getAttribute('data-b'); ui.knows = true; fly(branchPan(ui.branch), 0.7); render(); return; }
+    if (a === 'whole') { sfx('click'); ui.branch = null; fly(homePan(), 0.6); render(); return; }
+    if (a === 'zin' || a === 'zout') { var p0 = ui.fly ? ui.fly.to : ui.pan; fly({ x: p0.x, y: p0.y, s: p0.s * (a === 'zin' ? 1.4 : 1 / 1.4) }, 0.25); return; }
+    if (a === 'node') { pick(el.getAttribute('data-n')); return; }
+    if (a === 'unpick') { var id = ui.node; ui.node = null; render(); refocus('[data-n="' + id + '"]'); return; }
     if (a === 'prune') { ui.ask = true; render(); refocus('[data-l="pruneNo"]'); return; }
     if (a === 'pruneNo') { ui.ask = false; render(); return; }
-    if (a === 'pruneYes') { var r = null; try { r = SK().reset(); } catch (e) { log(e); } ui.ask = false; sfx(r && r.ok ? 'reelstop' : 'wrong'); ui.dirty = true; render(); if (r && !r.ok && r.reason) { note(r.reason); } return; }
+    if (a === 'pruneYes') { var r = null; try { r = SK().reset(); } catch (e) { log(e); } ui.ask = false; sfx(r && r.ok ? 'reelstop' : 'wrong'); render(); if (r && !r.ok && r.reason) { note(r.reason); } return; }
     if (a === 'study' || a === 'again') {
       var nid = a === 'again' ? s.id : ui.node, st = status(nid); if (!st.can) { sfx('wrong'); return; }
       var m = makeStudy(nid); if (!m) { sfx('wrong'); return; }
@@ -1188,9 +1350,9 @@
     if (a === 'tile') { s.order.push(+k); sfx('click'); if (s.order.length === s.qs[s.i].tiles.length) { var q = s.qs[s.i]; answer(s.order.map(function (j) { return q.tiles[j]; }).join(' ') === q.solution.join(' '), -1); } else { render(); refocus('.lib-tiles .lib-tile'); } return; }
     if (a === 'untile') { s.order = s.order.filter(function (j) { return j !== +k; }); render(); return; }
     if (a === 'next') { nextStep(); return; }
-    if (a === 'grow') { var gid = s.id; ui.study = null; ui.node = null; ui.branch = nodeOf(gid).branch; ui.grow = { id: gid, t: -1, seed: nodeList().map(function (x) { return x.id; }).indexOf(gid) }; setView('tree', 1.3); return; }
-    if (a === 'toTree') { ui.study = null; setView('tree', 1.1); return; }
-    if (a === 'tab') { ui.shelf = k; ui.topic = null; sfx('click'); render(); refocus('.lib-tabs .on'); return; }
+    if (a === 'grow') { var gid = s.id; ui.study = null; ui.node = null; ui.branch = nodeOf(gid).branch; ui.goal = gid; ui.grow = { id: gid, t: -1, seed: nodeList().map(function (x) { return x.id; }).indexOf(gid) }; setView('tree', 1.3); return; }
+    if (a === 'toTree') { ui.goal = s.id; ui.study = null; ui.node = null; setView('tree', 1.1); return; }
+    if (a === 'tab') { ui.shelf = k; ui.topic = null; sfx('click'); go(0.9); render(); refocus('.lib-tabs .on'); return; }
     if (a === 'topic') { ui.topic = k; sfx('cardflip'); render(); refocus('[data-l="topics"]'); return; }
     if (a === 'topics') { ui.topic = null; render(); return; }
     if (a === 'more') { ui.more++; fillWords(); return; }
@@ -1218,8 +1380,8 @@
   }
   function back() {
     sfx('click');
-    if (ui.view === 'tree') { if (ui.ask) { ui.ask = false; render(); return; } if (ui.node) { act('unpick'); return; } if (ui.branch) { ui.branch = null; go(0.7); render(); return; } setView('room', 1.3); return; }
-    if (ui.view === 'study') { if (ui.study.step === 'end' && ui.study.right >= 2) { act('grow'); return; } ui.study = null; setView('tree', 1.1); return; }
+    if (ui.view === 'tree') { if (ui.ask) { ui.ask = false; render(); return; } if (ui.node) { act('unpick'); return; } ui.branch = null; setView('room', 1.3); return; }
+    if (ui.view === 'study') { if (ui.study.step === 'end' && ui.study.right >= 2) { act('grow'); return; } ui.goal = ui.study.id; ui.study = null; ui.node = null; setView('tree', 1.1); return; }
     if (ui.view === 'shelf' && ui.topic) { ui.topic = null; render(); return; }
     if (ui.view === 'secret' && ui.book != null) { ui.book = null; render(); return; }
     setView('room', 1.2);
@@ -1227,7 +1389,7 @@
   function refocus(sel) { if (!ui.kb) return; var e = null; sel.split(', ').some(function (q) { return (e = ui.el.querySelector(q)); }); if (e) { try { e.focus({ preventScroll: true }); } catch (x) { } } }
   function tapScene(px, py) {
     if (ui.k < 1 || !cam) return; var r = ui.cv.getBoundingClientRect(); px -= r.left; py -= r.top;
-    if (ui.view === 'tree') { if (ui.node) act('unpick'); return; }
+    if (ui.view === 'tree') return;                    // the tree has its own taps (see the click handler)
     if (ui.view !== 'room') return;
     var s = PS(9.8), cx = PX(5.95, 9.8), cy = PY(1.35, 9.8);
     if (Math.abs(px - cx) < s * 0.5 && Math.abs(py - cy) < s * 0.45) { ui.catT = ui.t; sfx('pickup'); return; }
@@ -1238,14 +1400,14 @@
   function open(done) {
     if (!build() || !SK()) return false;
     ui.done = typeof done === 'function' ? done : null; ui.focus = document.activeElement || null;
-    ui.open = true; ui.view = 'room'; ui.branch = ui.node = ui.study = ui.grow = null; ui.ask = false; ui.q = ''; ui.more = 1; ui.topic = null; ui.book = null; ui.line = null; ui.last = 0; ui.t = 0; ui.catT = -9; ui.kb = false; ui.dirty = true; ui.dry = null; ui.jobs = null;
+    ui.open = true; ui.view = 'room'; ui.branch = ui.node = ui.study = ui.grow = ui.fly = ui.goal = ui.leave = ui.drag = ui.placed = null; ui.tree = ui.dragged = ui.ask = ui.up = false; ui.way = 0; ST = {}; ui.q = ''; ui.more = 1; ui.topic = null; ui.book = null; ui.line = null; ui.last = 0; ui.t = 0; ui.catT = -9; ui.kb = false; ui.dirty = true; ui.dry = null; ui.jobs = null;
     pickLine(); size(true); ui.cam = null; go(0.01); sfx('cardflip'); render(); loop();
     try { if (RB.bus && RB.bus.emit) RB.bus.emit('library', { open: true }); } catch (e) { }
     return true;
   }
   function close() {
     if (!ui.open) return; ui.open = false; ui.el.className = 'lib'; ui.body.innerHTML = ''; ui.nodes.innerHTML = '';
-    if (ui.raf && root.cancelAnimationFrame) root.cancelAnimationFrame(ui.raf); ui.raf = 0; LAY = {};
+    if (ui.raf && root.cancelAnimationFrame) root.cancelAnimationFrame(ui.raf); ui.raf = 0; LAY = {}; WOOD = null; SPR = {}; ui.tree = false; ui.drag = null; PTR = {}; for (var tk in TEX) if (/x\d/.test(tk)) delete TEX[tk];   // give the big pictures back: the ride needs the memory
     try { if (RB.italian && RB.italian.stopSpeak) RB.italian.stopSpeak(); } catch (e) { }
     try { if (RB.bus && RB.bus.emit) RB.bus.emit('library', { open: false }); } catch (e2) { }
     try { if (ui.focus && ui.focus.focus) ui.focus.focus(); } catch (e3) { }
@@ -1256,15 +1418,18 @@
     e._rbUI = true; if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else if (e.stopPropagation) e.stopPropagation();
     if (e.ctrlKey || e.metaKey || e.altKey) return; ui.kb = true; ui.el.classList.add('kb');
     if (code === 'Escape' || (code === 'Backspace' && !typing)) { e.preventDefault(); if (typing && ui.q) { ui.q = ''; t.value = ''; fillWords(); } else if (ui.view === 'room') close(); else back(); return; }
+    if (ui.tree && ui.view === 'tree' && !ui.ask) { var zk = e.key === '+' || code === 'NumpadAdd' ? 'zin' : (e.key === '-' || code === 'NumpadSubtract' ? 'zout' : (e.key === '0' ? 'whole' : '')); if (zk) { e.preventDefault(); act(zk); return; } }
     var d = /^(Digit|Numpad)([1-9])$/.exec(code);
     if (d && !typing && ui.view === 'study' && ui.study.step === 'quiz') { var o = ui.body.querySelectorAll(ui.study.qs[ui.study.i].opts.length ? '.lib-o' : '.lib-tiles .lib-tile')[+d[2] - 1]; if (o && !o.disabled) o.click(); return; }
     if (code === 'Tab' || (/^Arrow/.test(code) && !(typing && /Left|Right/.test(code)))) {
       var L = Array.prototype.filter.call(ui.el.querySelectorAll('button, input'), function (b) { return !b.disabled && b.offsetParent !== null; }), i = L.indexOf(document.activeElement); if (!L.length) return; e.preventDefault();
-      if (code !== 'Tab' && i >= 0) { var g = nearestTo(L, L[i], code); if (g) { g.focus(); if (g.scrollIntoView && !g.classList.contains('lib-n')) g.scrollIntoView({ block: 'nearest' }); return; } if (ui.view === 'tree') return; }
-      if (i < 0) { var m = ui.el.querySelector('.lib-body .lib-b.main') || ui.el.querySelector('.lib-n') || ui.el.querySelector('.lib-body button'); (m || L[0]).focus(); return; }
-      L[(i + ((code === 'Tab' ? e.shiftKey : /Left|Up/.test(code)) ? -1 : 1) + L.length) % L.length].focus();
+      if (code !== 'Tab' && i >= 0) { var on = L[i].classList.contains('lib-n'), g = (on && nearestTo(L.filter(function (b) { return b.classList.contains('lib-n'); }), L[i], code)) || nearestTo(L, L[i], code); if (g) { g.focus({ preventScroll: true }); if (g.scrollIntoView && !g.classList.contains('lib-n')) g.scrollIntoView({ block: 'nearest' }); return; } if (ui.view === 'tree') return; }
+      if (i < 0) { var m = ui.el.querySelector('.lib-body .lib-b.main') || ui.el.querySelector('.lib-n') || ui.el.querySelector('.lib-body button'); if (ui.tree) m = ui.el.querySelector('.lib-card .main') || firstNode(); (m || L[0]).focus({ preventScroll: true }); return; }
+      L[(i + ((code === 'Tab' ? e.shiftKey : /Left|Up/.test(code)) ? -1 : 1) + L.length) % L.length].focus({ preventScroll: ui.tree });
     }
   }, true);
+  function firstNode() { var n = nodeList().filter(function (x) { return status(x.id).can; })[0] || nodeList()[0]; return n && ui.nodes.querySelector('[data-n="' + n.id + '"]'); }
+  if (root.addEventListener) { root.addEventListener('pointermove', treeMove, true); root.addEventListener('pointerup', treeUp, true); root.addEventListener('pointercancel', treeUp, true); }
   if (root.addEventListener) root.addEventListener('pointerdown', function () { if (ui.open && ui.kb) { ui.kb = false; ui.el.classList.remove('kb'); } }, true);
   function nearestTo(L, a, code) {
     var r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, best = null, bd = 1e9;
@@ -1274,28 +1439,110 @@
 
   // ------------------------------------------------------------------ camera and frames
   function camFor() {
-    var W = ui.W, Hh = ui.H, P = portrait(), T, b, s, top = 56, w = W, h, z;
-    if (ui.view === 'tree') {
-      T = layout(); h = Hh - top - 34; var cx = W / 2, cy, bx, side = !P && ui.node ? Math.min(320, W * 0.4) : 0, sheet = P && ui.node ? Math.min(Hh * 0.42, 300) : 0;
-      if (ui.branch) { b = T.box[ui.branch]; h = Hh - top - 16 - sheet; s = Math.min((W - side) / b[2], h / b[3]); if (P && ui.node) s = Math.max(s, 78); cx = (W - side) / 2; cy = top + h / 2; bx = b; }
-      else { bx = P ? [0, 4.3, 4.6, 7.5] : [0, 3.95, 9.6, 5.9]; s = Math.min(W / bx[2], h / bx[3]); cy = top + h / 2; }
-      z = TZ - 7.4; var f = s * (TZ - z);
-      return { x: bx[0] * 0.75, y: 3.6, z: z, f: f, cx: cx - bx[0] * 0.25 * s, hy: cy + (bx[1] - 3.6) * s };
-    }
+    var W = ui.W, Hh = ui.H, P = portrait();
+    if (ui.view === 'tree') return camOf(homePan());
     if (ui.view === 'study') return P ? { x: 1.7, y: 2.1, z: 3.6, f: W * 1.5, cx: W / 2, hy: Hh * 0.2 } : { x: 2.4, y: 2.2, z: 2.6, f: Hh * 1.3, cx: W / 2, hy: Hh * 0.3 };
-    if (ui.view === 'shelf' || ui.view === 'secret') return P ? { x: -4.2, y: 5.5, z: 1.5, f: W * 1.25, cx: W * 0.82, hy: Hh * 0.3 } : { x: -4.4, y: 5.5, z: 1.8, f: Hh * 1.35, cx: W * 0.36, hy: Hh * 0.52 };
+    if (ui.view === 'shelf' || ui.view === 'secret') {   // up between the shelves; the panel lies on the right (upright phones: below), the free part shows the books
+      var fw = P ? W : W - Math.min(460, W * 0.56) - 10, fh = P ? Hh * 0.34 : Hh, mx = (AISLE[0] + AISLE[1]) / 2, sc = P ? fh / 2.5 : Hh / 2.75;   // sc = px per metre at the first row that is seen
+      if (ui.view === 'secret') return { x: mx, y: 5.02, z: 11.5, f: sc * 0.86 * 2.75, cx: fw * 0.5, hy: P ? fh * 0.62 : Hh * 0.5 };
+      if (ui.shelf === 'rules') return { x: -11.25, y: 5.05, z: 5.2, f: sc * 2.05, cx: fw * (P ? 0.4 : 0.44), hy: P ? fh * 0.62 : Hh * 0.5 };
+      return { x: mx - 0.15, y: 5.02, z: 4.7, f: sc * 2.55, cx: fw * 0.6, hy: P ? fh * 0.62 : Hh * 0.5 };
+    }
     return P ? { x: 0.2, y: 4.9, z: -3.4, f: W * 1.42, cx: W * 0.5, hy: Hh * 0.33 } : { x: -0.1, y: 5.0, z: -2.9, f: Hh * 1.4, cx: W * 0.5, hy: Hh * 0.385 };
   }
   function go(dur) {
-    var to = camFor(); if (!ui.cam || calm() || forced.still || dur < 0.05) { ui.cam = to; ui.from = ui.to = to; ui.k = 1; ui.dirty = true; if (ui.grow && ui.grow.t < 0) ui.grow.t = 0; return; }
-    ui.from = {}; for (var k in ui.cam) ui.from[k] = ui.cam[k]; ui.to = to; ui.k = 0; ui.dur = dur || 1;
-    if (ui.nodes) ui.nodes.innerHTML = '';
+    var quick = !ui.cam || calm() || forced.still || dur < 0.05;
+    if (ui.tree) {
+      if (ui.view === 'tree') { ui.leave = null; if (ui.goal) arrive(quick); return; }
+      var h = homePan(), p = ui.pan, off = (Math.abs(p.x - h.x) + Math.abs(p.y - h.y)) * h.s + Math.abs(p.s / h.s - 1) * 200; ui.node = null; stopPan();
+      if (!quick && off > 6) { ui.leave = { dur: dur }; fly(h, 0.35); ui.nodes.innerHTML = ''; ui.placed = null; return; }   // first back to the whole tree, then out of the court
+      ui.tree = false; ui.leave = null; ui.cam = camOf(h); ui.jobs = null; delete LAY.sky;
+    }
+    var to = camFor(), up = ui.view === 'shelf' || ui.view === 'secret'; ui.way = up ? (ui.up ? 0 : 1) : (ui.up ? -1 : 0); ui.up = up;   // to the shelves: first over to the aisle, then in; back the other way round
+    if (quick) { ui.cam = to; ui.from = ui.to = to; ui.k = 1; ui.dirty = true; if (ui.view === 'tree') enterTree(true); return; }
+    ui.from = {}; for (var k in ui.cam) ui.from[k] = ui.cam[k]; ui.to = to; ui.k = 0; ui.dur = (dur || 1) * (ui.way ? 1.35 : 1);
+    if (ui.nodes) { ui.nodes.innerHTML = ''; ui.placed = null; }
+  }
+
+  // ------------------------------------------------------------------ looking through the tree: pan = the tree unit in the middle of the free picture and px per unit
+  var PTR = {};
+  function middle() { return [ui.W / 2, 50 + (ui.H - 50 - (portrait() ? 64 : 50)) / 2]; }
+  function homePan() { var v = layout().view; return { x: 0, y: (v.y0 + v.y1) / 2, s: Math.min((ui.W - 16) / (v.x1 - v.x0), (ui.H - 50 - (portrait() ? 64 : 50)) / (v.y1 - v.y0)) }; }
+  function limit(p) {                                  // the middle of the picture always stays inside the tree, so it cannot be lost
+    var v = layout().view, s0 = homePan().s; p.s = clamp(p.s, s0 * 0.92, Math.max(150, s0 * 2.4)); p.x = clamp(p.x, v.x0 * 0.94, v.x1 * 0.94); p.y = clamp(p.y, v.y0 + 0.6, v.y1 - 0.4); return p;
+  }
+  function camOf(p) { var c = middle(), k = layout().k; return { x: 0, y: 3.6, z: TZ - 7.4, f: p.s / k * 7.4, cx: c[0] - p.s * p.x, hy: c[1] + p.s * p.y - p.s * 3.6 / k }; }
+  function covered() { var P = portrait(), c = ui.node && ui.el && ui.el.querySelector('.lib-card'); return !ui.node ? [0, 0] : (P ? [0, Math.min(ui.H * 0.55, c ? c.offsetHeight : 300)] : [Math.min(ui.W * 0.46, c ? c.offsetWidth + 14 : 330), 0]); }   // what the card hides on the right / below
+  function branchPan(id) { var b = layout().box[id], v = covered(), s = clamp(Math.min((ui.W - v[0] - 20) / b[2], (ui.H - 50 - Math.max(v[1], 52)) / b[3]), homePan().s, 96); return { x: b[0] + v[0] / 2 / s, y: b[1] - v[1] / 2 / s, s: s }; }
+  function nodePan(id, s) { var p = layout().pos[id], v = covered(); return { x: p[0] + v[0] / 2 / s, y: p[1] - v[1] / 2 / s, s: s }; }
+  function reveal(id) {                                // move only as far as needed: a node in plain sight stays where the player put it
+    if (ui.quiet || !ui.tree) return; var p = layout().pos[id], q = ui.fly ? ui.fly.to : ui.pan, c = middle(), v = covered(), x = c[0] + (p[0] - q.x) * q.s, y = c[1] - (p[1] - q.y) * q.s, m = 54, small = portrait() ? 50 : 46;
+    if (q.s >= small && x > m && x < ui.W - v[0] - m && y > 56 + m * 0.6 && y < ui.H - Math.max(v[1], 40) - m * 0.6) return;
+    fly(nodePan(id, Math.max(q.s, small * 1.45)), 0.45);
+  }
+  function fly(to, dur) {
+    if (!ui.tree) return; limit(to); ui.vx = ui.vy = 0;
+    if (!dur || calm() || forced.still) { ui.pan = to; ui.fly = null; landed(); return; }
+    ui.fly = { from: { x: ui.pan.x, y: ui.pan.y, s: ui.pan.s }, to: to, t: 0, dur: dur };
+  }
+  function landed() {
+    if (ui.leave) { var d = ui.leave.dur; ui.leave = null; go(d); return; }
+    if (ui.grow && ui.grow.t < 0) ui.grow.t = 0; placeNodes();
+  }
+  function stopPan() { if (ui.fly) ui.settle = 0.16; ui.fly = null; ui.vx = ui.vy = 0; if (ui.grow && ui.grow.t < 0) ui.grow.t = 0; }
+  function enterTree(quick) {
+    ui.tree = true; ui.k = 1; ui.pan = homePan(); ui.fly = null; ui.vx = ui.vy = 0; ui.cam = camOf(ui.pan); ui.dirty = true; delete LAY.front; delete LAY.mask;
+    if (ui.goal) arrive(quick); else { if (ui.grow && ui.grow.t < 0) ui.grow.t = 0; placeNodes(); }
+  }
+  function arrive(quick) { var id = ui.goal; ui.goal = null; fly(nodePan(id, clamp(homePan().s * 1.8, 62, 96)), quick ? 0 : 0.7); }
+  function pick(id) { sfx('click'); ui.node = id; ui.branch = nodeOf(id).branch; ui.knows = true; render(); reveal(id); live(M(nodeOf(id).name)); if (ui.kb) refocus('.lib-card .main, .lib-cx'); }
+  function onTree(t) { return !(t && t.closest && t.closest('.lib-card, .lib-head, .lib-tfoot button, .lib-veil')); }
+  function nodeAt(x, y) {                              // the nearest lantern to a finger, also when they are small and close together
+    var r = ui.cv.getBoundingClientRect(), T = layout(), best = null, bd = 1e9; x -= r.left; y -= r.top; cam = ui.cam;
+    nodeList().forEach(function (n) { var p = T.pos[n.id], d = Math.sqrt(Math.pow(TX(p[0]) - x, 2) + Math.pow(TY(p[1]) - y, 2)); if (d < Math.max(25, nodeR(n) * 1.5) && d < bd) { bd = d; best = n.id; } });
+    return best;
+  }
+  function zoomAt(x, y, k) {                           // the point under the finger stays under the finger
+    var r = ui.cv.getBoundingClientRect(), c = middle(), p = ui.pan, dx = x - r.left - c[0], dy = y - r.top - c[1], s0 = p.s, q = limit({ x: 0, y: 1, s: s0 * k }); p.x += dx / s0 - dx / q.s; p.y -= dy / s0 - dy / q.s; p.s = q.s; limit(p); ui.settle = 0.16;
+  }
+  function count() { var n = 0; for (var k in PTR) if (PTR[k]) n++; return n; }
+  function treeDown(e) {
+    ui.dragged = false; if (!ui.tree || ui.view !== 'tree' || ui.ask || ui.leave || !onTree(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!ui.drag) PTR = {}; PTR[e.pointerId] = { x: e.clientX, y: e.clientY }; stopPan();
+    if (!ui.drag) ui.drag = { x: e.clientX, y: e.clientY, moved: false, touch: e.pointerType !== 'mouse', t: 0 }; else ui.drag.moved = true;   // a second finger is never a tap
+  }
+  function treeMove(e) {
+    var o = PTR[e.pointerId], d = ui.drag; if (!o || !d) return; if (!ui.open || !ui.tree || (e.pointerType === 'mouse' && !e.buttons)) { treeUp(e); return; }
+    var dx = e.clientX - o.x, dy = e.clientY - o.y, p = ui.pan, now = root.performance ? root.performance.now() : 0, other = null, k;
+    for (k in PTR) if (+k !== e.pointerId && PTR[k]) other = PTR[k];
+    if (!d.moved) { if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < (d.touch ? 11 : 6)) return; d.moved = true; ui.knows = true; ui.el.classList.add('drag'); var hn = ui.el.querySelector('.lib-hint'); if (hn) hn.parentNode.removeChild(hn); }
+    o.x = e.clientX; o.y = e.clientY;
+    if (other) {
+      var l1 = Math.sqrt(Math.pow(o.x - other.x, 2) + Math.pow(o.y - other.y, 2)), l0 = Math.sqrt(Math.pow(o.x - dx - other.x, 2) + Math.pow(o.y - dy - other.y, 2));
+      p.x -= dx / 2 / p.s; p.y += dy / 2 / p.s; zoomAt((o.x + other.x) / 2, (o.y + other.y) / 2, l0 > 8 ? l1 / l0 : 1); ui.vx = ui.vy = 0; d.t = now; return;
+    }
+    p.x -= dx / p.s; p.y += dy / p.s; limit(p);
+    var dt = Math.max(0.004, (now - d.t) / 1000); if (dt < 0.2) { ui.vx = lerp(ui.vx, dx / dt, 0.35); ui.vy = lerp(ui.vy, dy / dt, 0.35); } d.t = now;
+  }
+  function treeUp(e) {
+    if (!PTR[e.pointerId]) return; delete PTR[e.pointerId]; var d = ui.drag; if (!d || count()) return; ui.drag = null; if (ui.el) ui.el.classList.remove('drag');
+    if (!d.moved) { ui.vx = ui.vy = 0; return; }
+    ui.dragged = true; root.setTimeout(function () { ui.dragged = false; }, 60);
+    if (calm() || (root.performance ? root.performance.now() : 0) - d.t > 70) ui.vx = ui.vy = 0; else { ui.vx = clamp(ui.vx, -1300, 1300); ui.vy = clamp(ui.vy, -1300, 1300); }
+  }
+  function stepPan(dt) {
+    var f = ui.fly, p = ui.pan, e;
+    if (f) { f.t += dt; e = clamp(f.t / f.dur, 0, 1); e = e * e * (3 - 2 * e); p.x = lerp(f.from.x, f.to.x, e); p.y = lerp(f.from.y, f.to.y, e); p.s = f.from.s * Math.pow(f.to.s / f.from.s, e); if (f.t >= f.dur) { ui.pan = f.to; ui.fly = null; landed(); } }
+    else if (!ui.drag && (ui.vx || ui.vy)) { p.x -= ui.vx * dt / p.s; p.y += ui.vy * dt / p.s; limit(p); e = Math.exp(-5.2 * dt); ui.vx *= e; ui.vy *= e; if (Math.abs(ui.vx) + Math.abs(ui.vy) < 8) ui.vx = ui.vy = 0; }
+    if (ui.settle > 0 && !ui.drag && !ui.fly) { ui.settle -= dt; if (ui.settle <= 0) placeNodes(); }
   }
   function size(force) {
     var W = ui.el.clientWidth || root.innerWidth || 800, Hh = ui.el.clientHeight || root.innerHeight || 400, d = Math.min(2, root.devicePixelRatio || 1);
     if (!force && W === ui.W && Hh === ui.H && d === ui.dpr) return;
     ui.W = W; ui.H = Hh; ui.dpr = d; ui.cv.width = Math.round(W * d); ui.cv.height = Math.round(Hh * d); ui.cv.style.width = W + 'px'; ui.cv.style.height = Hh + 'px'; LAY = {};
-    if (ui.cam) { ui.cam = null; go(0.01); placeNodes(); }
+    SPR = {}; ui.drag = null; PTR = {};
+    if (ui.tree) { var z = ui.pan.s / (ui.home || ui.pan.s); ui.fly = null; ui.pan.s = homePan().s * z; limit(ui.pan); ui.cam = camOf(ui.pan); ui.dirty = true; if (ui.leave) { ui.leave = null; go(0.01); } render(); }
+    else if (ui.cam) { ui.cam = null; go(0.01); placeNodes(); }
   }
   var LAY = {};
   function layer(name, q, fn, clear) {                 // draw into an offscreen layer (q = pixels per css px)
@@ -1306,8 +1553,8 @@
     fn(); ctx = keep; return L;
   }
   function enclose() {                                 // the glass court is the one bright source, the room around it sinks into umber and plum
-    var x = PX(0, AT.z0), y = PY(3.2, AT.z0), P = portrait(), R = Math.max(ui.W, ui.H) * (P ? 0.74 : 0.66), g = ctx.createRadialGradient(x, y, R * 0.2, x, y, R), n = LT.star; if (!vis(AT.z0)) return;
-    [[0, 0], [0.22, 0.12], [0.5, 0.4], [0.78, 0.62], [1, 0.76]].forEach(function (k) { g.addColorStop(k[0], (n ? 'rgba(8,24,34,' : 'rgba(46,22,34,') + k[1] * (n ? 0.5 : 0.86) + ')'); });
+    var x = PX(0, AT.z0), y = PY(3.2, AT.z0), P = portrait(), R = Math.max(ui.W, ui.H) * (P ? 0.74 : 0.66), g = ctx.createRadialGradient(x, y, R * 0.2, x, y, R), n = LT.star, fd = 1 - 0.85 * stacks(); if (!vis(AT.z0)) return;
+    [[0, 0], [0.22, 0.12], [0.5, 0.4], [0.78, 0.62], [1, 0.76]].forEach(function (k) { g.addColorStop(k[0], (n ? 'rgba(8,24,34,' : 'rgba(46,22,34,') + k[1] * (n ? 0.5 : 0.86) * fd + ')'); });
     ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = g; ctx.fillRect(0, 0, ui.W, ui.H); ctx.globalCompositeOperation = 'source-over';
     // light that finds its way in stays on top of the dark: floor planes and the edges facing the court
     if (sun() > 0.1 && cam.z < 6) { ctx.globalCompositeOperation = 'source-atop'; [[-1.4, 1.5], [-4.6, -3.6], [3.7, 4.5]].forEach(function (b, i) { poly([[b[0], 0.004, 16.8], [b[1], 0.004, 16.8], [b[1] + (i === 2 ? 1.1 : (i ? -0.8 : 0.5)), 0.004, 9.2], [b[0] + (i === 2 ? 0.5 : (i ? -1.8 : -0.6)), 0.004, 9.2]], '#ffc766', 0.2 * sun()); }); ctx.globalCompositeOperation = 'source-over'; }
@@ -1326,21 +1573,22 @@
     ctx.globalCompositeOperation = 'source-over';
   }
   function draw(dt) {
-    LT = LIGHT[lightName()]; var moving = ui.k < 1, q = moving ? 1 : ui.dpr, inTree;
-    if (moving) { ui.k = Math.min(1, ui.k + dt / ui.dur); var e = ease(ui.k), c = {}; for (var k in ui.to) c[k] = lerp(ui.from[k], ui.to[k], e); ui.cam = c; if (ui.k >= 1) { ui.cam = ui.to; ui.dirty = true; if (ui.grow && ui.grow.t < 0) ui.grow.t = 0; } }
-    cam = ui.cam; inTree = cam.z > 11;
+    LT = LIGHT[lightName()]; if (ui.tree) stepPan(dt); if (ui.tree) { drawTreeView(dt); return; }
+    var moving = ui.k < 1, q = moving ? 1 : ui.dpr, inTree;
+    if (moving) { ui.k = Math.min(1, ui.k + dt / ui.dur); var e = ease(ui.k), c = {}, u1 = ease(clamp(ui.k / 0.62, 0, 1)), u2 = ease(clamp((ui.k - 0.38) / 0.62, 0, 1));
+      for (var k in ui.to) c[k] = lerp(ui.from[k], ui.to[k], !ui.way ? e : ((k === 'x' || k === 'y') === (ui.way > 0) ? u1 : u2)); ui.cam = c; if (ui.k >= 1) { ui.cam = ui.to; ui.dirty = true; if (ui.view === 'tree') { enterTree(false); drawTreeView(0); return; } } }
+    cam = ui.cam; inTree = cam.z > 11 && cam.x > -4;
     if (moving || ui.dirty) {
       FOLK = []; ui.jobs = null;
       // the same view again (a new leaf, a new hour): paint it aside and swap it in when it is dry
       var same = !moving && ui.dry === cam && LAY.back, nb = same ? 'back2' : 'back', nf = same ? 'front2' : 'front';
-      layer(nb, q, function () { drawBack(); drawTree(true); if (inTree || cam.z > 5 || LT.star) grade(false); });
+      layer(nb, q, function () { drawBack(); drawTree(); if (inTree || cam.z > 5 || LT.star) grade(false); });
       if (!inTree) layer(nf, q, function () { drawRoom(); enclose(); grade(true); lampLight(); }, true);
       ui.dirty = moving;
       if (!moving) {
         ui.jobs = [later(LAY[nb], q, { seed: 3, cold: LT.star }), inTree ? null : later(LAY[nf], q, { seed: 11, cold: LT.star })].filter(Boolean); ui.swap = same;
         if (calm() && !same) { ui.jobs.forEach(function (J) { J(0); }); ui.jobs = null; ui.dry = cam; }
       } else ui.dry = null;
-      if (ui.k >= 1 && moving) placeNodes();
     }
     if (ui.jobs) {
       if (ui.jobs.length && ui.jobs[0](9)) ui.jobs.shift();
@@ -1348,23 +1596,47 @@
     }
     var o = ui.cv.getContext('2d'); if (!o) return; ctx = o; o.setTransform(1, 0, 0, 1, 0, 0);
     o.drawImage(LAY.back, 0, 0, ui.cv.width, ui.cv.height); o.setTransform(ui.dpr, 0, 0, ui.dpr, 0, 0);
-    if (inTree || cam.z > -9) { drawNodes(ui.t); if (ui.grow) growStep(dt); }
+    drawNodes(ui.t);
     if (!inTree) { o.setTransform(1, 0, 0, 1, 0, 0); o.drawImage(LAY.front, 0, 0, ui.cv.width, ui.cv.height); o.setTransform(ui.dpr, 0, 0, ui.dpr, 0, 0); alive(); }
     air(inTree);
     if (!(RB.paint && RB.paint.grade && RB.paint.grade(ctx, ui.cv.width, ui.cv.height, { world: 'library', night: !!LT.star, strength: 0.5 }))) ctx.drawImage(gradeTex(), 0, 0, ui.W, ui.H);
   }
+  // the tree view: a painted court behind, the painted tree, the lanterns. The court is painted a little larger than the
+  // screen and follows more slowly than the tree, which gives depth and never shows an edge
+  var MX = 0.17, MY = 0.13;
+  function drawTreeView(dt) {
+    var W = ui.W, Hh = ui.H, h = homePan(), p = ui.pan, o, busy = !!(ui.drag || ui.fly || ui.vx || ui.vy || ui.settle > 0); ui.home = h.s;
+    if (ui.dirty || !LAY.sky) {
+      var W2 = W * (1 + 2 * MX), H2 = Hh * (1 + 2 * MY), q = Math.min(ui.dpr, Math.sqrt(4.6e6 / (W2 * H2)));
+      delete LAY.back; delete LAY.back2; delete LAY.front; delete LAY.front2; cam = camOf(h); cam.cx += W * MX; cam.hy += Hh * MY; ui.W = W2; ui.H = H2; FOLK = [];
+      try { layer('sky', q, function () { drawBack(); grade(false); }); } finally { ui.W = W; ui.H = Hh; }
+      cam = ui.cam = camOf(p); wood(); ui.dirty = false; ui.jobs = [later(LAY.sky, q, { seed: 3, cold: LT.star })];
+      if (calm()) { ui.jobs.forEach(function (J) { J(0); }); ui.jobs = null; if (WOOD.job) { WOOD.job(0); WOOD.job = null; } }
+    }
+    if (ui.jobs) { if (!ui.jobs.length || ui.jobs[0](busy ? 2 : 6)) { ui.jobs.shift(); if (!ui.jobs.length) ui.jobs = null; } }
+    else if (WOOD && WOOD.job && !ui.grow && WOOD.job(busy ? 2 : 8)) WOOD.job = null;
+    cam = ui.cam = camOf(p);
+    o = ui.cv.getContext('2d'); if (!o) return; ctx = o; o.setTransform(ui.dpr, 0, 0, ui.dpr, 0, 0);
+    var z = 1 + 0.16 * clamp(Math.log(p.s / h.s) / 0.9, 0, 1.3), mx = W * MX * 0.98 + W * (z - 1) / 2, my = Hh * MY * 0.98 + Hh * (z - 1) / 2, dx = mx * Math.tanh((h.x - p.x) * p.s * 0.45 / mx), dy = my * Math.tanh((p.y - h.y) * p.s * 0.45 / my);
+    o.drawImage(LAY.sky, W / 2 + dx - W * (0.5 + MX) * z, Hh / 2 + dy - Hh * (0.5 + MY) * z, W * (1 + 2 * MX) * z, Hh * (1 + 2 * MY) * z);
+    drawTree(); drawNodes(ui.t); if (ui.grow) growStep(dt); moveNodes();
+    air(true); ctx.drawImage(gradeTex(), 0, 0, W, Hh);
+  }
   function growStep(dt) {                              // the learned leaf grows: light climbs the trunk, blossoms open
     var g = ui.grow; if (g.t < 0) return; g.t += dt; var T = layout(), p = T.pos[g.id], n = nodeOf(g.id), st = status(g.id), L = null, i; T.limbs.forEach(function (l) { if (l.b === n.branch) L = l; });
     if (calm()) g.t = 9;
-    var a = clamp(g.t / 0.9, 0, 1), b = clamp((g.t - 0.8) / 0.9, 0, 1), s = PS(TZ);
-    if (a < 1) { ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < 14; i++) { var u = clamp(a * 1.15 - i * 0.022, 0, 1), k = u < 0.45 ? spline(T.trunk, u / 0.45 * 0.6) : spline(L.p, (u - 0.45) / 0.55 * clamp((n.tier + 0.2) / 4, 0, 1)), v = Math.max(0, (u - 0.85) / 0.15), x = lerp(k[0], p[0], v), y = lerp(k[1], p[1], v); glow(PX(x, TZ), PY(y, TZ), s * 0.34 * (1 - i / 16), '190,255,110', 0.8); } ctx.globalCompositeOperation = 'source-over'; }
+    var a = clamp(g.t / 0.9, 0, 1), b = clamp((g.t - 0.8) / 0.9, 0, 1), s = TS();
+    if (a < 1) { ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < 14; i++) { var u = clamp(a * 1.15 - i * 0.022, 0, 1), k = u < 0.4 ? spline(T.trunk, u / 0.4 * clamp(L.p[0][1] / T.trunk[T.trunk.length - 1][1], 0, 1)) : spline(L.p, (u - 0.4) / 0.6 * clamp(n.tier / 7, 0, 1)), v = Math.max(0, (u - 0.85) / 0.15), x = lerp(k[0], p[0], v), y = lerp(k[1], p[1], v); halo(TX(x), TY(y), s * 0.4 * (1 - i / 16), '214,255,130', 0.8); } ctx.globalCompositeOperation = 'source-over'; }
     if (!g.rang && a >= 1) { g.rang = true; sfx('dodgePerfect', 'pickup'); }
     if (b > 0) {
       var o = 1 + 2.7 * Math.pow(b - 1, 3) + 1.7 * Math.pow(b - 1, 2); blossom(p, n, st.rank, g.seed, Math.max(0.02, o));
-      ctx.save(); var X = PX(p[0], TZ), Y = PY(p[1], TZ); ctx.translate(X, Y); ctx.scale(o, o); ctx.translate(-X, -Y); drawNode(n, ui.t); ctx.restore();
+      ctx.save(); var X = TX(p[0]), Y = TY(p[1]); ctx.translate(X, Y); ctx.scale(o, o); ctx.translate(-X, -Y); drawNode(n, ui.t); ctx.restore();
       for (i = 0; i < 18; i++) { var w = i * TAU / 18, r = s * (0.4 + b * (0.9 + 0.5 * hash(i, 3))); ctx.globalAlpha = 1 - b; ctx.fillStyle = i % 2 ? '#ffe27a' : '#b9f07a'; ctx.beginPath(); ctx.ellipse(X + Math.cos(w) * r, Y + Math.sin(w) * r + b * b * s * 0.5, s * 0.06, s * 0.03, w + b * 4, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
     } else if (st.rank > 1) drawNode(n, ui.t);
-    if (g.t >= 1.75) { ui.grow = null; ui.dirty = true; placeNodes(); }
+    if (g.t >= 1.75) {                                 // the new leaf goes onto the painted tree, the rest of the picture stays
+      ui.grow = null; if (WOOD) { onWood(function () { (n.need || []).forEach(function (id) { if (T.pos[id] && nodeOf(id).branch === n.branch) twig(T.pos[id], p, '#ffd257'); }); blossom(p, n, st.rank, g.seed, 1); }); WOOD.key = woodKey(); }
+      placeNodes();
+    }
   }
   function alive() {                                   // small movements in the reading room
     var t = forced.still ? 1 : ui.t, still = calm() || forced.still, i;
@@ -1415,6 +1687,10 @@
   RB.library = {
     open: open, close: close, isOpen: function () { return ui.open; },
     books: BOOKS, lines: LINES, _study: makeStudy, _melita: melita, _words: srsWords,
-    _force: function (o) { forced = o || {}; ui.dirty = true; }, _state: function () { return { view: ui.view, node: ui.node, branch: ui.branch, study: ui.study, k: ui.k, wet: !!(ui.jobs || ui.dirty) }; }
+    _force: function (o) { forced = o || {}; ui.dirty = true; }, _state: function () { return { view: ui.view, node: ui.node, branch: ui.branch, study: ui.study, k: ui.k, wet: !!(ui.jobs || ui.dirty || (ui.tree && WOOD && WOOD.job)), tree: ui.tree, pan: ui.pan, still: !(ui.fly || ui.drag || ui.vx || ui.vy) }; },
+    _step: function (dt, n) { for (var i = 0; i < (n || 1) && ui.open; i++) { ui.t += dt; size(false); draw(dt); } },   // tests: frames without waiting for the screen
+    _glyph: glyphOf, _gl: GL, _nodeAt: nodeAt, _study: makeStudy,
+    _layout: function (w, h) { var a = ui.W, b = ui.H; ui.W = w; ui.H = h; try { return layout(); } finally { ui.W = a; ui.H = b; } },
+    _cam: function (w, h, view, shelf) { var a = [ui.W, ui.H, ui.view, ui.shelf]; ui.W = w; ui.H = h; ui.view = view; ui.shelf = shelf || 'words'; try { return camFor(); } finally { ui.W = a[0]; ui.H = a[1]; ui.view = a[2]; ui.shelf = a[3]; } }
   };
 })();

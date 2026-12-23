@@ -144,7 +144,7 @@
       stats: { backflips: 0, frontflips: 0, tricks: 0, combos: 0, lost: 0, bestMult: 1 },
       air: { active: false, time: 0, rotation: 0, flips: 0, handsFree: true, kills: 0 },
       hold: { kind: null, time: 0, ticks: 0 },
-      last: null,
+      last: null, saves: sim && sim.stats && +sim.stats.comboSave > 0 ? Math.min(3, +sim.stats.comboSave) : 0,   // skill "Rete di sicurezza"
       committed: false,
       destroyed: false
     };
@@ -234,6 +234,7 @@
     }
 
     function lose(reason) {
+      if (tr.saves > 0 && tr.combo.points * tr.combo.mult >= SCRAP_DIV) { tr.saves--; endHold(); bank(); emit('comboSaved', { reason: reason || 'crash', left: tr.saves }); return false; }
       var had = tr.combo.points > 0;
       var ev = { points: tr.combo.points, mult: multFor(Math.max(1, tr.combo.count)), reason: reason || 'crash',
         name: TEXT.lost };

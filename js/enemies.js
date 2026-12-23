@@ -956,6 +956,14 @@
       profile: DP, maxActive: maxActive, epic: dEpic, extraPhase: dExtraPhase,
       update: update, draw: draw, reset: reset, damageBoss: damageBoss, quizWrong: function () { teacherQuiz(false); }, destroy: destroy, destroyed: false,
       spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); },
+      // for the abilities of the skill tree (skills.js): one enemy / a share of the boss's life (never past a phase) / carried off / effects; still = seconds of frozen enemies
+      still: 0, blast: blast, boom: boom, bolt: addBolt, hit: function (e, dmg, src) { return damageEnemy(e, dmg, src || 'skill', false); },
+      bossHit: function (share) {
+        var b = boss, dmg; if (!b || b.dead || b.under || b.st === 'intro' || b.st === 'stagger' || b.st === 'morph') return 0;
+        dmg = min(b.hpMax * clamp(num(share, 0), 0, 0.15), b.hp - phaseFloor(b)); if (!(dmg > 0)) return 0;
+        b.hp -= dmg; b.flash = 0.2; emit('enemyHit', { enemy: b, dmg: dmg, source: 'skill' }); checkPhase(b); if (b.hp <= 0) killEnemy(b, 'skill'); return dmg;
+      },
+      take: function (e) { if (!e || e.dead || e.boss) return; cancelPending(e); if (tether && tether.owner === e) dropTether(false); e.dead = true; e.gone = true; mgr.kills++; emit('enemyKilled', { enemy: e, scrap: e.def.scrap, airborne: false, x: e.x, y: e.y }); },
       // draw one Tung Tung figure into any ctx already scaled to metres, y up (café cameo)
       drawTung: function (ctx, pose, t) { if (ctx && mgrDrawTung) { try { mgrDrawTung(ctx, pose, t || 0); } finally { g = null; } } }
     };
@@ -1021,7 +1029,7 @@
 
     function reset() {
       list.length = 0; projectiles.length = 0; zones.length = 0; fires.length = 0; fx.length = 0; debris.length = 0; bolts.length = 0; skyFx.length = 0; rollers.length = 0; queue.length = 0;
-      hk = 1; pace = 1; paceT = 0; sigCd = 0; beamFx = null; cineSeen = num(mgr.cineT, 0); mgr.dodgeCue = null; mgr.timeK = 1;
+      hk = 1; pace = 1; paceT = 0; sigCd = 0; beamFx = null; cineSeen = num(mgr.cineT, 0); mgr.dodgeCue = null; mgr.timeK = 1; mgr.still = 0;
       idSeq = 1; T = 0; boss = null; bossState = 0; mgr.boss = null; mgr.kills = 0;
       wcd = 0; flameT = 0; emptyCd = 0; invuln = 0; burnCd = 0; tangle = 0; tauntCd = 0; deadTaunt = false; introWait = null;
       tether = null; mgr.tether = null; gust = null; mgr.gust = null; pendingQuiz = -1; ropeFx = null; gate = 0; barCd = 0;
@@ -1081,6 +1089,7 @@
       if (invuln > 0 && !force) return false;
       // v4 "Schivata!": the dodge's i-frames let every attack pass through (the first one is a perfect dodge)
       if (!force && sim && typeof sim.dodgeHit === 'function' && sim.dodgeHit(source, num(x, P.x), num(y, P.y + 0.15))) return false;
+      if (sim && sim.lid && sim.lid(num(x, P.x), num(y, P.y + 0.6))) { invuln = BOSS_IFRAME; return false; }      // skill "Il coperchio di Nonna"
       // a boss fight is long and has no checkpoint: its blows hurt a bit less and buy a longer mercy window,
       // so one volley (scrap rain, bombs, rockfall) costs at most one hit
       var fromBoss = !!BOSSES[source];
@@ -3111,6 +3120,7 @@
     }
     // a missed dodge moment: a share of hpMax, only half of the armour counts, never from full to zero
     function sigHurt(b) {
+      if (sim.lid && sim.lid(P.x, P.y + 0.6)) { invuln = BOSS_IFRAME; return; }
       var s = st(), hm = num(s.hpMax, 100), ar = clamp(num(s.armorReduce, 0), 0, 0.9), fr = SIG_DMG[mgr.mode] || SIG_DMG.normale;
       var raw = hm * fr * (1 - ar * 0.5) / (1 - ar);
       // on facile / normale a missed moment never finishes the bike: it takes at most 60 % of what is left
@@ -3742,7 +3752,7 @@
       var pb = P.y - 0.6, pt = P.y + 1.0;
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
-        if (e.dead) continue;
+        if (e.dead || e.carried) continue;
         var dx = abs(P.x - e.x) - (e.hw + 0.7), top = e.y + e.y1, bot = e.y + e.y0;
         var over = dx < 0 && pb < top && pt > bot;
         var rel = P.vx - e.vx;
@@ -3856,10 +3866,10 @@
       }
       var lpL = level && (level.leap || level.flight), stL = level && level.storm; if (lpL && P.x > lpL.glassX || stL && P.x > stL.x0 && P.x < stL.xb) {      // and nobody rides into the sandstorm
         if (tether) dropTether(false); for (i = 0; i < list.length; i++) { e = list[i]; if (!e.dead && !e.boss) { cancelPending(e); e.dead = true; e.gone = true; } } projectiles.length = 0; zones.length = 0; }
-      var hdt = dt * hk;
+      var hdt = dt * hk; if (mgr.still > 0) { mgr.still -= dt; hdt *= 0.03; }      // skill "Il tempo si ferma"
       for (i = 0; i < list.length; i++) {
         e = list[i];
-        if (e.dead) continue;
+        if (e.dead || e.carried) continue;                 // (carried: in the claws of the blue bird)
         if (e.boss) updateBoss(e, hdt); else updateEnemy(e, hdt);
       }
       updateGust(hdt);
