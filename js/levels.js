@@ -1715,7 +1715,7 @@
     sliema_3000: 38, autostrada_magnetica: 45, serra_robot: 47, gozo_cupola: 55, cucina_3000: 124,
     due_orologi: 49, sala_ingranaggi: 51, clessidra: 54, ora_zero: 59, cuore_tempo: 158,
     // bonus levels: test bot with the bike at the moment they open / 0.72
-    gzira: 56, scuola_guida: 120, aula_francesco: 145, il_qaws: 52, dingli_rock: 56, wied_babu: 61, ta_cenc: 62
+    gzira: 44, scuola_guida: 120, aula_francesco: 145, il_qaws: 52, dingli_rock: 56, wied_babu: 61, ta_cenc: 62
   };
   var PAR_K = 0.95, PAR_K_GENTLE = 1.0, BOSS_PAR = { boss_pescatore: 40, boss_cavaliere: 50, boss_gigante: 55, boss_rottame: 60, boss_tempesta: 70, boss_corsaro: 90, boss_treno: 50, boss_elefante: 28, boss_regina: 62,
     boss_gabbiere: 50, boss_gladiatori: 70, boss_ammiraglio: 90,
@@ -5320,7 +5320,7 @@
   };
   var BONUS = [
     {
-      id: 'gzira', n: '☕', rank: 2, bonus: true, unlockAfter: 'sliema',
+      id: 'gzira', n: '☕', rank: 2, bonus: true, unlockAfter: 'mdina',
       place: 'Gżira', mapPos: { x: 78, y: 55 }, theme: 'coast',
       name: { it: 'Gżira – Nativos Coffee', de: 'Gżira – Nativos Coffee', es: 'Gżira – Nativos Coffee' },
       palette: { skyTop: '#3f7fc4', skyBottom: '#ffd59a', sun: '#fff0c0', far: '#a3b9c4', mid: '#dcb47a', ground: '#c99c5e', groundTop: '#efd49c', rock: '#a07a4a', sea: '#2a8fb0' },

@@ -215,7 +215,43 @@
     sh('side_francesco', 9, 3.2, L3('Certo, c\'è qualcosa che non va?', 'Natürlich, stimmt denn etwas nicht?', 'Claro, ¿hay algo que no esté bien?'), { who: 'francesco', p: { a: 0.6, b: 1, s: 5 } }),
     sh('side_francesco', 12, 4.6, L3('Beh, gli espressi erano tre, non due.', 'Na ja, Sie hatten drei Espressi und nicht zwei.', 'Bueno, es que han sido tres expresos, no dos.'), { who: 'cameriere' })
   ], 'cafe');
-  LIST.forEach(function (s) { if (/^boss_aaron/.test(s.id)) s.boss = 'boss_aaron'; if (/^boss_francesco/.test(s.id)) s.boss = 'boss_francesco'; if (/^(aaron|francesco)_cafe$/.test(s.id)) s.trigger = 'cafe'; if (s.id === 'serata_nativos') s.trigger = 'cafe'; });
+  // MEET:BEGIN the people of the places on the map (js/places.js): each one stops the rider once, half-way along one of the first stages
+  tale('meet_officina', 1, 'sliema', L3('L\'officina di Ġużè', 'Ġużès Werkstatt', 'El taller de Ġużè'), [
+    sh('meet', 0, 3.6, L3('Ehi, fermati! Sono io, Ġużè!', 'He, halt mal an! Ich bin\'s, Ġużè!', '¡Eh, para! ¡Soy yo, Ġużè!'), { who: 'guze', card: { k: TALE, t: L3('L\'officina di Ġużè', 'Ġużès Werkstatt', 'El taller de Ġużè') } }),
+    sh('meet', 1, 3.8, L3('Ġużè, quello della radio! Che bello vederti finalmente di persona!', 'Ġużè vom Funk! Schön, dich endlich mal zu sehen!', '¡Ġużè, el de la radio! ¡Qué bien verte por fin!'), { who: 'rider' }),
+    sh('meet', 2, 4.2, L3('Fammi vedere la bici. Oddio, le gomme sono già tutte consumate!', 'Zeig mal dein Fahrrad. Oje, die Reifen sind ja schon ganz abgefahren!', 'Déjame ver tu bici. ¡Madre mía, las ruedas ya están gastadísimas!'), { who: 'guze' }),
+    sh('meet', 3, 3.4, L3('Lo so, ma non ho i soldi per comprarne di nuove.', 'Ich weiß, aber ich habe kein Geld für neue.', 'Ya lo sé, pero no tengo dinero para unas nuevas.'), { who: 'rider' }),
+    sh('meet', 4, 5.2, L3('Non ti servono soldi! Per strada trovi tanti rottami. Portali da me: io ti riparo la bici e ci monto pezzi nuovi.', 'Geld brauchst du nicht! Unterwegs liegt überall Schrott. Bring ihn mir, dann repariere ich dein Fahrrad und baue dir neue Teile ein.', '¡No te hace falta dinero! Por el camino hay chatarra por todas partes. Tráemela, y yo te arreglo la bici y le pongo piezas nuevas.'), { who: 'guze' }),
+    sh('meet', 5, 3, L3('Ottimo! Dov\'è la tua officina?', 'Super! Wo ist denn deine Werkstatt?', '¡Genial! ¿Dónde está tu taller?'), { who: 'rider' }),
+    sh('meet', 6, 5, L3('A Żebbuġ, te l\'ho segnata sulla mappa. Fai attenzione, però: lungo la strada i corsari rubano volentieri i rottami!', 'In Żebbuġ, ich habe sie dir auf der Karte eingezeichnet. Pass aber auf, auf dem Weg dorthin klauen die Korsaren gern Schrott!', 'En Żebbuġ, te lo he marcado en el mapa. ¡Pero ten cuidado, por el camino a los corsarios les gusta robar chatarra!'), { who: 'guze' })
+  ]);
+  tale('meet_biblioteca', 1, 'valletta', L3('La tessera della biblioteca', 'Der Bibliotheksausweis', 'El carné de la biblioteca'), [
+    sh('meet', 0, 3.8, L3('Aspetti, per favore! Ha dimenticato una cosa!', 'Warten Sie bitte! Sie haben etwas vergessen!', '¡Espere, por favor! ¡Se le ha olvidado una cosa!'), { who: 'melita', card: { k: TALE, t: L3('La tessera della biblioteca', 'Der Bibliotheksausweis', 'El carné de la biblioteca') } }),
+    sh('meet', 1, 3.8, L3('Signora Melita! È venuta di corsa fin qui?', 'Frau Melita! Sind Sie mir etwa bis hierher nachgelaufen?', '¡Señora Melita! ¿Ha venido corriendo hasta aquí?'), { who: 'rider' }),
+    sh('meet', 2, 4.6, L3('Sì, e adesso non ho più fiato! Ecco, questa è la Sua tessera della biblioteca.', 'Ja, und jetzt bin ich ganz außer Atem! Hier, das ist Ihr Bibliotheksausweis.', 'Sí, ¡y ahora me he quedado sin aliento! Tenga, este es su carné de la biblioteca.'), { who: 'melita' }),
+    sh('meet', 3, 3.2, L3('Grazie! Che cosa posso farci?', 'Danke! Was kann ich denn damit machen?', '¡Gracias! ¿Qué puedo hacer con él?'), { who: 'rider' }),
+    sh('meet', 4, 5.4, L3('Può venire da noi quando vuole. In ogni viaggio fa esperienza, e con quella da noi può imparare cose nuove.', 'Sie können jederzeit zu uns kommen. Auf jeder Fahrt sammeln Sie Erfahrung, und damit können Sie bei uns etwas Neues lernen.', 'Puede venir cuando quiera. En cada viaje gana experiencia, y con ella puede aprender cosas nuevas en la biblioteca.'), { who: 'melita' }),
+    sh('meet', 5, 3, L3('Per esempio saltare meglio?', 'Zum Beispiel, besser zu springen?', '¿Por ejemplo, a saltar mejor?'), { who: 'rider' }),
+    sh('meet', 6, 4.6, L3('Esatto! Nella nostra sala grande c\'è un albero con tutto quello che può imparare.', 'Genau! In unserem großen Saal steht ein Baum mit allem, was Sie lernen können.', '¡Exacto! En nuestra sala grande hay un árbol con todo lo que puede aprender.'), { who: 'melita' })
+  ]);
+  tale('meet_frutti', 1, 'st_julians', L3('L\'asino del fruttivendolo', 'Der Esel des Obsthändlers', 'El burro del frutero'), [
+    sh('meet', 0, 4.4, L3('Fermati, per favore! Il mio asino è in mezzo alla strada e non vuole più camminare.', 'Halt, bitte! Mein Esel steht mitten auf der Straße und will nicht mehr weiter.', '¡Para, por favor! Mi burro está en medio de la carretera y no quiere seguir.'), { who: 'frutt', card: { k: TALE, t: L3('L\'asino del fruttivendolo', 'Der Esel des Obsthändlers', 'El burro del frutero') } }),
+    sh('meet', 1, 3.8, L3('Poverino! Forse ha fame. Non ha una carota per lui?', 'Der Arme! Vielleicht hat er Hunger. Haben Sie keine Karotte für ihn?', '¡Pobrecito! A lo mejor tiene hambre. ¿No tiene una zanahoria para él?'), { who: 'rider' }),
+    sh('meet', 2, 4.2, L3('Buona idea! Guarda, la mangia subito e cammina di nuovo!', 'Gute Idee! Schau, er frisst sie sofort und läuft wieder!', '¡Buena idea! Mira, se la come enseguida y ya camina otra vez.'), { who: 'frutt' }),
+    sh('meet', 3, 5.6, L3('Grazie mille! Ho un negozio di frutta a Sliema. Vieni a trovarmi: se mi dici come si chiamano i frutti, te ne regalo qualcuno.', 'Vielen Dank! Ich habe einen Obstladen in Sliema. Komm mich besuchen! Wenn du mir sagst, wie die Früchte heißen, schenke ich dir welche.', '¡Muchas gracias! Tengo una frutería en Sliema. ¡Ven a verme! Si me dices cómo se llaman las frutas, te regalo algunas.'), { who: 'frutt' }),
+    sh('meet', 4, 3.6, L3('Volentieri! Nonna Carmela può metterli nel suo stuffat.', 'Sehr gern! Nonna Carmela kann sie dann in ihren Eintopf tun.', '¡Encantado! Nonna Carmela puede echarlas en su estofado.'), { who: 'rider' }),
+    sh('meet', 5, 5, L3('Esatto! Per una porzione le servono tre frutti. Se la mangi durante il viaggio, hai subito più forza!', 'Genau! Für eine Portion braucht sie drei Früchte. Wenn du sie unterwegs isst, hast du gleich wieder mehr Kraft!', '¡Exacto! Para una ración necesita tres frutas. Si te la comes por el camino, ¡enseguida tienes más fuerza!'), { who: 'frutt' })
+  ]);
+  tale('meet_cafe', 1, 'mdina', L3('Un caffè per strada', 'Ein Kaffee unterwegs', 'Un café por el camino'), [
+    sh('meet', 0, 3.8, L3('Buonasera! Vuole un caffè? Ne ho fatto uno di troppo.', 'Guten Abend! Möchten Sie einen Kaffee? Ich habe einen zu viel gemacht.', '¡Buenas tardes! ¿Quiere un café? He hecho uno de más.'), { who: 'cameriere', card: { k: TALE, t: L3('Un caffè per strada', 'Ein Kaffee unterwegs', 'Un café por el camino') } }),
+    sh('meet', 1, 4, L3('Sì, grazie, ne ho proprio bisogno! Che cosa ci fa qui a quest\'ora?', 'Ja, danke, den kann ich gut gebrauchen! Was machen Sie denn so spät noch hier?', 'Sí, gracias, ¡me hace mucha falta! ¿Qué hace aquí tan tarde?'), { who: 'rider' }),
+    sh('meet', 2, 5, L3('Ogni sera porto il caffè al custode della porta. Di solito, però, lavoro al Nativos, a Gżira.', 'Ich bringe jeden Abend dem Wächter am Tor seinen Kaffee. Normalerweise arbeite ich aber im Nativos in Gżira.', 'Todas las tardes le llevo el café al guardián de la puerta. Normalmente trabajo en el Nativos, en Gżira.'), { who: 'cameriere' }),
+    sh('meet', 3, 3.4, L3('Mmh, che buono! Il Nativos è un bar?', 'Mmh, ist der lecker! Ist das Nativos ein Café?', 'Mmm, ¡qué rico! ¿El Nativos es una cafetería?'), { who: 'rider' }),
+    sh('meet', 4, 5, L3('Sì, è al numero 6. Da noi può riposarsi, ascoltare musica e fare qualche piccolo gioco.', 'Ja, bei der Hausnummer 6. Bei uns können Sie sich ausruhen, Musik hören und kleine Spiele spielen.', 'Sí, está en el número 6. Allí puede descansar, escuchar música y jugar a pequeños juegos.'), { who: 'cameriere' }),
+    sh('meet', 5, 3, L3('Che bello! Allora ci passo presto.', 'Das klingt schön! Dann komme ich bald mal vorbei.', '¡Qué bien! Entonces me paso pronto.'), { who: 'rider' })
+  ]);
+  // MEET:END
+  LIST.forEach(function (s) { if (/^boss_aaron/.test(s.id)) s.boss = 'boss_aaron'; if (/^boss_francesco/.test(s.id)) s.boss = 'boss_francesco'; if (/^(aaron|francesco)_cafe$/.test(s.id)) s.trigger = 'cafe'; if (/^meet_/.test(s.id)) s.trigger = 'road'; if (s.id === 'serata_nativos') s.trigger = 'cafe'; });
 
   // ---- the score: mood of every shot; hit = accent exactly on the cut INTO the shot ('n:kind[:riser seconds]')
   function score(id, moods, hits) { LIST.forEach(function (s) { if (s.id !== id) return; moods.split(' ').forEach(function (m, i) { if (s.shots[i]) s.shots[i].score = m; }); (hits ? hits.split(' ') : []).forEach(function (h) { h = h.split(':'); var q = s.shots[+h[0]]; if (q) { q.hit = h[1]; if (h[2]) q.rise = +h[2]; } }); }); }
@@ -1617,6 +1653,42 @@
   function thing(set, time, prop, q) { return put({ type: 'insert', size: 'ecu', set: set, time: time, prop: prop, move: 'push' }, q); }
   function crowd(l, x0, dx, q) { return l.map(function (id, i) { return p(id, x0 + i * dx + (i % 2) * 0.02, 'neutral', 'idle', null, q && q(id, i)); }); }
   var SCENES = {
+    /*MEETP*/
+    meet_officina: { cast: {}, shots: [
+      w('coast', 'day', 'ews', [p('guze', 0.14, 'happy', 'wave', 'left'), p('rider', -0.42, 'surprised', 'idle', 'right')], [o('bike', -0.56, 1)], { say: 1, move: 'push' }),
+      { type: 'two', size: 'ms', set: 'coast', time: 'day', say: 1, expr: 'happy', move: 'static', chars: [p('rider', -0.34, 'happy', 'idle', 'guze'), p('guze', 0.34, 'happy', 'idle', 'rider')] },
+      w('coast', 'day', 'ws', [p('guze', 0.2, 'surprised', 'point', 'left'), p('rider', -0.46, 'neutral', 'idle', 'guze')], [o('bike', -0.14, 1.15)], { say: 1 }),
+      face('coast', 'day', 'rider', 'worried', { say: 1, size: 'mcu', move: 'static' }),
+      w('officina', 'golden', 'ws', [p('guze', 0.3, 'happy', 'fix', 'left')], [o('bike', 0.02, 1.2), o('toolbox', 0.5, 0.8), o('crate', -0.5, 1)], { say: 1, move: 'push' }),
+      { type: 'two', size: 'mcu', set: 'coast', time: 'day', say: 1, expr: 'happy', move: 'static', chars: [p('rider', -0.36, 'happy', 'idle', 'guze'), p('guze', 0.36, 'happy', 'idle', 'rider')] },
+      w('coast', 'day', 'ews', [p('guze', 0.08, 'neutral', 'point', 'right'), p('rider', -0.3, 'neutral', 'idle', 'right')], [o('bike', -0.46, 1)], { say: 1, move: 'pull' })
+    ] },
+    meet_biblioteca: { cast: {}, shots: [
+      w('city', 'day', 'ews', [p('melita', -0.44, 'worried', 'wave', 'right', { walk: 1 }), p('rider', 0.2, 'neutral', 'idle', 'right')], [o('bike', 0.34, 1)], { say: 1, move: 'push' }),
+      { type: 'two', size: 'ms', set: 'city', time: 'day', say: 1, expr: 'surprised', move: 'static', chars: [p('melita', -0.34, 'tired', 'idle', 'rider'), p('rider', 0.34, 'surprised', 'idle', 'melita')] },
+      thing('city', 'day', 'ticket', { hand: 'melita' }),
+      face('city', 'day', 'rider', 'happy', { say: 1, size: 'mcu', move: 'static' }),
+      { type: 'two', size: 'mcu', set: 'city', time: 'day', say: 1, expr: 'happy', move: 'static', chars: [p('melita', -0.36, 'happy', 'idle', 'rider'), p('rider', 0.36, 'listen', 'idle', 'melita')] },
+      w('city', 'day', 'ws', [p('melita', -0.28, 'happy', 'idle', 'rider'), p('rider', 0.16, 'happy', 'idle', 'melita')], [o('bike', 0.42, 1.1)], { say: 1 }),
+      face('city', 'day', 'melita', 'happy', { say: 1, size: 'mcu' })
+    ] },
+    meet_frutti: { cast: {}, shots: [
+      w('night', 'night', 'ews', [p('frutt', 0.3, 'worried', 'wave', 'left'), p('rider', -0.4, 'neutral', 'idle', 'right')], [o('donkey', 0.06, 1.5), o('bike', -0.54, 1)], { say: 1, move: 'push' }),
+      { type: 'two', size: 'ms', set: 'night', time: 'night', say: 1, expr: 'worried', move: 'static', chars: [p('rider', -0.36, 'worried', 'idle', 'frutt'), p('frutt', 0.36, 'neutral', 'idle', 'rider')] },
+      w('night', 'night', 'ws', [p('frutt', 0.34, 'happy', 'point', 'left'), p('rider', -0.42, 'happy', 'idle', 'right')], [o('donkey', -0.02, 2.3)], { say: 1 }),
+      face('night', 'night', 'frutt', 'happy', { say: 1, size: 'mcu', move: 'static' }),
+      { type: 'two', size: 'mcu', set: 'night', time: 'night', say: 1, expr: 'happy', move: 'static', chars: [p('rider', -0.36, 'happy', 'idle', 'frutt'), p('frutt', 0.36, 'happy', 'idle', 'rider')] },
+      w('night', 'night', 'ews', [p('frutt', 0.26, 'happy', 'idle', 'left'), p('rider', -0.3, 'happy', 'idle', 'right')], [o('donkey', 0.44, 1.5), o('bike', -0.46, 1), o('crate', 0.1, 0.9)], { say: 1, move: 'pull' })
+    ] },
+    meet_cafe: { cast: {}, shots: [
+      w('city', 'dusk', 'ews', [p('cameriere', 0.16, 'happy', 'hold', 'left'), p('rider', -0.34, 'surprised', 'idle', 'right')], [o('bike', -0.48, 1)], { say: 1, move: 'push' }),
+      { type: 'two', size: 'ms', set: 'city', time: 'dusk', say: 1, expr: 'happy', move: 'static', chars: [p('rider', -0.34, 'happy', 'hold', 'cameriere'), p('cameriere', 0.34, 'happy', 'idle', 'rider')] },
+      face('city', 'dusk', 'cameriere', 'happy', { say: 1, size: 'mcu', move: 'static' }),
+      thing('city', 'dusk', 'cup', { hand: 'rider' }),
+      w('cafe', 'golden', 'ws', [p('cameriere', 0.18, 'happy', 'idle', 'left')], [o('cup', -0.04, 0.6, { y: 0.17 })], { say: 1, move: 'pan' }),
+      w('city', 'dusk', 'ews', [p('cameriere', -0.2, 'happy', 'wave', 'right'), p('rider', 0.16, 'happy', 'idle', 'left')], [o('bike', 0.32, 1)], { say: 1, move: 'pull' })
+    ] },
+    /*MEETP-END*/
     side_radio: { cast: { gy: { base: 'guze', hair: '#2a1c14', hatCol: '#34607f', age: 0.25 }, ny: { base: 'nonna', hair: '#5a3826', age: 0.35, glasses: null, tall: 0.92, build: 0.98 } }, shots: [
       w('night', 'night', 'ews', [p('gy', -0.42, 'tired', 'strap', 'right')], [o('bike', -0.3, 1), o('side_home', 0.44, 20)], { weather: 'rain', move: 'push' }),
       w('night', 'night', 'fs', [p('gy', -0.24, 'tired', 'hold', 'ny'), p('ny', 0.3, 'surprised', 'idle', 'gy')], [o('side_home', 0.74, 7)], { weather: 'rain' }),
@@ -1801,6 +1873,7 @@
     dummy.restore(); warming = ''; curOwn = keep;
   }
   LIST.forEach(function (s) { s.shots.forEach(function (q, i) { q.p._id = s.id; if (i) NEXT[ownOf(s.shots[i - 1].p)] = { own: ownOf(q.p), paint: q.paint, p: q.p }; }); });
+  P.meet = function (c, S) { rect(c, 0, 0, S.W, H, vgrad(c, 0, H, [[0, '#8a4a2c'], [0.72, '#d98a45'], [0.73, '#2a1712'], [1, '#1c100e']])); };      // only without the painted stage
   var painters = {}, name; for (name in P) painters[name] = wrap(P[name]);
   var done = false;
   function register() {
@@ -1818,6 +1891,8 @@
     var k = { boss_aaron: 'aaron', boss_francesco: 'francesco' }[e && e.boss && e.boss.type], L = RB.storyLevels;
     if (k && L && L.setFlag) try { L.setFlag(k, 'friend'); } catch (x) { if (root.console && console.warn) console.warn('story-side flag', x); }
   });
-  RB.storySide = { list: LIST, painters: painters, groups: GR, register: register, scenes: SCENES, free: function () { stageFree(); freePlanes(null); jobs.length = 0; HEADS = {}; } };
+  // the pictures of a scene, fetched long before it plays (loading.js); → true while some are still on their way
+  function ahead(id) { var q; try { q = stageFor(id, 320, 180); if (!q) return false; if (stageT) root.clearTimeout(stageT); stageT = root.setTimeout(stageFree, 1500); q.ses.at(0, 0.02, 4); return !q.ses.ready(); } catch (e) { return false; } }
+  RB.storySide = { list: LIST, ahead: ahead, painters: painters, groups: GR, register: register, scenes: SCENES, free: function () { stageFree(); freePlanes(null); jobs.length = 0; HEADS = {}; } };
   register();
 })();

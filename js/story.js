@@ -3089,7 +3089,7 @@
     if (def.id === 'sliema' && !isSeen('prologue')) ids.push('prologue');
     var chId = firsts[def.id];
     if (chId && sceneOpen(chId) && !isSeen(chId)) ids.push(chId);
-    if (def.id === 'gzira' && !isSeen('cafe_intro')) ids.push('cafe_intro');
+    if (def.id === 'gzira' && !isSeen('cafe_intro') && !(RB.places && RB.places.met('cafe'))) ids.push('cafe_intro');      // the barista has already told it on the road (places.js)
     if (!ids.length) return false;
     return playChain(ids, cb);
   }
@@ -3263,7 +3263,7 @@
   function mapRowHTML() {
     var open = cafeUnlocked(), been = cafeVisited(), buff = RB.save && RB.save.cafe && RB.save.cafe.buff;
     var title = been ? L3('Nativos Coffee', 'Nativos Coffee', 'Nativos Coffee') : L3('Gżira: Nativos Coffee', 'Gżira: Nativos Coffee', 'Gżira: Nativos Coffee');
-    var sub = !open ? L3('Si apre dopo Sliema', 'Öffnet nach Sliema', 'Se abre después de Sliema')
+    var sub = !open ? L3('Si apre a Mdina', 'Öffnet in Mdina', 'Se abre en Mdina')
       : (been ? (buff ? CAFE_TXT.have : L3('Cortado, parole, musica · niente pirati', 'Cortado, Wörter, Musik · keine Piraten', 'Cortado, palabras, música · sin piratas'))
         : L3('Nuova strada: vai a Gżira!', 'Neue Strecke: Fahr nach Gżira!', '¡Ruta nueva: ve a Gżira!'));
     var t = T(title), s = T(sub);
@@ -3274,7 +3274,7 @@
   }
   // ui map row → ride there first, the hub once you have arrived
   function cafeAction() {
-    if (!cafeUnlocked()) { toast(L3('Nativos Coffee: finisci prima Sliema!', 'Nativos Coffee: Schaff zuerst Sliema!', 'Nativos Coffee: ¡termina primero Sliema!'), { kind: 'info' }); return false; }
+    if (!cafeUnlocked()) { toast(L3('Ancora chiuso. Lo scopri durante la tappa: Mdina', 'Noch geschlossen. Du lernst es auf dieser Etappe kennen: Mdina', 'Todavía cerrado. Lo descubres en esta etapa: Mdina'), { kind: 'info' }); return false; }
     if (!cafeVisited()) { if (RB.game && RB.game.go) RB.game.go('briefing', { levelId: 'gzira' }); return true; }
     return openCafe();
   }

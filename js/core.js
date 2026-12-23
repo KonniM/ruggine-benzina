@@ -140,7 +140,7 @@
   // Brings any loaded object (v1 save, damaged save, hot snapshot) to a valid v2 save.
   function normalize(s) {
     var d = defaultSave(), k;
-    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2', 'world3', 'world4', 'frutta', 'casino', 'cinema', 'episodes', 'skills', 'story', 'quests'].forEach(function (f) {
+    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2', 'world3', 'world4', 'frutta', 'casino', 'cinema', 'episodes', 'skills', 'story', 'quests', 'places'].forEach(function (f) {
       if (!isObj(s[f])) s[f] = d[f];
     });
     if (!Array.isArray(s.owned)) s.owned = [];
@@ -782,6 +782,7 @@
       if (i < 0) {                                       // bonus level (e.g. Gżira): opens after def.unlockAfter
         var bd = RB.levels.get && RB.levels.get(levelId), ua = bd && bd.unlockAfter;
         if (!bd || !bd.bonus) return false;
+        if (levelId === 'gzira' && RB.places) return RB.places.open('cafe');      // the barista has told you about it, or Mdina is behind you
         return !ua || !!(RB.save.levels[ua] && RB.save.levels[ua].done);
       }
       if (i === 0) return true;
@@ -815,12 +816,14 @@
       if (!def) return;
       // story.js: an unseen chapter intro / prologue plays first, then the ride starts (no DOM → false)
       // then (first ride only) the level's own episode: a short scene that also teaches what will be asked
-      var ride = function () { game._startSession(def, 'level'); };
+      var ride = function () { game._load(def, 'level'); };
       var episode = function () {
         var SL = RB.storyLevels;
         try {
           if (SL && SL.play && SL.has && SL.has(def.id) && !RB.save.episodes[def.id] && !(RB.story && RB.story.enabled === false)) {
-            if (SL.play(def, function () { RB.save.episodes[def.id] = 1; RB.store.save(); ride(); })) return;
+            var film = function () { if (!SL.play(def, function () { RB.save.episodes[def.id] = 1; RB.store.save(); ride(); })) ride(); };
+            if (!(RB.loading && RB.loading.film(def, film))) film();
+            return;
           }
         } catch (e) { if (root.console) console.error('[episode]', e); }
         ride();
@@ -844,7 +847,13 @@
         def.id = 'trip'; def.kind = 'trip'; delete def.boss;
         def.name = (RB.levels.officina && RB.levels.officina.name) || { it: 'L’Officina di Ġużè', de: 'Ġużès Werkstatt', es: 'El taller de Ġużè' };
       }
-      game._startSession(def, 'trip');
+      game._load(def, 'trip');
+    },
+
+    // the loading picture (loading.js) fetches and paints everything first; without it the ride starts at once
+    _load: function (def, kind) {
+      var start = function () { game._startSession(def, kind); };
+      if (!(RB.loading && RB.loading.ride(def, kind, start))) start();
     },
 
     _startSession: function (def, kind) {
@@ -884,9 +893,11 @@
       if (RB.tricks && typeof RB.tricks.create === 'function') {
         try { s.tricks = RB.tricks.create(sim) || null; } catch (e2) { s.tricks = null; if (root.console) console.error('[tricks]', e2); }
       }
+      if (RB.skills && RB.skills.ride) { try { RB.skills.ride.start(s); } catch (eR) { if (root.console) console.error('[skills]', eR); } }
       if (RB.audio) { if (RB.audio.setEngine) RB.audio.setEngine(stats.sound); }
       if (RB.italian && RB.italian.warm) { try { RB.italian.warm(); } catch (eW) { } }
       game.go('play', { levelId: def.id, kind: kind });
+      if (RB.places) { try { RB.places.rideStart(s); } catch (eR) { if (root.console) console.error('[places]', eR); } }
       if (RB.quests && RB.quests.rideStart) { try { RB.quests.rideStart(s); } catch (eQ) { if (root.console) console.error('[quests]', eQ); } }
       if (kind === 'level' && game._chapterStart(def)) game.cine(s, { x: sim.state.x + 9, y: sim.state.y + 7, zoom: 0.62, sec: 2.2 });
     },
@@ -1197,6 +1208,7 @@
       var sdt = dt * s.timeScale * k;
       if (RB.weather) { RB.weather.update(dt * s.timeScale, s.sim.state.x); RB.weather.apply(s.sim); }
       if (RB.quests && RB.quests.update) RB.quests.update(s, sdt);
+      if (RB.places) RB.places.update(s);
       if (RB.cinema && RB.cinema.tick) RB.cinema.tick(s);
       var inp = (st.crashed || s.over) ? NO_INPUT : RB.input;
       s._hpPrev = num(st.hp, 0); s._wearPrev = wearSum(st);
@@ -1208,6 +1220,7 @@
       game._furyTick(s, sdt);
       if (s.enemies && s.enemies.update) s.enemies.update(sdt, inp);
       if (s.tricks && s.tricks.update) s.tricks.update(sdt, inp);
+      if (RB.skills && RB.skills.ride) RB.skills.ride.tick(s, sdt, dt);                               // abilities of the skill tree
       game._six7Tick(s, dt);
       if (s._stew) {
         // stew pot picked up this frame: heal unless physics already did it during the step
@@ -1637,7 +1650,7 @@
       game._six7Global();
       var s = game.session;
       if (game.screen === 'play' && s) {
-        var held = !!(RB.story && RB.story.holding && RB.story.holding());   // a cutscene freezes the ride
+        var held = !!(RB.story && RB.story.holding && RB.story.holding()) || !!(RB.loading && RB.loading.holding());   // a cutscene or the loading picture freezes the ride
         if (!s.paused && !held) {
           game._stepSession(dt);
         }

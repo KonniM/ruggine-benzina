@@ -1,0 +1,17 @@
+/* the loading picture before every stage (js/loading.js) */
+.ld { position: fixed; inset: 0; z-index: 38; display: none; overflow: hidden; background: linear-gradient(180deg, #35202a 0%, #8a4a2c 52%, #d98a45 74%, #2a1712 75%); color: #fff1d6; opacity: 1; }
+.ld.on { display: block; }
+.ld.off { opacity: 0; transition: opacity .24s linear; pointer-events: none; }
+.ld-sky, .ld-far, .ld-near { position: absolute; inset: 0; background: center bottom / cover no-repeat; }
+.ld-sky { background-image: url("../img/vista/dunes_sky.webp"); }
+.ld-far { background-image: url("../img/vista/dunes_mid.webp"); }
+.ld-near { background: linear-gradient(180deg, rgba(20, 10, 10, .12), rgba(20, 10, 10, .62)); }
+.ld-box { position: absolute; left: 50%; top: 50%; width: min(560px, 78vw); transform: translate(-50%, -50%); text-align: center; }
+.ld-no { display: inline-block; min-width: 44px; padding: 3px 10px; font: 400 22px/1.2 "Black Ops One", "Russo One", sans-serif; color: #2b1709; background: #f3c469; transform: rotate(-2deg); }
+.ld-name { margin-top: 10px; font: 400 clamp(26px, 6vw, 44px)/1.1 "Black Ops One", "Russo One", sans-serif; text-shadow: 0 2px 0 #2b1709, 0 0 18px rgba(20, 8, 6, .7); }
+.ld-road { position: relative; height: 10px; margin: 62px 22px 0; background: rgba(23, 14, 12, .82); }
+.ld-bar { position: absolute; inset: 3px 0; background: #f3c469; transform: scaleX(0); transform-origin: 0 50%; }
+.ld-wheel { position: absolute; left: 0; bottom: 9px; width: 46px; height: 46px; margin-left: -23px; }
+.ld-wheel svg { display: block; width: 100%; height: 100%; }
+.ld-say { margin-top: 14px; font: 600 15px/1.35 Rubik, system-ui, sans-serif; text-shadow: 0 1px 3px #1a0c08; }
+@media (max-height: 420px) { .ld-road { margin-top: 54px; } .ld-say { margin-top: 10px; } }

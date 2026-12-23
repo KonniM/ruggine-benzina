@@ -186,10 +186,10 @@
     add('finish', L.level.finishX || 0, function () { OBJ.finish(); });
     return q.sort(function (a, b) { return a.d - b.d; });
   }
-  function warmUp() {
+  function warmUp(ms) {
     var t, q = L.warm, first = q === undefined; if (artWait || q === null) return;       // the pictures are still on their way
     if (first) { q = L.warm = warmList(); if (texts.length === 0) textPic({ text: '+2 ⚙ ♥ ★ ⚡ ✦ 🌱 🔥 Bravo!', col: '#ffd34d' }, round((portrait ? 17 : 20) * DPR)); }      // the browser looks for the fonts of these signs once (20 ms)
-    t = nowMs(); while (q.length && sprN < 100) { try { q.shift().fn(); } catch (e) { modErr('render', 'warm', e); } if (nowMs() - t > (first ? 300 : 4)) return; }      // all of it in the frame in which the level appears, the rest one by one
+    t = nowMs(); while (q.length && sprN < 100) { try { q.shift().fn(); } catch (e) { modErr('render', 'warm', e); } if (nowMs() - t > (ms || (first ? 300 : 4))) return; }      // all of it in the frame in which the level appears, the rest one by one
     L.warm = null;
   }
   // light of the level: colour the pictures are multiplied with
@@ -5776,6 +5776,7 @@
       ctx.setTransform(p, 0, 0, -p, ox - view.x * p, oy + view.y * p);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       en.draw(ctx, evw);
+      if (RB.skills && RB.skills.ride) RB.skills.ride.draw(ctx, evw);
     } catch (e) {
       if (!enemyErr) { enemyErr = true; try { if (root.console && root.console.warn) root.console.warn('RB.render: enemies.draw failed', e); } catch (e2) { /* ignore */ } }
     } finally {
@@ -7234,7 +7235,8 @@
   var L_at = 0;
   // quest objects on the road: RB.quests.draw(ctx, v), after the pickups and before the bike
   function drawQuests() {
-    var q = mod('quests', 'draw'); if (!q) return;
+    var q = mod('places', 'draw'); if (q) { ctx.save(); try { q.draw(ctx, V); } catch (x0) { modErr('places', 'draw', x0); } ctx.restore(); ctx.globalAlpha = 1; }
+    q = mod('quests', 'draw'); if (!q) return;
     ctx.save();
     try { q.draw(ctx, V); } catch (x) { modErr('quests', 'draw', x); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -7711,6 +7713,8 @@
     draw: draw,
 // preload(level id or def, {max, done, keep}) → Promise: the pictures of this level (and the rider), e.g. from the map or the briefing
     blast: blast,
+    // loading.js: goes on painting what stands beside the road, about ms per call → true when all of it is there
+    warm: function (ms) { if (!ctx || !L || mode !== 'play') return !ctx; if (L.warm !== null) warmUp(ms); return L.warm === null && !artWait; },
     preload: function (def, o) {
       var pt = mod('paint', 'preload'), l, w = null; if (!pt) return null;
       if (typeof def === 'string') def = RB.levels && RB.levels.get ? RB.levels.get(def) : null;

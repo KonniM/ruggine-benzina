@@ -205,6 +205,7 @@
     ['frutt', 'pescatore', { name: L3('IL FRUTTIVENDOLO', 'DER OBSTHÄNDLER', 'EL FRUTERO'), col: '#a8dc7a', outfit: 'apron', top: '#4f8a3c', bottom: '#5a4630', accent: '#e8dcc0' }],
     ['francesco', 'professore', { name: L3('FRANCESCO', 'FRANCESCO', 'FRANCESCO'), col: '#ff9c8a', hair: '#2a211d', hairStyle: 'curly', top: '#7a5534', beard: 'stubble', age: 0.35 }],
     ['aaron', 'poliziotto', { name: L3('AARON', 'AARON', 'AARON'), col: '#f0ec5a', hat: 'cap', hair: '#9a9a9a', top: '#e6e23a', accent: '#d9dfe2' }],
+    ['cameriere', 'ragazzo', { name: L3('IL BARISTA', 'DER BARISTA', 'EL CAMARERO'), col: '#d8b48a', outfit: 'apron', top: '#e8dfca', bottom: '#3a2c28', age: 0.2, tall: 1, hat: 'none' }],
     ['faro', 'gabbiere', { name: L3('IL GUARDIANO DEL FARO', 'DER LEUCHTTURMWÄRTER', 'EL FARERO'), hat: 'cap', glasses: null }],
     ['madre', 'nonna', { name: L3('LA DONNA DI BIRGU', 'DIE FRAU VON BIRGU', 'LA MUJER DE BIRGU'), col: '#ffc0a0', hat: 'headscarf', hair: '#3a2a24', glasses: null, age: 0.45, top: '#7b3b2a', bottom: '#4d2a22', build: 0.96, tall: 0.96 }],
     ['gan', 'ragazzo', { name: L3('IL BAMBINO', 'DER JUNGE', 'EL NIÑO'), col: '#d7b0ff', tall: 0.65, age: 0, hat: 'cap', top: '#8a7a5a' }]].forEach(function (q) { var r = {}, k; for (k in CAST[q[1]]) r[k] = CAST[q[1]][k]; for (k in q[2]) r[k] = q[2][k]; CAST[q[0]] = r; });
@@ -3012,7 +3013,7 @@
   }
   RB.storyLevels = {
     still: still, has: has, play: play, playScene: playScene,
-    playing: function () { return run ? run.id : null; }, holding: function () { return !!run; }, skip: function () { finish(); },
+    playing: function () { return run ? run.id : null; }, holding: function () { return !!run; }, waiting: function () { return !!(run && run.hold && !run.ready); }, skip: function () { finish(); },
     preview: function (id, shot, o) { var ok = play(id, null, { replay: true, manual: o && o.manual }); if (ok && shot) { run.i = shot - 1; next(); } return ok; },
     validate: function (id) { return validate(id); }, advice: function (x) { var w = [], sc = x && x.shots ? x : null; validate(sc ? 'scene' : x, sc, w); return w; }, validateScene: function (sc) { return validate('scene', sc); }, seconds: seconds,
     validateAll: function () { var r = {}; Object.keys(RB.storyEpisodes).forEach(function (k) { var w = [], v = validate(k, null, w).concat(w); if (v.length) r[k] = v; }); return r; },

@@ -870,8 +870,17 @@
     else go(DEFAULT_BACK[ui.screen] || 'title');
   }
 
+  // a place on the map is shut until its owner has introduced himself on the road (places.js)
+  function placeOpen(id) { return !RB.places || RB.places.open(id); }
+  function placeShut(id) {
+    if (placeOpen(id)) return false;
+    var p = RB.places.by[id], n = shownName(levelById(p.level)); sfx('click');
+    RB.ui.toast('Ancora chiuso. Lo scopri durante la tappa: ' + n, 'Noch geschlossen. Du lernst es auf dieser Etappe kennen: ' + n, { kind: 'info', es: 'Todavía cerrado. Lo descubres en esta etapa: ' + n });
+    return true;
+  }
   // ride to the mechanic: always asks first and says what is at stake
   function officinaPrompt() {
+    if (placeShut('officina')) return;
     var off = officinaInfo();
     if (ui.screen === 'garage' && atOfficina()) return;
     if (RB.save && RB.save.atOfficina) { go('garage', { atOfficina: true, back: { screen: 'map', params: {} } }); return; }
@@ -961,8 +970,8 @@
       showMap({ flip: w });
     },
     officina: function () { officinaPrompt(); },
-    frutti: function () { fvOpen(); },
-    library: function () { openExt(RB.library); },
+    frutti: function () { if (!placeShut('frutti')) fvOpen(); },
+    library: function () { if (!placeShut('library')) openExt(RB.library); },
     cinema: function () {
       if (cinemaOpen()) { openExt(RB.cinema); return; }
       var v = shownName(levelById('valletta'));
@@ -1303,14 +1312,18 @@
     };
     if (!up) {
       var open = hasTrips() && !!(RB.save && RB.save.atOfficina), worn = wearMax(wearOf()) >= 0.5;
-      btn('officina', 'pl-off' + (open ? ' open' : '') + (worn ? ' urgent' : ''), ico('wrench'), P('Officina', 'Werkstatt', 'Taller'), worn ? '!' : '');
-      if (view === 'sopra') btn('frutti', 'pl-fru', ico('jack'), P('Frutta', 'Obst', 'Fruta'), '');
+      var shut = function (id, cls) { btn(id, cls + ' locked', ico('lock'), { main: MYSTERY }, ''); };
+      if (!placeOpen('officina')) shut('officina', 'pl-off');
+      else btn('officina', 'pl-off' + (open ? ' open' : '') + (worn ? ' urgent' : ''), ico('wrench'), P('Officina', 'Werkstatt', 'Taller'), worn ? '!' : '');
+      if (view === 'sopra' && !placeOpen('frutti')) shut('frutti', 'pl-fru');
+      else if (view === 'sopra') btn('frutti', 'pl-fru', ico('jack'), P('Frutta', 'Obst', 'Fruta'), '');
       if (RB.story && RB.story.cafeAction) {
         var cOpen = isUnlocked('gzira'), been = levelSave('gzira').done;
-        btn('cafe', 'pl-caf cafe-row' + (cOpen ? '' : ' locked') + (cOpen && !been ? ' new' : ''), cOpen ? ico('cup') : ico('lock'), P('Café', 'Café', 'Café'), cOpen && !been ? '!' : '');
+        btn('cafe', 'pl-caf cafe-row' + (cOpen ? '' : ' locked') + (cOpen && !been ? ' new' : ''), cOpen ? ico('cup') : ico('lock'), cOpen ? P('Café', 'Café', 'Café') : { main: MYSTERY }, cOpen && !been ? '!' : '');
       }
     }
-    if (hasLibrary()) { var i = xpInfo(), pts = i ? num(i.points) : 0; btn('library', 'pl-lib' + (pts > 0 ? ' news' : ''), ico('book'), P('Biblioteca', 'Bibliothek', 'Biblioteca'), pts > 0 ? pts : ''); }
+    if (hasLibrary() && !placeOpen('library')) btn('library', 'pl-lib locked', ico('lock'), { main: MYSTERY }, '');
+    else if (hasLibrary()) { var i = xpInfo(), pts = i ? num(i.points) : 0; btn('library', 'pl-lib' + (pts > 0 ? ' news' : ''), ico('book'), P('Biblioteca', 'Bibliothek', 'Biblioteca'), pts > 0 ? pts : ''); }
     if (RB.quests && typeof RB.quests.open === 'function') btn('quests', 'pl-que', '<b>!</b>', P('Missioni', 'Quests', 'Misiones'), marks.length || '');
     if (hasCinema()) {                                 // the cinema in Valletta (cinema.js): "???" until the town is reached
       var cine = cinemaOpen();
@@ -1332,7 +1345,7 @@
     var up = num(x.up) > 0, pts = num(i.points), t = P('Esperienza', 'Erfahrung', 'Experiencia');
     var h = '<div class="res-xp' + (up ? ' up' : '') + '"><div class="rx-head"><span>' + esc(t.main) + de(t.help) + '</span><b>+' + Math.round(num(x.gained)) + ' XP</b></div>' + xpLine();
     if (up) { var u = P('Nuovo livello: ' + i.level + '!', 'Neues Level: ' + i.level + '!', '¡Nuevo nivel: ' + i.level + '!'); h += '<div class="rx-up">' + ico('up') + ' <b>' + esc(u.main) + '</b>' + de(u.help) + '</div>'; }
-    if (pts > 0 && hasLibrary()) {
+    if (pts > 0 && hasLibrary() && placeOpen('library')) {
       var g = pts === 1 ? P('1 punto: vai in Biblioteca', '1 Punkt: Zur Bibliothek', '1 punto: a la Biblioteca') : P(pts + ' punti: vai in Biblioteca', pts + ' Punkte: Zur Bibliothek', pts + ' puntos: a la Biblioteca');
       h += '<button class="btn btn-sm btn-green rx-btn" data-act="library">' + ico('book') + ' ' + esc(g.main) + de(g.help) + '</button>';
     }
@@ -1359,6 +1372,7 @@
       '</div>';
   }
   function statusLegend() {
+    if (!placeOpen('frutti')) return '';
     var lg = P('La frutta si guadagna dal Fruttivendolo di Sliema: 3 frutti = 1 stuffat di Nonna (vegano!) · Usura: motore, ruote, telaio',
       'Obst verdienst du beim Obsthändler in Sliema: 3 Obst = 1 Portion Nonnas Eintopf (vegan!) · Verschleiß: Motor, Räder, Rahmen',
       'La fruta se gana en la frutería de Sliema: 3 frutas = 1 guiso de Nonna (¡vegano!) · Desgaste: motor, ruedas, cuadro');
@@ -2075,8 +2089,8 @@
     var ci = clamp(mapState.chapter, 0, chs.length - 1), ch = chs[ci];
     var view = mapView(), under = view === 'sotto', sky = view === 'cielo', time4 = view === 'tempo', R0 = (worldOfView(view) - 1) * 3;
     var nx = nextOpenLevel(worldOfView(view));
-    var off = officinaInfo(), offPos = view !== 'sopra' ? null : posOf(off);   // the Officina is up on the surface
-    var fru = view === 'sopra' ? fruttiInfo() : null, fruPos = fru ? posOf(fru) : null;   // the Fruttivendolo: Sliema, near Nonna
+    var off = officinaInfo(), offPos = view !== 'sopra' || !placeOpen('officina') ? null : posOf(off);   // the Officina is up on the surface
+    var fru = view === 'sopra' && placeOpen('frutti') ? fruttiInfo() : null, fruPos = fru ? posOf(fru) : null;   // the Fruttivendolo: Sliema, near Nonna
     var truePts = ch.levels.map(function (l) { return posOf(l) || { x: 50, y: 50 }; });
     var z = zoomFor(truePts);
     var win = { x0: -z.X / z.s, y0: -z.Y / z.s, x1: (100 - z.X) / z.s, y1: (100 - z.Y) / z.s };
@@ -2409,8 +2423,8 @@
       '<div class="howto plate-inset"><div class="howto-row"><span class="key-k gas">' + ico('arrowR') + '</span><div><b>Gas</b>: ' + esc(hg.main) + de(hg.help) + '</div></div>' +
       '<div class="howto-row"><span class="key-k brk">' + ico('arrowL') + '</span><div><b>' + esc(PL('Freno', 'Bremse', 'Freno')) + '</b>: ' + esc(hb.main) + de(hb.help) + '</div></div>' +
       '<div class="howto-row"><span class="key-k crate">' + ico('cube') + '</span><div>' + lab('Raccogli le casse delle parole e passa le porte del quiz!', 'Sammle Wörterkisten und fahr durch die Quiz-Tore!', '¡Recoge las cajas de palabras y pasa las puertas del quiz!') + '</div></div>' +
-      '<div class="howto-row"><span class="key-k jack">' + ico('jack') + '</span><div>' + esc(PL('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) +
-        de(PH('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) + '</div></div></div>') : '';
+      (!placeOpen('frutti') ? '' : '<div class="howto-row"><span class="key-k jack">' + ico('jack') + '</span><div>' + esc(PL('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) +
+        de(PH('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) + '</div></div>') + '</div>') : '';
     // v2: boss, enemies, wind, no checkpoints, wear
     var bt = bossTypeOf(def), bossCard = '';
     if (bt) {
