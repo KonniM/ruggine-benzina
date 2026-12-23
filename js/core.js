@@ -63,6 +63,12 @@
   var KEY = 'ruggine_benzina_v1';
   // Phase A: the device remembers that it once ran the Tung Tung punishment (own key: survives "Cancella progressi")
   var MARK_KEY = 'ruggine_benzina_tts';
+  // The page opened as …/?alles shows the whole game open, to look around: every stage, part, ability and film. It has a save of its own;
+  // the real one is only read (for the language and the volume), never written.
+  var REAL_KEY = KEY;
+  RB.openAll = false;
+  try { RB.openAll = /[?&]alles(?=[=&]|$)/.test(root.location && root.location.search || ''); } catch (e) { /* no address */ }
+  if (RB.openAll) { KEY += '_alles'; MARK_KEY += '_alles'; }
   var SCRAP_MIN = -10000;
   var SAVE_VERSION = 2;
   var STEW_BASE = 5, JACKFRUIT_PER_STEW = 3, MAX_JACKFRUIT = 9, STEW_HARD_MAX = 12;
@@ -328,6 +334,29 @@
     return null;
   }
 
+  // everything open (RB.openAll). Runs at every start, so what a new version adds is open too; the bike is only built up the first time.
+  function openEverything(s, fresh) {
+    var P = RB.parts, K = RB.skills, V = RB.levels || {}, slot;
+    (V.all || []).concat(V.bonus || []).forEach(function (d) {
+      var l = s.levels[d.id]; if (!isObj(l)) l = s.levels[d.id] = { done: true, stars: 3, best: null, trick: 0 };
+      l.done = true; if (d.boss && d.boss.type && !s.bosses[d.boss.type]) s.bosses[d.boss.type] = true;
+    });
+    s.scrap = 999999;          // (the places are open because their stages are done; their introductions still play on the first ride)
+    s.atOfficina = true; s.pa = 1;
+    if (P) P.list.forEach(function (p) { if (s.owned.indexOf(p.id) < 0) s.owned.push(p.id); });
+    if (!fresh) return;
+    s.world2.flipSeen = s.world3.riseSeen = s.world4.riftSeen = true;
+    s.inventory.jackfruit = MAX_JACKFRUIT; s.inventory.stew = STEW_BASE;
+    if (K) { s.skills = { xp: 1e6, nodes: {}, backfilled: true }; K.nodes.forEach(function (n) { s.skills.nodes[n.id] = n.max; }); }
+    if (P) for (slot in P.starterLoadout) {              // the dearest part of every slot that fits, fully upgraded
+      P.list.filter(function (p) { return p.slot === slot; }).sort(function (a, b) { return b.price - a.price; }).some(function (p) {
+        var lo = P.withPart(s.loadout, p.id); if (!P.compat(lo).ok) return false;
+        s.loadout = lo; if (p.maxUpgrade) s.upgrades[p.id] = p.maxUpgrade; return true;
+      });
+    }
+    try { var real = JSON.parse(lsGet(REAL_KEY) || 'null'), q = real && real.settings; if (isObj(q)) merge(s.settings, q); } catch (e) { /* the chooser asks */ }
+  }
+
   RB.save = defaultSave();
   RB.store = {
     version: SAVE_VERSION,
@@ -342,6 +371,7 @@
       var fresh = !data;
       RB.save = normalize(merge(defaultSave(), data));
       ensureStarter();
+      if (RB.openAll) { openEverything(RB.save, fresh); RB.store.save(); return RB.save; }
       // Phase A: a brand-new save on a marked device is a clean start; everything else goes through the check
       if (fresh && deviceMarked()) { var at = Date.now(); RB.save.punish = { done: false, at: at, shown: false, sig: '', clean: cleanSig(at), report: null }; RB.save.pa = 1; }
       else { var paWas = data && data.pa === 1; if (punishCheck(RB.save, { imported: false }) || !paWas) RB.store.save(); }
@@ -359,6 +389,7 @@
     // "Cancella progressi": a fresh save. On a marked device it is flagged clean (no punishment for a new start).
     reset: function () {
       RB.save = defaultSave(); ensureStarter();
+      if (RB.openAll) openEverything(RB.save, true);
       RB.save.pa = 1;
       if (deviceMarked()) { var at = Date.now(); RB.save.punish = { done: false, at: at, shown: false, sig: '', clean: cleanSig(at), report: null }; }
       RB.store.save();
@@ -750,7 +781,7 @@
     go: function (screenId, params) {
       if (game.screen === 'play' && screenId !== 'play') game._endSessionAudio();
       // The Officina only counts while you are standing in it: leaving the garage ends the visit.
-      if (screenId !== 'garage' && screenId !== 'play' && RB.save.atOfficina) { RB.save.atOfficina = false; RB.store.save(); }
+      if (screenId !== 'garage' && screenId !== 'play' && RB.save.atOfficina && !RB.openAll) { RB.save.atOfficina = false; RB.store.save(); }
       game.screen = screenId;
       RB.input.clear();
       if (RB.ui && RB.ui.show) RB.ui.show(screenId, params || {});
@@ -860,7 +891,7 @@
       var old = game.session;
       if (old) { game._endRide(old); game._teardown(old); }
       game._clearTimers();
-      if (RB.save.atOfficina) RB.save.atOfficina = false;
+      if (RB.save.atOfficina && !RB.openAll) RB.save.atOfficina = false;
       var runtime = RB.levels.build(def);
       var stats = game.stats();
       // Phase A: the mode and the bike-strength scaling are fixed for the whole ride (a switch counts from the next one)
@@ -1766,6 +1797,7 @@
     var hot = root.claude && root.claude.hot;
     function start(hotData) {
       RB.store.load(hotData && hotData.save ? hotData.save : null);
+      if (RB.openAll && RB.story) RB.story.allUnlocked = true;
       game._wire();
       var canvas = document.getElementById('game');
       RB.render.init(canvas);

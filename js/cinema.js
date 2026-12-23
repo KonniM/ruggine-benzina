@@ -71,6 +71,7 @@
   }
   function seen(id, kind) {
     var s = RB.save || {};
+    if (RB.openAll) return !!(kind === 'episode' || kind === 'bonus' ? episodeOf(id) : (kind === 'quest' || scenes()[id]));
     if (kind === 'episode' || kind === 'bonus') return !!(s.episodes && s.episodes[id]) && !!episodeOf(id);
     if (kind === 'quest') return !!(s.quests && s.quests.done && s.quests.done[id]);
     return !!(scenes()[id] && ((s.story && s.story.seen && s.story.seen[id]) || (RB.story && RB.story.allUnlocked)));

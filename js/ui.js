@@ -942,7 +942,7 @@
     go: function (a) { go(a.getAttribute('data-to')); },
     back: function () {
       // leaving the Officina closes the shop again: ask first
-      if (ui.screen === 'garage' && hasTrips() && RB.save && RB.save.atOfficina) {
+      if (ui.screen === 'garage' && hasTrips() && RB.save && RB.save.atOfficina && !RB.openAll) {
         RB.ui.modal({
           title: { it: "Lasciare l'officina?", de: 'Werkstatt verlassen?', es: '¿Salir del taller?' },
           it: 'Per tornare da Ġużè devi rifare la strada dei pirati.',

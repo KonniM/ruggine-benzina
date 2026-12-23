@@ -279,7 +279,8 @@
     return k <= 0 ? 0 : Math.round((XP_A * q + XP_B * q * q) / 5) * 5 + (k - q) * XP_STEP;
   }
   function levelAt(xp) { var l = 1; while (l < MAX_LEVEL && xp >= xpFor(l + 1)) l++; return l; }
-  function pointsAt(level) { return (level - 1) + 2 * Math.floor(level / 5); }     // one per level, three on every fifth (never fewer than in older versions)
+  function pointsAt(level) { if (RB.openAll) return nodes.reduce(function (q, n) { return q + n.max * n.cost; }, 0);      // …/?alles: enough for the whole tree
+    return (level - 1) + 2 * Math.floor(level / 5); }     // one per level, three on every fifth (never fewer than in older versions)
   function data() {
     var s = RB.save; if (!s) return { xp: 0, nodes: {} };
     if (!s.skills || typeof s.skills !== 'object') s.skills = { xp: 0, nodes: {}, backfilled: false };

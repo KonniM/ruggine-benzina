@@ -57,7 +57,7 @@
     if (going) return; going = true; paint();
     try { RB.store.save(); } catch (e) { /* the save of the last ten seconds is there */ }
     var done = false;
-    function load(fresh) { if (done) return; done = true; if (fresh) root.location.reload(); else root.location.replace(page() + '?neu=' + now()); }      // a new address gets past a cache that still has the old page
+    function load(fresh) { if (done) return; done = true; if (fresh) root.location.reload(); else root.location.replace(page() + (RB.openAll ? '?alles&neu=' : '?neu=') + now()); }      // a new address gets past a cache that still has the old page
     root.setTimeout(function () { load(false); }, 6000);
     get(root.location.href.split('#')[0], 'reload').then(function (t) { load(newer(mine(), list(t))); }, function () { load(false); });      // puts the new page into the browser's own cache
   }
