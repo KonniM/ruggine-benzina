@@ -66,13 +66,15 @@
   var SCRAP_MIN = -10000;
   var SAVE_VERSION = 2;
   var STEW_BASE = 5, JACKFRUIT_PER_STEW = 3, MAX_JACKFRUIT = 9, STEW_HARD_MAX = 12;
-  var MAX_UPGRADE = 15;          // world 3: Leggenda levels 11..15 (parts.js owns costs and the gate)
+  var MAX_UPGRADE = 20;          // world 3: Leggenda 11..15, world 4: Eterno 16..20 (parts.js owns costs and the gates)
+  var SOUNDTRACK_IDS = ['deserto', 'guerra', 'sogno', 'tempesta', 'profezia'];
   var FRUIT_PTS = 4;             // Fruttivendolo: 4 points = 1 exotic fruit (what one route jackfruit used to be)
   // Stew capacity / heal factor of the equipped bike (Nonna's pot extra adds room and heals more).
   function stewStats() {
     try {
       if (RB.parts && RB.parts.computeStats && RB.save) {
         var st = RB.parts.computeStats(RB.save.loadout);
+        if (RB.skills) st = RB.skills.applyStats(st);
         return { max: Math.max(1, Math.floor(+st.stewMax || STEW_BASE)), heal: (+st.stewHeal > 0 ? +st.stewHeal : 1) };
       }
     } catch (e) { /* parts not loaded yet */ }
@@ -104,6 +106,19 @@
       // world 3 "Malta nel Cielo" (opens when ruggine_madre is done; view 'cielo' lives in world2.view);
       // riseSeen = the map rise animation was shown once
       world3: { riseSeen: false },
+      // world 4 "Malta nel Tempo" (opens when cuore_arca is done; view 'tempo'); riftSeen = the map cracked open once
+      world4: { riftSeen: false },
+      // Il Casinò del Corsaro (casino.js): play money only; netSinceRide caps the winnings between two finished rides
+      casino: { plays: 0, won: 0, lost: 0, netSinceRide: 0, rides: 0 },
+      // cinema.js: snack = one stored bonus for the next ride, pos = where the film was stopped
+      cinema: { visits: 0, snack: null, pos: null, seenEnd: false },
+      // story intros already seen (levelId -> 1), story-levels.js
+      episodes: {},
+      // experience and skill tree (skills.js, learned in the library), story decisions and friendships (story-levels.js)
+      skills: { xp: 0, nodes: {}, backfilled: false },
+      story: { flags: {}, bonds: {}, seen: {} },
+      // side quests (quests.js)
+      quests: { on: {}, done: {}, track: null },
       // Fruttivendolo (greengrocer near Nonna): fruit-vocab answers earn exotic fruit (inventory.jackfruit) for the stew
       frutta: { pts: 0, tier: 1, streak: 0, best: 0, right: 0, wrong: 0, byTier: { 1: 0, 2: 0, 3: 0 } }
     };
@@ -125,7 +140,7 @@
   // Brings any loaded object (v1 save, damaged save, hot snapshot) to a valid v2 save.
   function normalize(s) {
     var d = defaultSave(), k;
-    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2', 'world3', 'frutta'].forEach(function (f) {
+    ['levels', 'srs', 'settings', 'stats', 'upgrades', 'wear', 'inventory', 'bosses', 'tricks', 'meme', 'world2', 'world3', 'world4', 'frutta', 'casino', 'cinema', 'episodes', 'skills', 'story', 'quests'].forEach(function (f) {
       if (!isObj(s[f])) s[f] = d[f];
     });
     if (!Array.isArray(s.owned)) s.owned = [];
@@ -156,8 +171,30 @@
     for (k in d.tricks) s.tricks[k] = nonNegInt(s.tricks[k]);
     if (!isObj(s.meme.found)) s.meme.found = {};
     ['n67', 'scrap67', 'sahurSeen', 'sahurBeaten'].forEach(function (f) { s.meme[f] = nonNegInt(s.meme[f]); });
-    s.world2 = { flipSeen: s.world2.flipSeen === true, view: (s.world2.view === 'sotto' || s.world2.view === 'cielo') ? s.world2.view : 'sopra' };
+    s.world2 = { flipSeen: s.world2.flipSeen === true, view: (s.world2.view === 'sotto' || s.world2.view === 'cielo' || s.world2.view === 'tempo') ? s.world2.view : 'sopra' };
     s.world3 = { riseSeen: s.world3.riseSeen === true };
+    s.world4 = { riftSeen: s.world4.riftSeen === true };
+    if (s.world2.view === 'tempo' && !(isObj(s.levels.cuore_arca) && s.levels.cuore_arca.done)) s.world2.view = 'sopra';
+    if (SOUNDTRACK_IDS.indexOf(s.settings.soundtrack) < 0) s.settings.soundtrack = 'deserto';
+    var cn = s.cinema;
+    cn.visits = nonNegInt(cn.visits); cn.seenEnd = !!cn.seenEnd;
+    if (typeof cn.snack !== 'string') cn.snack = null;
+    if (!isObj(cn.pos) || typeof cn.pos.scene !== 'string') cn.pos = null; else cn.pos = { scene: cn.pos.scene, t: Math.max(0, num(cn.pos.t, 0)) };
+    var cs = s.casino;
+    for (k in d.casino) cs[k] = k === 'netSinceRide' ? Math.round(num(cs[k], 0)) : nonNegInt(cs[k]);
+    s.skills = { xp: Math.min(1e6, nonNegInt(s.skills.xp)), nodes: isObj(s.skills.nodes) ? s.skills.nodes : {}, backfilled: s.skills.backfilled === true };
+    if (RB.skills && RB.skills.normalize) { try { s.skills = RB.skills.normalize(s.skills) || s.skills; } catch (eSk) { /* keep the plain shape */ } }
+    // (story.js keeps the watched scenes in the same object: story.seen and anything else in it stays untouched)
+    if (!isObj(s.story.flags)) s.story.flags = {};
+    if (!isObj(s.story.bonds)) s.story.bonds = {};
+    if (!isObj(s.story.seen)) s.story.seen = {};
+    for (k in s.story.flags) if (['string', 'boolean', 'number'].indexOf(typeof s.story.flags[k]) < 0) delete s.story.flags[k];
+    for (k in s.story.bonds) s.story.bonds[k] = Math.max(-5, Math.min(5, Math.round(num(s.story.bonds[k], 0))));
+    var qs = s.quests = { on: isObj(s.quests.on) ? s.quests.on : {}, done: isObj(s.quests.done) ? s.quests.done : {}, track: typeof s.quests.track === 'string' ? s.quests.track : null };
+    for (k in qs.on) { if (!isObj(qs.on[k]) || qs.done[k]) delete qs.on[k]; else { qs.on[k].stage = nonNegInt(qs.on[k].stage); qs.on[k].n = nonNegInt(qs.on[k].n); } }
+    for (k in qs.done) qs.done[k] = 1;
+    if (qs.track && !qs.on[qs.track]) qs.track = null;
+    for (k in s.episodes) if (Object.prototype.hasOwnProperty.call(s.episodes, k)) s.episodes[k] = 1;
     if (s.world2.view === 'cielo' && !(isObj(s.levels.ruggine_madre) && s.levels.ruggine_madre.done)) s.world2.view = 'sopra';
     var fr = s.frutta, bt = isObj(fr.byTier) ? fr.byTier : {};
     s.frutta = { pts: Math.min(FRUIT_PTS - 1, nonNegInt(fr.pts)), tier: Math.max(1, Math.min(3, nonNegInt(fr.tier) || 1)), streak: nonNegInt(fr.streak),
@@ -173,6 +210,7 @@
       delete L.checkpoint;                     // v2 has no checkpoints
     }
     s.v = SAVE_VERSION;
+    if (RB.skills && RB.skills.backfill) RB.skills.backfill(s);       // once: experience for what an old save already did
     return s;
   }
   function ensureStarter() {
@@ -479,11 +517,14 @@
     ['motor_jet'], ['frame_warrig'], ['armor_full'], ['energy_hybrid'], ['weapon_tesla'],
     // world 3: the expected sky bike (only counted once the parts exist and the player could own them)
     ['extra_aliante'], ['tires_cuscino'], ['susp_giro'], ['frame_ala'], ['motor_elica'], ['brakes_paracadute'], ['energy_tempesta'],
-    ['armor_fulmine'], ['weapon_arpione_cielo'], ['weapon_tuono'], ['weapon_missili'], ['frame_antigrav']
+    ['armor_fulmine'], ['weapon_arpione_cielo'], ['weapon_tuono'], ['weapon_missili'], ['frame_antigrav'],
+    // world 4
+    ['armor_cavaliere'], ['tires_ingranaggi'], ['brakes_catena'], ['weapon_balestra'], ['energy_fusione'], ['susp_magnetica'],
+    ['motor_quantico'], ['weapon_laser'], ['tires_ologramma'], ['frame_tempo'], ['weapon_lancette']
   ];
   var expCache = null;
   function WORLD2_END() { return Math.max(0, ((RB.levels && RB.levels.list) || []).length + ((RB.levels && RB.levels.world2) || []).length - 1); }
-  function allLevels() { return ((RB.levels && RB.levels.list) || []).concat((RB.levels && RB.levels.world2) || [], (RB.levels && RB.levels.world3) || []); }
+  function allLevels() { return ((RB.levels && RB.levels.list) || []).concat((RB.levels && RB.levels.world2) || [], (RB.levels && RB.levels.world3) || [], (RB.levels && RB.levels.world4) || []); }
   function levelIndexOf(def) {
     if (!def) return 0;
     var L = allLevels();
@@ -553,7 +594,7 @@
       var k = num(p.bikeK, 1), cap = num(p.bikeCap, 3);
       // world 3: the sky raiders grow with the bike a player plausibly owns up there (it is far tougher than the one
       // at the end of world 2), and the bike-strength cap is wider so a Leggenda bike still meets its match.
-      var sky = def && def.world === 3, wT = 1, wF = 1;
+      var sky = def && (def.world === 3 || def.world === 4), wT = 1, wF = 1;
       if (sky) {
         var ref = bikePower(expectedAt(WORLD2_END()).stats, p.armorCap), sk = num(p.skyK, 1);
         wT = Math.pow(Math.max(1, e.tough / ref.tough), sk); wF = Math.pow(Math.max(1, e.fire / ref.fire), num(p.skyFireK, 0));
@@ -675,9 +716,12 @@
   function copyWear(w) { return { motor: clamp01(w && w.motor), wheels: clamp01(w && w.wheels), frame: clamp01(w && w.frame) }; }
 
   // FURIA TOTALE tuning: seconds of rage, and how much each deed fills the meter (1 = full)
+  // a number from the skill tree (skills.js), d = without it
+  function sk(key, d) { try { return RB.skills ? RB.skills.val(key) : d; } catch (e) { return d; } }
   var FURY = { dur: 6, trick: 0.06, trickBig: 0.14, comboPer1000: 0.1, kill: 0.1, nearMiss: 0.06, sahur: 0.4 };
   var BOSS_REWARD = { boss_pescatore: 60, boss_cavaliere: 100, boss_gigante: 140, boss_rottame: 150, boss_tempesta: 250, boss_corsaro: 400,
-    boss_treno: 300, boss_elefante: 260, boss_regina: 500, boss_gabbiere: 320, boss_gladiatori: 450, boss_ammiraglio: 700 };
+    boss_treno: 300, boss_elefante: 260, boss_regina: 500, boss_gabbiere: 320, boss_gladiatori: 450, boss_ammiraglio: 700,
+    boss_basilisco: 520, boss_nonna3000: 700, boss_orologiaio: 1000, boss_aaron: 200, boss_francesco: 260 };
 
   // ------------------------------------------------------------------ game controller
   var game = RB.game = {
@@ -685,7 +729,21 @@
     session: null,
     _timers: [],
     loadout: function () { return RB.save.loadout; },
-    stats: function () { return RB.parts.computeStats(RB.save.loadout); },
+    // the ridden bike: parts plus what the rider has learned in the library (skills.js)
+    stats: function () {
+      var st = RB.parts.computeStats(RB.save.loadout);
+      try { if (RB.skills && RB.skills.applyStats) st = RB.skills.applyStats(st) || st; } catch (e) { if (root.console) console.error('[skills]', e); }
+      return st;
+    },
+    // experience (skills.js): n points from 'ride' | 'answer' | 'boss' | 'dodge' | 'lesson' ...; summed for the result card
+    xp: function (n, source) {
+      if (!(RB.skills && RB.skills.gain) || !(n > 0)) return 0;
+      var s = game.session, g = null;
+      try { g = RB.skills.gain(n, source); } catch (e) { if (root.console) console.error('[xp]', e); }
+      if (!g) return 0;
+      if (s) { s.xp.gained += g.xp || 0; s.xp.up += g.levels || 0; }
+      return g.xp || 0;
+    },
     maxStew: function () { return maxStew(); },
     stewHeal: function () { return stewStats().heal; },
 
@@ -715,6 +773,12 @@
         var p3 = k === 0 ? 'ruggine_madre' : w3[k - 1].id;
         return !!(RB.save.levels[p3] && RB.save.levels[p3].done);
       }
+      var w4 = RB.levels.world4 || [];
+      for (k = 0; i < 0 && k < w4.length; k++) {
+        if (w4[k].id !== levelId) continue;           // world 4: the first needs the Ammiraglio beaten
+        var p4 = k === 0 ? 'cuore_arca' : w4[k - 1].id;
+        return !!(RB.save.levels[p4] && RB.save.levels[p4].done);
+      }
       if (i < 0) {                                       // bonus level (e.g. Gżira): opens after def.unlockAfter
         var bd = RB.levels.get && RB.levels.get(levelId), ua = bd && bd.unlockAfter;
         if (!bd || !bd.bonus) return false;
@@ -730,6 +794,9 @@
     // world 3 ("Malta nel Cielo") opens once the Regina della Ruggine is beaten (and the levels exist)
     world3Unlocked: function () { var L = RB.save.levels.ruggine_madre; return !!(L && L.done) && !!(RB.levels && RB.levels.world3 && RB.levels.world3.length); },
 
+    // world 4 ("Malta nel Tempo") opens once the Ammiraglio dell'Arca is beaten (and the levels exist)
+    world4Unlocked: function () { var L = RB.save.levels.cuore_arca; return !!(L && L.done) && !!(RB.levels && RB.levels.world4 && RB.levels.world4.length); },
+
     // Number of cleared levels — scales the pirates on the way to the mechanic.
     progressIndex: function () {
       var list = (RB.levels && RB.levels.list) || [], n = 0;
@@ -740,15 +807,26 @@
     // What the pirates take if a trip to the Officina fails right now (for the map warning).
     robberyRisk: function () {
       var sc = Math.max(0, RB.save.scrap);          // Phase A: a debt cannot be robbed
-      return { scrap: sc >= 10 ? Math.max(10, Math.floor(sc * 0.3)) : sc, stew: RB.save.inventory.stew > 0 ? 1 : 0 };
+      return { scrap: sc >= 10 ? Math.max(10, Math.floor(sc * (0.3 - sk('lossCut', 0)) + 1e-6)) : sc, stew: RB.save.inventory.stew > 0 ? 1 : 0 };
     },
 
     startLevel: function (levelId) {
       var def = RB.levels.get(levelId);
       if (!def) return;
       // story.js: an unseen chapter intro / prologue plays first, then the ride starts (no DOM → false)
-      if (RB.story && RB.story.beforeLevel && RB.story.beforeLevel(def, function () { game._startSession(def, 'level'); })) return;
-      game._startSession(def, 'level');
+      // then (first ride only) the level's own episode: a short scene that also teaches what will be asked
+      var ride = function () { game._startSession(def, 'level'); };
+      var episode = function () {
+        var SL = RB.storyLevels;
+        try {
+          if (SL && SL.play && SL.has && SL.has(def.id) && !RB.save.episodes[def.id] && !(RB.story && RB.story.enabled === false)) {
+            if (SL.play(def, function () { RB.save.episodes[def.id] = 1; RB.store.save(); ride(); })) return;
+          }
+        } catch (e) { if (root.console) console.error('[episode]', e); }
+        ride();
+      };
+      if (RB.story && RB.story.beforeLevel && RB.story.beforeLevel(def, episode)) return;
+      episode();
     },
 
     startTrip: function () {
@@ -764,7 +842,7 @@
         def = {};
         for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) def[k] = src[k];
         def.id = 'trip'; def.kind = 'trip'; delete def.boss;
-        def.name = (RB.levels.officina && RB.levels.officina.name) || { it: 'L’Officina di Ġużè', de: 'Ġużès Werkstatt' };
+        def.name = (RB.levels.officina && RB.levels.officina.name) || { it: 'L’Officina di Ġużè', de: 'Ġużès Werkstatt', es: 'El taller de Ġużè' };
       }
       game._startSession(def, 'trip');
     },
@@ -778,7 +856,7 @@
       var stats = game.stats();
       // Phase A: the mode and the bike-strength scaling are fixed for the whole ride (a switch counts from the next one)
       var prof = null;
-      try { prof = RB.difficulty.forRide(stats, def); } catch (eP) { prof = RB.difficulty.profile(); }
+      try { prof = RB.difficulty.forRide(RB.parts.computeStats(RB.save.loadout), def); } catch (eP) { prof = RB.difficulty.profile(); }
       var sim = RB.physics.create(runtime, stats, { difficulty: prof });
       var s = game.session = {
         levelId: def.id, def: def, kind: kind, level: runtime, sim: sim, stats: stats,
@@ -791,11 +869,14 @@
         _slowT: 0, _slowK: 1, _stew: null, _tauntT: 0,
         six7: { got: {}, paid: 0, n: 0, scrap: 0 }, _s7: { speedT: 0, air: false, x0: 0, t0: 0, lastScrap: 0 },
         // v13 FURIA TOTALE: meter 0..1 (tricks, combos, kills, near misses), ready when full, then t seconds left
-        fury: { meter: 0, active: false, t: 0, dur: FURY.dur, ready: false, count: 0 }, _furyKey: false,
+        fury: { meter: 0, active: false, t: 0, dur: FURY.dur + sk('furyAdd', 0), ready: false, count: 0 }, _furyKey: false,
         difficulty: prof.id || RB.difficulty.get(), profile: prof,
         // Phase A: quiz gates are mandatory (queued when one is already open, asked before the result)
-        quizQueue: [], gates: { total: 0, asked: 0 }, _finishPending: false, quizPenalty: { n: 0, hp: 0 }
+        quizQueue: [], gates: { total: 0, asked: 0 }, _finishPending: false, quizPenalty: { n: 0, hp: 0 },
+        xp: { gained: 0, up: 0, dodges: 0 },            // experience of this ride
+        _cine: 0                                        // seconds of a camera moment left (the ride nearly stands still)
       };
+      if (RB.weather) { RB.weather.start(kind === 'trip' ? null : def, runtime); RB.weather.apply(sim); }
       s.gates.total = runtime.objects.filter(function (o) { return o.type === 'quiz' && !(o.x > runtime.finishX + 1); }).length;
       if (RB.enemies && typeof RB.enemies.create === 'function') {
         try { s.enemies = RB.enemies.create(runtime, sim, stats, { difficulty: prof }) || null; } catch (e) { s.enemies = null; if (root.console) console.error('[enemies]', e); }
@@ -805,6 +886,8 @@
       }
       if (RB.audio) { if (RB.audio.setEngine) RB.audio.setEngine(stats.sound); }
       game.go('play', { levelId: def.id, kind: kind });
+      if (RB.quests && RB.quests.rideStart) { try { RB.quests.rideStart(s); } catch (eQ) { if (root.console) console.error('[quests]', eQ); } }
+      if (kind === 'level' && game._chapterStart(def)) game.cine(s, { x: sim.state.x + 9, y: sim.state.y + 7, zoom: 0.62, sec: 2.2 });
       var ph = kind === 'trip' ? say('tripStart', ['trip', 'tripStart']) : say('start');
       if (ph) game._later(0.6, function () { toast(ph, { kind: 'radio', speak: false }); });
     },
@@ -889,6 +972,7 @@
     _endRide: function (s) {
       if (!s || s.ended) return;
       s.ended = true;
+      if (RB.setpiece) RB.setpiece.tick(null, 0);
       var st = s.sim.state, sv = RB.save;
       if (st.wear) sv.wear = copyWear(st.wear);
       sv.stats.distance += Math.round(num(st.distance, 0));
@@ -929,7 +1013,7 @@
         var ph = say('cooked', ['cooked', 'stew_cooked', 'nonna']);
         var shown = heard('cooked');
         RB.bus.emit('cooked', { count: n, stew: inv.stew, jackfruit: inv.jackfruit, phrase: ph });
-        if (!shown) toast(ph, { kind: 'radio', speak: ph.it, duration: 4 });
+        if (!shown) toast(ph, { kind: 'radio', speak: ph.it, duration: 4, who: 'nonna' });
       }
       return n;
     },
@@ -974,28 +1058,56 @@
       s._slowK = RB.util.clamp(scale == null ? 0.35 : scale, 0.1, 1);
     },
 
+    // the first ride of the first level of a chapter opens with a camera move
+    _chapterStart: function (def) {
+      var L = RB.save.levels[def.id];
+      if (L && L.done) return false;
+      try { var ch = RB.levels.chapterOf && RB.levels.chapterOf(def.id); return !!(ch && ch.levels && ch.levels[0] === def.id) && (def.n | 0) > 1; } catch (e) { return false; }
+    },
+    // camera moment inside a ride (render.js): eased camera + letterbox; the ride nearly stands still meanwhile
+    cine: function (s, o) {
+      if (!s || game.session !== s || s.over || !(RB.render && typeof RB.render.cine === 'function')) return false;
+      try { RB.render.cine({ x: o.x, y: o.y, zoom: o.zoom, bars: true, sec: o.sec }); } catch (e) { return false; }
+      s._cine = Math.max(s._cine, o.sec);
+      RB.input.clear();
+      return true;
+    },
+
     answerQuiz: function (correct) {
       var s = game.session; if (!s || !s.quiz) return;
       var q = s.quiz, boss = s.quizBoss;
       s.quiz = null; s.quizBoss = false;
       s.timeScale = 1;
-      s.quizzes.asked++;
+      var second = !!s._isSecond; s._isSecond = false;         // skill "Seconda occasione": the extra question after a mistake
+      if (!second) s.quizzes.asked++;
       var res = RB.italian.answer(q, !!correct) || { reward: 1 };
-      var reward = (res.reward || 1) * (boss ? 2 : 1);
+      var reward = (res.reward || 1) * (boss ? 2 : 1) + (correct ? sk('quizScrap', 0) : 0);
       if (correct) {
         s.quizzes.correct++;
         s.scrap += reward;
-        if (s.sim.addBoost) s.sim.addBoost(1.5);
-        if (s.sim.addEnergy) s.sim.addEnergy(0.12);
+        game.xp(boss ? 8 : 4, 'answer');
+        if (s.sim.addBoost) s.sim.addBoost(1.5 + sk('quizBoost', 0));
+        if (s.sim.addEnergy) s.sim.addEnergy(0.12 + sk('quizEnergy', 0));
+        if (second && s._secondHp > 0 && s.sim.heal) s.sim.heal(s._secondHp, 0);
         if (boss && s.enemies && typeof s.enemies.damageBoss === 'function') {
-          try { s.enemies.damageBoss(0.15); } catch (e) { if (root.console) console.error('[damageBoss]', e); }
+          try { s.enemies.damageBoss(0.15 + sk('duelAdd', 0)); } catch (e) { if (root.console) console.error('[damageBoss]', e); }
           game.slowmo(0.35, 0.4);
           haptic(40);
         }
         floatText('+' + reward + ' ⚙', s, 2, '#ffd34d');
+        // world 4 "Ora d'oro": a right answer slows everything hostile for a moment
+        if (s.def.world === 4 && s.sim.goldenHour) s.sim.goldenHour(3.5 + sk('goldenAdd', 0));
       } else {
-        if (s.sim.addEnergy) s.sim.addEnergy(-0.08);
-        game._quizPenalty(s, boss);
+        if (!second) {                                         // (a wrong second answer: the first mistake has already been paid)
+          if (s.sim.addEnergy) s.sim.addEnergy(-0.08);
+          var lostHp = game._quizPenalty(s, boss);
+          // the teacher boss shows a red cross on his board
+          if (boss && s.enemies && typeof s.enemies.quizWrong === 'function') { try { s.enemies.quizWrong(); } catch (e) { if (root.console) console.error('[quizWrong]', e); } }
+          if (sk('second', 0) > 0 && !s._secondUsed && !s.sim.state.crashed) {
+            s._secondUsed = true; s._secondHp = lostHp;
+            s.quizQueue.unshift({ boss: boss, second: true, grammar: !!s._quizGrammar });
+          }
+        }
       }
       sfx(correct ? 'correct' : 'wrong');
       RB.bus.emit('quizResult', { correct: !!correct, question: q, reward: correct ? reward : 0, boss: boss });
@@ -1011,6 +1123,7 @@
       if (st.crashed || st.finished) return 0;
       var hpMax = Math.max(1, num(st.hpMax, 1));
       var qp = RB.difficulty.quizPenalty(prof, st), dmg = qp.dmg, lethal = qp.lethal;
+      if (!lethal && s.quizPenalty.n === 0) dmg = Math.max(1, Math.round(dmg * sk('firstMistake', 1)));
       var lost = 0;
       if (typeof s.sim.drain === 'function') lost = s.sim.drain(dmg, lethal);
       else { var before = num(st.hp, 0); st.hp = lethal ? Math.max(0, before - dmg) : Math.max(Math.min(before, 1), before - dmg); lost = before - st.hp; }
@@ -1027,10 +1140,13 @@
       return lost;
     },
     // open a quiz card (gate or boss duel); false when there is no question
-    _openQuiz: function (s, boss) {
-      var q = RB.italian.nextQuestion({ topic: s.def.topic, grammar: s.def.grammar, boss: boss });
+    // grammar: the language teacher asks grammar only (no vocabulary topic = nextQuestion picks from the grammar)
+    _openQuiz: function (s, boss, second, grammar) {
+      var q = RB.italian.nextQuestion({ topic: grammar && s.def.grammar ? null : s.def.topic, grammar: s.def.grammar, boss: boss });
       if (!q) return false;
-      if (!boss) s.gates.asked++;
+      if (!boss && !second) s.gates.asked++;
+      s._isSecond = !!second; s._quizGrammar = !!grammar;
+      if (second) toast({ it: 'Seconda occasione!', de: 'Zweite Chance!', es: '¡Segunda oportunidad!' }, { kind: 'info', speak: false, duration: 1.8 });
       s.quiz = q;
       s.quizBoss = boss;
       s.timeScale = 0.08;
@@ -1051,7 +1167,7 @@
       }
       while (s.quizQueue.length && !st.crashed) {
         var nx = s.quizQueue.shift();
-        if (game._openQuiz(s, !!nx.boss)) return;
+        if (game._openQuiz(s, !!nx.boss, !!nx.second, !!nx.grammar)) return;
       }
       if (s._finishPending && !s.over && !st.crashed) { s._finishPending = false; sfx('finish'); game._finish(); }
     },
@@ -1076,7 +1192,13 @@
       var st = s.sim.state;
       var k = 1;
       if (s._slowT > 0) { s._slowT -= dt; if (!s.quiz) k = s._slowK; }
+      var slowCine = s._cine > 0;                      // the ride stands still, the show goes on (enemies get `cine` to play poses)
+      if (slowCine) { s._cine = Math.max(0, s._cine - dt); k = Math.min(k, 0.02); if (s.enemies) s.enemies.cineT = (s.enemies.cineT || 0) + dt; }
+      if (RB.setpiece) { var spk = RB.setpiece.tick(s, dt); if (!s.quiz) k = Math.min(k, spk); }      // the great leap, the storm (setpiece.js)
       var sdt = dt * s.timeScale * k;
+      if (RB.weather) { RB.weather.update(dt * s.timeScale, s.sim.state.x); RB.weather.apply(s.sim); }
+      if (RB.quests && RB.quests.update) RB.quests.update(s, sdt);
+      if (RB.cinema && RB.cinema.tick) RB.cinema.tick(s);
       var inp = (st.crashed || s.over) ? NO_INPUT : RB.input;
       s._hpPrev = num(st.hp, 0); s._wearPrev = wearSum(st);
       // FURIA TOTALE: a fresh press of R / the fury button fires it when the meter is full
@@ -1104,6 +1226,7 @@
       var s = game.session; if (!s || s.over || !s.fury) return 0;
       var f = s.fury;
       if (f.active || !(amount > 0)) return f.meter;
+      amount *= sk('furyMul', 1);
       var was = f.meter;
       f.meter = Math.min(1, f.meter + amount);
       if (f.meter !== was) RB.bus.emit('furyMeter', { meter: f.meter, why: why || null });
@@ -1148,6 +1271,8 @@
         s.scrap += Math.floor(op / 120);
       }
       game._endRide(s);
+      var care = sk('service', 0);                             // skill "Mani d'oro": a finished ride ends with a free service
+      if (care > 0) ['motor', 'wheels', 'frame'].forEach(function (z) { RB.save.wear[z] = Math.max(0, num(RB.save.wear[z], 0) - care); });
       if (s.kind === 'trip') { game._finishTrip(s); return; }
       var def = s.def;
       var prev = RB.save.levels[def.id] || { done: false, stars: 0, best: null, trick: 0 };
@@ -1157,7 +1282,7 @@
       if (s.time <= def.parTime) stars++;
       if ((s.quizzes.asked > 0 && quizRatio >= 0.75) || (s.quizzes.asked === 0 && crateTotal > 0 && s.crates.length >= crateTotal * 0.5)) stars++;
       if (six7Time(s.time)) game.six7('time', { s: s });
-      var finishBonus = 10 + (def.difficulty || 1) * 10;
+      var finishBonus = 10 + (def.difficulty || 1) * 10 + sk('friendScrap', 0);
       var starBonus = Math.max(0, stars - (prev.stars || 0)) * 15;
       var diffMul = RB.difficulty.reward();
       var scrapBase = s.scrap + finishBonus + starBonus;
@@ -1170,9 +1295,10 @@
         best: prev.best == null ? s.time : Math.min(prev.best, s.time),
         trick: trickBest
       };
+      game.xp(Math.round((20 + 10 * stars) * (firstClear ? 1 : 0.4)), 'ride');
       RB.store.save();
       s.result = {
-        kind: 'level',
+        kind: 'level', xp: s.xp,
         levelId: def.id, time: s.time, parTime: def.parTime, stars: stars, newBest: prev.best == null || s.time < prev.best,
         scrapRide: s.scrap, finishBonus: finishBonus, starBonus: starBonus, scrapTotal: total,
         diff: RB.difficulty.get(), diffMul: diffMul, scrapBase: scrapBase, furies: s.fury ? s.fury.count : 0,
@@ -1278,7 +1404,7 @@
     if (st.crashed) { m.speedT = 0; m.air = false; return; }
     // the HUD speedometer shows exactly 67 km/h for SIX7.HOLD seconds (a 66/68 flicker does not reset it)
     var sp = Math.round(Math.abs(num(st.speed, 0)) * 3.6);
-    if (sp === 67) { m.speedT += dt; if (m.speedT >= SIX7.HOLD) game.six7('speed', { s: s }); }
+    if (sp === 67 && !s.setpiece) { m.speedT += dt; if (m.speedT >= SIX7.HOLD) game.six7('speed', { s: s }); }
     else if (sp < 66 || sp > 68) m.speedT = 0;
     // the ride's scrap counter lands on 67 (pickups, kills, tricks — not the 67 bonus itself)
     if (s.scrap !== m.lastScrap) { m.lastScrap = s.scrap; if (s.scrap === 67) game.six7('scrap', { s: s }); }
@@ -1345,8 +1471,8 @@
       var st = s.sim.state; if (st.crashed) return;
       var boss = !!(e && e.boss);
       // Phase A: a gate passed while another card is open is not lost: it is asked right after
-      if (s.quiz) { s.quizQueue.push({ boss: boss }); return; }
-      game._openQuiz(s, boss);
+      if (s.quiz) { s.quizQueue.push({ boss: boss, grammar: !!(e && e.grammar) }); return; }
+      game._openQuiz(s, boss, false, !!(e && e.grammar));
     });
     RB.bus.on('sign', function (e) {
       if (!live() || !e || !e.obj) return;
@@ -1355,7 +1481,7 @@
     RB.bus.on('radio', function (e) {
       if (!live() || !e || !e.line) return;
       sfx('radio');
-      RB.ui && RB.ui.toast && RB.ui.toast(e.line.it, e.line.de, { kind: 'radio', speak: e.line.it, es: e.line.es });
+      RB.ui && RB.ui.toast && RB.ui.toast(e.line.it, e.line.de, { kind: 'radio', speak: e.line.it, es: e.line.es, who: e.line.who });
     });
     RB.bus.on('explode', function () { sfx('explode'); haptic(30); });
     RB.bus.on('boostpad', function () { sfx('boost'); });
@@ -1394,6 +1520,7 @@
       var s = live(); if (!s) return;
       s.kills++;
       var sc = nonNegInt(e && e.scrap);
+      sc += sk('killScrap', 0);
       if (sc > 0) s.scrap += sc;
       haptic(20);
       if (e && e.airborne) game.slowmo(0.18, 0.45);
@@ -1415,6 +1542,15 @@
       var b = e && e.boss;
       s.boss = (b && b.type) || (s.def.boss && s.def.boss.type) || s.boss;
       haptic(50);
+      if (b && isFinite(+b.x)) {                       // the entrance: long the first time, short on retries
+        var first = !bossSeen[s.boss]; bossSeen[s.boss] = true;
+        game.cine(s, { x: +b.x, y: (isFinite(+b.y) ? +b.y : s.sim.state.y) + 2, zoom: 0.85, sec: first ? 2 : 0.8 });
+      }
+    });
+    RB.bus.on('bossMorph', function (e) {               // Aaron the driving instructor turns into the giant mouse
+      var s = live(); if (!s || !e || !isFinite(+e.x)) return;
+      game.cine(s, { x: +e.x, y: (isFinite(+e.y) ? +e.y : s.sim.state.y) + 2, zoom: 1.05, sec: Math.max(1, Math.min(3, +e.t || 2.5)) });
+      haptic(120);
     });
     RB.bus.on('bossPhase', function () { if (live()) { game.slowmo(0.4, 0.4); haptic(35); } });
     RB.bus.on('bossDefeated', function (e) {
@@ -1427,8 +1563,10 @@
       s.bossDefeated = true;
       s.bossReward = reward;
       s.scrap += reward;
+      if (type && !RB.save.bosses[type]) game.xp(60, 'boss');
       if (type) RB.save.bosses[type] = true;
       RB.store.save();
+      if (b && isFinite(+b.x)) game.cine(s, { x: +b.x, y: (isFinite(+b.y) ? +b.y : s.sim.state.y) + 1.5, zoom: 1.1, sec: 1.4 });
       game.slowmo(1.1, 0.3);
       haptic(120);
       floatText('+' + reward + ' ⚙', s, 3.4, '#ffd34d');
@@ -1461,7 +1599,7 @@
       var s = live(); if (!s || s.over) return;
       // Phase A: no level counts as done with quiz gates skipped: the missing ones are asked before the result
       var pending = s.quizQueue.length + (s.quiz ? 1 : 0);
-      var missing = Math.max(0, s.gates.total - s.gates.asked - s.quizQueue.filter(function (q) { return !q.boss; }).length);
+      var missing = Math.max(0, s.gates.total - s.gates.asked - s.quizQueue.filter(function (q) { return !q.boss && !q.second; }).length);
       for (var i = 0; i < missing; i++) s.quizQueue.push({ boss: false, late: true });
       if (pending + missing > 0) {
         s._finishPending = true;
@@ -1472,7 +1610,22 @@
       game._finish();
     });
   }
-  game._wire = wire;
+  game._wire = function () { wire(); wireDodge(); };
+
+  // DODGE MOMENTS (enemies.js 'dodgeCue'): the easy modes stretch the last instant, a perfect dodge is rewarded
+  var bossSeen = {};
+  function wireDodge() {
+    RB.bus.on('dodgeCue', function (e) {
+      var s = game.session; if (!s || s.over || game.screen !== 'play' || !e) return;
+      if (e.phase === 'now' && (s.difficulty === 'facile' || s.difficulty === 'normale')) game.slowmo(0.55, 0.6);
+      else if (e.phase === 'warn') haptic(30);
+      else if (e.phase === 'end') {
+        if (e.ok && e.perfect && s.xp.dodges < 5) { s.xp.dodges++; game.xp(3, 'dodge'); }
+        if (e.ok && e.perfect) { game.slowmo(0.35, 0.35); if (s.sim.addBoost) s.sim.addBoost(1.2); game.furyAdd(FURY.nearMiss * 2, 'dodge'); }
+        else if (!e.ok) haptic(90);
+      }
+    });
+  }
 
   function haptic(ms) {
     try { if (RB.save.settings.haptics && root.navigator && navigator.vibrate) navigator.vibrate(ms); } catch (e) { }
@@ -1495,6 +1648,7 @@
         }
         RB.render.draw(s, (s.paused || held) ? 0 : dt);
         if (RB.audio && RB.audio.update) RB.audio.update((s.paused || held) ? null : s.sim.state, dt);
+        if (RB.weather && RB.weather.state.flash > 0 && s.paused) RB.weather.state.flash = 0;
       } else {
         if (RB.render && RB.render.drawBackdrop) RB.render.drawBackdrop(dt);
       }
@@ -1604,7 +1758,7 @@
     var hot = root.claude && root.claude.hot;
     function start(hotData) {
       RB.store.load(hotData && hotData.save ? hotData.save : null);
-      wire();
+      game._wire();
       var canvas = document.getElementById('game');
       RB.render.init(canvas);
       if (RB.ui && RB.ui.init) RB.ui.init();

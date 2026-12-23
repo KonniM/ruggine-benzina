@@ -47,64 +47,64 @@
   // ------------------------------------------------------------------ definitions
   var TYPES = {
     predone: {
-      name: { it: 'Il predone', de: 'Der Plünderer' },
-      desc: { it: 'Ti sperona da dietro con le ruote chiodate. Frena o accelera quando vedi il segnale rosso!', de: 'Rammt dich von hinten mit Stachelrädern. Bremse oder gib Gas, wenn du die rote Markierung siehst!' },
+      name: { it: 'Il predone', de: 'Der Plünderer', es: 'El saqueador' },
+      desc: { it: 'Ti sperona da dietro con le ruote chiodate. Frena o accelera quando vedi il segnale rosso!', de: 'Rammt dich von hinten mit Stachelrädern. Bremse oder gib Gas, wenn du die rote Markierung siehst!', es: 'Te embiste por detrás con ruedas de clavos. ¡Frena o acelera cuando veas la señal roja!' },
       hp: 30, scrap: 3, hw: 0.95, y0: 0, y1: 1.5, maxV: 30, acc: 16, life: 30, from: 'behind', gap: 4
     },
     buggy: {
-      name: { it: 'Il buggy chiodato', de: 'Der Stachel-Buggy' },
-      desc: { it: 'Corre davanti a te e lancia bottiglie incendiarie.', de: 'Fährt vor dir her und wirft Brandflaschen.' },
+      name: { it: 'Il buggy chiodato', de: 'Der Stachel-Buggy', es: 'El buggy de púas' },
+      desc: { it: 'Corre davanti a te e lancia bottiglie incendiarie.', de: 'Fährt vor dir her und wirft Brandflaschen.', es: 'Corre delante de ti y lanza botellas incendiarias.' },
       hp: 48, scrap: 5, hw: 1.35, y0: 0, y1: 1.5, maxV: 34, acc: 18, life: 22, from: 'ahead', gap: 3
     },
     arpione: {
-      name: { it: "Il camion dell'arpione", de: 'Der Harpunen-Laster' },
-      desc: { it: "L'arpione ti tira indietro. Frena forte o salta per tagliare la corda!", de: 'Die Harpune zieht dich zurück. Bremse hart oder spring, um das Seil zu kappen!' },
+      name: { it: "Il camion dell'arpione", de: 'Der Harpunen-Laster', es: 'El camión del arpón' },
+      desc: { it: "L'arpione ti tira indietro. Frena forte o salta per tagliare la corda!", de: 'Die Harpune zieht dich zurück. Bremse hart oder spring, um das Seil zu kappen!', es: 'El arpón tira de ti hacia atrás. ¡Frena fuerte o salta para cortar la cuerda!' },
       hp: 65, scrap: 6, hw: 1.7, y0: 0, y1: 2.0, maxV: 30, acc: 14, life: 30, from: 'behind', gap: 6
     },
     kamikaze: {
-      name: { it: 'Il carretto kamikaze', de: 'Der Kamikaze-Karren' },
-      desc: { it: 'Un barile in fiamme su ruote. Stai lontano: esplode!', de: 'Ein brennendes Fass auf Rädern. Bleib weg: Es explodiert!' },
+      name: { it: 'Il carretto kamikaze', de: 'Der Kamikaze-Karren', es: 'El carro kamikaze' },
+      desc: { it: 'Un barile in fiamme su ruote. Stai lontano: esplode!', de: 'Ein brennendes Fass auf Rädern. Bleib weg: Es explodiert!', es: 'Un barril en llamas sobre ruedas. Aléjate: ¡explota!' },
       hp: 14, scrap: 2, hw: 0.6, y0: 0, y1: 1.15, maxV: 6, acc: 8, from: 'spot', gap: 6
     },
     cecchino: {
-      name: { it: 'Il cecchino', de: 'Der Scharfschütze' },
-      desc: { it: 'Prima il laser rosso, poi il colpo. Cambia velocità quando il laser diventa bianco!', de: 'Erst der rote Laser, dann der Schuss. Ändere dein Tempo, wenn der Laser weiß wird!' },
+      name: { it: 'Il cecchino', de: 'Der Scharfschütze', es: 'El francotirador' },
+      desc: { it: 'Prima il laser rosso, poi il colpo. Cambia velocità quando il laser diventa bianco!', de: 'Erst der rote Laser, dann der Schuss. Ändere dein Tempo, wenn der Laser weiß wird!', es: 'Primero el láser rojo, luego el disparo. ¡Cambia de velocidad cuando el láser se ponga blanco!' },
       hp: 24, scrap: 4, hw: 0.55, y0: 0, y1: 1.4, from: 'spot', gap: 14, tower: 3.4
     },
     gabbiano: {
-      name: { it: 'Il gabbiano meccanico', de: 'Die mechanische Möwe' },
-      desc: { it: 'Un drone che scende in picchiata.', de: 'Eine Drohne, die im Sturzflug angreift.' },
+      name: { it: 'Il gabbiano meccanico', de: 'Die mechanische Möwe', es: 'La gaviota mecánica' },
+      desc: { it: 'Un drone che scende in picchiata.', de: 'Eine Drohne, die im Sturzflug angreift.', es: 'Un dron que baja en picado.' },
       hp: 12, scrap: 2, hw: 0.7, y0: -0.4, y1: 0.45, from: 'air', gap: 4, fly: true
     },
     cavaliere: {
-      name: { it: 'Il cavaliere predone', de: 'Der Plünderer-Ritter' },
-      desc: { it: 'Corazzato, con lancia e scudo. Lo scudo ferma i colpi davanti: colpiscilo quando perde l\'equilibrio!', de: 'Gepanzert, mit Lanze und Schild. Der Schild hält Treffer von vorn ab: Triff ihn, wenn er das Gleichgewicht verliert!' },
+      name: { it: 'Il cavaliere predone', de: 'Der Plünderer-Ritter', es: 'El caballero saqueador' },
+      desc: { it: 'Corazzato, con lancia e scudo. Lo scudo ferma i colpi davanti: colpiscilo quando perde l\'equilibrio!', de: 'Gepanzert, mit Lanze und Schild. Der Schild hält Treffer von vorn ab: Triff ihn, wenn er das Gleichgewicht verliert!', es: 'Blindado, con lanza y escudo. El escudo para los golpes de frente: ¡golpéalo cuando pierda el equilibrio!' },
       hp: 75, scrap: 8, hw: 1.0, y0: 0, y1: 2.1, maxV: 32, acc: 18, life: 40, from: 'spot', gap: 8
     },
     // ---- the second wave of the Corsari: five more crews with their own tricks
     vespa: {
-      name: { it: 'Il pirata in Vespa', de: 'Der Vespa-Pirat' },
-      desc: { it: 'Veloce e leggero, ti sorpassa con la sciabola e torna indietro. Due colpi e cade.', de: 'Schnell und leicht: Überholt dich mit dem Säbel und kommt zurück. Zwei Treffer und er fällt.' },
+      name: { it: 'Il pirata in Vespa', de: 'Der Vespa-Pirat', es: 'El pirata en Vespa' },
+      desc: { it: 'Veloce e leggero, ti sorpassa con la sciabola e torna indietro. Due colpi e cade.', de: 'Schnell und leicht: Überholt dich mit dem Säbel und kommt zurück. Zwei Treffer und er fällt.', es: 'Rápido y ligero, te adelanta con el sable y vuelve atrás. Dos golpes y cae.' },
       hp: 16, scrap: 3, hw: 0.75, y0: 0, y1: 1.6, maxV: 42, acc: 26, life: 26, from: 'behind', gap: 3
     },
     motocarro: {
-      name: { it: 'Il motocarro della vedetta', de: 'Das Ausguck-Dreirad' },
-      desc: { it: "Un'Ape con la coffa: la vedetta ti lancia due bottiglie alla volta.", de: 'Ein Ape-Dreirad mit Ausguck: Der Späher wirft dir zwei Flaschen auf einmal zu.' },
+      name: { it: 'Il motocarro della vedetta', de: 'Das Ausguck-Dreirad', es: 'El motocarro del vigía' },
+      desc: { it: "Un'Ape con la coffa: la vedetta ti lancia due bottiglie alla volta.", de: 'Ein Ape-Dreirad mit Ausguck: Der Späher wirft dir zwei Flaschen auf einmal zu.', es: 'Un motocarro con cofa: el vigía te lanza dos botellas a la vez.' },
       hp: 42, scrap: 5, hw: 1.15, y0: 0, y1: 2.7, maxV: 25, acc: 12, life: 24, from: 'ahead', gap: 4
     },
     catapulta: {
-      name: { it: 'La catapulta dei pastizzi', de: 'Das Pastizzi-Katapult' },
-      desc: { it: 'Ferma sul bordo della strada: lancia barili e pastizzi giganti in alto. Guarda dove cadono!', de: 'Steht am Straßenrand und schleudert Fässer und Riesen-Pastizzi hoch. Achte darauf, wo sie landen!' },
+      name: { it: 'La catapulta dei pastizzi', de: 'Das Pastizzi-Katapult', es: 'La catapulta de pastizzi' },
+      desc: { it: 'Ferma sul bordo della strada: lancia barili e pastizzi giganti in alto. Guarda dove cadono!', de: 'Steht am Straßenrand und schleudert Fässer und Riesen-Pastizzi hoch. Achte darauf, wo sie landen!', es: 'Quieta al borde de la carretera: lanza barriles y pastizzi gigantes hacia arriba. ¡Mira dónde caen!' },
       hp: 55, scrap: 6, hw: 1.5, y0: 0, y1: 2.3, from: 'spot', gap: 16, fixed: true
     },
     scudiero: {
-      name: { it: 'Lo scudiero corazzato', de: 'Der gepanzerte Schildträger' },
-      desc: { it: 'Un muro di scudi su ruote. Davanti non lo scalfisci: schiva la spinta, poi colpiscilo quando abbassa lo scudo (arpione e tesla passano sempre).', de: 'Eine Schildwand auf Rädern. Von vorn kratzt du sie kaum: Weich dem Stoß aus und triff ihn, wenn er den Schild senkt (Harpune und Tesla kommen immer durch).' },
+      name: { it: 'Lo scudiero corazzato', de: 'Der gepanzerte Schildträger', es: 'El escudero blindado' },
+      desc: { it: 'Un muro di scudi su ruote. Davanti non lo scalfisci: schiva la spinta, poi colpiscilo quando abbassa lo scudo (arpione e tesla passano sempre).', de: 'Eine Schildwand auf Rädern. Von vorn kratzt du sie kaum: Weich dem Stoß aus und triff ihn, wenn er den Schild senkt (Harpune und Tesla kommen immer durch).', es: 'Un muro de escudos sobre ruedas. De frente ni lo arañas: esquiva el empujón y golpéalo cuando baje el escudo (arpón y tesla siempre lo atraviesan).' },
       hp: 70, scrap: 8, hw: 1.25, y0: 0, y1: 2.3, maxV: 30, acc: 16, life: 28, from: 'ahead', gap: 6, shield: 0.2
     },
     zattera: {
-      name: { it: 'La zattera a ruote', de: 'Das Floß auf Rädern' },
-      desc: { it: 'Una zattera di barili con vela e cannone: spara palle sopra la tua testa.', de: 'Ein Fässerfloß mit Segel und Kanone: Es schießt Kugeln über deinen Kopf hinweg.' },
+      name: { it: 'La zattera a ruote', de: 'Das Floß auf Rädern', es: 'La balsa con ruedas' },
+      desc: { it: 'Una zattera di barili con vela e cannone: spara palle sopra la tua testa.', de: 'Ein Fässerfloß mit Segel und Kanone: Es schießt Kugeln über deinen Kopf hinweg.', es: 'Una balsa de barriles con vela y cañón: dispara balas por encima de tu cabeza.' },
       hp: 50, scrap: 6, hw: 1.6, y0: 0, y1: 2.9, maxV: 28, acc: 12, life: 26, from: 'behind', gap: 7
     },
     // ---- v11 easter egg: not a Corsaro at all. A living wooden log with a baseball bat that drums
@@ -170,6 +170,37 @@
       name: { it: 'Il paracadutista della ruggine', de: 'Der Rost-Fallschirmjäger', es: 'El paracaidista del óxido' },
       desc: { it: 'Scende col paracadute rattoppato e atterra sul segno rosso davanti a te. Poi ti carica col suo monopattino a motore!', de: 'Er schwebt am geflickten Fallschirm herab und landet auf der roten Markierung vor dir. Dann greift er dich mit seinem Motorroller an!', es: 'Baja con su paracaídas remendado y aterriza en la marca roja delante de ti. ¡Luego te embiste con su patinete a motor!' },
       hp: 40, scrap: 4, hw: 0.75, y0: 0, y1: 2.0, maxV: 30, acc: 15, life: 22, from: 'ahead', gap: 5
+    },
+    // ---- world 4 "Malta nel Tempo": the clockwork toys of the Watchmaker
+    automa: {
+      name: { it: 'Il soldatino a molla', de: 'Der Aufzieh-Soldat', es: 'El soldadito de cuerda' },
+      desc: { it: 'Un cavaliere giocattolo su un cavallo a molla: carica con la lancia sul segno rosso. Dopo tre cariche la molla è scarica e lui si ferma: colpiscilo!', de: 'Ein Spielzeugritter auf einem Federpferd: Er greift mit der Lanze die rote Markierung an. Nach drei Angriffen ist die Feder abgelaufen und er bleibt stehen: Triff ihn!', es: 'Un caballero de juguete sobre un caballo de muelle: carga con la lanza contra la marca roja. Tras tres cargas se le acaba la cuerda y se para: ¡golpéalo!' },
+      hp: 74, scrap: 7, hw: 1.0, y0: 0, y1: 2.2, maxV: 32, acc: 18, life: 34, from: 'ahead', gap: 6
+    },
+    bombarda: {
+      name: { it: 'La bombarda a orologeria', de: 'Die Uhrwerk-Bombarde', es: 'La bombarda de relojería' },
+      desc: { it: 'Un cannone fisso con gli ingranaggi. Fa tic tac, poi spara in alto sui segni rossi: quando il ticchettio accelera, cambia velocità!', de: 'Eine feste Kanone mit Zahnrädern. Sie macht tick tack und schießt dann hoch auf die roten Markierungen: Wenn das Ticken schneller wird, ändere dein Tempo!', es: 'Un cañón fijo con engranajes. Hace tictac y luego dispara alto sobre las marcas rojas: cuando el tictac se acelera, ¡cambia de velocidad!' },
+      hp: 82, scrap: 7, hw: 1.3, y0: 0, y1: 1.9, from: 'spot', gap: 16, fixed: true
+    },
+    drone: {
+      name: { it: 'Il drone di sorveglianza', de: 'Die Überwachungsdrohne', es: 'El dron de vigilancia' },
+      desc: { it: 'Prima ti cerca con il cono di luce, poi il laser brucia la striscia rossa. Esci dalla striscia: frena o accelera!', de: 'Erst sucht sie dich mit dem Lichtkegel, dann verbrennt der Laser den roten Streifen. Verlass den Streifen: Brems oder gib Gas!', es: 'Primero te busca con el cono de luz, luego el láser quema la franja roja. Sal de la franja: ¡frena o acelera!' },
+      hp: 58, scrap: 6, hw: 0.85, y0: -0.45, y1: 0.5, from: 'air', gap: 5, fly: true, sky: true
+    },
+    robocameriere: {
+      name: { it: 'Il robot cameriere', de: 'Der Roboter-Kellner', es: 'El robot camarero' },
+      desc: { it: 'Corre davanti a te su una ruota sola e ti serve piatti di stufato in polvere. Se un piatto ti colpisce, la moto si appiccica e rallenta.', de: 'Er fährt auf einem einzigen Rad vor dir her und serviert dir Teller mit Pulver-Eintopf. Wenn dich ein Teller trifft, klebt das Rad und wird langsamer.', es: 'Va delante de ti sobre una sola rueda y te sirve platos de estofado en polvo. Si un plato te da, la moto se queda pegajosa y va más lenta.' },
+      hp: 62, scrap: 6, hw: 0.7, y0: 0, y1: 2.2, maxV: 31, acc: 18, life: 26, from: 'ahead', gap: 4
+    },
+    cucu: {
+      name: { it: 'Il cucù impazzito', de: 'Der verrückte Kuckuck', es: 'El cuco loco' },
+      desc: { it: 'Esce da un orologio volante e si tuffa tre volte di fila, ogni volta su un segno nuovo. Colpisci l\'orologio, non l\'uccello!', de: 'Er kommt aus einer fliegenden Uhr und stößt dreimal hintereinander herab, jedes Mal auf eine neue Markierung. Triff die Uhr, nicht den Vogel!', es: 'Sale de un reloj volador y se lanza tres veces seguidas, cada vez sobre una marca nueva. ¡Golpea el reloj, no el pájaro!' },
+      hp: 56, scrap: 6, hw: 0.9, y0: -0.9, y1: 1.1, from: 'air', gap: 5, fly: true, sky: true
+    },
+    paradosso: {
+      name: { it: 'Il tuo doppio', de: 'Dein Doppelgänger', es: 'Tu doble' },
+      desc: { it: 'Sei tu, ma da un altro momento. Copia la tua velocità e poi si lancia sul segno rosso: sorprendilo con una frenata!', de: 'Das bist du, aber aus einem anderen Moment. Er ahmt dein Tempo nach und stürzt sich dann auf die rote Markierung: Überrasch ihn mit einer Bremsung!', es: 'Eres tú, pero de otro momento. Copia tu velocidad y luego se lanza sobre la marca roja: ¡sorpréndelo con un frenazo!' },
+      hp: 66, scrap: 8, hw: 0.9, y0: 0, y1: 1.7, maxV: 44, acc: 30, life: 30, from: 'behind', gap: 5
     }
   };
   // Where Tung Tung Tung Sahur shows up (x = road metre where he jumps out behind the bike): always in the two
@@ -182,29 +213,33 @@
   }
   // plural names (for level cards / UI lists)
   var PLURAL = {
-    predone: { it: 'predoni', de: 'Plünderer' }, buggy: { it: 'buggy con le molotov', de: 'Molotow-Buggys' },
-    arpione: { it: "camion con l'arpione", de: 'Harpunen-Laster' }, kamikaze: { it: 'carretti kamikaze', de: 'Kamikaze-Karren' },
-    cecchino: { it: 'cecchini', de: 'Scharfschützen' }, gabbiano: { it: 'gabbiani meccanici', de: 'mechanische Möwen' },
-    cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter' }, vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' },
-    motocarro: { it: 'motocarri con la vedetta', de: 'Ausguck-Dreiräder' }, catapulta: { it: 'catapulte', de: 'Katapulte' },
-    scudiero: { it: 'scudieri corazzati', de: 'gepanzerte Schildträger' }, zattera: { it: 'zattere a ruote', de: 'Räderflöße' },
-    tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze' },
+    predone: { it: 'predoni', de: 'Plünderer', es: 'saqueadores' }, buggy: { it: 'buggy con le molotov', de: 'Molotow-Buggys', es: 'buggies con cócteles molotov' },
+    arpione: { it: "camion con l'arpione", de: 'Harpunen-Laster', es: 'camiones con arpón' }, kamikaze: { it: 'carretti kamikaze', de: 'Kamikaze-Karren', es: 'carros kamikaze' },
+    cecchino: { it: 'cecchini', de: 'Scharfschützen', es: 'francotiradores' }, gabbiano: { it: 'gabbiani meccanici', de: 'mechanische Möwen', es: 'gaviotas mecánicas' },
+    cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter', es: 'caballeros blindados' }, vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten', es: 'piratas en Vespa' },
+    motocarro: { it: 'motocarri con la vedetta', de: 'Ausguck-Dreiräder', es: 'motocarros con vigía' }, catapulta: { it: 'catapulte', de: 'Katapulte', es: 'catapultas' },
+    scudiero: { it: 'scudieri corazzati', de: 'gepanzerte Schildträger', es: 'escuderos blindados' }, zattera: { it: 'zattere a ruote', de: 'Räderflöße', es: 'balsas con ruedas' },
+    tungtung: { it: 'tronchi del sahur', de: 'Sahur-Holzklötze', es: 'troncos del sahur' },
     talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
     ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
     spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' },
     // v14 world 3
     zeppelin: { it: 'zeppelin dei Corsari', de: 'Korsaren-Zeppeline', es: 'zepelines de los corsarios' }, aquilone: { it: "predoni sull'aquilone", de: 'Drachen-Plünderer', es: 'saqueadores en cometa' },
     nembo: { it: 'nembi di ruggine', de: 'Rost-Gewitterwolken', es: 'nubes de tormenta oxidadas' }, arpionista: { it: 'arpionisti sulle scialuppe volanti', de: 'Harpuniere in Himmelsbooten', es: 'arponeros en esquifes voladores' },
-    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' }
+    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' },
+    // world 4
+    automa: { it: 'soldatini a molla', de: 'Aufzieh-Soldaten', es: 'soldaditos de cuerda' }, bombarda: { it: 'bombarde a orologeria', de: 'Uhrwerk-Bombarden', es: 'bombardas de relojería' },
+    drone: { it: 'droni di sorveglianza', de: 'Überwachungsdrohnen', es: 'drones de vigilancia' }, robocameriere: { it: 'robot camerieri', de: 'Roboter-Kellner', es: 'robots camareros' },
+    cucu: { it: 'cucù impazziti', de: 'verrückte Kuckucke', es: 'cucos locos' }, paradosso: { it: 'doppi del tempo', de: 'Zeit-Doppelgänger', es: 'dobles del tiempo' }
   };
 
   // The crews of the Corsari della Ruggine: purely cosmetic, chosen per enemy from a hash of its seed.
   // paint = vehicle, coat/acc = clothes, flag/sym = Jolly Roger. All colours are #rrggbb (shading cache).
   var GANGS = [
-    { name: { it: 'Corsari Rossi', de: 'Rote Korsaren' }, paint: '#9a2a22', paint2: '#5e1a16', coat: '#7a1814', acc: '#d8342a', stripe: null, flag: '#b3201a', sym: '#f2e6cc', sail: '#c8372d', glow: '#ff7a1a' },
-    { name: { it: 'Ciurma del Sale', de: 'Salz-Crew' }, paint: '#d8d4c8', paint2: '#2a5fa8', coat: '#e8e4da', acc: '#2a5fa8', stripe: '#2a5fa8', flag: '#1f4f8f', sym: '#ffffff', sail: '#eeeae0', glow: '#39e6ff' },
-    { name: { it: 'Banda della Ruggine', de: 'Rost-Bande' }, paint: '#8a4b2a', paint2: '#2b2622', coat: '#2e2622', acc: '#b5562a', stripe: null, flag: '#15130f', sym: '#c9683a', sail: '#6b4a32', glow: '#ff7a1a' },
-    { name: { it: 'Pirati del Gozo', de: 'Gozo-Piraten' }, paint: '#3f6a38', paint2: '#c9a227', coat: '#2f5a32', acc: '#d9a820', stripe: null, flag: '#24461f', sym: '#f0c93a', sail: '#9cb07a', glow: '#ffd34d' }
+    { name: { it: 'Corsari Rossi', de: 'Rote Korsaren', es: 'Corsarios Rojos' }, paint: '#9a2a22', paint2: '#5e1a16', coat: '#7a1814', acc: '#d8342a', stripe: null, flag: '#b3201a', sym: '#f2e6cc', sail: '#c8372d', glow: '#ff7a1a' },
+    { name: { it: 'Ciurma del Sale', de: 'Salz-Crew', es: 'Tripulación de la Sal' }, paint: '#d8d4c8', paint2: '#2a5fa8', coat: '#e8e4da', acc: '#2a5fa8', stripe: '#2a5fa8', flag: '#1f4f8f', sym: '#ffffff', sail: '#eeeae0', glow: '#39e6ff' },
+    { name: { it: 'Banda della Ruggine', de: 'Rost-Bande', es: 'Banda del Óxido' }, paint: '#8a4b2a', paint2: '#2b2622', coat: '#2e2622', acc: '#b5562a', stripe: null, flag: '#15130f', sym: '#c9683a', sail: '#6b4a32', glow: '#ff7a1a' },
+    { name: { it: 'Pirati del Gozo', de: 'Gozo-Piraten', es: 'Piratas de Gozo' }, paint: '#3f6a38', paint2: '#c9a227', coat: '#2f5a32', acc: '#d9a820', stripe: null, flag: '#24461f', sym: '#f0c93a', sail: '#9cb07a', glow: '#ffd34d' }
   ];
   var SKINS = ['#c98a5a', '#a86a42', '#e0a878', '#7a4a2e'];
   var BEARDS = ['#2b2018', '#6b3a1a', '#9a9284', '#b5562a'];
@@ -230,121 +265,121 @@
 
   var BOSSES = {
     boss_pescatore: {
-      name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' },
-      title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern' },
-      big: false, reward: 60, hp: 520, phases: 2, hw: 3.3, y0: 0, y1: 3.2, offset: 10, maxV: 44, acc: 26,
-      attacks: [['net', 'net', 'net'], ['net', 'barrels', 'net', 'barrels']], stunAfter: [3, 4], stunDur: 2.9, gap: [1.25, 0.85],
+      name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer', es: 'El Pescador Loco' },
+      title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern', es: 'Capitán del luzzu con ruedas' },
+      big: false, reward: 60, hp: 520, phases: 2, hw: 3.3, y0: 0, y1: 3.2, offset: 10, show: [[1.3, 3.2], [-2.7, 1.6]], maxV: 44, acc: 26,
+      sig: 'sig_ancora', attacks: [['net', 'castnet', 'barrelroll'], ['net', 'barrels', 'fishmines', 'netfeint', 'barrelroll']], stunAfter: [3, 4], stunDur: 2.9, gap: [1.25, 0.85],
       taunt: {
-        start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!' },
-        phase: [{ it: 'Assaggia il mio pesce marcio!', de: 'Koste meinen faulen Fisch!' }],
-        stun: { it: 'Accidenti, il motore! Aspetta un momento!', de: 'Verflixt, der Motor! Warte einen Moment!' },
-        defeat: { it: 'La mia barca… la mia bella barca!', de: 'Mein Boot … mein schönes Boot!' }
+        start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!', es: '¡Quieto, pececito! ¡Entra en mi red!' },
+        phase: [{ it: 'Questo pesce si chiama Pino. Prendilo!', de: 'Dieser Fisch heißt Pino. Fang ihn!', es: 'Este pez se llama Pino. ¡Cógelo!' }],
+        stun: { it: 'Accidenti, il motore! Aspetta un momento!', de: 'Verflixt, der Motor! Warte einen Moment!', es: '¡Maldita sea, el motor! ¡Espera un momento!' },
+        defeat: { it: 'La mia barca… la mia bella barca!', de: 'Mein Boot … mein schönes Boot!', es: 'Mi barca… ¡mi preciosa barca!' }
       }
     },
     boss_rottame: {
-      name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig' },
-      title: { it: 'Signore di Ta\' Qali', de: 'Herr von Ta\' Qali' },
-      big: true, reward: 150, hp: 1300, phases: 3, hw: 4.6, y0: 0, y1: 4.2, offset: 10.5, maxV: 44, acc: 24,
-      attacks: [['slam', 'slam'], ['slam', 'rain', 'slam'], ['magnet', 'rain', 'slam', 'slam']], stunAfter: [2, 3, 4], stunDur: 3.0, gap: [1.3, 1.0, 0.7],
+      name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig', es: 'El Rey de la Chatarra' },
+      title: { it: 'Signore di Ta\' Qali', de: 'Herr von Ta\' Qali', es: 'Señor de Ta\' Qali' },
+      big: true, reward: 150, hp: 1300, phases: 3, hw: 4.6, y0: 0, y1: 4.2, offset: 10.5, show: [[1.2, 4.4], [-3.6, 2.0]], maxV: 44, acc: 24,
+      sig: 'sig_palla', attacks: [['slam', 'tireroll'], ['slam', 'rain', 'slamfeint', 'scrapsweep'], ['magnet', 'rain', 'slam', 'slamfeint', 'rollrain']], stunAfter: [2, 3, 4], stunDur: 3.0, gap: [1.3, 1.0, 0.7],
       taunt: {
-        start: { it: 'Inchinati davanti al Re dei Rottami!', de: 'Verneige dich vor dem Schrottkönig!' },
-        phase: [{ it: 'Guarda come piove il ferro!', de: 'Sieh nur, wie es Eisen regnet!' }, { it: 'Vieni qui, piccolo rottame!', de: 'Komm her, du kleines Schrottteil!' }],
-        stun: { it: 'No! La palla si è incastrata!', de: 'Nein! Die Kugel steckt fest!' },
-        defeat: { it: 'Il mio regno… arrugginisce…', de: 'Mein Reich … verrostet …' }
+        start: { it: 'Inchinati davanti al Re dei Rottami!', de: 'Verneige dich vor dem Schrottkönig!', es: '¡Inclínate ante el Rey de la Chatarra!' },
+        phase: [{ it: 'Guarda come piove il ferro!', de: 'Sieh nur, wie es Eisen regnet!', es: '¡Mira cómo llueve hierro!' }, { it: 'Quanto pesi? Vieni sulla bilancia!', de: 'Wie viel wiegst du? Komm auf die Waage!', es: '¿Cuánto pesas? ¡Ven a la báscula!' }],
+        stun: { it: 'No! La palla si è incastrata!', de: 'Nein! Die Kugel steckt fest!', es: '¡No! ¡La bola se ha atascado!' },
+        defeat: { it: 'Il mio regno… arrugginisce…', de: 'Mein Reich … verrostet …', es: 'Mi reino… se oxida…' }
       }
     },
     boss_cavaliere: {
-      name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter' },
-      title: { it: 'Ultimo dei cavalieri corsari', de: 'Letzter der Korsaren-Ritter' },
-      big: false, reward: 100, hp: 900, phases: 2, hw: 1.5, y0: 0, y1: 2.8, offset: 8, maxV: 48, acc: 30, shield: 0.35,
-      attacks: [['joust', 'charge'], ['joust', 'mace', 'charge']], stunAfter: [2, 3], stunDur: 2.6, gap: [1.2, 0.75],
+      name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter', es: 'El Caballero Negro' },
+      title: { it: 'Ultimo dei cavalieri corsari', de: 'Letzter der Korsaren-Ritter', es: 'Último de los caballeros corsarios' },
+      big: false, reward: 100, hp: 1150, phases: 2, hw: 1.5, y0: 0, y1: 2.8, offset: 8, show: [[0.4, 3.0], [1.1, 1.0]], behind: true, maxV: 48, acc: 30, shield: 0.35,
+      sig: 'sig_lancia', attacks: [['joust', 'macehunt'], ['joust', 'mace', 'feintjoust', 'swordwave']], stunAfter: [2, 3], stunDur: 2.6, gap: [1.2, 0.75],
       taunt: {
-        start: { it: 'In guardia! Scendi dalla bici e combatti!', de: 'En garde! Steig vom Rad und kämpfe!' },
-        phase: [{ it: 'Ora basta giocare. Preparati!', de: 'Schluss mit dem Spielen. Mach dich bereit!' }],
-        stun: { it: 'Maledizione, ho perso l\'equilibrio!', de: 'Verflucht, ich habe das Gleichgewicht verloren!' },
-        defeat: { it: 'Hai vinto… prendi la mia armatura.', de: 'Du hast gewonnen … nimm meine Rüstung.' }
+        start: { it: 'In guardia! Prego, dopo di Lei… anzi, dopo la mia lancia!', de: 'En garde! Bitte, nach Ihnen … oder nein, nach meiner Lanze!', es: '¡En guardia! Por favor, después de usted… ¡o no, después de mi lanza!' },
+        phase: [{ it: 'Mi permette? Adesso La colpisco. Con rispetto!', de: 'Gestatten Sie? Jetzt treffe ich Sie. Mit Respekt!', es: '¿Me permite? Ahora le doy un golpe. ¡Con respeto!' }],
+        stun: { it: 'Mi scusi… ho perso l\'equilibrio!', de: 'Verzeihung … ich habe das Gleichgewicht verloren!', es: 'Disculpe… ¡he perdido el equilibrio!' },
+        defeat: { it: 'Ha vinto Lei. Complimenti… e buona giornata.', de: 'Sie haben gewonnen. Glückwunsch … und einen schönen Tag.', es: 'Ha ganado usted. Enhorabuena… y buenos días.' }
       }
     },
     boss_tempesta: {
-      name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe' },
-      title: { it: 'Regina del vento di sabbia', de: 'Königin des Sandwinds' },
-      big: true, reward: 250, hp: 1500, phases: 3, hw: 3.4, y0: -1.2, y1: 1.6, offset: 8, alt: 6.2, fly: true,
-      attacks: [['bombs', 'bombs', 'dive'], ['gust', 'bombs', 'dive'], ['lightning', 'gust', 'bombs', 'dive']], stunAfter: [3, 3, 4], stunDur: 2.8, gap: [1.2, 0.9, 0.65],
+      name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe', es: 'La Bruja de la Tormenta' },
+      title: { it: 'Regina del vento di sabbia', de: 'Königin des Sandwinds', es: 'Reina del viento de arena' },
+      big: true, reward: 250, hp: 1500, phases: 3, hw: 3.4, y0: -1.2, y1: 1.6, offset: 8, show: [[1.1, 1.6], [-0.5, -0.5]], alt: 4.9, fly: true,
+      sig: 'sig_fulmine', attacks: [['bombs', 'twister', 'dive'], ['gust', 'bombs', 'sandmines', 'dive'], ['lightning', 'boltsweep', 'gustbombs', 'twister', 'dive']], stunAfter: [3, 3, 4], stunDur: 2.8, gap: [1.2, 0.9, 0.65],
       taunt: {
-        start: { it: 'Senti il vento? Torna indietro, finché puoi!', de: 'Spürst du den Wind? Kehr um, solange du kannst!' },
-        phase: [{ it: 'Vento, soffia più forte!', de: 'Wind, blas stärker!' }, { it: 'Fulmini, colpitelo!', de: 'Blitze, trefft ihn!' }],
-        stun: { it: 'La mia vela! Non toccarla!', de: 'Mein Segel! Fass es nicht an!' },
-        defeat: { it: 'Il vento… mi abbandona…', de: 'Der Wind … verlässt mich …' }
+        start: { it: 'Previsioni di oggi: tempesta! E nessuno mi ascolta mai!', de: 'Die Vorhersage für heute: Sturm! Und nie hört mir jemand zu!', es: 'El tiempo para hoy: ¡tormenta! ¡Y nadie me escucha nunca!' },
+        phase: [{ it: 'Vento, soffia più forte!', de: 'Wind, blas stärker!', es: '¡Viento, sopla más fuerte!' }, { it: 'Fulmini, colpitelo!', de: 'Blitze, trefft ihn!', es: '¡Rayos, a por él!' }],
+        stun: { it: 'La mia vela! Non toccarla!', de: 'Mein Segel! Fass es nicht an!', es: '¡Mi vela! ¡No la toques!' },
+        defeat: { it: 'Il vento… mi abbandona…', de: 'Der Wind … verlässt mich …', es: 'El viento… me abandona…' }
       }
     },
     boss_gigante: {
-      name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija' },
-      title: { it: 'Guardiano dei templi', de: 'Wächter der Tempel' },
-      big: false, reward: 140, hp: 1300, phases: 2, hw: 1.9, y0: 0, y1: 6.0, offset: 11.5, maxV: 44, acc: 24,
-      attacks: [['roll', 'stomp', 'roll'], ['roll', 'rockfall', 'stomp', 'roll']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.3, 0.85],
+      name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija', es: 'El Gigante de Ġgantija' },
+      title: { it: 'Guardiano dei templi', de: 'Wächter der Tempel', es: 'Guardián de los templos' },
+      big: false, reward: 140, hp: 1300, phases: 2, hw: 1.9, y0: 0, y1: 6.0, offset: 11.5, show: [[0.4, 5.6], [0, 3.0]], maxV: 44, acc: 24,
+      sig: 'sig_pugno', attacks: [['roll', 'stomp', 'boulder'], ['roll', 'rockfall', 'doublestomp', 'columnfeint', 'boulder']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.3, 0.85],
       taunt: {
-        start: { it: 'Piccolo uomo, non svegliare le pietre!', de: 'Kleiner Mensch, weck die Steine nicht auf!' },
-        phase: [{ it: 'Schiaccialo, pietra mia!', de: 'Zerquetsch ihn, mein Stein!' }],
-        stun: { it: 'Sono stanco… aspetta un momento.', de: 'Ich bin müde … warte einen Moment.' },
-        defeat: { it: 'Torno a dormire… per altri mille anni.', de: 'Ich schlafe wieder … weitere tausend Jahre.' }
+        start: { it: 'Piccolo uomo, non svegliare le pietre!', de: 'Kleiner Mensch, weck die Steine nicht auf!', es: '¡Hombrecillo, no despiertes a las piedras!' },
+        phase: [{ it: 'Rotola piano, pietra mia. Non farti male!', de: 'Roll langsam, mein Stein. Tu dir nicht weh!', es: 'Rueda despacio, piedra mía. ¡No te hagas daño!' }],
+        stun: { it: 'Sono stanco… aspetta un momento.', de: 'Ich bin müde … warte einen Moment.', es: 'Estoy cansado… espera un momento.' },
+        defeat: { it: 'Torno a dormire… per altri mille anni.', de: 'Ich schlafe wieder … weitere tausend Jahre.', es: 'Me vuelvo a dormir… otros mil años.' }
       }
     },
     boss_corsaro: {
-      name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' },
-      title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren' },
-      big: true, reward: 400, hp: 3800, phases: 3, hw: 7.5, y0: 0, y1: 5.2, offset: 15, maxV: 46, acc: 24,
-      attacks: [['cannon', 'molotov', 'cannon'], ['escort', 'cannon', 'harpoon', 'molotov', 'cannon'], ['mines', 'flames', 'cannon', 'harpoon', 'flames', 'cannon']],
+      name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar', es: 'El Gran Corsario' },
+      title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren', es: 'Rey de los Corsarios del Óxido' },
+      big: true, reward: 400, hp: 3400, phases: 3, sigGap: 10, hw: 7.5, y0: 0, y1: 5.2, offset: 14.2, show: [[4.7, 6.5], [0.7, 2.3]], long: true, maxV: 46, acc: 24,
+      sig: 'sig_bordata', attacks: [['cannon', 'molotov', 'mortar'], ['escort', 'cannon', 'harpoon', 'chainshot', 'powderkegs'], ['mines', 'flames', 'cannonfire', 'harpoon', 'wallshot', 'powderkegs']],
       stunAfter: [3, 4, 4], stunDur: 3.2, gap: [1.3, 0.95, 0.65],
       taunt: {
-        start: { it: 'Benvenuto all\'inferno! Dammi tutto quello che hai!', de: 'Willkommen in der Hölle! Gib mir alles, was du hast!' },
-        phase: [{ it: 'All\'arrembaggio! Prendetelo vivo!', de: 'Zum Entern! Schnappt ihn lebend!' }, { it: 'Bruciate tutto! Non lasciatelo passare!', de: 'Verbrennt alles! Lasst ihn nicht durch!' }],
-        stun: { it: 'Il motore si surriscalda! Riparatelo, subito!', de: 'Der Motor überhitzt! Repariert ihn, sofort!' },
-        defeat: { it: 'Impossibile… battuto da una bicicletta…', de: 'Unmöglich … besiegt von einem Fahrrad …' }
+        start: { it: 'Avviso ai passeggeri: stasera non si parte. Adesso aspettate voi!', de: 'Achtung, Passagiere: Heute Abend fährt nichts. Jetzt wartet ihr mal!', es: 'Aviso a los pasajeros: esta noche no sale nadie. ¡Ahora esperáis vosotros!' },
+        phase: [{ it: 'All\'arrembaggio! E mettete tutti il giubbotto di salvataggio!', de: 'Zum Entern! Und alle ziehen die Schwimmweste an!', es: '¡Al abordaje! ¡Y poneos todos el chaleco salvavidas!' }, { it: 'Nessuno mi ha mai detto grazie. Nessuno!', de: 'Keiner hat je danke zu mir gesagt. Keiner!', es: 'Nadie me ha dado nunca las gracias. ¡Nadie!' }],
+        stun: { it: 'Guasto al motore! Restate seduti, per favore!', de: 'Motorschaden! Bleibt bitte sitzen!', es: '¡Avería en el motor! ¡Quedaos sentados, por favor!' },
+        defeat: { it: 'Impossibile… battuto da una bicicletta…', de: 'Unmöglich … besiegt von einem Fahrrad …', es: 'Imposible… vencido por una bicicleta…' }
       }
     },
     // ---- v12 world 2 "Malta di Sotto"
     boss_treno: {
-      name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' },
-      title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn' },
-      big: true, reward: 300, hp: 2300, phases: 3, hw: 6.0, y0: 0, y1: 4.6, offset: 13, maxV: 44, acc: 24,
-      attacks: [['steam', 'coal', 'steam'], ['coal', 'wagon', 'steam', 'coal'], ['wagon', 'steam', 'coal', 'wagon', 'steam']], stunAfter: [3, 4, 4], stunDur: 3.2, gap: [1.3, 1.0, 0.7],
+      name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug', es: 'El Tren Fantasma' },
+      title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn', es: 'Locomotora del ferrocarril perdido' },
+      big: true, reward: 300, hp: 2300, phases: 3, hw: 6.0, y0: 0, y1: 4.6, offset: 12.4, show: [[6.1, 2.5], [0, 2.1]], long: true, lift: true, maxV: 44, acc: 24,
+      sig: 'sig_fischio', attacks: [['steam', 'coal', 'steamhunt'], ['coal', 'wagon', 'handcar', 'coalmines'], ['wagon', 'steamwall', 'coalmines', 'handcar', 'steamcoal']], stunAfter: [3, 4, 4], stunDur: 3.2, gap: [1.3, 1.0, 0.7],
       taunt: {
-        start: { it: 'Tuuu-tuuu! Biglietto, prego! Non ce l\'hai? Allora sei il mio carbone!', de: 'Tuuu-tuuu! Fahrkarte, bitte! Du hast keine? Dann bist du meine Kohle!' },
-        phase: [{ it: 'Vagoni, staccatevi! Travolgetelo!', de: 'Waggons, abkoppeln! Überrollt ihn!' }, { it: 'Tutto il vapore! Nessuna fermata!', de: 'Volldampf! Kein Halt!' }],
-        stun: { it: 'La caldaia… scotta troppo! Pausa tecnica!', de: 'Der Kessel … ist zu heiß! Technische Pause!' },
-        defeat: { it: 'Capolinea… tutti giù… dal treno…', de: 'Endstation … alle aussteigen …' }
+        start: { it: 'Tuuu-tuuu! Biglietto, prego! Non ce l\'hai? Allora sei il mio carbone!', de: 'Tuuu-tuuu! Fahrkarte, bitte! Du hast keine? Dann bist du meine Kohle!', es: '¡Chuuu-chuuu! ¡Billete, por favor! ¿No tienes? ¡Pues serás mi carbón!' },
+        phase: [{ it: 'Vagoni, staccatevi! Travolgetelo!', de: 'Waggons, abkoppeln! Überrollt ihn!', es: '¡Vagones, soltaos! ¡Arrolladlo!' }, { it: 'Tutto il vapore! Nessuna fermata!', de: 'Volldampf! Kein Halt!', es: '¡A todo vapor! ¡Sin paradas!' }],
+        stun: { it: 'La caldaia… scotta troppo! Pausa tecnica!', de: 'Der Kessel … ist zu heiß! Technische Pause!', es: 'La caldera… ¡quema demasiado! ¡Pausa técnica!' },
+        defeat: { it: 'Capolinea… tutti giù… dal treno…', de: 'Endstation … alle aussteigen …', es: 'Fin de trayecto… bajad todos… del tren…' }
       }
     },
     boss_elefante: {
-      name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' },
-      title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen' },
-      big: false, reward: 260, hp: 1500, phases: 2, hw: 2.6, y0: 0, y1: 4.4, offset: 11, maxV: 44, acc: 26,
-      attacks: [['quake', 'tusk', 'quake'], ['bones', 'tusk', 'quake', 'bones']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.3, 0.85],
+      name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam', es: 'El Elefante de Hierro de Għar Dalam' },
+      title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen', es: 'Guardián de los huesos antiguos' },
+      big: false, reward: 260, hp: 1500, phases: 2, hw: 2.6, y0: 0, y1: 4.4, offset: 11, show: [[-2.7, 3.2], [0.3, 2.6]], maxV: 44, acc: 26,
+      sig: 'sig_zanna', attacks: [['quake', 'tusk', 'trunkthrow'], ['bones', 'tusk', 'quakeback', 'ribroll', 'bonewall']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.3, 0.85],
       taunt: {
-        start: { it: 'Le mie ossa hanno centomila anni. Le tue no!', de: 'Meine Knochen sind hunderttausend Jahre alt. Deine nicht!' },
-        phase: [{ it: 'La grotta trema! Piovono ossa!', de: 'Die Höhle bebt! Es regnet Knochen!' }],
-        stun: { it: 'Uff… le mie ginocchia di ferro…', de: 'Uff … meine eisernen Knie …' },
-        defeat: { it: 'Torno al museo… finalmente in pace…', de: 'Ich gehe zurück ins Museum … endlich in Frieden …' }
+        start: { it: 'Centomila anni di sonno… e tu suoni il campanello?!', de: 'Hunderttausend Jahre Schlaf … und du klingelst?!', es: 'Cien mil años durmiendo… ¡¿y tú tocas el timbre?!' },
+        phase: [{ it: 'La grotta trema! Piovono ossa!', de: 'Die Höhle bebt! Es regnet Knochen!', es: '¡La cueva tiembla! ¡Llueven huesos!' }],
+        stun: { it: 'Uff… le mie ginocchia di ferro…', de: 'Uff … meine eisernen Knie …', es: 'Uf… mis rodillas de hierro…' },
+        defeat: { it: 'Torno al museo… finalmente in pace…', de: 'Ich gehe zurück ins Museum … endlich in Frieden …', es: 'Vuelvo al museo… por fin en paz…' }
       }
     },
     boss_regina: {
-      name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' },
-      title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' },
-      big: true, reward: 500, hp: 4200, phases: 3, hw: 2.6, y0: -1.6, y1: 1.9, offset: 9, alt: 5.8, fly: true,
-      attacks: [['echo', 'spores', 'dive'], ['bats', 'echo', 'spores', 'dive'], ['spores', 'echo', 'bats', 'echo', 'dive']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.65],
+      name: { it: 'La Regina della Ruggine', de: 'Die Rostkönigin', es: 'La Reina del Óxido' },
+      title: { it: 'Signora di tutta la ruggine', de: 'Herrin über allen Rost', es: 'Señora de todo el óxido' },
+      big: true, reward: 500, hp: 3450, phases: 3, sigGap: 13, hw: 2.6, y0: -1.6, y1: 1.9, offset: 9, show: [[0.7, 2.0], [0.2, 0.6]], alt: 4.9, fly: true,
+      sig: 'sig_urlo', attacks: [['echo', 'spores', 'needle'], ['bats', 'echosweep', 'spores', 'dive'], ['rustmines', 'echosweep', 'bats', 'needle', 'echospores']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.65],
       taunt: {
-        start: { it: 'Benvenuto nella mia casa. Tutto ciò che è di ferro, prima o poi, è mio.', de: 'Willkommen in meinem Haus. Alles, was aus Eisen ist, gehört früher oder später mir.' },
-        phase: [{ it: 'Figli miei, volate! Portatemelo!', de: 'Meine Kinder, fliegt! Bringt ihn mir!' }, { it: 'Ascolta l\'eco: canta il tuo nome!', de: 'Hör das Echo: Es singt deinen Namen!' }],
-        stun: { it: 'No… la luce! Spegnete quel faro!', de: 'Nein … das Licht! Macht diesen Scheinwerfer aus!' },
-        defeat: { it: 'La ruggine… torna polvere… e la polvere… dorme…', de: 'Der Rost … wird wieder Staub … und der Staub … schläft …' }
+        start: { it: 'Taci! Dove nessuno parla, niente fa male.', de: 'Schweig! Wo niemand spricht, tut nichts weh.', es: '¡Calla! Donde nadie habla, nada duele.' },
+        phase: [{ it: 'Figli miei, volate! Portatemelo!', de: 'Meine Kinder, fliegt! Bringt ihn mir!', es: '¡Volad, hijos míos! ¡Traédmelo!' }, { it: 'Ascolta l\'eco: canta il tuo nome!', de: 'Hör das Echo: Es singt deinen Namen!', es: 'Escucha el eco: ¡canta tu nombre!' }],
+        stun: { it: 'No… la luce! Spegnete quel faro!', de: 'Nein … das Licht! Macht diesen Scheinwerfer aus!', es: 'No… ¡la luz! ¡Apagad ese faro!' },
+        defeat: { it: 'La ruggine… torna polvere… e la polvere… dorme…', de: 'Der Rost … wird wieder Staub … und der Staub … schläft …', es: 'El óxido… vuelve a ser polvo… y el polvo… duerme…' }
       }
     },
     // ---- v14 world 3 "Malta nel Cielo"
     boss_gabbiere: {
       name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche', es: 'El Vigía del Arca' },
       title: { it: 'Vedetta delle Isole Volanti', de: 'Späher der schwebenden Inseln', es: 'Vigía de las Islas Voladoras' },
-      big: false, reward: 320, hp: 2100, phases: 2, hw: 2.4, y0: 0, y1: 7.2, offset: 11, maxV: 44, acc: 26,
-      attacks: [['glare', 'anchors', 'chainnet'], ['gulls', 'anchors', 'glare', 'chainnet', 'glare']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.25, 0.85],
+      big: false, reward: 320, hp: 2100, phases: 2, hw: 2.4, y0: 0, y1: 7.2, offset: 11, show: [[0.4, 7.6], [0, 2.7]], maxV: 44, acc: 26,
+      sig: 'sig_specchio', attacks: [['glare', 'anchors', 'spotlight'], ['gulls', 'anchorfeint', 'glare', 'chainnet', 'barrelsdown']], stunAfter: [3, 4], stunDur: 3.0, gap: [1.25, 0.85],
       taunt: {
         start: { it: 'Dalla mia coffa vedo tutto il cielo. E vedo anche te!', de: 'Von meinem Ausguck sehe ich den ganzen Himmel. Und ich sehe auch dich!', es: '¡Desde mi cofa veo todo el cielo. Y también te veo a ti!' },
         phase: [{ it: 'Gabbiani, all\'attacco! Fiiiu!', de: 'Möwen, zum Angriff! Fiiiu!', es: '¡Gaviotas, al ataque! ¡Fiiiu!' }],
@@ -355,8 +390,8 @@
     boss_gladiatori: {
       name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' },
       title: { it: 'I tre biplani fantasma del 1940', de: 'Die drei Geister-Doppeldecker von 1940', es: 'Los tres biplanos fantasma de 1940' },
-      big: true, reward: 450, hp: 3600, phases: 3, hw: 3.0, y0: -1.2, y1: 1.5, offset: 9.5, alt: 6.2, fly: true,
-      attacks: [['strafe', 'bombs3', 'loop'], ['bombs3', 'strafe', 'loop', 'strafe'], ['strafe', 'loop', 'bombs3', 'strafe', 'loop']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.7],
+      big: true, reward: 450, hp: 3600, phases: 3, hw: 3.0, y0: -1.2, y1: 1.5, offset: 9.5, show: [[1.1, 1.7], [2.3, -0.2]], alt: 4.9, fly: true,
+      sig: 'sig_picchiata', attacks: [['strafe', 'bombs3', 'loop'], ['bombs3', 'crossfire', 'loop', 'timebombs'], ['crossfire', 'loop', 'gunhunt', 'timebombs', 'strafebombs']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.7],
       taunt: {
         start: { it: 'Un tempo difendevamo quest\'isola. Ora la ruggine ci comanda… perdonaci!', de: 'Einst haben wir diese Insel verteidigt. Jetzt befiehlt uns der Rost … verzeih uns!', es: 'Antes defendíamos esta isla. Ahora el óxido nos manda… ¡perdónanos!' },
         phase: [{ it: 'Carità cade… ma noi voliamo ancora!', de: 'Liebe stürzt … aber wir fliegen noch!', es: 'Caridad cae… ¡pero nosotros seguimos volando!' }, { it: 'Resta solo Fede. Fede non si arrende mai!', de: 'Nur Glaube bleibt. Der Glaube gibt niemals auf!', es: 'Solo queda Fe. ¡La Fe nunca se rinde!' }],
@@ -367,8 +402,8 @@
     boss_ammiraglio: {
       name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' },
       title: { it: 'Padrone del Cielo di Ruggine', de: 'Herr des Rosthimmels', es: 'Señor del Cielo de Óxido' },
-      big: true, reward: 700, hp: 5600, phases: 4, hw: 3.3, y0: 0, y1: 8.4, offset: 12, maxV: 44, acc: 26,
-      attacks: [['broadside', 'harpoon', 'broadside'], ['paras', 'broadside', 'harpoon', 'zepp', 'broadside'], ['storm', 'pulse', 'broadside', 'storm'], ['tilt', 'storm', 'broadside', 'pulse', 'tilt']],
+      big: true, reward: 700, hp: 4900, phases: 4, hw: 3.3, y0: 0, y1: 8.4, offset: 12, show: [[-0.2, 7.3], [2.7, 5.1]], maxV: 44, acc: 26,
+      sig: 'sig_catena', attacks: [['broadside', 'harpoon', 'capstan'], ['paras', 'broadside', 'depthmines', 'zepp', 'carronade'], ['storm', 'pulse', 'corebolt', 'carronade'], ['tilt', 'stormpulse', 'broadside', 'depthmines', 'corebolt']],
       stunAfter: [3, 4, 4, 5], stunDur: 3.0, gap: [1.3, 1.0, 0.85, 0.65],
       taunt: {
         start: { it: 'Benvenuto a bordo della mia Arca. Malta ora è mia… pezzo per pezzo!', de: 'Willkommen an Bord meiner Arche. Malta gehört jetzt mir … Stück für Stück!', es: 'Bienvenido a bordo de mi Arca. Malta ahora es mía… ¡pedazo a pedazo!' },
@@ -376,66 +411,136 @@
         stun: { it: 'Timoniere! Chi ha mollato il timone?!', de: 'Steuermann! Wer hat das Ruder losgelassen?!', es: '¡Timonel! ¿Quién ha soltado el timón?' },
         defeat: { it: 'Il Cuore… si spegne… Malta torna giù… dolcemente…', de: 'Das Herz … erlischt … Malta sinkt zurück … ganz sanft …', es: 'El Corazón… se apaga… Malta vuelve a bajar… suavemente…' }
       }
+    },
+    // ---- world 4 "Malta nel Tempo"
+    boss_basilisco: {
+      name: { it: 'Il Basilisco d\'Assedio', de: 'Der Belagerungs-Basilisk', es: 'El Basilisco de Asedio' },
+      title: { it: 'Il drago di ruggine a molla', de: 'Der Rostdrache zum Aufziehen', es: 'El dragón de óxido de cuerda' },
+      big: false, reward: 520, hp: 7800, phases: 3, pace: [30, 33, 35], hw: 4.4, y0: 0, y1: 4.8, offset: 11, show: [[-4.0, 3.3], [3.0, 3.9]], wide: 24.6, maxV: 44, acc: 26, sig: 'sig_fiammata',
+      attacks: [['bcannon', 'bflame', 'bball'], ['bcannon', 'bram', 'bmines', 'bfeint', 'bballs'], ['bwall', 'bram', 'bflameback', 'bmines', 'bbroad', 'bballs', 'bfeint']], stunAfter: [3, 4, 4], stunDur: 3.0, gap: [1.2, 0.95, 0.8],
+      taunt: {
+        start: { it: 'Tic, tac, ROAR! L\'Orologiaio mi ha caricato: ora carico io te!', de: 'Tick, tack, ROAR! Der Uhrmacher hat mich aufgezogen: Jetzt ziehe ich dich ab!', es: '¡Tic, tac, ROAR! El Relojero me ha dado cuerda: ¡ahora voy a por ti!' },
+        phase: [{ it: 'Più giri di chiave! Più fuoco!', de: 'Mehr Schlüsseldrehungen! Mehr Feuer!', es: '¡Más vueltas de llave! ¡Más fuego!' }, { it: 'La molla è al massimo! Tutti i cannoni, fuoco!', de: 'Die Feder ist ganz aufgezogen! Alle Kanonen, Feuer!', es: '¡El muelle está al máximo! ¡Todos los cañones, fuego!' }],
+        stun: { it: 'La molla… è scarica… qualcuno giri la chiave!', de: 'Die Feder … ist abgelaufen … dreht mal jemand den Schlüssel!', es: 'El muelle… sin cuerda… ¡que alguien gire la llave!' },
+        defeat: { it: 'Tic… tac… e io che volevo solo essere un carillon…', de: 'Tick … tack … dabei wollte ich nur eine Spieluhr sein …', es: 'Tic… tac… y yo solo quería ser una caja de música…' }
+      }
+    },
+    boss_nonna3000: {
+      name: { it: 'Nonna 3000', de: 'Nonna 3000', es: 'Nonna 3000' },
+      title: { it: 'La cuoca del futuro', de: 'Die Köchin der Zukunft', es: 'La cocinera del futuro' },
+      big: true, reward: 700, hp: 7400, phases: 3, pace: [23, 25, 28], hw: 2.8, y0: 0, y1: 7.2, offset: 11.5, show: [[-0.6, 6.0], [0, 2.5]], maxV: 44, acc: 26, sig: 'sig_mattarello',
+      attacks: [['dumplings', 'pinwave', 'potroll'], ['waiters', 'ovenbeam', 'pressurepots', 'dumplingfeint', 'pinwave', 'ladlehunt'], ['ovenbeam', 'soupwall', 'pindouble', 'potroll', 'pressurepots', 'menufisso', 'ladlehunt']], stunAfter: [3, 4, 5], stunDur: 3.0, gap: [1.2, 0.9, 0.7],
+      taunt: {
+        start: { it: 'Sei troppo magro! Apri la bocca: stufato in polvere, 3000 calorie!', de: 'Du bist zu dünn! Mund auf: Pulver-Eintopf, 3000 Kalorien!', es: '¡Estás demasiado delgado! Abre la boca: ¡estofado en polvo, 3000 calorías!' },
+        phase: [{ it: 'Non hai finito il piatto?! Camerieri, un altro!', de: 'Du hast nicht aufgegessen?! Kellner, noch einen!', es: '¡¿No te has acabado el plato?! ¡Camareros, otro!' }, { it: 'Forno a duemila gradi! Oggi cucino TE!', de: 'Ofen auf zweitausend Grad! Heute koche ich DICH!', es: '¡Horno a dos mil grados! ¡Hoy te cocino a TI!' }],
+        stun: { it: 'Errore 404: ricetta non trovata…', de: 'Fehler 404: Rezept nicht gefunden …', es: 'Error 404: receta no encontrada…' },
+        defeat: { it: 'Aspetta… questo stufato è VERO? Che buono… mi ricordo di te, Carmela…', de: 'Warte … ist dieser Eintopf ECHT? Wie lecker … ich erinnere mich an dich, Carmela …', es: 'Espera… ¿este estofado es DE VERDAD? Qué rico… me acuerdo de ti, Carmela…' }
+      }
+    },
+    boss_orologiaio: {
+      name: { it: 'L\'Orologiaio del Diavolo', de: 'Der Uhrmacher des Teufels', es: 'El Relojero del Diablo' },
+      title: { it: 'Padrone di tutte le ore', de: 'Herr aller Stunden', es: 'Señor de todas las horas' },
+      big: true, reward: 1000, hp: 10200, phases: 4, pace: [26, 30, 32, 35], hw: 3.2, y0: 0, y1: 9.8, offset: 12.5, show: [[0, 6.5], [-0.1, 2.8]], maxV: 44, acc: 26, sig: 'sig_lancetta',
+      attacks: [['handsweep', 'chimes', 'gearroll'], ['echoboss', 'chimefeint', 'handsweep', 'echoboss2', 'cuckoos'], ['timepulse', 'chimes', 'glyphhunt', 'handback', 'gearmines'], ['midnight', 'timepulse', 'echoboss', 'hourwall', 'gearchimes', 'glyphhunt']],
+      stunAfter: [3, 4, 4, 5], stunDur: 3.0, gap: [1.25, 1.0, 0.85, 0.65],
+      taunt: {
+        start: { it: 'Sei in ritardo di quattrocento anni. Ma io ho tutto il tempo del mondo!', de: 'Du kommst vierhundert Jahre zu spät. Aber ich habe alle Zeit der Welt!', es: 'Llegas con cuatrocientos años de retraso. ¡Pero yo tengo todo el tiempo del mundo!' },
+        phase: [{ it: 'Ti ricordi di loro? Il passato torna sempre!', de: 'Erinnerst du dich an sie? Die Vergangenheit kommt immer zurück!', es: '¿Te acuerdas de ellos? ¡El pasado siempre vuelve!' }, { it: 'Più lento… più veloce… il tempo balla con me!', de: 'Langsamer … schneller … die Zeit tanzt mit mir!', es: 'Más lento… más rápido… ¡el tiempo baila conmigo!' }, { it: 'Mezzanotte! Dodici colpi, tutti per te!', de: 'Mitternacht! Zwölf Schläge, alle für dich!', es: '¡Medianoche! ¡Doce campanadas, todas para ti!' }],
+        stun: { it: 'No! Chi ha fermato il pendolo?!', de: 'Nein! Wer hat das Pendel angehalten?!', es: '¡No! ¿Quién ha parado el péndulo?' },
+        defeat: { it: 'L\'orologio falso… segna l\'ora giusta… com\'è possibile…', de: 'Die falsche Uhr … zeigt die richtige Zeit … wie ist das möglich …', es: 'El reloj falso… da la hora correcta… cómo es posible…' }
+      }
+    },
+    // ---- bonus boss: a cartoon driving instructor who turns into a giant cheese-pinching mouse at half life
+    boss_aaron: {
+      name: { it: 'Aaron, l\'istruttore di guida', de: 'Aaron, der Fahrlehrer', es: 'Aaron, el instructor de autoescuela' },
+      title: { it: 'Boccia tutti dal 1987', de: 'Lässt seit 1987 alle durchfallen', es: 'Suspende a todos desde 1987' },
+      big: false, reward: 200, hp: 620, phases: 3, cuts: [0.5, 0.25], pace: [13, 10, 10], hw: 2.2, y0: 0, y1: 2.7, offset: 9, show: [[-0.8, 2.5], [2.0, 1.3]], maxV: 44, acc: 26, telMin: 0.66, sig: 'sig_riesenbiss', sigFrom: 2,
+      morph: { from: 2, t: 2.5, first: 'auto', form: 'maus', hw: 3.0, y1: 6.4, offset: 11, show: [[-2.9, 4.8], [1.5, 4.8]] },
+      attacks: [['stopsign', 'cones', 'fullbrake', 'parkbay', 'crosscar'], ['tailwhip', 'bite', 'cheeseroll', 'squeak', 'dig'], ['tailback', 'cheeserain', 'bitefeint', 'squeakroll', 'dig', 'bite']], stunAfter: [3, 4, 4], stunDur: 2.9, gap: [1.25, 0.95, 0.8],
+      taunt: {
+        start: { it: 'Specchietto! Freccia! Angolo cieco! Bocciato!', de: 'Spiegel! Blinker! Schulterblick! Durchgefallen!', es: '¡Espejo! ¡Intermitente! ¡Ángulo muerto! ¡Suspendido!' },
+        phase: [{ it: 'Basta lezioni! Sento odore di FORMAGGIO!', de: 'Schluss mit dem Unterricht! Ich rieche KÄSE!', es: '¡Se acabaron las clases! ¡Huelo a QUESO!' }, { it: 'Tutto il formaggio di Malta è MIO!', de: 'Der ganze Käse von Malta gehört MIR!', es: '¡Todo el queso de Malta es MÍO!' }],
+        stun: { it: 'Chi ha toccato il mio secondo freno?!', de: 'Wer war an meiner zweiten Bremse?!', es: '¡¿Quién ha tocado mi segundo freno?!' },
+        cheese: { it: 'Formaggio? Dove? Un momento di pausa!', de: 'Käse? Wo? Kurze Pause!', es: '¿Queso? ¿Dónde? ¡Una pausa!' },
+        defeat: { it: 'Va bene… promosso. Hai per caso un po\' di formaggio?', de: 'Na gut … bestanden. Hast du vielleicht ein bisschen Käse?', es: 'Está bien… aprobado. ¿Tienes un poquito de queso?' }
+      }
+    },
+    // ---- bonus boss: the language teacher. He teaches whatever language the player is learning (read when it is needed)
+    boss_francesco: {
+      get name() { return FRA.name[learnLang()]; },
+      title: { it: 'Corregge perfino i cartelli', de: 'Korrigiert sogar die Schilder', es: 'Corrige hasta los carteles' },
+      big: true, reward: 260, hp: 1700, phases: 3, hw: 2.6, y0: 0, y1: 4.6, offset: 10.5, show: [[0.1, 4.1], [1.9, 0.5]], maxV: 44, acc: 25, telMin: 0.62, sig: 'sig_penna', sigFrom: 3, duelEvery: 5,
+      morph: { from: 3, t: 2.2, first: 'desk', form: 'paper', hw: 3.2, y1: 8.2, offset: 11.5, show: [[0, 7.1], [0, 3.6]] },
+      attacks: [['redpens', 'dictionary', 'dictation', 'articlegate'], ['redpens', 'chalkcloud', 'register', 'dictation', 'articlegate', 'dictionary'], ['redpens', 'chalkcloud', 'register', 'exam', 'articlegate', 'dictionary']],
+      stunAfter: [3, 4, 4], stunDur: 2.8, gap: [1.2, 1.0, 0.85],
+      taunt: {
+        start: { it: 'Interrogazione! Chi non sa gli articoli, spinge la moto!', de: 'Mündliche Prüfung! Wer die Artikel nicht kann, schiebt das Motorrad!', es: '¡Examen oral! ¡Quien no sabe los artículos, empuja la moto!' },
+        phase: [{ it: 'Un errore! Dove? Lo trovo io, lo trovo sempre!', de: 'Ein Fehler! Wo? Ich finde ihn, ich finde ihn immer!', es: '¡Un error! ¿Dónde? ¡Lo encuentro yo, lo encuentro siempre!' },
+          { it: 'E adesso… l\'ESAME FINALE!', de: 'Und jetzt … die ABSCHLUSSPRÜFUNG!', es: 'Y ahora… ¡el EXAMEN FINAL!' }],
+        stun: { it: 'La mia penna rossa! Dov\'è la mia penna rossa?', de: 'Mein Rotstift! Wo ist mein Rotstift?', es: '¡Mi bolígrafo rojo! ¿Dónde está mi bolígrafo rojo?' },
+        good: { it: 'Giusto?! Hai studiato! Ecco, mi è caduta la penna.', de: 'Richtig?! Du hast gelernt! Jetzt ist mir der Stift runtergefallen.', es: '¡¿Correcto?! ¡Has estudiado! Mira, se me ha caído el bolígrafo.' },
+        defeat: { it: 'Dieci e lode. E non dire a nessuno che sto piangendo.', de: 'Eine Eins mit Sternchen. Und sag niemandem, dass ich weine.', es: 'Un diez, matrícula de honor. Y no le digas a nadie que estoy llorando.' }
+      }
     }
   };
 
   var TAUNTS = {
     spawn: [
-      { it: 'Fermati!', de: 'Halt an!' },
-      { it: 'Dammi i tuoi rottami!', de: 'Gib mir deinen Schrott!' },
-      { it: 'Scendi dalla bici!', de: 'Steig vom Rad ab!' },
-      { it: 'Non scappare!', de: 'Lauf nicht weg!' },
-      { it: 'Prendetelo!', de: 'Schnappt ihn!' },
-      { it: 'Lascia la bici e vattene!', de: 'Lass das Rad da und verschwinde!' },
-      { it: 'Guarda dietro di te!', de: 'Schau hinter dich!' },
-      { it: 'Frena, se hai coraggio!', de: 'Brems, wenn du dich traust!' },
-      { it: 'Vuota le tasche!', de: 'Leer deine Taschen!' }
+      { it: 'Fermati!', de: 'Halt an!', es: '¡Alto ahí!' },
+      { it: 'Dammi i tuoi rottami!', de: 'Gib mir deinen Schrott!', es: '¡Dame tu chatarra!' },
+      { it: 'Scendi dalla bici!', de: 'Steig vom Rad ab!', es: '¡Baja de la bici!' },
+      { it: 'Non scappare!', de: 'Lauf nicht weg!', es: '¡No te escapes!' },
+      { it: 'Prendetelo!', de: 'Schnappt ihn!', es: '¡Cogedlo!' },
+      { it: 'Lascia la bici e vattene!', de: 'Lass das Rad da und verschwinde!', es: '¡Deja la bici y lárgate!' },
+      { it: 'Guarda dietro di te!', de: 'Schau hinter dich!', es: '¡Mira detrás de ti!' },
+      { it: 'Frena, se hai coraggio!', de: 'Brems, wenn du dich traust!', es: '¡Frena, si te atreves!' },
+      { it: 'Vuota le tasche!', de: 'Leer deine Taschen!', es: '¡Vacía los bolsillos!' }
     ],
     hit: [
-      { it: 'Preso!', de: 'Erwischt!' },
-      { it: 'Ti è piaciuto?', de: 'Hat dir das gefallen?' },
-      { it: 'Beccati questo!', de: 'Nimm das!' },
-      { it: 'Cadi, dai!', de: 'Fall schon hin!' }
+      { it: 'Preso!', de: 'Erwischt!', es: '¡Te di!' },
+      { it: 'Ti è piaciuto?', de: 'Hat dir das gefallen?', es: '¿Te ha gustado?' },
+      { it: 'Beccati questo!', de: 'Nimm das!', es: '¡Toma esa!' },
+      { it: 'Cadi, dai!', de: 'Fall schon hin!', es: '¡Cáete ya!' }
     ],
     tether: [
-      { it: 'Vieni qui!', de: 'Komm her!' },
-      { it: 'Tira! Tira forte!', de: 'Zieh! Zieh kräftig!' }
+      { it: 'Vieni qui!', de: 'Komm her!', es: '¡Ven aquí!' },
+      { it: 'Tira! Tira forte!', de: 'Zieh! Zieh kräftig!', es: '¡Tirad! ¡Tirad fuerte!' }
     ],
     knight: [
-      { it: 'In guardia!', de: 'En garde! Pass auf!' },
-      { it: 'Inginocchiati!', de: 'Knie nieder!' }
+      { it: 'In guardia!', de: 'En garde! Pass auf!', es: '¡En guardia!' },
+      { it: 'Inginocchiati!', de: 'Knie nieder!', es: '¡Arrodíllate!' }
     ],
     dead: [
-      { it: 'Ah ah! I tuoi rottami sono miei!', de: 'Ha ha! Dein Schrott gehört mir!' },
-      { it: 'Dormi bene, ciclista!', de: 'Schlaf gut, Radfahrer!' }
+      { it: 'Ah ah! I tuoi rottami sono miei!', de: 'Ha ha! Dein Schrott gehört mir!', es: '¡Ja, ja! ¡Tu chatarra es mía!' },
+      { it: 'Dormi bene, ciclista!', de: 'Schlaf gut, Radfahrer!', es: '¡Que duermas bien, ciclista!' }
     ],
     flee: [
-      { it: 'Scappiamo! Via, via!', de: 'Hauen wir ab! Weg, weg!' }
+      { it: 'Scappiamo! Via, via!', de: 'Hauen wir ab! Weg, weg!', es: '¡Huyamos! ¡Fuera, fuera!' }
     ],
     vespa: [
-      { it: 'Zzzz! Sono più veloce di te!', de: 'Ssss! Ich bin schneller als du!' },
-      { it: 'Attento alla mia sciabola!', de: 'Pass auf meinen Säbel auf!' },
-      { it: 'Ti taglio le gomme!', de: 'Ich schlitze dir die Reifen auf!' }
+      { it: 'Zzzz! Sono più veloce di te!', de: 'Ssss! Ich bin schneller als du!', es: '¡Bzzz! ¡Soy más rápido que tú!' },
+      { it: 'Attento alla mia sciabola!', de: 'Pass auf meinen Säbel auf!', es: '¡Ojo con mi sable!' },
+      { it: 'Ti taglio le gomme!', de: 'Ich schlitze dir die Reifen auf!', es: '¡Te rajo las ruedas!' }
     ],
     motocarro: [
-      { it: 'Vedetta! Eccolo là!', de: 'Ausguck! Da ist er!' },
-      { it: 'Bottiglie pronte! Lancia!', de: 'Flaschen bereit! Wirf!' },
-      { it: 'Terra in vista… e un ciclista!', de: 'Land in Sicht … und ein Radfahrer!' }
+      { it: 'Vedetta! Eccolo là!', de: 'Ausguck! Da ist er!', es: '¡Vigía! ¡Ahí está!' },
+      { it: 'Bottiglie pronte! Lancia!', de: 'Flaschen bereit! Wirf!', es: '¡Botellas listas! ¡Lanza!' },
+      { it: 'Terra in vista… e un ciclista!', de: 'Land in Sicht … und ein Radfahrer!', es: '¡Tierra a la vista… y un ciclista!' }
     ],
     catapulta: [
-      { it: 'Carica la catapulta!', de: 'Lade das Katapult!' },
-      { it: 'Un pastizz caldo per te!', de: 'Ein heißer Pastizz für dich!' },
-      { it: 'Fuoco! Più in alto!', de: 'Feuer! Höher!' }
+      { it: 'Carica la catapulta!', de: 'Lade das Katapult!', es: '¡Carga la catapulta!' },
+      { it: 'Un pastizz caldo per te!', de: 'Ein heißer Pastizz für dich!', es: '¡Un pastizz caliente para ti!' },
+      { it: 'Fuoco! Più in alto!', de: 'Feuer! Höher!', es: '¡Fuego! ¡Más alto!' }
     ],
     scudiero: [
-      { it: 'Muro di scudi! Non passerai!', de: 'Schildwall! Du kommst nicht durch!' },
-      { it: 'Spingete! Spingete!', de: 'Schiebt! Schiebt!' },
-      { it: 'Il mio scudo è più duro di te!', de: 'Mein Schild ist härter als du!' }
+      { it: 'Muro di scudi! Non passerai!', de: 'Schildwall! Du kommst nicht durch!', es: '¡Muro de escudos! ¡No pasarás!' },
+      { it: 'Spingete! Spingete!', de: 'Schiebt! Schiebt!', es: '¡Empujad! ¡Empujad!' },
+      { it: 'Il mio scudo è più duro di te!', de: 'Mein Schild ist härter als du!', es: '¡Mi escudo es más duro que tú!' }
     ],
     zattera: [
-      { it: 'Cannone pronto! Accendi la miccia!', de: 'Kanone bereit! Zünde die Lunte!' },
-      { it: 'Issa la vela, ciurma!', de: 'Hisst das Segel, Crew!' },
-      { it: 'Una palla di cannone in regalo!', de: 'Eine Kanonenkugel als Geschenk!' }
+      { it: 'Cannone pronto! Accendi la miccia!', de: 'Kanone bereit! Zünde die Lunte!', es: '¡Cañón listo! ¡Enciende la mecha!' },
+      { it: 'Issa la vela, ciurma!', de: 'Hisst das Segel, Crew!', es: '¡Izad la vela, tripulación!' },
+      { it: 'Una palla di cannone in regalo!', de: 'Eine Kanonenkugel als Geschenk!', es: '¡Una bala de cañón de regalo!' }
     ],
     // Tung Tung Tung Sahur: shouted as text only (no TTS: e.nospeak)
     tungtung: [
@@ -499,10 +604,10 @@
       { it: 'Atterro proprio davanti a te!', de: 'Ich lande genau vor dir!', es: '¡Aterrizo justo delante de ti!' }
     ],
     gang: [
-      { it: 'Per i Corsari Rossi!', de: 'Für die Roten Korsaren!' },
-      { it: 'La Ciurma del Sale non perdona!', de: 'Die Salz-Crew verzeiht nicht!' },
-      { it: 'La Banda della Ruggine ti saluta!', de: 'Die Rost-Bande grüßt dich!' },
-      { it: 'I Pirati del Gozo sono arrivati!', de: 'Die Gozo-Piraten sind da!' }
+      { it: 'Per i Corsari Rossi!', de: 'Für die Roten Korsaren!', es: '¡Por los Corsarios Rojos!' },
+      { it: 'La Ciurma del Sale non perdona!', de: 'Die Salz-Crew verzeiht nicht!', es: '¡La Tripulación de la Sal no perdona!' },
+      { it: 'La Banda della Ruggine ti saluta!', de: 'Die Rost-Bande grüßt dich!', es: '¡Recuerdos de la Banda del Óxido!' },
+      { it: 'I Pirati del Gozo sono arrivati!', de: 'Die Gozo-Piraten sind da!', es: '¡Han llegado los Piratas de Gozo!' }
     ]
   };
 
@@ -521,8 +626,218 @@
     // v14 world 3 weapons
     skyharpoon: { dmg: 70, rate: 2.4, range: 16, energy: 1.0 },   // sky harpoon: picks flyers first, reels them in and stuns them
     thunder: { dmg: 72, rate: 2.4, range: 15, energy: 1.3 },      // thunder cannon: golden chain lightning (chain 6), short stun
-    missile: { dmg: 120, rate: 2.4, range: 22, energy: 1.4 }      // rust missiles: homing rockets with smoke trails and a splash
+    missile: { dmg: 120, rate: 2.4, range: 22, energy: 1.4 },     // rust missiles: homing rockets with smoke trails and a splash
+    // world 4 weapons
+    ballista: { dmg: 235, rate: 1.4, range: 26, energy: 1.7 },    // siege ballista: one huge bolt that goes through everything in line
+    laser: { dmg: 36, rate: 10, range: 28, energy: 0.26 },        // prism laser: a steady beam onto the first target
+    clockblade: { dmg: 105, rate: 2, range: 22, energy: 1.4 }     // the Watchmaker's hands: fly out and back, hit twice, slow the target
   };
+  // ---- attack variants (world 4 update). The first attacks of every boss are hand-written in bossAttackRun(); the
+  // variants are data for runDef(). T = warning before the first impact (× telMul), n = [per phase] or a number,
+  // sp = spacing, gap = delay between two impacts. Kinds of attack:
+  //   volley  n marks around the predicted spot, one after the other (ord: 'lr' left→right, 'rl', 'io' inside→out)
+  //   wall    n marks at once with ONE safe hole: ride into the hole
+  //   mines   shots land early and tick on the road, then go off (fuse)
+  //   feint   a mark that vanishes at the last moment, and the real one with a full warning of its own
+  //   homing  a mark that follows the bike and locks (lock s before the impact): change speed when it stops
+  //   roller  something rolls at the bike: brake and let it die out, dodge through it, jump it or shoot it to pieces
+  //   wave    shock rings running back from the boss (back: and home again)
+  //   combo   a, then b after dt seconds
+  var ATK = {
+    // Pescatore
+    castnet: { k: 'homing', T: 1.9, lock: 0.9, w: 2.7, h: 1.9, dmg: 6, kind: 'net', tangle: 1.4, lob: { kind: 'net', dur: 0.8, ox: -1.2, oy: 3.6, r: 0.7 } },
+    barrelroll: { k: 'roller', T: 0.8, n: [1, 2], gap: 1.95, rel: 7.5, r: 0.5, skin: 'barrel', dmg: 10 },
+    fishmines: { k: 'mines', T: 0.95, fuse: 0.9, n: 3, sp: 3.3, gap: 0.22, w: 2.4, h: 2.2, dmg: 11, kind: 'blast', skin: 'barrel', lob: { kind: 'barrel', ox: -2.2, oy: 2.6, r: 0.4 } },
+    netfeint: { k: 'feint', Ta: 1.2, T: 1.0, w: 2.8, h: 1.9, dmg: 6, kind: 'net', tangle: 1.5, lob: { kind: 'net', dur: 0.8, ox: -1.2, oy: 3.6, r: 0.7 } },
+    // Re dei Rottami
+    tireroll: { k: 'roller', T: 0.85, n: [2, 2, 2], gap: 1.95, rel: 8, r: 0.6, skin: 'tire', dmg: 12 },
+    slamfeint: { k: 'feint', Ta: 1.25, T: 1.1, w: 3.2, h: 2.5, dmg: 20, kind: 'slam', iy: 3, ball: true },
+    scrapsweep: { k: 'volley', ord: 'lr', T: 1.2, n: 6, sp: 2.5, gap: 0.12, w: 1.8, h: 2.4, dmg: 10, kind: 'scrapfall', lob: { kind: 'scrapchunk', dur: 0.75, sky: true, drift: 3, g: 6, r: 0.4 } },
+    rollrain: { k: 'combo', a: 'tireroll', one: true, b: 'rain', dt: 2.6 },
+    // Cavaliere Nero
+    macehunt: { k: 'homing', T: 1.7, lock: 0.85, n: [1, 2], gap: 1.95, w: 2.3, h: 2.2, dmg: 12, kind: 'blast', lob: { kind: 'mace', dur: 0.7, ox: 0, oy: 2.6, r: 0.4 } },
+    swordwave: { k: 'volley', ord: 'io', T: 1.15, n: 5, sp: 2.6, gap: 0.24, w: 2.0, h: 1.0, dmg: 10, kind: 'shock', iy: 3 },
+    // Strega della Tempesta
+    twister: { k: 'homing', T: 2.0, lock: 0.85, w: 2.8, h: 6, dmg: 13, kind: 'twister', ix: -2, iy: 3 },
+    sandmines: { k: 'mines', T: 0.95, fuse: 0.9, n: 4, sp: 3.1, gap: 0.18, w: 2.3, h: 2.4, dmg: 12, kind: 'blast', skin: 'bomb', lob: { kind: 'bomb', ox: 0, oy: -1, r: 0.36 } },
+    boltsweep: { k: 'volley', ord: 'rl', T: 1.05, n: 5, sp: 2.9, gap: 0.24, w: 2.0, h: 12, dmg: 12, kind: 'lightning' },
+    gustbombs: { k: 'combo', a: 'gust', b: 'bombs', dt: 0.6 },
+    // Gigante
+    boulder: { k: 'roller', T: 1.0, n: [1, 1], gap: 1.95, rel: 7.5, r: 0.8, skin: 'boulder', dmg: 15, fl: 'stompT' },
+    doublestomp: { k: 'wave', T: 0.95, n: 5, gap: 0.24, step: 3.4, back: true, w: 2.4, h: 0.9, dmg: 11, kind: 'shock', iy: 3.5, fl: 'stompT' },
+    columnfeint: { k: 'feint', Ta: 1.2, T: 1.1, w: 3.0, h: 3.0, dmg: 17, kind: 'rock', iy: 2, lob: { kind: 'rock', dur: 0.8, sky: true, drift: 0.8, g: 8, r: 0.8 } },
+    // Gran Corsaro
+    mortar: { k: 'homing', T: 1.85, lock: 0.9, w: 2.7, h: 2.5, dmg: 15, kind: 'blast', lob: { kind: 'cannonball', dur: 0.85, ox: -3.5, oy: 5.4, r: 0.45 } },
+    chainshot: { k: 'volley', ord: 'lr', T: 1.4, n: 5, sp: 2.9, gap: 0.11, w: 2.2, h: 2.3, dmg: 13, kind: 'blast', lob: { kind: 'cannonball', dur: 0.85, ox: -3.5, oy: 5.4, r: 0.3 } },
+    powderkegs: { k: 'roller', T: 0.85, n: [1, 2, 2], gap: 1.95, rel: 8, r: 0.5, skin: 'keg', dmg: 13 },
+    wallshot: { k: 'wall', T: 1.55, n: 5, sp: 3.0, w: 2.5, h: 2.5, dmg: 14, kind: 'blast', lob: { kind: 'cannonball', dur: 0.95, ox: -3.5, oy: 5.4, r: 0.32 } },
+    cannonfire: { k: 'combo', a: 'cannon', b: 'molotov', dt: 2.1 },
+    // Treno Fantasma
+    steamhunt: { k: 'homing', T: 1.8, lock: 0.9, w: 2.7, h: 2.8, dmg: 11, kind: 'steam', iy: 1.5, fl: 'steamT' },
+    handcar: { k: 'roller', T: 0.9, n: [1, 1, 2], gap: 1.95, rel: 8.5, r: 0.6, skin: 'cart', dmg: 13, fl: 'whistle' },
+    coalmines: { k: 'mines', T: 0.95, fuse: 0.9, n: [3, 3, 4], sp: 3.0, gap: 0.2, w: 2.2, h: 2.2, dmg: 11, kind: 'blast', skin: 'coal', fl: 'shovelT', lob: { kind: 'coal', ox: -4.6, oy: 3.6, r: 0.32 } },
+    steamwall: { k: 'wall', T: 1.5, n: 5, sp: 2.9, w: 2.4, h: 2.8, dmg: 11, kind: 'steam', iy: 1.5, fl: 'steamT' },
+    steamcoal: { k: 'combo', a: 'steam', b: 'coal', dt: 2.7 },
+    // Elefante di Ferro
+    trunkthrow: { k: 'homing', T: 1.8, lock: 0.9, w: 2.6, h: 2.6, dmg: 13, kind: 'rock', fl: 'trumpetT', lob: { kind: 'rock', dur: 0.8, ox: -3.2, oy: 3.6, r: 0.6 } },
+    quakeback: { k: 'wave', T: 0.95, n: 5, gap: 0.24, step: 3.3, back: true, w: 2.4, h: 0.9, dmg: 11, kind: 'shock', iy: 3.5, fl: 'stompT' },
+    ribroll: { k: 'roller', T: 0.85, n: [1, 2], gap: 1.95, rel: 7.5, r: 0.6, skin: 'skull', dmg: 12, fl: 'trumpetT' },
+    bonewall: { k: 'wall', T: 1.45, n: 5, sp: 2.9, w: 2.3, h: 2.6, dmg: 12, kind: 'bone', fl: 'trumpetT', lob: { kind: 'bone', dur: 0.8, sky: true, drift: 1, g: 8, r: 0.5 } },
+    // Regina della Ruggine
+    needle: { k: 'homing', T: 1.75, lock: 0.85, n: 1, gap: 1.95, w: 2.2, h: 2.6, dmg: 10, kind: 'scrapfall', lob: { kind: 'needle', dur: 0.5, ox: 0, oy: -0.6, g: 2, r: 0.4 } },
+    echosweep: { k: 'volley', ord: 'lr', T: 1.05, n: 6, sp: 2.7, gap: 0.12, w: 2.2, h: 1.0, dmg: 8, kind: 'echo', iy: 3, fl: 'singT' },
+    rustmines: { k: 'mines', T: 0.95, fuse: 0.9, n: 3, sp: 3.4, gap: 0.15, w: 2.4, h: 2.6, dmg: 8, kind: 'spore', skin: 'spore', lob: { kind: 'sporeball', ox: 0, oy: -0.4, r: 0.36 } },
+    echospores: { k: 'combo', a: 'echo', b: 'spores', dt: 2.7 },
+    // Gabbiere dell'Arca
+    spotlight: { k: 'homing', T: 1.9, lock: 0.85, w: 2.8, h: 2.6, dmg: 12, kind: 'glare' },
+    anchorfeint: { k: 'feint', Ta: 1.2, T: 1.05, w: 2.4, h: 2.6, dmg: 14, kind: 'slam', iy: 2, lob: { kind: 'anchor', dur: 0.8, ox: -3.1, oy: 4.2, r: 0.5 } },
+    barrelsdown: { k: 'roller', T: 0.85, n: [1, 2], gap: 1.95, rel: 8, r: 0.5, skin: 'barrel', dmg: 12, fl: 'whistleT' },
+    // Fede, Speranza e Carità
+    crossfire: { k: 'volley', ord: 'rl', T: 1.2, n: 4, sp: 3.4, gap: 0.24, w: 3.2, h: 2.4, dmg: 10, kind: 'strafe', fl: 'strafeT' },
+    timebombs: { k: 'mines', T: 0.95, fuse: 0.95, n: 4, sp: 3.0, gap: 0.2, w: 2.3, h: 2.5, dmg: 12, kind: 'blast', skin: 'ghost', lob: { kind: 'gbomb', ox: 0, oy: -0.4, r: 0.28 } },
+    gunhunt: { k: 'homing', T: 1.7, lock: 0.85, n: [1, 1, 2], gap: 1.95, w: 3.0, h: 2.4, dmg: 11, kind: 'strafe', fl: 'strafeT' },
+    strafebombs: { k: 'combo', a: 'strafe', b: 'bombs3', dt: 2.1 },
+    // Ammiraglio dell'Arca
+    capstan: { k: 'roller', T: 0.9, n: [1, 2, 2, 2], gap: 1.95, rel: 8.5, r: 0.7, skin: 'coil', dmg: 13 },
+    depthmines: { k: 'mines', T: 0.95, fuse: 0.95, n: [3, 3, 4, 4], sp: 3.1, gap: 0.2, w: 2.4, h: 2.5, dmg: 13, kind: 'blast', skin: 'mine', lob: { kind: 'zbomb', ox: -2.4, oy: 5.2, r: 0.32 } },
+    carronade: { k: 'volley', ord: 'lr', T: 1.25, n: 6, sp: 2.7, gap: 0.12, w: 2.1, h: 2.4, dmg: 12, kind: 'blast', fl: 'fireT', lob: { kind: 'shell', dur: 0.85, ox: -2.4, oy: 5.2, r: 0.3 } },
+    corebolt: { k: 'homing', T: 1.7, lock: 0.85, n: [1, 1, 2, 2], gap: 1.95, w: 2.2, h: 12, dmg: 13, kind: 'skybolt', fl: 'coreT' },
+    stormpulse: { k: 'combo', a: 'pulse', b: 'storm', dt: 2.1 },
+    // Basilisco d'Assedio
+    bcannon: { k: 'volley', ord: 'io', T: 1.35, n: [2, 3], sp: 3.5, gap: 0.3, w: 2.5, h: 2.5, dmg: 12, kind: 'blast', fl: 'fireT', lob: { kind: 'cannonball', dur: 0.95, ox: -5.0, oy: 2.7, r: 0.42 } },
+    bflame: { k: 'wave', T: 1.05, n: [4, 5], gap: 0.22, step: 3.0, w: 2.7, h: 1.6, dmg: 10, kind: 'fire', fire: 0.3, fl: 'flameT' },
+    bball: { k: 'roller', T: 0.95, n: 1, gap: 1.95, rel: 8, r: 0.75, skin: 'ball', dmg: 12, fl: 'fireT' },
+    bballs: { k: 'roller', T: 0.9, n: 2, gap: 1.95, rel: 8.5, r: 0.75, skin: 'ball', dmg: 12, fl: 'fireT' },
+    bmines: { k: 'mines', T: 0.95, fuse: 0.9, n: 4, sp: 3.1, gap: 0.2, w: 2.4, h: 2.4, dmg: 11, kind: 'blast', skin: 'bomb', fl: 'throwT', lob: { kind: 'bomb', ox: -5.0, oy: 2.7, r: 0.36 } },
+    bfeint: { k: 'feint', Ta: 1.2, T: 1.05, w: 2.9, h: 2.5, dmg: 16, kind: 'blast', fl: 'fireT', lob: { kind: 'cannonball', dur: 0.85, ox: -5.0, oy: 2.7, r: 0.5 } },
+    // Nonna 3000
+    dumplings: { k: 'volley', ord: 'io', T: 1.25, n: [3, 4, 5], sp: 3.1, gap: 0.24, w: 2.3, h: 2.4, dmg: 12, kind: 'stew', fl: 'throwT', lob: { kind: 'dumpling', dur: 0.9, ox: -2.3, oy: 5.0, r: 0.4 } },
+    dumplingfeint: { k: 'feint', Ta: 1.2, T: 1.05, w: 2.8, h: 2.4, dmg: 15, kind: 'stew', tangle: 0.7, fl: 'throwT', lob: { kind: 'pot', dur: 0.85, ox: -2.3, oy: 5.0, r: 0.55 } },
+    pinwave: { k: 'wave', T: 1.0, n: [4, 5, 5], gap: 0.25, step: 3.3, w: 2.4, h: 0.9, dmg: 12, kind: 'shock', iy: 3.5, fl: 'pinT' },
+    pindouble: { k: 'wave', T: 0.95, n: 5, gap: 0.23, step: 3.3, back: true, w: 2.4, h: 0.9, dmg: 12, kind: 'shock', iy: 3.5, fl: 'pinT' },
+    ovenbeam: { k: 'homing', T: 1.9, lock: 0.85, w: 3.0, h: 2.6, dmg: 14, kind: 'beam', bx: -1.3, by: 2.7, bc: '#ff9a3a', fl: 'beamT' },
+    potroll: { k: 'roller', T: 0.85, n: [1, 2, 2], gap: 1.95, rel: 8, r: 0.65, skin: 'pot', dmg: 13, fl: 'throwT' },
+    pressurepots: { k: 'mines', T: 0.95, fuse: 1.0, n: [3, 3, 4], sp: 3.2, gap: 0.22, w: 2.6, h: 2.6, dmg: 13, kind: 'steam', skin: 'pot', fl: 'throwT', lob: { kind: 'pot', ox: -2.3, oy: 5.0, r: 0.45 } },
+    soupwall: { k: 'wall', T: 1.5, n: 5, sp: 3.0, w: 2.5, h: 2.2, dmg: 13, kind: 'stew', tangle: 0.5, fl: 'throwT', lob: { kind: 'pot', dur: 0.95, ox: -2.3, oy: 5.0, r: 0.4 } },
+    waiters: { k: 'summon', type: 'robocameriere', n: 2, dx: -2, dur: 1.1, fl: 'callT' },
+    menufisso: { k: 'combo', a: 'dumplings', b: 'pinwave', dt: 2.1 },
+    // Orologiaio del Diavolo
+    handsweep: { k: 'volley', ord: 'lr', T: 1.2, n: [5, 6, 6, 7], sp: 2.8, gap: 0.13, w: 2.2, h: 2.6, dmg: 13, kind: 'blade', fl: 'sweepT' },
+    handback: { k: 'combo', a: 'handsweep', b: 'handsweepr', dt: 2.1 },
+    handsweepr: { k: 'volley', ord: 'rl', T: 1.0, n: 5, sp: 2.8, gap: 0.21, w: 2.2, h: 2.6, dmg: 13, kind: 'blade', fl: 'sweepT' },
+    chimes: { k: 'volley', ord: 'io', T: 1.3, n: [2, 3, 3, 4], sp: 3.6, gap: 0.42, w: 2.9, h: 2.8, dmg: 16, kind: 'slam', iy: 2.5, fl: 'chimeT', lob: { kind: 'chime', dur: 0.7, sky: true, drift: 0, g: 14, r: 0.9 } },
+    chimefeint: { k: 'feint', Ta: 1.2, T: 1.05, w: 3.0, h: 2.8, dmg: 17, kind: 'slam', iy: 2.5, fl: 'chimeT', lob: { kind: 'chime', dur: 0.7, sky: true, drift: 0, g: 14, r: 0.9 } },
+    gearroll: { k: 'roller', T: 0.9, n: [1, 2, 2, 2], gap: 1.95, rel: 8.5, r: 0.8, skin: 'gear', dmg: 14 },
+    glyphhunt: { k: 'homing', T: 1.7, lock: 0.85, n: [1, 1, 2, 2], gap: 1.95, w: 2.6, h: 3, dmg: 14, kind: 'beam', bx: 0, by: 6.6, bc: '#c48cff', fl: 'pulseT' },
+    gearmines: { k: 'mines', T: 0.95, fuse: 1.0, n: 4, sp: 3.1, gap: 0.2, w: 2.4, h: 2.5, dmg: 13, kind: 'blast', skin: 'clock', lob: { kind: 'clock', ox: 0, oy: 6.6, r: 0.38 } },
+    hourwall: { k: 'wall', T: 1.5, n: 6, sp: 2.9, w: 2.4, h: 2.8, dmg: 15, kind: 'slam', iy: 2, fl: 'chimeT', lob: { kind: 'chime', dur: 0.7, sky: true, drift: 0, g: 14, r: 0.7 } },
+    gearchimes: { k: 'combo', a: 'gearroll', one: true, b: 'chimes', dt: 2.1 },
+    cuckoos: { k: 'summon', type: 'cucu', n: 1, dx: 0, up: 6.5, dur: 1.0, fl: 'callT' },
+    // Aaron: 1 the driving lesson, 2 the giant mouse
+    stopsign: { k: 'volley', ord: 'io', T: 1.3, n: [2, 3], sp: 3.4, gap: 0.22, w: 2.0, h: 2.2, dmg: 9, kind: 'scrapfall', fl: 'throwT', lob: { kind: 'stopsign', dur: 0.75, ox: -1.3, oy: 2.4, g: 5, r: 0.4 } },
+    cones: { k: 'wall', T: 1.6, n: 5, sp: 3.0, w: 2.3, h: 1.6, dmg: 9, kind: 'cone', fl: 'throwT', lob: { kind: 'cone', dur: 0.9, ox: 1.2, oy: 2.2, r: 0.35 } },
+    parkbay: { k: 'homing', T: 1.95, lock: 0.95, w: 3.4, h: 2.2, dmg: 11, kind: 'parkbay', iy: 2, fl: 'whistleT' },
+    crosscar: { k: 'roller', T: 1.0, n: 1, gap: 1.95, rel: 7.5, r: 0.7, skin: 'car', dmg: 11, fl: 'whistleT' },
+    tailwhip: { k: 'wave', T: 1.05, n: 5, gap: 0.22, step: 3.2, w: 2.6, h: 0.9, dmg: 11, kind: 'shock', iy: 3 },
+    cheeseroll: { k: 'roller', T: 0.9, n: 2, gap: 1.95, rel: 7.5, r: 0.7, skin: 'cheese', dmg: 11, fl: 'throwT' },
+    squeak: { k: 'volley', ord: 'io', T: 1.15, n: 5, sp: 2.8, gap: 0.24, w: 2.2, h: 1.0, dmg: 9, kind: 'echo', iy: 2.5, fl: 'squeakT' },
+    bwall: { k: 'wall', T: 1.55, n: 5, sp: 3.0, w: 2.5, h: 2.5, dmg: 12, kind: 'blast', fl: 'fireT', lob: { kind: 'cannonball', dur: 0.95, ox: -5.0, oy: 2.7, r: 0.36 } },
+    bflameback: { k: 'wave', T: 1.0, n: 4, gap: 0.22, step: 3.1, back: true, w: 2.5, h: 1.4, dmg: 9, kind: 'fire', fire: 0.2, fl: 'flameT' },
+    bbroad: { k: 'combo', a: 'bcannon', b: 'bflame', dt: 2.1 },
+    ladlehunt: { k: 'homing', T: 1.75, lock: 0.85, n: [1, 1, 2], gap: 1.95, w: 2.4, h: 2.4, dmg: 13, kind: 'stew', tangle: 0.4, fl: 'throwT', lob: { kind: 'pot', dur: 0.7, ox: -2.3, oy: 5.0, r: 0.5 } },
+    tailback: { k: 'wave', T: 1.0, n: 4, gap: 0.22, step: 3.2, back: true, bT: 1.3, bsp: 3.7, bw: 2.0, w: 2.4, h: 0.9, dmg: 11, kind: 'shock', iy: 3 },
+    cheeserain: { k: 'volley', ord: 'rl', T: 1.2, n: 4, sp: 3.4, gap: 0.2, w: 1.7, h: 2.4, dmg: 10, kind: 'scrapfall', fl: 'squeakT', lob: { kind: 'cheese', dur: 0.8, sky: true, drift: 2, g: 7, r: 0.5 } },
+    bitefeint: { k: 'feint', Ta: 1.2, T: 1.05, w: 2.8, h: 2.4, dmg: 14, kind: 'slam', iy: 2 },
+    squeakroll: { k: 'combo', a: 'cheeseroll', one: true, b: 'squeak', dt: 2.1 },
+    // Francesco
+    redpens: { k: 'volley', ord: 'lr', T: 1.35, n: [3, 4, 5], sp: 2.9, gap: 0.11, w: 1.7, h: 2.2, dmg: 9, kind: 'pen', fl: 'throwT', lob: { kind: 'redpen', dur: 0.7, ox: -1.2, oy: 3.5, g: 5, r: 0.3 } },
+    dictionary: { k: 'homing', T: 1.95, lock: 0.95, w: 3.2, h: 2.6, dmg: 13, kind: 'book', iy: 2, fl: 'slamT', lob: { kind: 'book', dur: 0.8, sky: true, drift: 1, g: 12, r: 0.7 } },
+    chalkcloud: { k: 'volley', ord: 'io', T: 1.4, n: 3, sp: 3.6, gap: 0.3, w: 2.6, h: 2.0, dmg: 7, kind: 'chalk', tangle: 0.4, fl: 'dustT', lob: { kind: 'chalkbag', dur: 0.85, ox: -1.0, oy: 3.0, r: 0.3 } },
+    dictation: { k: 'roller', T: 1.0, n: [1, 2, 2], gap: 1.95, rel: 7.5, r: 0.7, skin: 'paper', dmg: 10, fl: 'rollT' },
+    register: { k: 'homing', T: 2.1, n: [1, 1, 2], gap: 1.95, lock: 0.7, w: 2.8, h: 6, dmg: 11, kind: 'spot', fl: 'lampT' },
+    exam: { k: 'combo', a: 'chalkcloud', b: 'dictation', dt: 2.1 }
+  };
+  // the echoes of earlier bosses the Watchmaker calls back (small ghosts, ONE of their attacks each)
+  var ECHOES = [
+    { type: 'boss_rottame', s: 0.62, d: { k: 'feint', Ta: 1.15, T: 1.1, w: 3.0, h: 2.5, dmg: 16, kind: 'slam', iy: 3, lob: { kind: 'scrapchunk', dur: 0.75, sky: true, drift: 2, g: 6, r: 0.9 } } },
+    { type: 'boss_gigante', s: 0.62, d: { k: 'roller', T: 1.0, n: 2, gap: 1.95, rel: 8, r: 0.8, skin: 'boulder', dmg: 14 } },
+    { type: 'boss_treno', s: 0.6, d: { k: 'wall', T: 1.5, n: 5, sp: 2.9, w: 2.4, h: 2.8, dmg: 13, kind: 'steam', iy: 1.5 } },
+    { type: 'boss_elefante', s: 0.66, d: { k: 'wave', T: 1.0, n: 5, gap: 0.25, step: 3.3, w: 2.4, h: 0.9, dmg: 12, kind: 'shock', iy: 3.5 } },
+    { type: 'boss_corsaro', s: 0.5, d: { k: 'volley', ord: 'io', T: 1.35, n: 4, sp: 3.4, gap: 0.28, w: 2.4, h: 2.5, dmg: 14, kind: 'blast', lob: { kind: 'cannonball', dur: 0.9, sky: true, drift: 6, g: 12, r: 0.36 } } },
+    { type: 'boss_tempesta', s: 0.7, d: { k: 'homing', T: 1.9, lock: 0.85, w: 2.8, h: 6, dmg: 13, kind: 'twister', ix: -2, iy: 3 } }
+  ];
+  // DODGE MOMENTS: one signature attack per boss that only the dodge answers. fx = how the blow is drawn.
+  var SIG = {
+    sig_ancora: { fx: 'drop', skin: 'anchor' }, sig_palla: { fx: 'drop', skin: 'ball' }, sig_lancia: { fx: 'ram' }, sig_fulmine: { fx: 'bolt', col: '#9ff3ff' },
+    sig_pugno: { fx: 'wave', col: '#d9b25f' }, sig_bordata: { fx: 'beam', col: '#ffb347' }, sig_fischio: { fx: 'wave', col: '#e6f4ee' }, sig_zanna: { fx: 'wave', col: '#c8a878' },
+    sig_urlo: { fx: 'wave', col: '#ff6a3a' }, sig_specchio: { fx: 'beam', col: '#fff2b0' }, sig_picchiata: { fx: 'dive' }, sig_catena: { fx: 'drop', skin: 'anchor' },
+    sig_fiammata: { fx: 'wave', col: '#ff7a1a' }, sig_mattarello: { fx: 'drop', skin: 'pin' }, sig_lancetta: { fx: 'drop', skin: 'hand' },
+    sig_riesenbiss: { fx: 'bite' }, sig_penna: { fx: 'pen' }
+  };
+  var TIMERS = ['flameT', 'beamT', 'pinT', 'throwT', 'sweepT', 'chimeT', 'brakeT', 'whipT', 'biteT', 'squeakT', 'digT', 'cheeseT', 'slamT', 'dustT', 'rollT', 'lampT', 'quizT', 'boardT'];   // boss pose timers, counted down in hostile time
+  var MAUSEN = { de: 'Ich will mausen!', it: 'Voglio rubare il formaggio!', es: '¡Quiero robar queso!' };
+  var SAY = {
+    shut: { it: 'CHIUSO', de: 'GESPERRT', es: 'CERRADO' }, brake: { it: 'FRENA!', de: 'BREMS!', es: '¡FRENA!' },
+    board: { it: 'ALL\'ARREMBAGGIO!', de: 'ENTERN!', es: '¡AL ABORDAJE!' }
+  };
+  // After a watched intro scene (it already speaks the start line) the fight opens with these few words instead.
+  var GO = {
+    boss_pescatore: { it: 'Attento all\'amo!', de: 'Pass auf den Haken auf!', es: '¡Cuidado con el anzuelo!' },
+    boss_rottame: { it: 'Tutti in ginocchio!', de: 'Alle auf die Knie!', es: '¡Todos de rodillas!' },
+    boss_cavaliere: { it: 'Lancia in resta!', de: 'Lanze hoch!', es: '¡Lanza en ristre!' },
+    boss_tempesta: { it: 'Ecco la mia previsione!', de: 'Hier kommt meine Vorhersage!', es: '¡Aquí está mi pronóstico!' },
+    boss_gigante: { it: 'Troppo rumore!', de: 'Zu laut!', es: '¡Demasiado ruido!' },
+    boss_corsaro: { it: 'Tutti ai cannoni!', de: 'Alle an die Kanonen!', es: '¡Todos a los cañones!' },
+    boss_treno: { it: 'In carrozza!', de: 'Alles einsteigen!', es: '¡Viajeros al tren!' },
+    boss_elefante: { it: 'Basta campanelli!', de: 'Schluss mit dem Klingeln!', es: '¡Basta de timbres!' },
+    boss_regina: { it: 'Silenzio!', de: 'Ruhe!', es: '¡Silencio!' },
+    boss_gabbiere: { it: 'Ti vedo!', de: 'Ich sehe dich!', es: '¡Te veo!' },
+    boss_gladiatori: { it: 'Motori accesi!', de: 'Motoren an!', es: '¡Motores en marcha!' },
+    boss_ammiraglio: { it: 'Arca, avanti tutta!', de: 'Arche, volle Kraft voraus!', es: '¡Arca, a toda máquina!' },
+    boss_basilisco: { it: 'Tic, tac, fuoco!', de: 'Tick, tack, Feuer!', es: '¡Tic, tac, fuego!' },
+    boss_nonna3000: { it: 'La cena è pronta!', de: 'Das Essen ist fertig!', es: '¡La cena está lista!' },
+    boss_orologiaio: { it: 'Il tempo è scaduto!', de: 'Die Zeit ist um!', es: '¡Se acabó el tiempo!' },
+    boss_aaron: { it: 'L\'esame comincia adesso!', de: 'Die Prüfung beginnt jetzt!', es: '¡El examen empieza ahora!' },
+    boss_francesco: { it: 'Prima l\'articolo!', de: 'Zuerst der Artikel!', es: '¡Primero, el artículo!' }
+  };
+  var lastScene = null, sceneEar = null;                 // story.js: bus 'storyEnd' { id, skipped }
+  function hearScenes() { if (RB.bus && RB.bus.on && sceneEar !== RB.bus) { sceneEar = RB.bus; RB.bus.on('storyEnd', function (e) { lastScene = e || null; }); } }
+  function scenePlaying() { try { return RB.story && RB.story.playing ? RB.story.playing() : null; } catch (e) { return null; } }
+  var STEADY = 0.16;      // strength of the hand that keeps a blocked bike on its wheels
+  var SIG_DMG = { facile: 0.2, normale: 0.26, difficile: 0.35, estremo: 0.4, ultra: 0.45 };   // share of hpMax a missed dodge moment costs (before half of the armour)
+  var SIG_NOW = 0.38;            // s before the impact when the press window opens (the dodge lasts 0.4 s)
+  var COUNTER_T = 2, COUNTER_MUL = 1.4;
+
+  // ---- Francesco, the language teacher: everything he writes is in the language the player is learning
+  function learnLang() { var s = RB.save && RB.save.settings, l = s && s.learn; return l === 'de' || l === 'es' ? l : 'it'; }
+  var FRA = {
+    name: {
+      it: { it: 'Francesco, il prof d\'italiano', de: 'Francesco, der Italienischlehrer', es: 'Francesco, el profesor de italiano' },
+      de: { it: 'Francesco, il prof di tedesco', de: 'Francesco, der Deutschlehrer', es: 'Francesco, el profesor de alemán' },
+      es: { it: 'Francesco, il prof di spagnolo', de: 'Francesco, der Spanischlehrer', es: 'Francesco, el profesor de español' }
+    },
+    arts: { it: ['il', 'lo', 'la'], de: ['der', 'die', 'das'], es: ['el', 'la', 'los'] },
+    // article gates: noun in the learned language | the same in the two help languages. Only nouns with one possible article.
+    nouns: {
+      it: ['il freno|die Bremse|el freno', 'il motore|der Motor|el motor', 'il casco|der Helm|el casco', 'il ponte|die Brücke|el puente', 'il treno|der Zug|el tren', 'il pane|das Brot|el pan', 'il latte|die Milch|la leche', 'il miele|der Honig|la miel',
+        'la ruota|das Rad|la rueda', 'la chiave|der Schlüssel|la llave', 'la catena|die Kette|la cadena', 'la strada|die Straße|la carretera', 'la notte|die Nacht|la noche', 'la nave|das Schiff|el barco', 'la luce|das Licht|la luz', 'la scuola|die Schule|la escuela',
+        'lo zaino|der Rucksack|la mochila', 'lo zucchero|der Zucker|el azúcar', 'lo schermo|der Bildschirm|la pantalla', 'lo sconto|der Rabatt|el descuento', 'lo scheletro|das Skelett|el esqueleto', 'lo scudo|der Schild|el escudo', 'lo straniero|der Ausländer|el extranjero', 'lo scontrino|der Kassenbon|el recibo'],
+      de: ['der Motor|il motore|el motor', 'der Helm|il casco|el casco', 'der Hafen|il porto|el puerto', 'der Mond|la luna|la luna', 'der Schlüssel|la chiave|la llave', 'der Turm|la torre|la torre', 'der Koffer|la valigia|la maleta', 'der Löffel|il cucchiaio|la cuchara',
+        'die Brücke|il ponte|el puente', 'die Sonne|il sole|el sol', 'die Kette|la catena|la cadena', 'die Schule|la scuola|la escuela', 'die Bremse|il freno|el freno', 'die Gabel|la forchetta|el tenedor', 'die Stadt|la città|la ciudad', 'die Milch|il latte|la leche',
+        'das Rad|la ruota|la rueda', 'das Brot|il pane|el pan', 'das Haus|la casa|la casa', 'das Fenster|la finestra|la ventana', 'das Schiff|la nave|el barco', 'das Licht|la luce|la luz', 'das Fahrrad|la bicicletta|la bicicleta', 'das Dach|il tetto|el tejado'],
+      es: ['el puente|il ponte|die Brücke', 'el freno|il freno|die Bremse', 'el motor|il motore|der Motor', 'el sol|il sole|die Sonne', 'el tren|il treno|der Zug', 'el viento|il vento|der Wind', 'el puerto|il porto|der Hafen', 'el viaje|il viaggio|die Reise',
+        'la llave|la chiave|der Schlüssel', 'la leche|il latte|die Milch', 'la noche|la notte|die Nacht', 'la luz|la luce|das Licht', 'la rueda|la ruota|das Rad', 'la sal|il sale|das Salz', 'la miel|il miele|der Honig', 'la flor|il fiore|die Blume',
+        'los frenos|i freni|die Bremsen', 'los puentes|i ponti|die Brücken', 'los trenes|i treni|die Züge', 'los motores|i motori|die Motoren', 'los tomates|i pomodori|die Tomaten', 'los puertos|i porti|die Häfen', 'los viajes|i viaggi|die Reisen', 'los días|i giorni|die Tage']
+    },
+    help: { it: ['de', 'es'], de: ['it', 'es'], es: ['it', 'de'] },
+    // false friends of exactly the language he teaches, written on the board between the attacks (2 lines of 14 characters)
+    board: {
+      it: ['burro =\nButter', 'caldo =\nwarm', 'camera =\nZimmer', 'firma =\nUnterschrift', 'nonno =\nOpa'],
+      de: ['kalt =\nfreddo', 'Gift =\nveleno', 'Firma =\nazienda', 'also =\ndunque', 'Kamera =\nfotocamera'],
+      es: ['carta =\nBrief', 'vaso =\nGlas', 'éxito =\nErfolg', 'gimnasio =\nTurnhalle', 'regalo =\nGeschenk']
+    }
+  };
+
 
   // ------------------------------------------------------------------ ground lookup
   // Same data as sim.groundY but aware of a reference height, so enemies ignore tunnel ceilings.
@@ -624,9 +939,11 @@
 
     var list = [], projectiles = [], zones = [], fires = [], fx = [], debris = [], bolts = [];
     var spawns = [], pending = [], idSeq = 1, T = 0, sahurDef = null, mgrDrawTung = null;
+    // world 4 update: rolling obstacles, delayed parts of an attack, hostile time factor, the Watchmaker's pulse, dodge moments, laser, camera time
+    var rollers = [], queue = [], hk = 1, pace = 1, paceT = 0, sigCd = 0, beamFx = null, realDt = 0, cineSeen = 0;
     var skyFx = [], mside = false;                         // v14: sky effects (falling / freed biplanes), missile rack side
     var bossDef = null, boss = null, bossState = 0;      // 0 waiting, 1 fighting, 2 defeated
-    var wcd = 0, flameT = 0, emptyCd = 0, invuln = 0, burnCd = 0, tangle = 0, tauntCd = 0, deadTaunt = false;
+    var wcd = 0, flameT = 0, emptyCd = 0, invuln = 0, burnCd = 0, tangle = 0, tauntCd = 0, deadTaunt = false, introWait = null;
     var tether = null, gust = null, pendingQuiz = -1, ropeFx = null;
     var barCd = 0, barGy = 0;                            // the raiders' barricade that closes the arena at x1
     var gate = 0;                                        // the gang attacks one after the other, never all at once
@@ -635,9 +952,9 @@
 
     var mgr = {
       list: list, boss: null, projectiles: projectiles, zones: zones, fires: fires, kills: 0,
-      tether: null, gust: null, difficulty: D, mode: DP ? DP.id || 'normale' : 'normale',
+      tether: null, gust: null, dodgeCue: null, rollers: rollers, timeK: 1, cineT: 0, difficulty: D, mode: DP ? DP.id || 'normale' : 'normale',
       profile: DP, maxActive: maxActive, epic: dEpic, extraPhase: dExtraPhase,
-      update: update, draw: draw, reset: reset, damageBoss: damageBoss, destroy: destroy, destroyed: false,
+      update: update, draw: draw, reset: reset, damageBoss: damageBoss, quizWrong: function () { teacherQuiz(false); }, destroy: destroy, destroyed: false,
       spawn: function (type, x) { return spawnEnemy(TYPES[type] ? type : 'predone', num(x, P.x + 30), 0); },
       // draw one Tung Tung figure into any ctx already scaled to metres, y up (café cameo)
       drawTung: function (ctx, pose, t) { if (ctx && mgrDrawTung) { try { mgrDrawTung(ctx, pose, t || 0); } finally { g = null; } } }
@@ -645,15 +962,21 @@
 
     function st() { return sim && sim.state ? sim.state : null; }
     function say(line, force) {
-      if (!line || (!force && tauntCd > 0)) return;
+      if (!line || (!force && tauntCd > 0) || ((level.leap || level.flight) && P.x > (level.leap || level.flight).glassX) || (level.storm && P.x > level.storm.x0 && P.x < level.storm.xb)) return;
       tauntCd = force ? 3 : 6;
       emit('taunt', { it: line.it, de: line.de, es: line.es, nospeak: !!line.nospeak });
     }
     function pick(arr) { return arr[floor(rnd() * arr.length) % arr.length]; }
 
+    // the painted pictures are fetched while the bike is still on its way
+    function artFor(type, small) {
+      var B = RB.bossArt, l;
+      try { if (B && RB.paint && RB.paint.preload && (l = small ? B.foeIds && B.foeIds(type) : B.artIds && B.artIds(type)) && l.length) RB.paint.preload(l); } catch (err) { /* the old drawing stays */ }
+    }
+
     function setupSpawns() {
       spawns.length = 0; pending.length = 0;
-      var en = def.enemies, i;
+      var en = def.enemies, seen = {}, i;
       if (en && en.length) {
         for (i = 0; i < en.length; i++) {
           var s = en[i];
@@ -680,7 +1003,9 @@
         var bx1 = num(bd.x1, finishX - 20), bx0 = num(bd.x0, bx1 - 260);
         if (bx1 < bx0 + 30) bx1 = bx0 + 30;
         bossDef = { type: bd.type, x0: bx0, x1: bx1 };
+        artFor(bd.type);
       }
+      for (i = 0; en && i < en.length; i++) if (en[i] && en[i].type && !seen[en[i].type]) { seen[en[i].type] = 1; artFor(en[i].type, true); }
       // Phase A (Ultra, profile.sahurEpic): Tung Tung comes back later in the level (~55 % and ~85 %), before the arena
       if (sahurDef) {
         sahurDef.warnT = -1; sahurDef.wave = 0; sahurDef.waves = [];
@@ -695,9 +1020,10 @@
     }
 
     function reset() {
-      list.length = 0; projectiles.length = 0; zones.length = 0; fires.length = 0; fx.length = 0; debris.length = 0; bolts.length = 0; skyFx.length = 0;
+      list.length = 0; projectiles.length = 0; zones.length = 0; fires.length = 0; fx.length = 0; debris.length = 0; bolts.length = 0; skyFx.length = 0; rollers.length = 0; queue.length = 0;
+      hk = 1; pace = 1; paceT = 0; sigCd = 0; beamFx = null; cineSeen = num(mgr.cineT, 0); mgr.dodgeCue = null; mgr.timeK = 1;
       idSeq = 1; T = 0; boss = null; bossState = 0; mgr.boss = null; mgr.kills = 0;
-      wcd = 0; flameT = 0; emptyCd = 0; invuln = 0; burnCd = 0; tangle = 0; tauntCd = 0; deadTaunt = false;
+      wcd = 0; flameT = 0; emptyCd = 0; invuln = 0; burnCd = 0; tangle = 0; tauntCd = 0; deadTaunt = false; introWait = null;
       tether = null; mgr.tether = null; gust = null; mgr.gust = null; pendingQuiz = -1; ropeFx = null; gate = 0; barCd = 0;
       rnd = mulberry(((def.seed | 0) ^ 0x5EED1E) + 77);
       setupSpawns();
@@ -725,9 +1051,24 @@
       P.h = gy === null ? (P.air ? 99 : 0) : max(0, P.y - 0.6 - gy);
       if (!P.air && P.h < 1.2) P.h = 0;
     }
-    function pred(t) { return P.x + clamp(P.vx, -3, 36) * t; }
+    function pred(t) { return P.x + clamp(P.vx, -3, 36) * t / hk; }      // t in hostile time
     // pure shove of the whole bike (dv in m/s). No contact point is passed on purpose: an off-centre
     // impulse would spin the bike onto its head, and being flipped by a hit you could not steer is no fun.
+    // The bike pushes against something solid (stunned boss, barricade): with the throttle open it would climb and tip over
+    // backwards. A pure turning moment (two equal, opposite pushes) brings the front wheel back to the road.
+    var blockT = 0, tipA = 0;
+    function steady(dt) {
+      var s = st(), a = s ? num(s.angle, 0) : 0, w = (a - tipA) / max(dt, 1e-3);
+      tipA = a;
+      if (!(blockT > 0)) return;
+      blockT -= dt;
+      if (!s || P.dead || a !== a || abs(w) > 30) return;
+      var g0 = ground(P.x - 0.6, P.y + 1), g1 = ground(P.x + 0.6, P.y + 1), sl = g0 === null || g1 === null ? 0 : Math.atan2(g1 - g0, 1.2);
+      var over = a - sl - 0.12;
+      if (over <= 0 || over > 2) return;
+      var m = clamp((over * 60 + w * 9) * dt, 0, 1.2) * mass * STEADY;
+      if (m > 0 && typeof sim.applyImpulse === 'function') { sim.applyImpulse(0, -m, P.x + 0.8, P.y); sim.applyImpulse(0, m, P.x - 0.8, P.y); }
+    }
     function push(dvx, dvy) {
       if (!(dvx === dvx && dvy === dvy) || (dvx === 0 && dvy === 0)) return;
       if (sim && typeof sim.applyImpulse === 'function') sim.applyImpulse(dvx * mass, dvy * mass);
@@ -841,6 +1182,13 @@
       if (type === 'arpionista') { e.st = 'approach'; e.cd = 2 + idx * 1.5; e.y = gy + 4; }
       if (type === 'torretta') { e.st = 'wait'; e.cd = 0.8 + idx * 0.6; e.aimA = 0.6; e.tgtA = 0.6; e.recoil = 0; }
       if (type === 'paracadutista') { e.st = 'chute'; e.air = true; e.y = gy + 13 + idx * 1.5; e.cd = 0.6 + idx * 0.6; e.sway = rnd() * 6; e.dir = -1; }
+      // world 4
+      if (type === 'automa') { e.spring = 1; e.cd = 1.4 + idx * 1.2; }
+      if (type === 'bombarda') { e.st = 'wait'; e.cd = 0.8 + idx * 0.6; e.recoil = 0; }
+      if (type === 'drone') { e.st = 'hover'; e.cd = 1.4 + idx * 1.0 + rnd() * 0.4; e.y = gy + 7; e.shots = 0; e.beam = 0; }
+      if (type === 'robocameriere') { e.dir = 1; e.cd = 1.3 + idx * 1.1; }
+      if (type === 'cucu') { e.st = 'hover'; e.cd = 1.5 + idx * 1.1 + rnd() * 0.4; e.y = gy + 7.5; e.hours = 0; e.dives = 0; }
+      if (type === 'paradosso') { e.ahead = false; e.cd = 1.6 + idx * 1.1; }
       if (td.fixed) {                                    // parked on the verge: lean with the slope once
         var ya = ground(ex - 0.9, gy + 1), yb = ground(ex + 0.9, gy + 1);
         if (ya !== null && yb !== null) e.angle = clamp(atan2(yb - ya, 1.8), -0.35, 0.35);
@@ -850,6 +1198,10 @@
       emit('enemySpawn', { enemy: e });
       return e;
     }
+    function tailType(t) { return t === 'drone' || t === 'cucu'; }
+    function tailCount() { for (var i = 0, n = 0; i < list.length; i++) if (!list[i].dead && tailType(list[i].type) && list[i].st !== 'retreat') n++; return n; }
+    // seconds one of them has followed the bike; after TAIL_T it flies off as soon as its attack is over
+    function tailDone(e, dt) { if (abs(e.x - P.x) < 14) e.tailT = num(e.tailT, 0) + dt; return e.tailT > 8; }
     function activeCount() {
       var n = 0;
       for (var i = 0; i < list.length; i++) if (!list[i].dead && !list[i].boss) n++;
@@ -873,7 +1225,10 @@
         }
       }
       while (pending.length && activeCount() < maxActive) {
-        var q = pending.shift();
+        for (k = 0; k < pending.length; k++) if (!tailType(pending[k].type) || tailCount() < 3) break;
+        if (k === pending.length) break;                 // only drones / cuckoos are waiting and three already follow
+        var q = pending.splice(k, 1)[0];
+        if (tailType(q.type) && P.x > q.x + 45) continue;       // the bike is long past them
         if (bossState === 2) continue;
         spawnEnemy(q.type, q.x, q.idx);
       }
@@ -913,13 +1268,24 @@
       b.gy = gy; b.phase = 1; b.phases = bd.phases; b.title = bd.title; b.taunt = bd.taunt.start; b.reward = bd.reward; b.big = bd.big;
       b.st = 'intro'; b.tm = 2.0; b.seq = 0; b.atkCount = 0; b.atk = null; b.side = 1; b.grounded = false;
       b.ball = { x: bx, y: gy + 5, stuck: 0 }; b.ballZ = null; b.hasStone = true; b.escorted = false; b.stunSaid = 0;
+      b.sinceSig = 1; b.sigWait = 0; b.sig = null; b.counterT = 0; b.nextId = null; b.lastAtk = null; sigCd = 4;
+      b.offset = bd.offset; b.spring = 1; b.handA = 0; b.handB = 0; b.pace = 1; b.strikes = 0; b.poseT = 0;
+      if (RB.paint && RB.paint.art) { RB.paint.art('world/shut_wall'); if (bd.type === 'boss_aaron' || b.type === 'boss_aaron') { RB.paint.art('world/learner_car'); RB.paint.art('world/learner_wheel'); } }
+      b.morph = 0; b.form = bd.morph ? bd.morph.first : null; b.under = false; b.dug = 0; b.mausT = 3; b.sayT = 0; b.baitCd = 0; b.cheeseT = 0;
+      b.board = ''; b.boardOk = null; b.boardT = 0; b.boardN = 0; b.sinceDuel = 0;
       b.vx = max(P.vx, 4);
       boss = b; mgr.boss = b; bossState = 1;
       list.push(b);
       try { sim.finishLocked = true; } catch (e) { /* ignore */ }
+      // the intro scene starts inside 'bossStart' (story.js) and holds the ride; the boss card reads b.taunt in the same event
+      var sid = bossDef.type + '_intro', S = RB.story, fresh = false;
+      try { fresh = !!(GO[bossDef.type] && S && S.enabled && S.scenes && S.scenes[sid] && S.isSeen && !S.isSeen(sid)); } catch (e2) { fresh = false; }
+      if (fresh) b.taunt = GO[bossDef.type];
+      hearScenes(); lastScene = null;
       emit('enemySpawn', { enemy: b });
       emit('bossStart', { boss: b });
-      say(bd.taunt.start, true);
+      if (GO[bossDef.type] && scenePlaying() === sid) introWait = sid;
+      else { b.taunt = bd.taunt.start; say(bd.taunt.start, true); }
     }
 
     // ---------------------------------------------------------------- ground movement
@@ -1000,8 +1366,10 @@
       var z = {
         x: o.x, w: o.w || 2.2, h: o.h || 2.0, t: o.T, T: o.T, dmg: o.dmg || 0, src: o.src || 'enemy', owner: o.owner || null,
         kind: o.kind || 'blast', ix: o.ix || 0, iy: o.iy || 0, lob: o.lob || null, launched: false, needOwner: !!o.needOwner,
-        tangle: o.tangle || 0, fire: o.fire || 0, done: false, dead: false, gy: gy === null ? P.gy : gy, hole: gy === null, hit: false
+        tangle: o.tangle || 0, fire: o.fire || 0, done: false, dead: false, gy: gy === null ? P.gy : gy, hole: gy === null, hit: false,
+        lock: 0, feint: 0, early: 0, skin: null, bm: null, label: null, soft: false
       };
+      if (z.kind === 'safe' || z.kind === 'gateok') z.hole = true;      // nothing comes down here
       zones.push(z);
       return z;
     }
@@ -1012,7 +1380,7 @@
       else if (L.sky) { x0 = z.x + (L.drift || 0); y0 = z.gy + 15; }
       else if (o && !o.dead) { x0 = o.x + (L.ox || 0) * (o.boss ? 1 : o.dir); y0 = o.y + (L.oy || 1); }
       else { z.dead = true; return; }
-      var tt = max(0.05, z.t), g = L.g === undefined ? PG : L.g;
+      var tt = max(0.05, z.t - z.early), g = L.g === undefined ? PG : L.g;
       projectiles.push({
         kind: L.kind, from: 'enemy', x: x0, y: y0, vx: (z.x - x0) / tt, vy: (z.gy + (L.ty || 0.3) - y0) / tt + 0.5 * g * tt,
         g: g, life: tt, r: L.r || 0.3, zone: z, rot: 0, dmg: 0
@@ -1020,6 +1388,7 @@
     }
     function resolveZone(z) {
       z.done = true;
+      if (z.kind === 'safe' || z.kind === 'gateok') return;
       var o = z.owner;
       if (z.needOwner) {
         if (!o || o.dead || o.stun > 0 || abs(o.x + o.ldir * o.lreach - z.x) > 3) return;
@@ -1027,9 +1396,10 @@
       if (z.kind === 'lunge' && (!o || o.dead)) return;
       var gy = z.gy, inX = abs(P.x - z.x) < z.w / 2 + 0.45, hitNow = false;
       if (!P.dead && inX && P.h < z.h && !z.hole) {
-        var away = sgn(P.x - z.x);
-        hitNow = hurt(z.dmg, z.ix + (z.kind === 'blast' || z.kind === 'stone' || z.kind === 'slam' ? away * 1.6 : 0), z.iy, z.src, z.x, gy + 0.5);
+        var away = sgn(P.x - z.x), sh = z.soft ? st() : null;      // a wrong article never finishes the bike off
+        hitNow = hurt(sh ? min(z.dmg, max(0, num(sh.hp, 99) - 2) / max(0.1, dmgMul * BOSS_DMG * dBossDmgK)) : z.dmg, z.ix + (z.kind === 'blast' || z.kind === 'stone' || z.kind === 'slam' ? away * 1.6 : 0), z.iy, z.src, z.x, gy + 0.5);
         if (hitNow && z.tangle) tangle = z.tangle;
+        if (hitNow && z.kind === 'hook' && o && !o.dead && !tether) attachTether(o, 1);
       } else if (!P.dead) {
         var margin = abs(P.x - z.x) - (z.w / 2 + 0.45);
         if (margin < 1.0) emit('nearMiss', { enemy: o || { id: 'zone', type: z.src }, x: z.x, y: gy });
@@ -1045,6 +1415,7 @@
         case 'rock': boom(z.x, gy + 0.3, z.w * 0.55, 'dust'); scatter(z.x, gy + 0.3, 4, '#c9a15a', 7); break;
         case 'lightning': addBolt(z.x + 1.5, gy + 16, z.x, gy, '#e8fbff', 0.22); addBolt(z.x - 1, gy + 16, z.x, gy, '#9ff3ff', 0.22); boom(z.x, gy + 0.4, 1.3, 'spark'); break;
         case 'net': boom(z.x, gy + 0.3, 0.9, 'dust'); break;
+        case 'hook': if (o && !o.dead) addBolt(o.x - o.hw, o.y + 2.4, z.x, gy + 0.5, '#c9b48a', 0.3); boom(z.x, gy + 0.3, 0.9, 'dust'); scatter(z.x, gy + 0.3, 3, '#8a7a5a', 6); break;
         case 'skybolt':
           var bs = boltSrc(o, z);
           addBolt(bs[0], bs[1], z.x, gy, '#e8fbff', 0.24); addBolt(bs[0] + 0.4, bs[1], z.x + 0.2, gy, '#ffd34d', 0.2); boom(z.x, gy + 0.4, 1.3, 'spark'); sfx('thunder'); break;
@@ -1059,8 +1430,21 @@
         case 'echo': boom(z.x, gy + 0.5, 1.6, 'ring'); break;
         case 'spore':
           boom(z.x, gy + 1.2, 1.8, 'spore');
-          fires.push({ x: z.x, w: z.w * 0.85, gy: gy, t: 1.6, dur: 1.6, spore: true, src: o && o.boss ? o.type : 'spora', dmg: 3 });
+          fires.push({ x: z.x, w: z.w * 0.85, gy: gy, t: 0.28, dur: 0.28, spore: true, src: o && o.boss ? o.type : 'spora', dmg: 3 });
           break;
+        // world 4 update
+        case 'stew': boom(z.x, gy + 0.3, z.w * 0.45, 'stew'); scatter(z.x, gy + 0.3, 5, '#c8742a', 6); scatter(z.x, gy + 0.3, 3, '#e8e0d0', 6); break;
+        case 'twister': boom(z.x, gy + 0.5, 1.6, 'dust'); boom(z.x, gy + 2, 1.3, 'dust'); scatter(z.x, gy + 0.6, 5, '#d8b070', 9); break;
+        case 'beam': boom(z.x, gy + 0.4, z.w * 0.5, 'fire'); if (o && !o.dead && z.bm) addBolt(o.x + (z.bm.bx || 0), o.y + (z.bm.by || 3), z.x, gy, z.bm.bc || '#ffb347', 0.22); break;
+        case 'laser': boom(z.x, gy + 0.3, 0.8, 'spark'); boom(z.x - z.w * 0.3, gy + 0.2, 0.5, 'spark'); boom(z.x + z.w * 0.3, gy + 0.2, 0.5, 'spark'); break;
+        case 'blade': boom(z.x, gy + 0.6, 1.1, 'spark'); scatter(z.x, gy + 0.3, 3, '#ffd34d', 7); break;
+        case 'cone': boom(z.x, gy + 0.3, 0.7, 'dust'); scatter(z.x, gy + 0.3, 3, '#ff7a1a', 6); break;
+        case 'pen': boom(z.x, gy + 0.3, 0.6, 'spark'); scatter(z.x, gy + 0.3, 3, '#e0232a', 6); break;
+        case 'chalk': boom(z.x, gy + 0.5, z.w * 0.6, 'dust'); scatter(z.x, gy + 0.4, 4, '#f4f4ee', 6); break;
+        case 'spot': boom(z.x, gy + 0.4, z.w * 0.5, 'ring'); break;
+        case 'gate': case 'book': case 'parkbay':
+          boom(z.x, gy + 0.3, z.w * 0.5, 'dust'); scatter(z.x, gy + 0.3, 4, '#f2f2f2', 7);
+          emit('explode', { x: z.x, y: gy + 0.5, harmless: true, enemy: true, slam: true }); break;
         default: break;
       }
       if (hitNow && o && o.type === 'predone') { o.st = 'pass'; }
@@ -1071,7 +1455,12 @@
         if (z.dead) { zones.splice(i, 1); continue; }
         if (z.done) { z.t -= dt; if (z.t < -0.25) zones.splice(i, 1); continue; }
         z.t -= dt;
-        if (z.lob && !z.launched && z.t <= z.lob.dur) launchLob(z);
+        if (z.lock && z.t > z.lock && !P.dead) {            // a mark that follows the bike until it locks
+          z.x += clamp(pred(z.t) - z.x, -30 * dt, 30 * dt);
+          var hgy = ground(z.x, P.y + 4); z.hole = hgy === null; if (hgy !== null) z.gy = hgy;
+        }
+        if (z.feint && z.t <= z.feint) { z.dead = true; boom(z.x, z.gy + 0.4, 0.8, 'dust'); continue; }   // only a feint
+        if (z.lob && !z.launched && z.t <= z.lob.dur + z.early) launchLob(z);
         if (z.t <= 0 && !z.dead) resolveZone(z);
       }
     }
@@ -1085,7 +1474,7 @@
         var f = fires[i];
         f.t -= dt;
         if (f.t <= 0) { fires.splice(i, 1); continue; }
-        if (!P.dead && burnCd <= 0 && abs(P.x - f.x) < f.w / 2 + 0.3 && P.h < 1.2 && abs(P.gy - f.gy) < 2.5) {
+        if (!P.dead && burnCd <= 0 && f.dur - f.t > 0.3 && abs(P.x - f.x) < f.w / 2 + 0.3 && P.h < 1.2 && abs(P.gy - f.gy) < 2.5) {
           if (hurt(f.dmg || 3, 0, 0, f.src || 'fuoco', P.x, P.y - 0.3)) burnCd = 0.6;
         }
       }
@@ -1101,7 +1490,7 @@
       if (tether && tether.owner === e) dropTether(false);
       cancelPending(e);
       if ((e.type === 'talpa' || e.type === 'ragno') && e.lz) { e.lz.dead = true; e.lz = null; }
-      if (e.type === 'nembo') cancelZones(e);           // a cloud shot down: its bolts never come   // no eruption / drop without its maker
+      if (e.type === 'nembo' || e.type === 'drone' || e.type === 'cucu') cancelZones(e);           // a cloud shot down: its bolts never come   // no eruption / drop without its maker
       if (e.type === 'spora' && src !== 'self') {         // popped from afar: the cloud never comes
         if (e.lz) { e.lz.dead = true; e.lz = null; }
         boom(e.x, e.y, 0.9, 'spore');
@@ -1133,12 +1522,25 @@
     // of a stunned boss takes BOSS_STUN_MUL, and while it staggers into a new phase (and during its intro) it
     // takes nothing at all. One phase can never be skipped: damage stops at the next phase threshold.
     function bossMul(e, front) {
-      if (e.st === 'intro' || e.st === 'stagger') return 0;
-      if (e.st === 'stun') return BOSS_STUN_MUL;
-      return BOSS_ARMOR * (e.def.shield && front ? e.def.shield : 1);
+      if (e.st === 'intro' || e.st === 'stagger' || e.st === 'morph' || e.under) return 0;
+      var ck = e.counterT > 0 ? COUNTER_MUL : 1;           // a dodge moment answered: 2 s of open cover
+      ck *= guard(e, e.st === 'stun' || e.counterT > 0);
+      if (e.st === 'stun') return BOSS_STUN_MUL * ck;
+      return ck * BOSS_ARMOR * (e.def.shield && front ? e.def.shield : 1);
     }
     function shieldUp(e) { return e.type === 'scudiero' && !e.shieldOff && e.st !== 'open' && e.stun <= 0; }
-    function phaseFloor(e) { return e.phase < e.phases ? e.hpMax * (1 - e.phase / e.phases) : 0; }
+    // hp share where phase ph ends (def.cuts = own marks, otherwise even steps)
+    function phaseCut(e, ph) { return ph >= e.phases ? 0 : (e.def.cuts ? num(e.def.cuts[ph - 1], 0) : 1 - ph / e.phases); }
+    function phaseFloor(e) { return e.hpMax * phaseCut(e, e.phase); }
+    // def.pace = seconds each phase is meant to last: a bike that is far ahead of that hits thicker cover for a moment,
+    // so a strong weapon still shortens the fight but never skips a phase. Weak bikes never notice it.
+    function guard(e, open) {
+      var p = e.def.pace;
+      if (!p || e.risen) return 1;
+      var top = e.phase > 1 ? e.hpMax * phaseCut(e, e.phase - 1) : e.hpMax, fl = phaseFloor(e);
+      var ahead = (top - e.hp) / max(1, top - fl) - num(e.phT, 0) / num(p[min(e.phase, p.length) - 1], 12);
+      return ahead <= 0 ? 1 : max(open ? 0.3 : 0.12, 1 - ahead * (open ? 2.5 : 5));
+    }
     function damageEnemy(e, dmg, src, front) {
       if (!e || e.dead || !(dmg > 0)) return 0;
       if (hidden(e)) return 0;                           // a mole under the road cannot be hit
@@ -1163,11 +1565,12 @@
     }
     function checkPhase(b) {
       if (b.dead || b.hp <= 0) return;
-      var want = 1 + floor((1 - b.hp / b.hpMax) * b.phases + 1e-9);
+      var want = 1;
+      while (want < b.phases && b.hp <= b.hpMax * phaseCut(b, want) + 1e-6) want++;
       if (want > b.phases) want = b.phases;
       if (want <= b.phase) return;
-      b.phase = want;
-      cancelZones(b);
+      b.phase = want; b.phT = 0;
+      cancelZones(b); clearBossExtras(b);
       if (tether && tether.owner === b) dropTether(false);
       b.lz = null; b.atk = null; b.atkCount = 0; b.seq = 0; b.ballZ = null; b.grounded = false; b.stunSaid = 0;
       b.st = 'stagger'; b.tm = 1.6;
@@ -1180,7 +1583,8 @@
       summonTung(b);                                    // Ultra: every new phase, the boss calls Tung Tung Sahur
       var lines = b.def.taunt.phase;
       say(lines[min(lines.length - 1, b.phase - 2)], true);
-      pendingQuiz = 0.9;
+      pendingQuiz = 0.9; b.sinceDuel = 0;
+      if (b.def.morph && b.phase >= b.def.morph.from && b.form === b.def.morph.first) startMorph(b);
     }
     function summonTung(b) {
       if (!dTung || P.dead) return;
@@ -1196,7 +1600,7 @@
       b.risen = true;
       b.phases = (b.def.phases || 1) + 1; b.phase = b.phases;
       b.hp = b.hpMax * 0.45; b.flash = 0.3;
-      cancelZones(b);
+      cancelZones(b); clearBossExtras(b);
       if (tether && tether.owner === b) dropTether(false);
       b.lz = null; b.atk = null; b.atkCount = 0; b.seq = 0; b.ballZ = null; b.grounded = false; b.stunSaid = 0;
       b.st = 'stagger'; b.tm = 2.0;
@@ -1213,7 +1617,7 @@
     }
     function defeatBoss(b) {
       b.dead = true; b.hp = 0;
-      bossState = 2; boss = null; mgr.boss = null; mgr.kills++;
+      clearBossExtras(b); bossState = 2; boss = null; mgr.boss = null; mgr.kills++;
       cancelZones(b);
       if (tether) dropTether(false);
       gust = null; mgr.gust = null; pendingQuiz = -1;
@@ -1252,10 +1656,12 @@
       emit('enemyHit', { enemy: b, dmg: dmg, source: 'duello' });
       checkPhase(b);
       if (b.hp <= 0) killEnemy(b, 'duello');
+      else teacherQuiz(true);
       return dmg;
     }
     function blast(x, y, r, dmg, src) {
       boom(x, y, r, 'fire');
+      hitRollers(x, y, r, dmg);
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
         if (e.dead) continue;
@@ -1685,7 +2091,7 @@
     // Talpa (mole driller): digs along under the road (only a mound of earth shows), marks the spot ahead where it
     // will burst out, erupts there and sits dizzy on the surface for a moment (the moment to hit it), digs in again.
     // Underground it cannot be hit. Three eruptions, then it burrows away.
-    function hidden(e) { return e.type === 'talpa' && e.st !== 'up'; }
+    function hidden(e) { return (e.type === 'talpa' && e.st !== 'up') || e.under === true; }
     function aiTalpa(e, dt) {
       var td = e.def, dx = P.x - e.x;
       if (e.st === 'wait') {
@@ -2014,6 +2420,125 @@
       } else aiPredone(e, dt);
     }
 
+    // ---------------------------------------------------------------- world 4 "Malta nel Tempo": the clockwork toys
+    // Automa: a wind-up knight ahead of the bike; three marked lance charges, then the spring has run down and he stands still
+    function aiAutoma(e, dt) {
+      var td = e.def;
+      if (e.st === 'approach') {
+        e.dir = -1;
+        follow(e, P.x + 10 + e.slot * 3, dt, max(td.maxV, P.vx + 9), td.acc);
+        e.cd -= dt;
+        if (e.cd <= 0 && gate <= 0 && !P.dead && e.x > P.x + 4 && e.x < P.x + 17 && !e.jump) {
+          gate = GATE;
+          startLunge(e, 1.35 * telMul, 2.2, 13, 1.4, -1);
+          e.st = 'lunge';
+        }
+      } else if (e.st === 'lunge') {
+        if (!lungeSteer(e, dt)) follow(e, P.x + 9, dt, max(td.maxV, P.vx + 8), td.acc);
+        if (!e.lz) { e.spring -= 0.34; e.st = e.spring <= 0.01 ? 'flat' : 'pass'; e.tm = e.st === 'flat' ? 2.8 : 1.1; e.life = min(e.life, td.life - 4); }
+      } else if (e.st === 'pass') {                        // rolls out behind the bike, then gallops past it again
+        e.dir = 1; e.tm -= dt;
+        follow(e, e.tm > 0.6 ? P.x - 4 : P.x + 10, dt, max(td.maxV, P.vx + 10), td.acc * 1.3);
+        if ((e.tm <= 0 && e.x > P.x + 5) || e.tm < -5) { e.st = 'approach'; e.cd = (0.9 + rnd() * 0.7) * cdMul; }
+      } else if (e.st === 'flat') {                        // run down: trundles just ahead of the bike, wide open
+        e.dir = 1;
+        follow(e, P.x + 6, dt, max(14, P.vx + 3), 14);
+        e.tm -= dt;
+        if (e.tm <= 0) { e.spring = 1; e.st = 'approach'; e.cd = 1.2 * cdMul; }
+      }
+    }
+    // Bombarda: a fixed clockwork cannon; ticks faster and faster, then lobs its shots onto the marks
+    function aiBombarda(e, dt) {
+      var dx = P.x - e.x;
+      e.dir = dx < -1 ? -1 : 1;
+      if (e.recoil > 0) e.recoil -= dt;
+      if (e.st === 'wait') {
+        e.cd -= dt;
+        if (!P.dead && dx > -34 && dx < 12 && e.cd <= 0 && gate <= 0.3) { gate = max(gate, 0.7); e.st = 'aim'; e.tm = 0.7 * telMul; }
+      } else if (e.st === 'aim') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          e.st = 'wait'; e.cd = 3.7 * cdMul;
+          var Tz = 1.5 * telMul, n = D >= 7 ? 3 : 2, offs = [0, -3.3, 3.3];
+          if (abs(pred(Tz) - e.x) < 36) {
+            for (var k = 0; k < n; k++) addZone({ x: pred(Tz + k * 0.35) + offs[k], T: Tz + k * 0.35, w: 2.5, h: 2.4, dmg: 13, src: 'bombarda', owner: e, kind: 'blast', lob: { kind: 'cannonball', dur: 1.0, ox: 1.0, oy: 1.9, r: 0.34 } });
+            e.recoil = 0.45; boom(e.x + e.dir * 1.1, e.y + 1.9, 0.8, 'fire');
+          }
+        }
+      }
+    }
+    // Drone: hovers ahead, sweeps its light cone over the bike, then burns a marked strip of road with the laser
+    function aiDrone(e, dt) {
+      e.dir = -1;
+      flyTo(e, P.x + 6.5 + e.slot * 3.4 + sin(T * 0.9 + e.slot * 2) * 1.3, skyRef() + 5.6 + sin(T * 1.9 + e.slot) * 0.35, dt, 2.4);
+      skyFloor(e, 2.5);
+      e.angle = clamp((e.vx - P.vx) * 0.03, -0.3, 0.3);
+      if (e.beam > 0) e.beam -= dt;
+      if ((tailDone(e, dt) || e.shots >= 5 || e.age > 28) && e.st === 'hover' && !P.dead) { e.st = 'retreat'; return; }
+      e.cd -= dt;
+      if (e.st === 'scan') {
+        e.tm -= dt;
+        if (e.tm <= 0) {
+          var Tz = 1.25 * telMul;
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 3.4, h: 2.4, dmg: 12, src: 'drone', owner: e, kind: 'laser' });
+          e.st = 'fire'; e.shots++;
+        }
+      } else if (e.st === 'fire') {
+        var z = e.lz;
+        if (!z || z.done || z.dead) {
+          if (z && z.done) { e.beam = 0.25; e.bx = z.x; e.by = z.gy; e.bw = z.w * 0.5; }
+          e.lz = null; e.st = 'hover'; e.cd = (3.1 + rnd()) * cdMul;
+        }
+      } else if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 16) { gate = GATE; e.st = 'scan'; e.tm = 0.8 * telMul; }
+    }
+    // Robocameriere: one-wheeled waiter in front of the bike; serves plates of powdered stew onto the marks (sticky)
+    function aiRobocameriere(e, dt) {
+      var td = e.def;
+      e.dir = 1;
+      follow(e, P.x + 7.5 + e.slot * 3.2 + sin(T * 1.4 + e.slot * 2) * 1.0, dt, max(td.maxV, P.vx + 8), td.acc);
+      e.cd -= dt;
+      if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 18 && !e.jump) {
+        gate = GATE; e.cd = (3.7 + rnd()) * cdMul; e.throwT = 0.4;
+        var Tz = 1.3 * telMul, n = D >= 7 ? 3 : 2, offs = [0, -3, 3];
+        for (var k = 0; k < n; k++) addZone({ x: pred(Tz + k * 0.3) + offs[k], T: Tz + k * 0.3, w: 2.1, h: 1.9, dmg: 9, src: 'robocameriere', owner: e, kind: 'stew', tangle: 0.6, lob: { kind: 'plate', dur: 0.85, ox: -0.4, oy: 2.0, r: 0.3 } });
+      }
+    }
+    // Cucù: a cuckoo clock on little wings; on the "hour" the bird dives three times in a row, each time at a fresh mark
+    function aiCucu(e, dt) {
+      flyTo(e, P.x + 6 + e.slot * 3.2 + sin(T * 0.7 + e.slot * 2) * 1.4, skyRef() + 6.0 + sin(T * 1.5 + e.slot) * 0.4, dt, 2.2);
+      skyFloor(e, 2.6);
+      e.dir = -1; e.angle = sin(T * 2 + e.slot) * 0.06; tailDone(e, dt);
+      if (e.st === 'hover') {
+        if ((e.tailT > 8 || e.hours >= 4 || e.age > 32) && !P.dead) { e.st = 'retreat'; return; }
+        e.cd -= dt;
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x) < 15) { gate = GATE + 2.6; e.st = 'dive'; e.dives = 0; e.hours++; e.lz = null; sfx('cuckoo'); }
+      } else if (e.st === 'dive') {
+        if (!e.lz || e.lz.done || e.lz.dead) {
+          if (e.dives >= 3 || P.dead) { e.lz = null; e.st = 'hover'; e.cd = (3.4 + rnd()) * cdMul; return; }
+          var Tz = (e.dives ? max(1.8, 1.8 * telMul) : 1.2 * telMul);         // one dodge per dive
+          e.lz = addZone({ x: pred(Tz), T: Tz, w: 2.0, h: 2.3, dmg: 9, src: 'cucu', owner: e, kind: 'lunge', ix: -1, iy: 0.3 });
+          e.dives++;
+        }
+      }
+    }
+    // Paradosso: the rider's own echo out of another moment. Keeps to the bike's speed behind or ahead of it, then lunges
+    function aiParadosso(e, dt) {
+      var td = e.def, off = e.ahead ? 8 : -6.5;
+      if (e.st === 'approach') {
+        follow(e, P.x + off, dt, max(td.maxV, P.vx + 12), td.acc);
+        e.dir = e.ahead ? -1 : 1;
+        e.cd -= dt;
+        if (e.cd <= 0 && gate <= 0 && !P.dead && abs(e.x - P.x - off) < 3.5 && !e.jump) {
+          gate = GATE;
+          startLunge(e, 1.25 * telMul, 2.0, 13, 1.0, e.ahead ? -1 : 1);
+          e.st = 'lunge';
+        }
+      } else {
+        if (!lungeSteer(e, dt)) follow(e, P.x + off, dt, max(td.maxV, P.vx + 12), td.acc);
+        if (!e.lz) { e.st = 'approach'; e.ahead = !e.ahead; e.cd = (2.2 + rnd()) * cdMul; }
+      }
+    }
+
     // ---- boss helpers (world 3)
     var GLAD_POS = [[1.3, 0.15], [-1.5, 0.95], [-1.7, -0.75]];      // Fede (lead), Speranza, Carità
     function planesOf(b) { return b.type === 'boss_gladiatori' ? clamp(b.phases - b.phase + 1, 1, 3) : 1; }
@@ -2042,12 +2567,14 @@
         if (f.t >= f.dur) { skyFx.splice(i, 1); continue; }
         if (f.t < 0) continue;
         if (f.kind === 'fallplane') { f.vy -= 4 * dt; f.rot += f.w * dt; }
+        else if (f.kind === 'echo') { f.vx = P.dead ? 0 : P.vx; var eg = ground(f.x, f.gy + 2); if (eg !== null) { f.gy = eg; f.y = eg; } }
         else { f.vx += 1.5 * dt; f.vy += 1.0 * dt; f.rot = sin(f.t * 5) * 0.25 * max(0, 1 - f.t * 0.6); }
         f.x += f.vx * dt; f.y += f.vy * dt;
       }
     }
     function updateEnemy(e, dt) {
       var td = e.def;
+      if (e.slowT > 0) { e.slowT -= dt; dt *= 0.5; }        // hit by the Watchmaker's hands
       e.age += dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.contactCd > 0) e.contactCd -= dt;
@@ -2095,6 +2622,12 @@
         case 'arpionista': aiArpionista(e, dt); break;
         case 'torretta': aiTorretta(e, dt); break;
         case 'paracadutista': aiParacadutista(e, dt); break;
+        case 'automa': aiAutoma(e, dt); break;
+        case 'bombarda': aiBombarda(e, dt); break;
+        case 'drone': aiDrone(e, dt); break;
+        case 'robocameriere': aiRobocameriere(e, dt); break;
+        case 'cucu': aiCucu(e, dt); break;
+        case 'paradosso': aiParadosso(e, dt); break;
         default: break;
       }
       if (e.dead) return;
@@ -2108,13 +2641,16 @@
       if (!td.fly && !td.tower && !td.fixed && !e.air) {
         moveGround(e, dt);
         if (e.blocked && td.life) e.st = 'retreat';
-        if (e.type !== 'cavaliere' && e.type !== 'kamikaze' && e.type !== 'scudiero' && e.type !== 'talpa' && abs(e.vx) > 0.5) e.dir = 1;
+        if (e.type !== 'cavaliere' && e.type !== 'kamikaze' && e.type !== 'scudiero' && e.type !== 'talpa' && e.type !== 'automa' && e.type !== 'paradosso' && abs(e.vx) > 0.5) e.dir = 1;
       }
     }
 
     // ---------------------------------------------------------------- boss AI
-    function bossAttack(b, id) {
-      var tm = telMul, ph = min(b.phase, b.def.phases || b.phase), i, n, Tz, base, dur = 1.5;
+    // the warning time of a boss's attacks: the mode's, but never shorter than def.telMin (the two bonus bosses: always readable)
+    function telOf(b) { return max(telMul, num(b && b.def && b.def.telMin, 0)); }
+    // starts one attack, returns how long it lasts
+    function runAtk(b, id) {
+      var tm = telOf(b), ph = min(b.phase, b.def.phases || b.phase), i, n, Tz, base, dur = 1.5;
       switch (id) {
         // ---- Pescatore
         case 'net':
@@ -2135,9 +2671,9 @@
           }
           dur = Tz + 0.75; break;
         case 'rain':
-          n = 3 + ph; Tz = 1.15 * tm; base = pred(Tz + 0.3);
-          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 2.7 + (rnd() - 0.5) * 0.6, T: Tz + i * 0.22, w: 1.7, h: 2.6, dmg: 8, src: b.type, owner: b, kind: 'scrapfall', lob: { kind: 'scrapchunk', dur: 0.75, sky: true, drift: 3, g: 6, r: 0.4 } });
-          dur = Tz + n * 0.22 + 0.2; break;
+          n = 3 + ph; Tz = 1.5 * tm; base = pred(Tz + 0.2);
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 2.7 + (rnd() - 0.5) * 0.6, T: Tz + i * 0.13, w: 1.7, h: 2.6, dmg: 8, src: b.type, owner: b, kind: 'scrapfall', lob: { kind: 'scrapchunk', dur: 0.75, sky: true, drift: 3, g: 6, r: 0.4 } });
+          dur = Tz + n * 0.13 + 0.3; break;
         case 'magnet':
           Tz = 1.75 * tm;
           b.ballZ = addZone({ x: pred(Tz) + 3.6, T: Tz, w: 3.2, h: 2.5, dmg: 20, src: b.type, owner: b, kind: 'slam', iy: 3 });
@@ -2155,7 +2691,7 @@
         // ---- Strega della Tempesta
         case 'bombs':
           n = 2 + ph; Tz = 1.25 * tm; base = pred(Tz + 0.25);
-          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.0, T: Tz + i * 0.25, w: 2.4, h: 2.6, dmg: 13, src: b.type, owner: b, kind: 'blast', lob: { kind: 'bomb', dur: 0.85, ox: 0, oy: -1, r: 0.36 } });
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.0, T: Tz + i * 0.16, w: 2.4, h: 2.6, dmg: 13, src: b.type, owner: b, kind: 'blast', lob: { kind: 'bomb', dur: 0.85, ox: 0, oy: -1, r: 0.36 } });
           dur = Tz + n * 0.25 + 0.2; break;
         case 'gust':
           gust = { t: 0, tel: 1.0 * tm, dur: 1.0 * tm + 1.7, power: 6.5 + ph }; mgr.gust = gust;
@@ -2196,37 +2732,34 @@
           var offs = [0, 3.6, -3.6, 7];
           for (i = 0; i < n; i++) addZone({ x: base + offs[i], T: Tz + i * 0.3, w: 2.4, h: 2.5, dmg: 15, src: b.type, owner: b, kind: 'blast', lob: { kind: 'cannonball', dur: 0.9, ox: i % 2 ? 2.5 : -3.5, oy: 5.4, r: 0.36 } });
           dur = Tz + n * 0.3 + 0.2; break;
-        case 'molotov':
-          Tz = 1.3 * tm; base = pred(Tz);
-          for (i = 0; i < 3; i++) addZone({ x: base + (i - 1) * 3.5, T: Tz + i * 0.2, w: 2.2, h: 1.6, dmg: 8, src: b.type, owner: b, kind: 'fire', fire: 2.4, lob: { kind: 'molotov', dur: 0.9, ox: -5, oy: 4.4, r: 0.22 } });
-          dur = Tz + 0.6; break;
-        case 'flames':
-          Tz = 1.1 * tm; base = pred(Tz) - 4;
-          for (i = 0; i < 4; i++) addZone({ x: base + i * 4.4, T: Tz + i * 0.12, w: 2.1, h: 1.4, dmg: 8, src: b.type, owner: b, kind: 'fire', fire: 2.6, lob: { kind: 'molotov', dur: 0.8, ox: -6.5, oy: 2.2, r: 0.22 } });
-          dur = Tz + 0.6; break;
+        case 'molotov':                                  // one mark on the bike, the next two close the road behind it
+          Tz = 1.35 * tm; base = pred(Tz);
+          for (i = 0; i < 3; i++) addZone({ x: base - i * 3.5, T: Tz + i * 0.18, w: 2.2, h: 1.6, dmg: 8, src: b.type, owner: b, kind: 'fire', fire: i ? 1.1 : 0.28, lob: { kind: 'molotov', dur: 0.9, ox: -5, oy: 4.4, r: 0.22 } });
+          dur = Tz + 0.8; break;
+        case 'flames':                                   // a line of fire runs over the road, faster than the bike: one dodge
+          Tz = 1.25 * tm; base = pred(Tz) - 4;
+          for (i = 0; i < 4; i++) addZone({ x: base + i * 4.2, T: Tz + i * 0.12, w: 2.1, h: 1.4, dmg: 9, src: b.type, owner: b, kind: 'fire', fire: 0.18, lob: { kind: 'molotov', dur: 0.8, ox: -6.5, oy: 2.2, r: 0.22 } });
+          dur = Tz + 0.8; break;
         case 'harpoon':
-          b.aimT = 0.95 * tm;
+          b.aimT = 1.6 * tm;                             // the sight follows the bike, locks, then the harpoon flies: dodge it
+          var hz = addZone({ x: pred(b.aimT), T: b.aimT, w: 2.0, h: 2.6, dmg: 4, src: b.type, owner: b, kind: 'hook', ix: 1 });
+          hz.lock = 0.7 * tm;
           dur = b.aimT + 0.5; break;
         case 'escort':
           n = 0;
           for (i = 0; i < list.length; i++) if (!list[i].dead && !list[i].boss) n++;
           if (n < 3) { spawnEnemy('predone', P.x, 0); spawnEnemy('predone', P.x, 1); }
           dur = 0.8; break;
-        case 'mines':
-          for (i = 0; i < 2; i++) {
-            if (activeCount() >= maxActive) break;
-            var k = spawnEnemy('kamikaze', b.x - b.hw - 1.5 - i * 4, i);
-            k.st = 'roll';
-          }
-          dur = 0.9; break;
+        case 'mines':                                    // rolling sea mines, one after the other (they can be shot)
+          dur = runDef(b, { k: 'roller', T: 0.95, n: 2, gap: 1.95, rel: 7.5, r: 0.6, skin: 'mine', dmg: 14 }, ph); break;
         // ---- Treno Fantasma (world 2)
         case 'steam':                                    // the safety valves blow: jets of steam on the road
           n = ph >= 2 ? 3 : 2; Tz = 1.3 * tm; base = pred(Tz);
-          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.6, T: Tz + i * 0.22, w: 2.6, h: 2.8, dmg: 11, src: b.type, owner: b, kind: 'steam', iy: 1.5 });
-          b.steamT = Tz + n * 0.22; dur = Tz + n * 0.22 + 0.2; break;
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.6, T: Tz + i * 0.13, w: 2.6, h: 2.8, dmg: 11, src: b.type, owner: b, kind: 'steam', iy: 1.5 });
+          b.steamT = Tz + n * 0.13; dur = Tz + n * 0.13 + 0.2; break;
         case 'coal':                                     // the stoker shovels glowing coal over the tender
           n = 2 + ph; Tz = 1.25 * tm; base = pred(Tz + 0.2);
-          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.0 + (rnd() - 0.5) * 0.5, T: Tz + i * 0.24, w: 2.2, h: 2.4, dmg: 10, src: b.type, owner: b, kind: 'blast', lob: { kind: 'coal', dur: 0.9, ox: -b.hw + 1.4, oy: 3.6, r: 0.3 } });
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.0 + (rnd() - 0.5) * 0.5, T: Tz + i * 0.15, w: 2.2, h: 2.4, dmg: 10, src: b.type, owner: b, kind: 'blast', lob: { kind: 'coal', dur: 0.9, ox: -b.hw + 1.4, oy: 3.6, r: 0.3 } });
           b.shovelT = 0.6; dur = Tz + n * 0.24 + 0.2; break;
         case 'wagon':                                    // a runaway wagon rolls in from behind on the old rails
           Tz = 1.6 * tm; base = pred(Tz);
@@ -2255,7 +2788,7 @@
           b.singT = Tz + n * 0.27; dur = Tz + n * 0.27 + 0.1; break;
         case 'spores':                                   // rust spores rain down and hang in the air
           n = 2 + ph; Tz = 1.2 * tm; base = pred(Tz + 0.25);
-          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.2, T: Tz + i * 0.25, w: 2.4, h: 2.6, dmg: 9, src: b.type, owner: b, kind: 'spore', lob: { kind: 'sporeball', dur: 0.85, ox: 0, oy: -0.4, r: 0.36 } });
+          for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 3.2, T: Tz + i * 0.16, w: 2.4, h: 2.6, dmg: 7, src: b.type, owner: b, kind: 'spore', lob: { kind: 'sporeball', dur: 0.85, ox: 0, oy: -0.4, r: 0.36 } });
           dur = Tz + n * 0.25 + 0.2; break;
         case 'bats':                                     // calls her children: three rust bats
           n = 0;
@@ -2341,11 +2874,402 @@
           n = 5 + (D > 6 ? 1 : 0); Tz = 1.2 * tm; base = pred(Tz + 0.3);
           for (i = 0; i < n; i++) addZone({ x: base + (i - (n - 1) / 2) * 2.8 + (rnd() - 0.5) * 0.6, T: Tz + ((i * 2) % n) * 0.2, w: 1.9, h: 2.6, dmg: 12, src: b.type, owner: b, kind: 'scrapfall', lob: { kind: 'crate', dur: 0.8, sky: true, drift: -2, g: 8, r: 0.45 } });
           b.tiltT = Tz + n * 0.2 + 0.6; dur = Tz + n * 0.2 + 0.3; break;
-        default: dur = 0.5; break;
+        // ---- hand-written variants of the world 4 update
+        case 'feintjoust':                               // a false mark first, then the real charge with its full warning
+          var Tf = 1.15 * tm;
+          addZone({ x: pred(Tf), T: Tf, w: 2.5, h: 1.9, dmg: 18, src: b.type, owner: b, kind: 'slam' }).feint = 0.45;
+          later(Tf - 0.45, function () { startLunge(b, 1.15 * tm, 2.5, 18, 2.4, b.x > P.x ? -1 : 1, b.type); });
+          dur = Tf - 0.45 + 1.15 * tm + 0.5; break;
+        case 'bram':                                     // the Basilisco rams back at the bike
+          startLunge(b, 1.3 * tm, 3.0, 15, b.hw + 0.7, -1, b.type); b.stompT = 1.3 * tm;
+          dur = 1.3 * tm + 0.6; break;
+        case 'fullbrake':                                // Aaron: "Vollbremsung!" - the car brakes right in front of the bike
+          startLunge(b, 1.3 * tm, 2.6, 13, b.hw + 0.6, -1, b.type); b.brakeT = 1.3 * tm;
+          dur = 1.3 * tm + 0.6; break;
+        case 'bite':                                     // the mouse snaps at the mark; a miss shows the L plate on its back
+          startLunge(b, 1.3 * tm, 2.8, 15, b.hw + 0.7, -1, b.type);
+          var bz = b.lz;
+          later(1.3 * tm - 0.3, function () { b.biteT = 0.45; });
+          later(1.3 * tm + 0.05, function () { if (!bz.hit) { b.counterT = max(b.counterT, 1.8); emit('bossCounter', { boss: b, sec: 1.8 }); } });
+          dur = 1.3 * tm + 0.7; break;
+        case 'dig':                                      // digs in, follows the bike under the road and pops up at the mark
+          Tz = 2.0 * tm; b.digT = 0.6;
+          b.lz = addZone({ x: pred(Tz), T: Tz, w: 3.0, h: 2.6, dmg: 14, src: b.type, owner: b, kind: 'drill', iy: 2.5 });
+          b.lz.lock = 0.9 * tm; b.ldir = -1; b.lreach = 0; b.lT = 0.8 * tm;
+          boom(b.x, b.y + 0.4, 1.8, 'dust'); b.under = true;
+          later(Tz - 0.05, function () { b.under = false; b.digT = 0.6; b.contactCd = 1.4; });
+          dur = Tz + 0.9; break;
+        case 'articlegate': dur = articleGate(b, ph); break;
+        case 'tailwhip':                                 // the bare tail sweeps the road: jump the rings
+          later(max(0, ATK.tailwhip.T * tm - 0.2), function () { b.whipT = 0.6; });
+          dur = runDef(b, ATK.tailwhip, ph); break;
+        case 'echoboss': dur = callEcho(b, ph); break;
+        case 'echoboss2':
+          dur = callEcho(b, ph);
+          later(2.1, function () { callEcho(b, ph); });
+          dur = max(dur, 2.1) + 2.0; break;
+        case 'timepulse':                                // the clock runs slow, next time fast: everything hostile follows it
+          b.pulseT = 1.4; b.pulseN = (b.pulseN || 0) + 1;
+          var pk = b.pulseN % 2 ? 0.6 : 1.28;
+          later(0.7, function () { pace = pk; paceT = pk < 1 ? 4.6 : 3.4; boom(b.x, b.y + 6.6, 7, 'ring'); emit('timePulse', { k: pk, sec: paceT }); /* holds until the blow has landed */ });
+          // first the new time is felt, then one marked blow: a sight in slow time, the bells in fast time
+          later(pk < 1 ? 1.0 : 1.5, function () { runDef(b, single(ATK[pk < 1 ? 'glyphhunt' : 'chimes']), ph); });
+          dur = pk < 1 ? 1.0 + ATK.glyphhunt.T * tm + 0.4 : 1.5 + ATK.chimes.T * tm + 0.4; break;
+        case 'midnight':                                 // twelve strikes: the bells come down one after the other
+          var moff = [0, 4.6, -4.6, 4.6, -4.6], strike = function (k) {
+            return function () {
+              b.strikes = k + 1; sfx('chime');
+              zoneOf(b, ATK.chimes, pred(1.6 * tm) + moff[k % 5], 1.6 * tm);      // every fifth stroke is meant for the bike
+            };
+          };
+          b.strikes = 0; b.chimeT = 8.4;
+          for (i = 0; i < 12; i++) later(0.6 + i * 0.6, strike(i));
+          later(9.0, function () { b.strikes = 0; });
+          dur = 9.1; break;
+        default: dur = ATK[id] ? runDef(b, ATK[id], ph) : 0.5; break;
       }
+      return dur;
+    }
+    // ---------------------------------------------------------------- attack variants (data: ATK), see the table above
+    function pn(v, ph) { return typeof v === 'number' ? v : (v && v.length ? v[min(ph, v.length) - 1] : 1); }
+    function later(delay, fn) { queue.push({ t: delay, f: fn }); }      // hostile time; forgotten at a phase change
+    function updateQueue(dt) {
+      for (var i = 0; i < queue.length; i++) {
+        var q = queue[i];
+        q.t -= dt;
+        if (q.t <= 0) { queue.splice(i, 1); i--; if (!P.dead) q.f(); if (!boss) { queue.length = 0; return; } }
+      }
+    }
+    function zoneOf(b, d, x, T) {
+      return addZone({ x: x, T: T, w: d.w, h: d.h, dmg: d.dmg, src: b.type, owner: b, kind: d.kind, ix: d.ix, iy: d.iy, tangle: d.tangle, fire: d.fire, lob: d.lob || null });
+    }
+    function runDef(b, d, ph, org) {
+      var tm = telOf(b), n = pn(d.n === undefined ? 1 : d.n, ph), Tz = d.T * tm, gap = d.gap || 0, i, k, z, base, o = org || b, dur = 1.2;
+      var nose = org ? org.x - 1.5 : b.x - (b.def.fly ? 1 : b.hw);
+      switch (d.k) {
+        case 'volley':
+          base = pred(Tz + gap * (n - 1) * 0.4);
+          for (i = 0; i < n; i++) {
+            k = d.ord === 'lr' ? i - (n - 1) / 2 : (d.ord === 'rl' ? (n - 1) / 2 - i : (i % 2 ? 1 : -1) * ceil(i / 2));
+            z = zoneOf(b, d, base + k * d.sp, Tz + i * gap); z.bm = d;
+          }
+          dur = Tz + n * gap + 0.2; break;
+        case 'wall':
+          base = pred(Tz); k = floor((n - 1) / 2) + (rnd() < 0.5 ? 1 : (n % 2 ? -1 : 0));
+          for (i = 0; i < n; i++) if (i !== k) zoneOf(b, d, base + (i - (n - 1) / 2) * d.sp, Tz);
+          addZone({ x: base + (k - (n - 1) / 2) * d.sp, T: Tz, w: d.sp * 2 - d.w - 0.9, h: 0.01, dmg: 0, src: b.type, owner: b, kind: 'safe' });
+          dur = Tz + 0.35; break;
+        case 'mines':
+          var fu = d.fuse * tm;
+          base = pred(Tz + fu);
+          for (i = 0; i < n; i++) {
+            z = zoneOf(b, d, base + (i - (n - 1) / 2) * d.sp, Tz + fu + i * gap);
+            z.early = fu; z.skin = d.skin; z.lob = { kind: d.lob.kind, dur: Tz * 0.8, ox: d.lob.ox, oy: d.lob.oy, r: d.lob.r };
+          }
+          dur = Tz + fu + n * gap; break;
+        case 'feint':
+          var Ta = d.Ta * tm, Tb = max(d.T * tm, 0.7), cut = 0.45;
+          z = zoneOf(b, d, pred(Ta), Ta); z.lob = null; z.feint = cut;
+          if (d.ball) b.ballZ = z;
+          later(Ta - cut, function () { var z2 = zoneOf(b, d, pred(Tb), Tb); if (d.ball) b.ballZ = z2; });
+          dur = Ta - cut + Tb + 0.45; break;
+        case 'homing':
+          for (i = 0; i < n; i++) {
+            z = zoneOf(b, d, pred(Tz + i * gap), Tz + i * gap);
+            z.lock = max(d.lock * tm, d.lob ? d.lob.dur + 0.03 : 0.5); z.bm = d;
+          }
+          dur = Tz + (n - 1) * gap + 0.25; break;
+        case 'roller':
+          for (i = 0; i < n; i++) rollers.push({ x: nose, y: o.y, own: o, off: nose - o.x, vx: 0, r: d.r, skin: d.skin, dmg: d.dmg, rel: d.rel, src: b.type, wait: Tz + i * gap, T: Tz, t: 0, rot: 0, hp: 24 * hpMul, done: false, dead: false });
+          dur = Tz + (n - 1) * gap + 0.9; break;
+        case 'wave':
+          base = pred(Tz) + (nose - P.x) - 1;                  // where its nose will be when the first ring starts
+          for (i = 0; i < n; i++) zoneOf(b, d, base - i * d.step, Tz + i * gap);
+          dur = Tz + n * gap + 0.1;
+          if (d.back) {
+            later(n * gap + 1.8, function () { runDef(b, { k: 'volley', ord: 'lr', T: d.bT || d.T, n: n - 1, sp: d.bsp || d.step - 0.5, gap: gap * 0.6, w: d.bw || d.w, h: d.h, dmg: d.dmg, kind: d.kind, iy: d.iy, fire: d.fire }, ph); });
+            dur = n * gap + 1.8 + Tz + (n - 1) * gap + 0.1;
+          }
+          break;
+        case 'summon':
+          k = 0;
+          for (i = 0; i < list.length; i++) if (!list[i].dead && list[i].type === d.type) k++;
+          for (i = 0; i < n - k; i++) {
+            if (activeCount() >= maxActive) break;
+            var su = spawnEnemy(d.type, b.x - b.hw - 1 - i * 2.5, i);
+            if (d.up) su.y = b.y + d.up;
+            su.cd = 1.0 + i * 0.9;
+          }
+          dur = d.dur || 1; break;
+        case 'combo':
+          i = d.one ? runDef(b, single(ATK[d.a]), ph) : runAtk(b, d.a);   // one: a single roller, so the second half keeps its distance
+          later(d.dt, function () { runAtk(b, d.b); });
+          dur = max(i, d.dt + atkLen(d.b, ph)); break;
+        default: break;
+      }
+      if (d.fl) b[d.fl] = max(b[d.fl] || 0, d.k === 'roller' ? Tz : (d.k === 'summon' ? 0.9 : dur - 0.2));
+      return dur;
+    }
+    function single(d) { var o = {}, k; for (k in d) o[k] = d[k]; o.n = 1; return o; }
+    // how long the second half of a combo lasts (an estimate is enough: the boss only has to wait for it)
+    function atkLen(id, ph) {
+      var d = ATK[id], n;
+      if (d) { n = pn(d.n === undefined ? 1 : d.n, ph); return d.T * telMul + n * (d.gap || 0) + 0.3; }
+      return 1.3 * telMul + 1.0;
+    }
+    function callEcho(b, ph) {
+      var ec = ECHOES[(b.echoN || 0) % ECHOES.length];
+      b.echoN = (b.echoN || 0) + 1; b.callT = 0.9;
+      var gh = { kind: 'echo', type: ec.type, s: ec.s, x: P.x + 9.5, y: P.gy, gy: P.gy, vx: P.vx, vy: 0, t: 0, dur: 9 };
+      skyFx.push(gh);
+      var du = runDef(b, ec.d, ph, gh);
+      gh.dur = (ec.d.k === 'roller' ? ec.d.T * telMul + ec.d.gap * ec.d.n : du) + 0.6;
+      boom(gh.x, gh.gy + 2, 2.4, 'ring');
+      return du;
+    }
+    // shuffled bag per phase: every attack of the phase comes up, never the same one twice in a row
+    function chooseAtk(b) {
+      var ph = min(b.phase, b.def.phases || b.phase), pool = b.def.attacks[ph - 1], i, k;
+      if (!b.bag || b.bagPh !== ph || !b.bag.length) {
+        b.bagPh = ph; b.bag = pool.slice();
+        for (i = b.bag.length - 1; i > 0; i--) { k = floor(rnd() * (i + 1)) % (i + 1); var tmp = b.bag[i]; b.bag[i] = b.bag[k]; b.bag[k] = tmp; }
+      }
+      for (k = b.bag.length - 1; k > 0 && b.bag[k] === b.lastAtk; k--) { /* next one */ }
+      if (b.bag[k] === b.lastAtk && pool.length > 1) {      // only the last one is left in the bag: take another
+        do { i = floor(rnd() * pool.length) % pool.length; } while (pool[i] === b.lastAtk);
+        b.nextId = pool[i];
+      } else b.nextId = b.bag.splice(k, 1)[0];
+    }
+    function bossAttack(b, id) {
+      var dur = runAtk(b, id);
+      b.lastAtk = id; b.nextId = null; b.sinceSig++; b.sigWait = 0;
       b.atk = { id: id, t: 0, dur: dur };
       b.st = 'atk';
+      emit('bossAttack', { boss: b, id: id });
     }
+
+    // ---------------------------------------------------------------- dodge moments ("SCHIVA!")
+    // One big blow that follows the bike: only the dodge's i-frames answer it. 0 = not due, 1 = go, 2 = due, but wait
+    // (dodge cooling down, bike in the air / just hit / in a net or on a rope, a word duel about to open).
+    function sigReady(b) {
+      var s = st(), d = s && s.dodge;
+      if (!b.def.sig || !d || typeof sim.dodgeHit !== 'function' || sigCd > 0 || b.sinceSig < 2 || b.phase < (b.def.sigFrom || 1)) return 0;
+      if (!d.ready || pendingQuiz >= 0 || invuln > 0 || tether || tangle > 0 || gust || P.h > 2.5 || rollers.length || P.vx < -1) return 2;
+      for (var i = 0; i < zones.length; i++) if (!zones[i].done && !zones[i].dead && zones[i].dmg > 0 && abs(pred(zones[i].t) - zones[i].x) < 5) return 2;
+      return 1;
+    }
+    function startSig(b) {
+      var id = b.def.sig, mode = mgr.mode, soft = mode === 'facile' || mode === 'normale';
+      var T0 = clamp(1.3 * telMul, soft ? 0.95 : 0.75, 1.3) * max(1, hk);
+      sigCd = mode === 'ultra' ? 5 : num(b.def.sigGap, 7);
+      b.sinceSig = 0; b.sigWait = 0; b.nextId = null;
+      b.sig = { id: id, t: T0, T: T0, now: false, rec: 0, press: 9, act: false, grace: 0.1, fx: SIG[id], x0: b.x - (b.def.fly ? 0 : b.hw), y0: b.y + (b.y0 + b.y1) * 0.55, z: null };
+      b.atk = { id: id, t: 0, dur: T0 + 0.5, sig: true };
+      b.st = 'atk';
+      gate = max(gate, T0 + 0.6);                          // the gang holds its fire meanwhile
+      if (b.sig.fx.fx === 'ram' || b.sig.fx.fx === 'dive') {
+        b.lz = b.sig.z = { x: pred(T0), gy: P.gy, t: T0, T: T0, done: false, dead: false, kind: 'sig', h: 2 };
+        b.ldir = b.x > P.x ? -1 : 1; b.lreach = 0; b.lT = min(0.62, T0 * 0.5); b.sx = b.x; b.sy = b.y;
+      }
+      mgr.dodgeCue = { t: T0 / hk, attack: id, T: T0 / hk, boss: b.type };      // t counts down in real seconds
+      emit('dodgeCue', { phase: 'warn', boss: b, t: T0 / hk, lead: SIG_NOW, attack: id });
+    }
+    function endSig(b, ok, perfect, cancelled) {
+      var s = b.sig;
+      if (!s) return;
+      b.sig = null; mgr.dodgeCue = null;
+      if (s.z) s.z.done = true;
+      var ev = { phase: 'end', ok: !!ok, perfect: !!perfect, boss: b, attack: s.id, window: COUNTER_T };
+      if (cancelled) ev.cancelled = true;
+      emit('dodgeCue', ev);
+    }
+    function updateSig(b, dt, rdt) {
+      var s = b.sig, sst = st(), d = sst && sst.dodge;
+      if (!s) return;
+      if (P.dead) { endSig(b, false, false, true); return; }
+      s.t -= dt;
+      var left = s.t / hk;
+      if (s.z) { s.z.t = max(s.t, 0); s.z.x = P.x + P.vx * max(0, left); s.z.gy = P.gy; }
+      if (mgr.dodgeCue) mgr.dodgeCue.t = max(0, left);
+      if (!s.now && left <= SIG_NOW) {
+        s.now = true;
+        if (s.fx.fx === 'bite') b.biteT = 0.45;
+        emit('dodgeCue', { phase: 'now', boss: b, t: max(0, left), attack: s.id });
+      }
+      if (d && d.active) { if (!s.act) s.press = left; s.act = true; s.rec = 0.1; } else { s.act = false; s.rec -= rdt; }
+      if (s.t > 0) return;
+      var fury = furyOn(), ok = fury || s.act || s.rec > 0;
+      if (!ok && s.grace > 0) { s.grace -= rdt; return; }  // a press a blink too late still counts
+      if (ok) {
+        if (d && d.active) sim.dodgeHit(b.type, P.x, P.y + 0.3);   // the dodge's own reward (perfect dodge, boost)
+        invuln = max(invuln, 0.3);
+        b.counterT = COUNTER_T;
+        emit('bossCounter', { boss: b, sec: COUNTER_T });
+      } else { sigHurt(b); sigCd = max(sigCd, mgr.mode === 'ultra' ? 6 : 12); }   // a missed one buys a longer pause
+      sigImpactFx(b, s, ok);
+      endSig(b, ok, ok && !fury && s.press <= 0.22, false);
+    }
+    // a missed dodge moment: a share of hpMax, only half of the armour counts, never from full to zero
+    function sigHurt(b) {
+      var s = st(), hm = num(s.hpMax, 100), ar = clamp(num(s.armorReduce, 0), 0, 0.9), fr = SIG_DMG[mgr.mode] || SIG_DMG.normale;
+      var raw = hm * fr * (1 - ar * 0.5) / (1 - ar);
+      // on facile / normale a missed moment never finishes the bike: it takes at most 60 % of what is left
+      if (mgr.mode === 'facile' || mgr.mode === 'normale') raw = min(raw, max(0, num(s.hp, hm)) * 0.6 / (1 - ar));
+      invuln = BOSS_IFRAME;
+      if (typeof sim.hit === 'function') sim.hit(P.x, P.y + 0.15, 0, 0, raw, b.type);
+      push(-min(4, max(0, P.vx) * 0.4), 2);
+      emit('playerHit', { dmg: raw * (1 - ar), source: b.type, x: P.x, y: P.y + 0.3, sig: true });
+      say(pick(TAUNTS.hit));
+    }
+    function sigImpactFx(b, s, ok) {
+      var f = s.fx.fx, x = P.x, y = P.gy;
+      if (f === 'drop') { boom(x, y + 0.3, 2.6, 'dust'); scatter(x, y + 0.3, 7, '#b98a4a', 9); }
+      else if (f === 'bolt') { for (var i = -1; i < 2; i++) addBolt(x + 2 + i, y + 17, x + i * 0.5, y, i ? s.fx.col : '#ffffff', 0.32); boom(x, y + 0.4, 2, 'spark'); }
+      else if (f === 'beam') { boom(x, y + 0.5, 2.0, 'fire'); boom(x + 1.6, y + 0.4, 1.2, 'spark'); }
+      else if (f === 'wave') { boom(x, y + 0.5, 2.6, 'ring'); boom(x - 0.6, y + 0.3, 1.6, 'dust'); }
+      else boom(x, y + 0.6, 1.6, 'spark');
+      emit('explode', { x: x, y: y + 0.5, harmless: ok, enemy: true, big: true, slam: true });
+    }
+    // everything a boss has going besides its zones: called at a phase change, when it rises again and when it falls
+    function clearBossExtras(b) {
+      endSig(b, false, false, true);
+      queue.length = 0;
+      for (var i = 0; i < rollers.length; i++) { rollers[i].dead = true; boom(rollers[i].x, rollers[i].y + rollers[i].r, 0.8, 'dust'); }
+      for (i = 0; i < skyFx.length; i++) if (skyFx[i].kind === 'echo') skyFx[i].dur = min(skyFx[i].dur, skyFx[i].t + 0.3);
+      if (pace !== 1) emit('timePulse', { k: 1, sec: 0 });
+      pace = 1; paceT = 0;
+      b.counterT = 0; b.strikes = 0; b.nextId = null; b.bag = null; b.under = false;
+      for (i = 0; i < TIMERS.length; i++) b[TIMERS[i]] = 0;
+    }
+
+    // ---------------------------------------------------------------- rolling obstacles
+    function breakRoller(r, shot) {
+      r.dead = true;
+      boom(r.x, r.y + r.r, r.r * 1.6, r.skin === 'keg' ? 'fire' : 'dust');
+      scatter(r.x, r.y + r.r, 5, r.skin === 'boulder' ? '#b98f45' : (r.skin === 'skull' ? '#e9dcc0' : (r.skin === 'cheese' ? '#f2c230' : '#6a4a30')), 7);
+      if (shot) emit('explode', { x: r.x, y: r.y + r.r, harmless: true, enemy: false });
+      if (r.skin === 'cheese' && !r.struck) cheeseBait(r.x, r.y);
+    }
+    function hitRoller(r, dmg) { r.hp -= dmg; r.flash = 0.1; if (r.hp <= 0) breakRoller(r, true); }
+    function hitRollers(x, y, rad, dmg) {
+      for (var i = 0; i < rollers.length; i++) {
+        var r = rollers[i], dx = r.x - x, dy = r.y + r.r - y;
+        if (!r.dead && dx * dx + dy * dy < (rad + r.r) * (rad + r.r)) hitRoller(r, dmg);
+      }
+    }
+    function updateRollers(dt) {
+      for (var i = rollers.length - 1; i >= 0; i--) {
+        var r = rollers[i], gy;
+        if (r.dead) { rollers.splice(i, 1); continue; }
+        if (r.flash > 0) r.flash -= dt;
+        if (r.wait > 0) {                                  // wound up at its owner's nose: the arrow on the road shows it
+          r.wait -= dt;
+          if (!r.own || r.own.dead) { r.dead = true; continue; }
+          r.x = r.own.x + r.off; gy = ground(r.x, r.own.y + 1.5); if (gy !== null) r.y = gy;
+          if (r.wait <= 0) { r.vx = P.vx / hk - r.rel; boom(r.x, r.y + 0.3, 0.9, 'dust'); }
+          continue;
+        }
+        r.t += dt;
+        var side = r.x - P.x;
+        r.x += r.vx * dt; r.rot += r.rel * dt / r.r;
+        gy = ground(r.x, r.y + 1.2);
+        if (gy === null || gy > r.y + 1.6) { breakRoller(r); continue; }
+        r.y += clamp(gy - r.y, -9 * dt, 14 * dt);
+        if (P.dead) { if (r.t > 5) r.dead = true; continue; }
+        var now = r.x - P.x, reach = r.r + 0.55;
+        if (!r.done && (abs(now) < reach || (side > 0) !== (now > 0)) && P.y - 0.5 < r.y + r.r * 1.7) {
+          r.done = true;                                   // one chance per obstacle: hit, or passed through in the dodge
+          if (hurt(r.dmg, -2.5, 2.2, r.src, r.x, r.y + r.r)) { r.struck = true; breakRoller(r); continue; }
+        }
+        if (!r.done && now < -reach) { r.done = true; emit('nearMiss', { enemy: { id: 'roller', type: r.src }, x: r.x, y: r.y }); }
+        if (r.t > 3.6 || now < -16 || now > 40) breakRoller(r);
+      }
+    }
+
+    // ---------------------------------------------------------------- the bonus bosses change their form (def.morph)
+    // Aaron turns into a giant mouse, Francesco grows out of flying exam papers. The morph runs in REAL time: core stops
+    // the ride for the camera and counts those seconds in mgr.cineT. Nobody can hurt anybody meanwhile; the duel opens afterwards.
+    function startMorph(b) {
+      b.st = 'morph'; b.form = 'morph'; b.tm = 9; b.morphT = 0; b.morph = 0; pendingQuiz = -1;
+      for (var i = 0; i < projectiles.length; i++) if (projectiles[i].from === 'enemy') projectiles[i].life = 0;
+      fires.length = 0;
+      for (i = fx.length - 1; i >= 0; i--) if (fx[i].kind === 'fire') fx.splice(i, 1);
+      b.burn = 0;
+      emit('bossMorph', { boss: b.type, x: b.x, y: b.y, t: b.def.morph.t });
+    }
+    function updateMorph(b) {
+      var m = b.def.morph;
+      b.morphT += realDt; b.morph = clamp(b.morphT / m.t, 0, 1);
+      invuln = max(invuln, 0.5); gate = max(gate, 0.8);
+      if (b.morph < 1) return;
+      b.form = m.form; b.hw = m.hw; b.y1 = m.y1; b.offset = m.offset;
+      b.st = 'stagger'; b.tm = 0.6; pendingQuiz = 0.4;
+      boom(b.x, b.y + 3, 3.4, 'ring'); boom(b.x, b.y + 0.4, 2.6, 'dust'); scatter(b.x, b.y + 1.5, 10, '#d8d4c8', 10);
+      if (b.type === 'boss_aaron') mausen(b, true);
+    }
+    // "Ich will mausen!": always in German, whatever language is learned (mausen = to pinch cheese), with a help line
+    function mausen(b, force) {
+      if (!force && b.mausT > 0) return;
+      var loud = b.form === 'maus';
+      b.mausT = 8.5 + rnd() * 3; b.sayT = 2.6;
+      emit('catchphrase', { boss: b, text: MAUSEN.de, lang: 'de', help: { it: MAUSEN.it, es: MAUSEN.es }, loud: loud, x: b.x, y: b.y + b.y1 });
+      try {
+        var sv = RB.save && RB.save.settings;
+        if (sv && sv.tts && sv.sound !== false && RB.italian && RB.italian.speak) RB.italian.speak(MAUSEN.de, loud ? 0.7 : 0.9, { lang: 'de' });
+      } catch (eS) { /* no voice */ }
+    }
+    // a cheese wheel that breaks open on the road (shot, or rolled past the bike) distracts him for 2 s
+    function cheeseBait() {
+      var b = boss;
+      if (!b || b.type !== 'boss_aaron' || b.form !== 'maus' || b.baitCd > 0 || b.sig || b.under || P.dead || (b.st !== 'idle' && b.st !== 'atk')) return;
+      b.baitCd = 14; b.cheeseT = 2;
+      forceStun(b, 2);
+      say(b.def.taunt.cheese, true);
+    }
+    // ---------------------------------------------------------------- Francesco: the article gates
+    // Three marked lanes in a row, each with an article; the board shows a noun. The lane with the right article is safe,
+    // the other two slam. Brake or speed up to stand in the right one. It hurts, but it never finishes the bike off.
+    function articleGate(b, ph) {
+      var L = learnLang(), pool = FRA.nouns[L], mode = mgr.mode, i, k, x, z;
+      var Tz = max(mode === 'facile' ? 3.4 : 2.6, 2.9 * telMul) * max(1, hk), sp = 4.3, base = pred(Tz);
+      for (i = -1; i < 2; i++) if (ground(base + i * sp, P.y + 4) === null) return runAtk(b, 'redpens');      // no room here
+      do { k = floor(rnd() * pool.length) % pool.length; } while (k === b.lastNoun);
+      b.lastNoun = k;
+      var row = pool[k].split('|'), cut = row[0].indexOf(' '), art = row[0].slice(0, cut), noun = row[0].slice(cut + 1);
+      var arts = FRA.arts[L].slice(), help = {}, off = floor(rnd() * 3) % 3;
+      help[FRA.help[L][0]] = row[1]; help[FRA.help[L][1]] = row[2];
+      for (i = 0; i < off; i++) arts.push(arts.shift());
+      if (rnd() < 0.5) arts.reverse();
+      for (i = 0; i < 3; i++) {
+        x = base + (i - 1) * sp;
+        z = addZone({ x: x, T: Tz, w: sp - 0.9, h: 40, dmg: arts[i] === art ? 0 : 9, src: b.type, owner: b, kind: arts[i] === art ? 'gateok' : 'gate', iy: 2 });
+        z.label = arts[i]; z.soft = true;
+      }
+      b.gateX = base + (arts.indexOf(art) - 1) * sp; b.gateY = ground(b.gateX, P.y + 4);
+      b.board = '… ' + noun; b.boardOk = null; b.boardT = Tz + 2; b.quizT = Tz;
+      emit('articleGate', { boss: b, phase: 'start', noun: noun, article: art, articles: arts, lang: L, help: help, t: Tz / hk });
+      later(Tz + 0.02, function () {
+        var ok = true;
+        for (var j = 0; j < 3; j++) if (arts[j] !== art && abs(P.x - (base + (j - 1) * sp)) < (sp - 0.9) / 2 + 0.45) ok = false;
+        b.board = row[0]; b.boardOk = ok; b.boardT = 1.9;
+        emit('articleGate', { boss: b, phase: 'end', ok: ok, noun: noun, article: art, full: row[0], lang: L, help: help });
+      });
+      return Tz + 0.7;
+    }
+    // a word duel answered during the fight: right = he drops the red pen, wrong = only a big red mark on the board
+    function teacherQuiz(ok) {
+      var b = boss;
+      if (!b || b.dead || b.type !== 'boss_francesco' || P.dead) return;
+      if (!ok) { b.board = '✗'; b.boardOk = false; b.boardT = 1.8; return; }
+      if ((b.st !== 'idle' && b.st !== 'atk') || b.sig) return;
+      forceStun(b, 2.2); say(b.def.taunt.good, true);
+    }
+    function forceStun(b, sec) {
+      cancelZones(b); queue.length = 0; b.lz = null; b.atk = null; b.atkCount = 0; b.jump = null;
+      b.st = 'stun'; b.tm = sec;
+      emit('bossStun', { boss: b, on: true });
+    }
+
     function bossAtkTick(b, dt) {
       var a = b.atk;
       a.t += dt;
@@ -2354,10 +3278,8 @@
       if (a.id === 'harpoon' && b.aimT > 0) {
         b.aimT -= dt;
         if (b.aimT <= 0) {
-          var dist = b.x - b.hw - P.x;
+          b.aimT = 0;
           emit('shot', { weapon: 'enemy_harpoon', enemy: true, x: b.x - b.hw, y: b.y + 2.4 });
-          if (!P.dead && !tether && dist > 1 && dist < 24 && P.h < 2.6) { if (hurt(4, 1, 0, b.type, P.x + 0.6, P.y + 0.2)) attachTether(b, 1); }
-          else if (!P.dead) emit('nearMiss', { enemy: b, x: P.x, y: P.y });
         }
       }
     }
@@ -2374,6 +3296,7 @@
     function updateBoss(b, dt) {
       var bd = b.def, x1 = bossDef ? bossDef.x1 : 1e9, ph = min(b.phase, bd.phases || b.phase), xEnd = x1 - bd.hw - 1.2;
       b.age += dt;
+      if (b.st !== 'intro' && b.st !== 'stagger' && b.st !== 'morph') b.phT = num(b.phT, 0) + dt / hk;
       if (b.flash > 0) b.flash -= dt;
       if (b.contactCd > 0) b.contactCd -= dt;
       if (b.stoneT > 0) { b.stoneT -= dt; if (b.stoneT <= 0) b.hasStone = true; }
@@ -2390,6 +3313,28 @@
       if (b.pulseT > 0) b.pulseT -= dt;
       if (b.tiltT > 0) b.tiltT -= dt;
       if (b.strafeT > 0) b.strafeT -= dt;
+      for (var tk = 0; tk < TIMERS.length; tk++) if (b[TIMERS[tk]] > 0) b[TIMERS[tk]] -= dt;
+      var rdt = dt / hk;                                    // the player's own time
+      b.poseT += realDt;                                    // real seconds since the entrance (camera moments included)
+      if (b.counterT > 0) b.counterT -= rdt;
+      if (paceT > 0) { paceT -= rdt; if (paceT <= 0) { pace = 1; emit('timePulse', { k: 1, sec: 0 }); } }
+      b.pace = pace;
+      if (b.type === 'boss_orologiaio') { b.handA += dt * (b.sweepT > 0 ? 9 : (b.strikes > 0 ? 3 : 0.7)); b.handB += dt * 0.12; }
+      if (b.type === 'boss_basilisco') b.spring += ((b.st === 'stun' ? 0 : 1 - min(1, b.atkCount / (bd.stunAfter[ph - 1] + 0.5))) - b.spring) * min(1, 3 * dt);
+      if (b.type === 'boss_aaron') {
+        if (b.sayT > 0) b.sayT -= realDt;
+        if (b.mausT > 0) b.mausT -= rdt;
+        if (b.baitCd > 0) b.baitCd -= rdt;
+        b.dug = clamp(b.dug + (b.under ? 2.2 : -3) * dt, 0, 1);
+        if (b.st === 'idle' && !P.dead) mausen(b);
+      }
+      if (b.type === 'boss_francesco' && b.boardT <= 0) {     // between two gates: a false friend of the language he teaches
+        var fb = FRA.board[learnLang()];
+        b.board = fb[b.boardN++ % fb.length]; b.boardOk = null; b.boardT = 5;
+      }
+      updateQueue(dt);
+      if (b.dead) return;
+      if (b.st === 'morph') updateMorph(b);
       if (b.burn > 0) { b.burn -= dt; b.hp = max(phaseFloor(b), b.hp - b.burnDps * dt * bossMul(b, false)); checkPhase(b); if (b.hp <= 0) { killEnemy(b, 'flamer'); return; } }
 
       // ---- state machine
@@ -2398,14 +3343,22 @@
         if (b.tm <= 0) { b.st = 'idle'; b.tm = bd.gap[ph - 1] * 0.7; }
       } else if (b.st === 'idle') {
         b.tm -= dt;
+        if (!b.nextId) chooseAtk(b);
         if (b.tm <= 0 && !P.dead && !b.jump && abs(b.x - P.x) < 40) {
-          var seq = bd.attacks[ph - 1];
-          bossAttack(b, seq[b.seq % seq.length]);
-          b.seq++;
+          var sr = sigReady(b);
+          if (sr === 2 && b.sigWait < 2) b.sigWait += rdt;       // due: gives the bike a moment to get ready for it
+          else if (bd.duelEvery && ++b.sinceDuel > bd.duelEvery && pendingQuiz < 0) { b.sinceDuel = 0; pendingQuiz = 0.3; b.tm = 1.0; }   // the teacher asks more often
+          else {
+            if (sr === 1) startSig(b);
+            else { if (!b.nextId) chooseAtk(b); bossAttack(b, b.nextId); }
+            b.seq++;
+          }
         }
       } else if (b.st === 'atk') {
         bossAtkTick(b, dt);
-        if (b.atk.t >= b.atk.dur) {
+        if (b.sig) updateSig(b, dt, rdt);
+        if (b.dead) return;
+        if (b.st === 'atk' && b.atk.t >= b.atk.dur && !b.sig) {
           b.atk = null; b.atkCount++;
           if (b.type === 'boss_cavaliere') b.side = b.ldir;      // ends where the charge carried him
           // the knight only loses his balance in front of the bike, where he can be rammed
@@ -2422,7 +3375,7 @@
       }
 
       // ---- movement
-      var stunned = (b.st === 'stun' || b.st === 'stagger');
+      var stunned = (b.st === 'stun' || b.st === 'stagger' || b.st === 'morph');
       if (bd.fly) {
         var z = b.lz;
         if (z && (z.done || z.dead)) { b.lz = z = null; }
@@ -2452,7 +3405,7 @@
         if (!kin) {
           if (stunned) b.vx *= (1 - min(1, 3.2 * dt));
           else {
-            var off = bd.offset;
+            var off = b.offset;
             if (b.type === 'boss_cavaliere') off = b.side > 0 ? bd.offset : -7.5;
             var want = min(P.x + off, xEnd);
             follow(b, want, dt, max(bd.maxV, P.vx + 10), bd.acc);
@@ -2462,6 +3415,11 @@
         moveGround(b, dt);
         b.gy = b.y;
         if (b.type === 'boss_cavaliere') b.dir = b.lz ? b.ldir : (b.x > P.x ? -1 : 1);
+      }
+      // hostile time runs at its own pace, but the boss still keeps up with the bike
+      if (hk !== 1 && !stunned && !b.lz && !b.jump && !P.dead) {
+        var kx = b.x + P.vx * (rdt - dt), kg = bd.fly ? 0 : ground(kx, b.y + 1);
+        if (kx < xEnd && kg !== null) { b.x = kx; if (!bd.fly && abs(kg - b.y) < 1.5) b.y = kg; }
       }
       b.ghost = !stunned && !bd.fly && b.x < P.x - b.hw - 0.5 && b.type !== 'boss_cavaliere';
 
@@ -2506,7 +3464,7 @@
       var dmg = wv(w, 'dmg'), range = wv(w, 'range'), ca = cos(P.angle), sa = sin(P.angle);
       var mx = P.x + ca * 0.95, my = P.y + 0.55 + sa * 0.95, tgt, i, dx, dy, d, a;
       if (kind === 'flamer') {
-        flameT = 0.18;
+        flameT = 0.18; hitRollers(mx + range * 0.5, my, range * 0.45, dmg);
         for (i = 0; i < list.length; i++) {
           var e = list[i];
           if (e.dead) continue;
@@ -2529,6 +3487,7 @@
       if (kind === 'saw') {
         // twin circular saws: everything within reach in front of the bike is cut (bosses too)
         var cut = false;
+        hitRollers(mx + 1, my, 1.6, dmg);
         for (i = 0; i < list.length; i++) {
           var es = list[i];
           if (es.dead) continue;
@@ -2540,6 +3499,19 @@
         return;
       }
       tgt = pickTarget(range, kind === 'skyharpoon');
+      if (kind === 'tesla' || kind === 'fulmine' || kind === 'thunder' || kind === 'laser') hitRollers(P.x + 4, P.y, kind === 'laser' ? 5 : 3.5, dmg);
+      if (kind === 'laser') {                           // world 4 prism laser: a steady beam onto the first body it meets
+        var la = tgt ? atan2(tgt.y + (tgt.y0 + tgt.y1) * 0.5 - my, tgt.x - mx) : P.angle, lc = cos(la), ls = sin(la), ld = range, lhit = null;
+        for (i = 0; i < list.length; i++) {
+          var le = list[i];
+          if (le.dead || hidden(le)) continue;
+          var lt0 = rayBox(mx, my, lc, ls, le.x - le.hw, le.y + le.y0, le.x + le.hw, le.y + le.y1);
+          if (lt0 !== null && lt0 < ld) { ld = lt0; lhit = le; }
+        }
+        beamFx = { x: mx + lc * ld - P.x, y: my + ls * ld - P.y, t: 0.16 };
+        if (lhit) { damageEnemy(lhit, dmg, 'laser', lhit.dir < 0); boom(mx + lc * ld, my + ls * ld, 0.35, 'spark'); }
+        return;
+      }
       if (kind === 'thunder') {                         // v14 thunder cannon: a golden chain; every link is stunned for a moment
         if (!tgt) { addBolt(mx, my, mx + ca * 3.5, my + sa * 3.5 + 0.8, '#ffe14a', 0.14); return; }
         var tfx = mx, tfy = my, tcur = tgt, thit = [], tch = clamp(floor(num(w.chain, 6)), 1, 8), tk;
@@ -2621,6 +3593,13 @@
         if (has) { d = sqrt((tx - mx) * (tx - mx) + (ty - my) * (ty - my)); tx += tgt.vx * (d / 42); ty += (tgt.vy || 0) * (d / 42); a = atan2(ty - my, tx - mx); }
         else a = P.angle + 0.2;
         projectiles.push({ kind: 'skyspear', from: 'player', x: mx, y: my, vx: cos(a) * 42, vy: sin(a) * 42, g: 2, life: range / 42 + 0.1, r: 0.24, dmg: dmg, aoe: 0, rot: a, zone: null, rope: true, sky: true });
+      } else if (kind === 'ballista') {                 // world 4 siege ballista: a bolt as long as the bike, through everything in line
+        if (has) { d = sqrt((tx - mx) * (tx - mx) + (ty - my) * (ty - my)); tx += tgt.vx * (d / 58); a = atan2(ty - my, tx - mx); } else a = P.angle + 0.05;
+        projectiles.push({ kind: 'bolt', from: 'player', x: mx, y: my, vx: cos(a) * 58, vy: sin(a) * 58, g: 1, life: range / 58 + 0.15, r: 0.32, dmg: dmg, aoe: 0, rot: a, zone: null, pierced: [] });
+        boom(mx, my, 0.5, 'dust'); push(-0.4, 0);
+      } else if (kind === 'clockblade') {               // world 4 clock hands: out and back again, they hit on both ways
+        for (i = 0; i < 2; i++) projectiles.push({ kind: 'clockhand', from: 'player', x: mx, y: my + 0.3 + i * 0.3, vx: P.vx + 24, vy: i ? 7 : -1, g: 0, life: 3, r: 0.45, dmg: dmg * 0.5, aoe: 0, rot: 0, zone: null,
+          tgt: tgt || null, leg: 0, big: !i, reach: range, age: 0, hitAt: 0, pierced: [] });
       } else if (kind === 'missile') {                  // v14 rust missiles: homing rockets with a smoke trail and a splash
         mside = !mside;
         projectiles.push({ kind: 'missile', from: 'player', x: mx - ca * 0.3, y: my + 0.35 + (mside ? 0.12 : -0.05), vx: P.vx + 8 * ca - 3 * sa, vy: 6 + 3 * sa + (mside ? 1.5 : -0.5),
@@ -2649,10 +3628,50 @@
     }
 
     // ---------------------------------------------------------------- projectiles
-    function updateProjectiles(dt) {
+    function rayBox(x, y, c, s, x0, y0, x1, y1) {           // distance along the ray to a box, or null
+      var a = -1e9, b = 1e9, t0, t1, tmp;
+      if (abs(c) < 1e-6) { if (x < x0 || x > x1) return null; }
+      else { t0 = (x0 - x) / c; t1 = (x1 - x) / c; if (t0 > t1) { tmp = t0; t0 = t1; t1 = tmp; } a = max(a, t0); b = min(b, t1); }
+      if (abs(s) < 1e-6) { if (y < y0 || y > y1) return null; }
+      else { t0 = (y0 - y) / s; t1 = (y1 - y) / s; if (t0 > t1) { tmp = t0; t0 = t1; t1 = tmp; } a = max(a, t0); b = min(b, t1); }
+      return b < 0 || a > b ? null : max(0, a);
+    }
+    // the ballista bolt and the clock hands go through bodies: every body once per flight (per way for the hands)
+    function pierceStep(p, dt) {
+      var i, e, dx, dy, d, tx, ty, k;
+      if (p.kind === 'clockhand') {
+        p.age += dt; p.rot -= 22 * dt;
+        if (p.leg === 0 && (p.age > 0.95 || (p.pierced.length && p.age - p.hitAt > 0.12))) { p.leg = 1; p.pierced = []; p.age = 0; }
+        if (p.leg) { tx = P.x; ty = P.y + 0.6; }
+        else if (p.tgt && !p.tgt.dead) { tx = p.tgt.x; ty = p.tgt.y + (p.tgt.y0 + p.tgt.y1) * 0.5; }
+        else { tx = P.x + p.reach; ty = P.y + 1.2; }
+        dx = tx - p.x; dy = ty - p.y; d = sqrt(dx * dx + dy * dy) || 1;
+        if (p.leg && (d < 1.2 || p.age > 1.6)) return true;
+        if (p.leg || !p.pierced.length) { k = min(1, 9 * dt); p.vx += (dx / d * 32 + P.vx * 0.8 - p.vx) * k; p.vy += (dy / d * 32 - p.vy) * k; }
+      } else p.rot = atan2(p.vy, p.vx);
+      p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      hitRollers(p.x, p.y, p.r, p.dmg);
+      for (i = 0; i < list.length; i++) {
+        e = list[i];
+        if (e.dead || hidden(e) || p.pierced.indexOf(e) >= 0) continue;
+        var pad = p.r + abs(p.vx - e.vx) * dt * 0.5;
+        if (p.x < e.x - e.hw - pad || p.x > e.x + e.hw + pad || p.y < e.y + e.y0 - p.r || p.y > e.y + e.y1 + p.r) continue;
+        var dm = p.dmg * (p.kind === 'bolt' ? Math.pow(0.88, p.pierced.length) : 1);
+        p.pierced.push(e); p.hitAt = p.age;
+        damageEnemy(e, dm, p.kind === 'bolt' ? 'ballista' : 'clockblade', p.kind === 'bolt' && e.dir < 0 && p.vx > 0);
+        boom(p.x, p.y, p.kind === 'bolt' ? 0.8 : 0.5, 'spark');
+        if (e.dead || e.boss) continue;
+        if (p.kind === 'clockhand') e.slowT = 1.6; else e.vx += 5;
+      }
+      if (p.kind === 'bolt') { var gy = ground(p.x, p.y + 1); if (gy !== null && p.y < gy - 0.1) { boom(p.x, gy, 0.7, 'dust'); return true; } }
+      return p.life <= 0;
+    }
+    function updateProjectiles(rdt, hdt) {
       for (var i = projectiles.length - 1; i >= 0; i--) {
         var p = projectiles[i];
         if (p.zone && p.zone.dead) { projectiles.splice(i, 1); continue; }
+        if (p.pierced) { if (pierceStep(p, rdt)) projectiles.splice(i, 1); continue; }
+        var dt = p.from === 'enemy' ? hdt : rdt;
         p.vy -= p.g * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
         p.life -= dt;
@@ -2669,7 +3688,12 @@
         else p.rot = atan2(p.vy, p.vx);
         if (p.from === 'enemy') { if (p.life <= 0) projectiles.splice(i, 1); continue; }
         // --- player projectile
-        var hitE = null, k, e;
+        var hitE = null, k, e, hitR = false;
+        for (k = 0; k < rollers.length && !p.aoe; k++) {
+          var ro = rollers[k];
+          if (!ro.dead && abs(p.x - ro.x) < ro.r + p.r && abs(p.y - ro.y - ro.r) < ro.r + p.r) { hitRoller(ro, p.dmg); boom(p.x, p.y, 0.4, 'spark'); hitR = true; break; }
+        }
+        if (hitR) { projectiles.splice(i, 1); continue; }
         for (k = 0; k < list.length; k++) {
           e = list[k];
           if (e.dead) continue;
@@ -2738,18 +3762,18 @@
         if (e.type === 'kamikaze') { if (e.st !== 'fuse') { e.st = 'fuse'; e.tm = 0.6; } continue; }   // touching it only lights the fuse
         if (e.contactCd > 0) {
           // a stunned boss stays solid between two rams
-          if (e.boss && (e.st === 'stun' || e.st === 'stagger') && !e.ghost) { var cl = e.x > P.x ? rel : -rel; if (cl > 0) push(-(cl + 0.5) * sgn(e.x - P.x), 0); }
+          if (e.boss && (e.st === 'stun' || e.st === 'stagger') && !e.ghost) { var cl = e.x > P.x ? rel : -rel; if (cl > 0) push(-(cl + 0.5) * sgn(e.x - P.x), 0); blockT = 0.6; }
           continue;
         }
         var stomp = (P.air || P.vy < -3) && P.vy < -1.5 && pb > bot + (top - bot) * 0.45;
         if (e.boss) {
           var weak = (e.st === 'stun' || e.st === 'stagger');
-          if (e.ghost || e.st === 'intro') continue;
+          if (e.ghost || e.under || e.st === 'intro' || e.st === 'morph') continue;
           var closing = e.x > P.x ? rel : -rel;       // the bike may also back into a boss behind it
           if (weak && (closing > 1.2 || stomp)) {
             var sp = stomp ? max(closing, -P.vy) : closing;
             damageEnemy(e, max(e.hpMax * (e.big ? 0.07 : 0.11) * clamp(sp / 8, 0.6, 1.3) / (e.st === 'stun' ? 1.6 : 1), ram * 1.5), stomp ? 'stomp' : 'ram', false);
-            e.contactCd = 1.0;
+            e.contactCd = 1.0; blockT = 1.2;
             loot(0.06, P.x, P.y + 1);
             boom((P.x + e.x - sgn(e.x - P.x) * e.hw) * 0.5, P.y + 0.3, 1.2, 'spark');
             if (stomp) push(0, max(0, -P.vy) + 6); else push(-(closing + 1.5) * sgn(e.x - P.x), 2);
@@ -2759,8 +3783,8 @@
               e.contactCd = 1.0;
               if (ram > 0) damageEnemy(e, ram, 'ram', false);
               else hurt(6, 0, 0, e.type, P.x + 0.7, P.y);
-              push(-(rel + 4), 2);
-            } else { e.contactCd = 0.25; push(-(rel + 1.5), 0); }
+              push(-min(rel + 4, max(0, P.vx + 4)), 2);      // a boss that comes flying at the bike shoves it back at 4 m/s, not at its own speed
+            } else { e.contactCd = 0.25; push(-(rel + 1.5), 0); blockT = 0.6; }
           } else if (!weak && stomp && e.def.fly) {
             e.contactCd = 0.8;
             damageEnemy(e, 25 + ram, 'stomp', false);
@@ -2790,11 +3814,19 @@
     function update(dt, input) {
       if (mgr.destroyed || !(dt > 0) || !isFinite(dt)) return;
       if (dt > 0.05) dt = 0.05;
-      T += dt;
+      var ct = num(mgr.cineT, 0);                          // camera moments: core counts their real seconds here
+      realDt = max(dt, min(0.1, ct - cineSeen)); cineSeen = ct;
+      T += dt * hk;
       readPlayer();
       if (invuln > 0) invuln -= dt;
-      if (gate > 0) gate -= dt;
+      if (gate > 0) gate -= dt * hk;
+      if (sigCd > 0) sigCd -= dt;
+      if (beamFx) { beamFx.t -= dt; if (beamFx.t <= 0) beamFx = null; }
       if (tauntCd > 0) tauntCd -= dt;
+      if (introWait && scenePlaying() !== introWait) {   // the intro is over: skipped = the whole line, watched = a few words
+        if (boss && !boss.dead) say(lastScene && lastScene.id === introWait && (typeof lastScene.said === 'boolean' ? !lastScene.said : lastScene.skipped) ? boss.def.taunt.start : GO[boss.type], true);
+        introWait = null;
+      }
       if (P.dead) {
         var s = st();
         if (s && s.crashed && !deadTaunt && (list.length > 0)) { deadTaunt = true; say(pick(TAUNTS.dead), true); }
@@ -2808,34 +3840,48 @@
         if (bossState === 1 && bossDef && P.x > bossDef.x1 - 0.7 && P.vx > -1.5) {   // nobody leaves the arena
           // the barricade acts like a wall: it cancels the forward speed and bounces the bike back a little
           // (purely horizontal, so it never kicks the bike over backwards)
-          push(-(max(0, P.vx) + 1.5) - (P.x - (bossDef.x1 - 0.7)) * 2, 0);
+          push(-(max(0, P.vx) + 1.5) - (P.x - (bossDef.x1 - 0.7)) * 2, 0); blockT = 0.6;
           if (barCd <= 0) { barCd = 0.8; boom(P.x + 0.8, P.y + 0.3, 0.9, 'spark'); emit('barrier', { x: bossDef.x1 }); }
         }
       }
       updateWeapon(dt, input);
-      var i, e;
+      // hostile time: time fields / golden hour (sim.state.timeK) x the Watchmaker's pulse. The bike's own time stays real.
+      var s0 = st(), i, e;
+      hk = clamp(num(s0 && s0.timeK, 1), 0.25, 2) * pace; mgr.timeK = hk;
+      // the great leap belongs to the rider alone: whoever is still around turns back at the glass wall
+      var flL = level && (level.flight || level.storm), cvL = level && level.convoy;       // out in the open they turn away in good time instead
+      if (flL && P.x > (flL.x0 != null && flL.xb ? flL.x0 - 34 : flL.glassX - 26) && P.x < (flL.xb || 1e9) || cvL && P.x > cvL - 30 && P.x < cvL + 90) {
+        if (tether) dropTether(false);
+        for (i = 0; i < list.length; i++) { e = list[i]; if (!e.dead && !e.boss && e.st !== 'retreat') { cancelPending(e); e.st = 'retreat'; e.lz = null; } }
+      }
+      var lpL = level && (level.leap || level.flight), stL = level && level.storm; if (lpL && P.x > lpL.glassX || stL && P.x > stL.x0 && P.x < stL.xb) {      // and nobody rides into the sandstorm
+        if (tether) dropTether(false); for (i = 0; i < list.length; i++) { e = list[i]; if (!e.dead && !e.boss) { cancelPending(e); e.dead = true; e.gone = true; } } projectiles.length = 0; zones.length = 0; }
+      var hdt = dt * hk;
       for (i = 0; i < list.length; i++) {
         e = list[i];
         if (e.dead) continue;
-        if (e.boss) updateBoss(e, dt); else updateEnemy(e, dt);
+        if (e.boss) updateBoss(e, hdt); else updateEnemy(e, hdt);
       }
-      updateGust(dt);
+      updateGust(hdt);
       updateTether(dt, input);
-      updateZones(dt);
+      updateRollers(hdt);
+      updateZones(hdt);
       updateFires(dt);
-      updateProjectiles(dt);
+      updateProjectiles(dt, hdt);
       updateSkyFx(dt);
       contacts();
+      steady(dt);
       if (pendingQuiz >= 0) {
         pendingQuiz -= dt;
-        if (pendingQuiz < 0) { pendingQuiz = -1; if (boss && !boss.dead && !P.dead) emit('quiz', { boss: true, enemy: boss, phase: boss.phase }); }
+        if (pendingQuiz < 0) { pendingQuiz = -1; if (boss && !boss.dead && !P.dead) { sigCd = max(sigCd, 3); emit('quiz', { boss: true, enemy: boss, phase: boss.phase, grammar: boss.type === 'boss_francesco' }); } }
       }
       // effects
-      for (i = fx.length - 1; i >= 0; i--) { fx[i].t += dt; if (fx[i].t >= fx[i].dur) fx.splice(i, 1); }
-      for (i = bolts.length - 1; i >= 0; i--) { bolts[i].t += dt; if (bolts[i].t >= bolts[i].dur) bolts.splice(i, 1); }
+      var fdt = boss && boss.st === 'morph' ? realDt : dt;       // the camera slows the ride down, not the smoke
+      for (i = fx.length - 1; i >= 0; i--) { fx[i].t += fdt; if (fx[i].t >= fx[i].dur) fx.splice(i, 1); }
+      for (i = bolts.length - 1; i >= 0; i--) { bolts[i].t += fdt; if (bolts[i].t >= bolts[i].dur) bolts.splice(i, 1); }
       for (i = debris.length - 1; i >= 0; i--) {
         var d = debris[i];
-        d.t += dt; d.vy -= 18 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.w * dt;
+        d.t += fdt; d.vy -= 18 * fdt; d.x += d.vx * fdt; d.y += d.vy * fdt; d.rot += d.w * fdt;
         if (d.t >= d.dur) debris.splice(i, 1);
       }
       if (ropeFx) { ropeFx.t -= dt; if (ropeFx.t <= 0 || ropeFx.e.dead) ropeFx = null; }
@@ -2991,7 +4037,8 @@
       Pg([x, y - wd * 0.6, x - len * f * 0.65, y, x, y + wd * 0.6], FLAME2);
       Pg([x, y - wd * 0.3, x - len * f * 0.35, y, x, y + wd * 0.3], FLAME1);
     }
-    function fireUp(x, y, wd, ht, t, seed) {           // flame pointing up
+    function fireUp(x, y, wd, ht, t, seed) {           // flame pointing up; wd = half its width at the ground
+      if (RB.bossArt && RB.bossArt.fire && RB.bossArt.fire(g, x, y, wd, ht, t, seed, 1)) return;
       var f = 0.7 + 0.3 * sin(t * 23 + seed * 5.3);
       Pg([x - wd, y, x + wd * 0.2 * sin(t * 9 + seed), y + ht * f, x + wd, y], FLAME3);
       Pg([x - wd * 0.6, y, x, y + ht * f * 0.62, x + wd * 0.6, y], FLAME2);
@@ -3059,8 +4106,7 @@
     }
     function nextAtk(b) {
       if (b.st === 'atk' && b.atk) return b.atk.id;
-      var seq = b.def.attacks[min(b.phase, b.def.phases || b.phase) - 1];
-      return seq ? seq[b.seq % seq.length] : null;
+      return b.nextId || null;
     }
     function outline(pts, t) {                         // pulsing cyan silhouette in the stun window
       var p = 0.5 + 0.5 * sin(t * 12), i;
@@ -3272,6 +4318,7 @@
       jolly(0.0, 2.55, 0.62, 0.4, L, t);
     }
     function drawGabbiano(e, t) {
+      if (RB.bossArt && RB.bossArt.helper && RB.bossArt.helper(g, e, t, gdrop)) return;
       var L = e.look || DEF_LOOK, fl = sin(t * 16 + e.slot * 2) * 0.45, dive = e.st === 'dive';
       if (dive) fl = 0.55;
       B(-0.42, -0.16, 0.84, 0.3, BONE); B(0.38, -0.08, 0.26, 0.26, '#f4f0e4');
@@ -3669,6 +4716,7 @@
     }
     var ballGrad = null, ballCtx = null;
     function drawRottameBall(b, t) {                   // in world space (not rotated with the truck)
+      if (RB.bossArt && RB.bossArt.ball && RB.bossArt.ball(g, b, bv)) return;
       var tipX = b.x - 5.2, tipY = b.y + 8.2, bx = b.ball.x, by = b.ball.y, i, n = 10;
       var mx = (tipX + bx) * 0.5 + sin(t * 3) * 0.1, my = (tipY + by) * 0.5 - 0.2;
       for (i = 0; i <= n; i++) {
@@ -3845,6 +4893,7 @@
       stars(0, 1.55, 0.45, t);
     }
     function drawPipistrello(e, t) {
+      if (RB.bossArt && RB.bossArt.helper && RB.bossArt.helper(g, e, t, gdrop)) return;
       var fl = sin(t * 18 + e.slot * 2.1), dive = e.st === 'dive', i;
       if (dive) fl = 0.6;
       glow(0, 0, 0.9, 0.6, C_RUSTGLOW, 0.2);
@@ -4195,7 +5244,14 @@
     }
 
     // ---- the barricade that closes a boss arena until the boss is beaten
+    // a painted picture, u = metres per picture unit; false = not there (yet): keep the drawing
+    function pic(id, x, y, u, rot) {
+      var e = RB.paint && RB.paint.art ? RB.paint.art('world/' + id) : null;
+      if (!e || !e.ready || !e.img) return false;
+      g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(u, -u); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); return true;
+    }
     function drawBarricade(x, y, t) {
+      if (pic('shut_wall', x, y, 1 / 60)) { fireUp(x + 2.05, y + 1.0, 0.32, 1.1, t, 4); fireUp(x - 0.3, y + 5.5, 0.3, 0.9, t, 7); txt(SAY.shut[learnLang()], x - 0.2, y + 3.05, learnLang() === 'it' ? 0.34 : 0.27, '#2b2622'); return; }
       B(x - 1.5, y, 3.0, 1.3, RUST2); B(x - 1.2, y + 1.3, 2.6, 1.2, RUST); B(x - 1.4, y + 2.5, 2.4, 1.1, STEEL2); B(x - 0.9, y + 3.6, 2.0, 1.0, RUST2); B(x - 1.1, y + 4.6, 1.6, 0.9, RUST);
       Bf(x - 1.2, y + 1.9, 2.6, 0.08, SH); Gl(x - 1.4, y + 2.6, 2.4, 0.07, ORANGE); Gl(x - 0.9, y + 3.7, 2.0, 0.06, RED);
       for (var i = 0; i < 5; i++) Pg([x - 1.4 + (i % 2) * 0.2, y + 0.5 + i * 1.0, x - 2.5 + (i % 2) * 0.2, y + 0.8 + i * 1.0, x - 1.4 + (i % 2) * 0.2, y + 1.1 + i * 1.0], BONE);
@@ -4203,7 +5259,7 @@
       B(x + 1.7, y, 0.7, 1.0, '#3a3532'); fireUp(x + 2.05, y + 1.0, 0.32, 1.1, t, 4);
       fireUp(x - 0.3, y + 5.5, 0.3, 0.9, t, 7);
       B(x - 1.35, y + 2.75, 2.3, 0.6, '#e9dcc0'); Bf(x - 1.35, y + 2.75, 2.3, 0.1, RED); Bf(x - 1.35, y + 3.25, 2.3, 0.1, RED);
-      txt('CHIUSO', x - 0.2, y + 3.05, 0.34, '#2b2622');
+      txt(SAY.shut[learnLang()], x - 0.2, y + 3.05, learnLang() === 'it' ? 0.34 : 0.27, '#2b2622');
     }
 
     // ---- projectiles
@@ -4313,6 +5369,7 @@
       Gl(-0.6, 0.62, 1.2, 0.05, aim ? RED : G.glow);
     }
     function drawParacadutista(e, t) {
+      if (RB.bossArt && RB.bossArt.helper && RB.bossArt.helper(g, e, t, gdrop)) return;
       var L = e.look || DEF_LOOK, G = L.gang;
       if (e.air) {
         var drop = e.st === 'drop', sw = sin((e.sway || 0) * 1.3) * 0.12, i;
@@ -4386,6 +5443,7 @@
     // ---- boss: Fede, Speranza e Carità — three ghostly biplanes bound in rust, flying in formation (one HP bar)
     var GLAD_COL = ['#7a8a7e', '#6e8292', '#8a7e70'], GLAD_TAG = ['F', 'S', 'C'];
     function biplane(x, y, s, idx, t, ghost, rot) {
+      if (RB.bossArt && RB.bossArt.biplane && RB.bossArt.biplane(g, x, y, s, idx, t, ghost, rot)) return;
       var c = ghost ? '#cffbea' : GLAD_COL[idx], pa = abs(sin(t * 38 + idx));
       g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(s, s);
       glow(0, 0, 1.8, 1.0, C_GHOST, ghost ? 0.55 : 0.22);
@@ -4484,7 +5542,7 @@
       Ln([0.6, 7.9, 0.6, 8.3], 0.07, STEEL2); Bf(0.6 - rw, 8.28, rw * 2, 0.07, STEEL);
       V(-0.75, 7.9, 0.45, 0.45, '#3a3634', 0.08); Bf(-0.75, 8.2, 0.45, 0.1, RED); smokeStack(-0.52, 8.4, t, 0.3, ph >= 3);
       Ln([1.4, 7.9, 1.4, 8.9], 0.05, DARK); jolly(1.4, 8.9, 0.8, 0.5, ADMIRAL, t);
-      if (b.callT > 0) { g.save(); g.scale(-1, 1); txt('ALL\'ARREMBAGGIO!', -0.5, 9.4 + (1 - b.callT) * 0.4, 0.42, '#ffe9a8'); g.restore(); }
+      if (b.callT > 0) { g.save(); g.scale(-1, 1); txt(SAY.board[learnLang()], -0.5, 9.4 + (1 - b.callT) * 0.4, 0.42, '#ffe9a8'); g.restore(); }
       if (isWeak(b)) weakPoint(cx, cy, 0.34, b, t);
       if (stun) stars(0.3, 8.7, 0.7, t);
       if (isWeak(b)) outline(OUT_AMM, t);
@@ -4492,6 +5550,7 @@
     // sky effects in world space: a plane leaving the formation, the freed ghosts flying into the sun
     function drawSkyFx(f, t) {
       if (f.t < 0) return;
+      if (f.kind === 'echo') { drawEcho(f, t); return; }
       var a = f.kind === 'fallplane' ? clamp((f.dur - f.t) / 1.0, 0, 1) : clamp(min(f.t * 2, (f.dur - f.t) / 1.5), 0, 1);
       g.globalAlpha = a;
       if (f.kind === 'fallplane') { for (var i = 1; i < 4; i++) puff(f.x - f.vx * 0.06 * i, f.y - f.vy * 0.06 * i + 0.2, 0.25 + i * 0.12, 0.35 * a / i, '#3a302c'); g.globalAlpha = a; }
@@ -4499,6 +5558,7 @@
       g.globalAlpha = 1;
     }
     function drawProjectile(p, t) {
+      if (RB.bossArt && RB.bossArt.shot && RB.bossArt.shot(g, p, t, P.x, P.y)) return;
       switch (p.kind) {
         case 'molotov':
           g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-0.09, -0.16, 0.18, 0.32, '#3f7d4e'); g.restore();
@@ -4600,33 +5660,415 @@
           B(-0.32, -0.08, 0.52, 0.16, RUST); Pg([0.2, -0.08, 0.38, 0, 0.2, 0.08], '#d8d0c0');
           Pg([-0.32, 0.06, -0.42, 0.2, -0.2, 0.06], RUST2); Pg([-0.32, -0.06, -0.42, -0.2, -0.2, -0.06], RUST2); Bf(-0.1, -0.08, 0.06, 0.16, ORANGE);
           g.restore(); break;
+        // ---- world 4 update
+        case 'bolt':
+          g.globalAlpha = 0.35; Ln([p.x - cos(p.rot) * 2, p.y - sin(p.rot) * 2, p.x - cos(p.rot) * 5.5, p.y - sin(p.rot) * 5.5], 0.3, '#ffe9a8'); g.globalAlpha = 1;
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); B(-2.3, -0.08, 2.4, 0.16, '#a8764a'); Pg([0, -0.24, 0.75, 0, 0, 0.24, 0.12, 0], STEEL); Pg([-2.3, 0.08, -2.7, 0.34, -1.8, 0.08], '#d8322a'); Pg([-2.3, -0.08, -2.7, -0.34, -1.8, -0.08], '#d8322a'); Bf(-0.2, -0.12, 0.2, 0.24, BRASS); g.restore(); break;
+        case 'clockhand':
+          glow(p.x, p.y, 1.3, 1.3, C_GOLD, 0.45); g.globalAlpha = 0.35; item('hand', p.x - p.vx * 0.015, p.y - p.vy * 0.015, p.big ? 0.62 : 0.46, p.rot + 0.7, t); g.globalAlpha = 1; item('hand', p.x, p.y, p.big ? 0.62 : 0.46, p.rot, t); break;
+        case 'stopsign': case 'plate': case 'gear': case 'keg': item(p.kind, p.x, p.y, p.r, p.kind === 'plate' ? sin(p.rot) * 0.3 : p.rot, t); break;
+        case 'redpen': item('redpen', p.x, p.y, 0.42, atan2(p.vy, p.vx), t); break;
+        case 'needle': case 'cheese': case 'dumpling': case 'pot': case 'chime': case 'clock': case 'cone': case 'book': case 'chalkbag': case 'mine':
+          item(p.kind, p.x, p.y, max(0.3, p.r) * 1.15, p.kind === 'needle' || p.kind === 'chime' || p.kind === 'book' ? sin(t * 9 + p.x) * 0.15 : p.rot, t); break;
         default: Ci(p.x, p.y, p.r || 0.2, ORANGE); break;
+      }
+    }
+    // ================================================================ world 4 update: drawing
+    // small things that fly, roll, lie on the road or hang over the bike: drawn in units of their radius
+    function item(kind, x, y, r, rot, t) {
+      if (RB.bossArt && RB.bossArt.item && RB.bossArt.item(g, kind, x, y, r, rot, t)) return;
+      var i, a;
+      g.save(); g.translate(x, y); g.rotate(rot || 0); g.scale(r, r);
+      switch (kind) {
+        case 'needle': B(-0.12, -1.6, 0.24, 2.6, '#d8c08a'); Pg([-0.42, -1.0, 0, -2.3, 0.42, -1.0], '#ffe9a8'); Ci(0, 1.1, 0.42, BRASS2); Ci(0, 1.1, 0.2, DARK); break;
+        case 'dumpling':
+          Pg([-1, -0.35, -0.8, 0.3, -0.35, 0.72, 0, 0.95, 0.35, 0.72, 0.8, 0.3, 1, -0.35, 0.5, -0.62, -0.5, -0.62], '#f2e2bd'); Pg([-0.8, 0, -0.3, 0.6, 0, 0.8, -0.1, 0.1], '#fff6dc');
+          Ln([0, 0.92, -0.25, 0.3], 0.1, '#c9ac74'); Ln([0, 0.92, 0.28, 0.3], 0.1, '#c9ac74'); Ln([0, 0.92, 0, 0.25], 0.1, '#c9ac74'); break;
+        case 'pot': Pg([-0.95, 0.55, 0.95, 0.55, 0.72, -0.8, -0.72, -0.8], '#8a8f94'); Bf(-0.95, 0.1, 1.86, 0.16, '#5f6468'); B(-1.08, 0.5, 2.16, 0.24, '#b8bdc2'); B(-0.22, 0.74, 0.44, 0.24, DARK); Ln([-0.95, 0.4, -1.3, 0.3, -1.25, 0], 0.14, DARK); Ln([0.95, 0.4, 1.3, 0.3, 1.25, 0], 0.14, DARK); Pg([-0.75, 0.4, -0.45, 0.4, -0.5, -0.6, -0.62, -0.6], 'rgba(255,255,255,0.4)'); break;
+        case 'chime': Pg([-0.4, 0.95, 0.4, 0.95, 0.62, 0.1, 1.0, -0.75, -1.0, -0.75, -0.62, 0.1], BRASS); Pg([-0.3, 0.85, -0.05, 0.85, -0.25, -0.65, -0.72, -0.65], '#fff0b8'); Bf(-1.05, -0.86, 2.1, 0.2, BRASS2); Ci(0, -1.0, 0.24, DARK); B(-0.16, 0.95, 0.32, 0.28, STEEL2); break;
+        case 'clock':
+          Ci(0, 0, 1, BRASS2); Ci(0, 0, 0.8, '#fff4d6'); for (i = 0; i < 12; i++) { a = i * TAU / 12; Ci(cos(a) * 0.65, sin(a) * 0.65, 0.06, DARK); }
+          Ln([0, 0, cos(t * 9) * 0.55, sin(t * 9) * 0.55], 0.1, '#c02a1e'); Ln([0, 0, 0, 0.4], 0.12, DARK); Ci(-0.62, 0.95, 0.34, BRASS); Ci(0.62, 0.95, 0.34, BRASS); break;
+        case 'plate': g.save(); g.scale(1, 0.42); Ci(0, 0, 1.15, '#eef2f4'); Ci(0, 0, 0.8, '#cfd6da'); g.restore(); Pg([-0.6, 0.05, -0.3, 0.5, 0.2, 0.62, 0.62, 0.05], '#c8742a'); Ci(-0.1, 0.4, 0.16, '#e8a04a'); break;
+        case 'stopsign':
+          g.beginPath(); for (i = 0; i < 8; i++) { a = (i + 0.5) * TAU / 8; g.lineTo(cos(a) * 1.15, sin(a) * 1.15); } g.closePath(); g.fillStyle = '#f4f0e8'; g.fill();
+          g.beginPath(); for (i = 0; i < 8; i++) { a = (i + 0.5) * TAU / 8; g.lineTo(cos(a), sin(a)); } g.closePath(); g.fillStyle = '#c8201a'; g.fill(); txt('STOP', 0, 0, 0.62, '#ffffff'); break;
+        case 'cone': Pg([-0.62, -0.72, 0.62, -0.72, 0.14, 1.0, -0.14, 1.0], '#ff6a14'); Pg([-0.42, -0.12, 0.42, -0.12, 0.3, 0.32, -0.3, 0.32], '#fff4e6'); B(-0.85, -0.95, 1.7, 0.25, '#d8480a'); break;
+        case 'redpen': B(-1.9, -0.2, 2.5, 0.4, '#d01f26'); Pg([0.6, -0.2, 1.3, 0, 0.6, 0.2], '#f2d9a8'); Pg([1.05, -0.07, 1.3, 0, 1.05, 0.07], '#7a0c10'); B(-2.2, -0.24, 0.45, 0.48, '#f4ead2'); Bf(-1.7, 0.04, 2.2, 0.08, 'rgba(255,255,255,0.5)'); break;
+        case 'book': B(-1.15, -0.85, 2.3, 1.7, '#7a2a1e'); Bf(-1.0, -0.72, 2.1, 0.18, '#f2e6c8'); Bf(-1.0, -0.5, 2.1, 0.05, '#c9b88a'); B(-1.15, -0.85, 0.3, 1.7, '#561a12'); Bf(-0.6, 0.15, 1.45, 0.42, BRASS); Bf(-0.5, 0.25, 1.25, 0.08, '#561a12'); break;
+        case 'chalkbag': Ci(0, 0, 0.9, '#e8e6da'); Pg([-0.4, 0.7, 0.4, 0.7, 0.2, 1.15, -0.2, 1.15], '#cfcaba'); Ln([-0.35, 0.72, 0.35, 0.72], 0.14, '#8a6a40'); break;
+        case 'barrel': case 'keg':
+          B(-0.8, -1, 1.6, 2, '#7a4a28'); Bf(-0.5, -1, 0.1, 2, '#5a341a'); Bf(0.35, -1, 0.1, 2, '#5a341a'); Bf(-0.86, -0.72, 1.72, 0.22, STEEL2); Bf(-0.86, 0.5, 1.72, 0.22, STEEL2); Ci(0, 0, 0.26, kind === 'keg' ? RED : '#3a2214'); break;
+        case 'bomb': Ci(0, 0, 1, '#25201e'); Ci(-0.3, 0.35, 0.3, '#5e5852'); B(-0.2, 0.9, 0.4, 0.3, STEEL2); Ln([0, 1.2, 0.3, 1.55], 0.14, '#c9b58a'); Ci(0.3, 1.58, 0.2 + 0.08 * sin(t * 40), '#ffd34d'); break;
+        case 'coal': Pg([-1, -0.4, -0.4, 0.85, 0.8, 0.6, 0.95, -0.5, 0, -0.95], '#1c1816'); Pg([-0.4, -0.25, 0.1, 0.4, 0.5, -0.2], '#ff7a1a'); break;
+        case 'spore': Ci(0, 0, 0.9, '#a8502a'); Ci(-0.3, 0.3, 0.35, '#e88a4a'); Ci(0.35, -0.2, 0.25, '#7a3018'); break;
+        case 'ghost': Pg([-0.8, -0.95, -0.4, -0.65, 0, -0.95, 0.4, -0.65, 0.8, -0.95, 0.75, 0.3, 0.4, 0.9, -0.4, 0.9, -0.75, 0.3], '#cfeee2'); Ci(-0.28, 0.25, 0.15, DARK); Ci(0.28, 0.25, 0.15, DARK); break;
+        case 'mine': Ci(0, 0, 0.9, '#3a4a50'); for (i = 0; i < 8; i++) { a = i * TAU / 8; Ln([cos(a) * 0.8, sin(a) * 0.8, cos(a) * 1.25, sin(a) * 1.25], 0.2, STEEL); } Ci(0, 0, 0.3, sin(t * 18) > 0 ? RED : '#5a1510'); break;
+        case 'tire': Ci(0, 0, 1, '#1d1a19'); for (i = 0; i < 8; i++) { a = i * TAU / 8; Ln([cos(a) * 0.82, sin(a) * 0.82, cos(a), sin(a)], 0.16, '#3a3532'); } Ci(0, 0, 0.55, '#8a4a28'); Ci(0, 0, 0.4, '#2a2320'); break;
+        case 'boulder': Pg([-0.95, -0.35, -0.75, 0.6, -0.1, 1, 0.7, 0.75, 1, 0, 0.7, -0.75, -0.1, -1], '#b98f5a'); Pg([-0.75, 0.6, -0.1, 1, 0.7, 0.75, 0.2, 0.35, -0.4, 0.3], '#dcb880'); Ln([0.1, -0.7, 0.25, -0.1, 0.6, 0.1], 0.1, '#7a5a34'); break;
+        case 'cart': Pg([-1, -0.4, 1, -0.4, 1.15, 0.7, -1.15, 0.7], '#5e4c3c'); Bf(-1.15, 0.6, 2.3, 0.16, STEEL2); for (i = 0; i < 4; i++) Ci(-0.75 + i * 0.5, 0.78, 0.26, '#1c1a18'); break;
+        case 'skull': Ci(0, 0.12, 0.92, BONE); B(-0.5, -0.98, 1.0, 0.5, BONE); Ci(-0.36, 0.1, 0.27, DARK); Ci(0.36, 0.1, 0.27, DARK); Pg([-0.12, -0.2, 0, 0.05, 0.12, -0.2], DARK); Ln([-0.2, -0.95, -0.2, -0.6], 0.08, DARK); Ln([0.15, -0.95, 0.15, -0.6], 0.08, DARK); break;
+        case 'coil': for (i = 0; i < 3; i++) { g.strokeStyle = i % 2 ? '#a07a3a' : '#d8b468'; g.lineWidth = 0.24; g.beginPath(); g.arc(0, 0, 0.9 - i * 0.26, 0, TAU); g.stroke(); } Ln([0.8, 0.2, 1.15, 0.5], 0.2, '#d8b468'); break;
+        case 'gear': for (i = 0; i < 10; i++) { a = i * TAU / 10; Ln([cos(a) * 0.7, sin(a) * 0.7, cos(a) * 1.05, sin(a) * 1.05], 0.3, BRASS2); } Ci(0, 0, 0.82, BRASS); Ci(0, 0, 0.55, BRASS2); for (i = 0; i < 5; i++) { a = i * TAU / 5; Ln([0, 0, cos(a) * 0.6, sin(a) * 0.6], 0.14, BRASS); } Ci(0, 0, 0.2, DARK); break;
+        case 'cheese': Ci(0, 0, 1, '#d99a1e'); Ci(0, 0, 0.88, '#f7cf4a'); Ci(-0.35, 0.3, 0.2, '#d9a32a'); Ci(0.4, 0.1, 0.24, '#d9a32a'); Ci(-0.1, -0.45, 0.17, '#d9a32a'); Ci(0.15, 0.6, 0.12, '#d9a32a'); break;
+        case 'paper': Ci(0, 0, 1, '#f6f1e2'); g.strokeStyle = '#c9c0a4'; g.lineWidth = 0.08; g.beginPath(); for (i = 0; i < 26; i++) { a = i * 0.7; g.lineTo(cos(a) * (0.12 + i * 0.03), sin(a) * (0.12 + i * 0.03)); } g.stroke(); Ln([0.5, -0.7, 0.85, -0.3], 0.1, '#d01f26'); Ln([-0.8, 0.2, -0.6, 0.65], 0.08, '#3a5a9a'); break;
+        case 'ball': Ci(0, 0, 1, '#3a3532'); for (i = 0; i < 8; i++) { a = i * TAU / 8; Pg([cos(a) * 0.95 - sin(a) * 0.2, sin(a) * 0.95 + cos(a) * 0.2, cos(a) * 1.45, sin(a) * 1.45, cos(a) * 0.95 + sin(a) * 0.2, sin(a) * 0.95 - cos(a) * 0.2], BONE); } Ci(-0.3, 0.35, 0.3, '#7a746a'); break;
+        case 'pin': B(-1.25, -0.42, 2.5, 0.84, '#d9a868'); Bf(-1.2, 0.12, 2.4, 0.14, '#f2cf98'); B(-1.8, -0.17, 0.55, 0.34, '#8a4a28'); B(1.25, -0.17, 0.55, 0.34, '#8a4a28'); break;
+        case 'hand': B(-0.16, -0.9, 0.32, 2.4, '#2a2026'); Ci(0, 0.5, 0.38, '#2a2026'); Ci(0, 0.5, 0.2, BRASS); Pg([-0.55, -0.7, 0, -1.9, 0.55, -0.7, 0, -0.95], '#2a2026'); Pg([-0.2, -0.95, 0, -1.65, 0.2, -0.95], BRASS); break;
+        case 'anchor': anchorShape(0, 0.4, 1, STEEL); break;
+        default: Ci(0, 0, 1, ORANGE); break;
+      }
+      g.restore();
+    }
+    function drawRoller(r, t) {
+      if (r.wait > 0) {                                  // the warning: an arrow on the road and the thing trembling at its owner's nose
+        var u = clamp(1 - r.wait / r.T, 0, 1);
+        if (r.wait > r.T) return;
+        g.globalAlpha = 0.35 + 0.45 * u;
+        for (var i = 0; i < 3; i++) { var ax = r.x - 1.6 - i * 1.5 - ((t * 3) % 1.5); Pg([ax, r.y + 0.12, ax + 0.7 * SK, r.y + 0.12 + 0.38 * SK, ax + 0.45 * SK, r.y + 0.12, ax + 0.7 * SK, r.y - 0.05], i ? ORANGE : RED); }
+        g.globalAlpha = 1;
+        rollerBody(r, r.x + sin(t * 40) * 0.05 * u, t, 0.6 + 0.4 * u); return;
+      }
+      g.globalAlpha = 0.35; Bf(r.x - r.r, r.y - 0.04, r.r * 2, 0.12, '#1a100a');
+      g.globalAlpha = 0.3; Ci(r.x + r.r * 1.3, r.y + 0.25, 0.35, '#d8c090'); Ci(r.x + r.r * 2, r.y + 0.3, 0.25, '#d8c090'); g.globalAlpha = 1;
+      rollerBody(r, r.x, t, 1);
+      if (r.flash > 0) { g.globalAlpha = 0.5; Ci(r.x, r.y + r.r, r.r, '#fff'); g.globalAlpha = 1; }
+    }
+    function rollerBody(r, x, t, k) {
+      if (r.skin === 'car') {                            // right before left: a little learner's car crosses the road
+        g.save(); g.translate(x, r.y); g.scale(k, k);
+        if (pic('learner_car', 0, 0, 1 / 120)) {
+          pic('learner_wheel', -0.54, 0.28, 1 / 118, r.rot); pic('learner_wheel', 0.54, 0.28, 1 / 118, r.rot);
+          glow(-1.2, 0.58, 0.7, 0.4, C_GOLD, 0.6); txt('L', 0, 1.52, 0.32, '#c8201a'); g.restore(); return;
+        }
+        V(-0.95, 0.3, 1.9, 0.5, '#e8d040', 0.2); Pg([-0.6, 0.8, 0.55, 0.8, 0.35, 1.3, -0.4, 1.3], '#e8d040'); Pg([-0.45, 0.84, 0.4, 0.84, 0.26, 1.2, -0.32, 1.2], '#9fd8e8');
+        wheel(-0.55, 0.28, 0.28, r.rot, 0, STEEL2, 5); wheel(0.55, 0.28, 0.28, r.rot, 0, STEEL2, 5); Ci(-0.95, 0.58, 0.1, '#fff6d8'); glow(-1.2, 0.58, 0.7, 0.4, C_GOLD, 0.6);
+        B(-0.22, 1.32, 0.44, 0.34, '#f4f4f4'); txt('L', 0, 1.49, 0.34, '#c8201a'); g.restore(); return;
+      }
+      if (r.skin === 'cart') { item('cart', x, r.y + 0.75, r.r, 0, t); wheel(x - 0.45, r.y + 0.25, 0.25, r.rot, 0, STEEL2, 4); wheel(x + 0.45, r.y + 0.25, 0.25, r.rot, 0, STEEL2, 4); return; }
+      item(r.skin, x, r.y + r.r, r.r * k, r.rot, t);
+    }
+    // extra drawing of the new zone kinds, on top of the common red mark
+    function zoneExtra(z, t) {
+      var o = z.owner, y = z.gy, hw = z.w / 2, u = clamp(1 - z.t / z.T, 0, 1), i, a;
+      if (z.skin && z.t < z.early && z.launched) { item(z.skin, z.x, y + 0.35, 0.36, 0, t); if (sin(t * (z.t < 0.5 ? 50 : 18)) > 0) glow(z.x, y + 0.5, 1.1, 0.9, C_RED, 0.6); }
+      if (z.lock) {                                      // it follows the bike: a rotating sight until it locks
+        g.save(); g.translate(z.x, y + 0.9); g.rotate(z.t > z.lock ? t * 3 : 0); g.strokeStyle = z.t > z.lock ? '#ffd34d' : RED; g.lineWidth = 0.09 * SK;
+        for (i = 0; i < 4; i++) { a = i * TAU / 4; g.beginPath(); g.arc(0, 0, 0.85, a + 0.25, a + 1.3); g.stroke(); } g.restore();
+      }
+      switch (z.kind) {
+        case 'twister':
+          g.globalAlpha = 0.3 + 0.5 * u;
+          for (i = 0; i < 9; i++) { var tw = 0.3 + i * 0.17; g.strokeStyle = i % 2 ? '#e8cf98' : '#b8935a'; g.lineWidth = 0.17; g.beginPath(); if (g.ellipse) g.ellipse(z.x + sin(t * 5 + i * 0.7) * 0.22, y + 0.2 + i * 0.62, tw, tw * 0.28, 0, t * 9 + i, t * 9 + i + 4.6); g.stroke(); }
+          g.globalAlpha = 1; break;
+        case 'beam':
+          if (o && !o.dead && z.bm) {
+            var bx = o.x + (z.bm.bx || 0), by = o.y + (z.bm.by || 3);
+            g.globalAlpha = 0.1 + 0.3 * u; Pg([bx, by + 0.12, bx, by - 0.12, z.x - hw * u, y, z.x + hw * u, y], z.bm.bc || '#ffb347'); g.globalAlpha = 0.6 * u; Ln([bx, by, z.x, y], 0.06, '#ffffff'); g.globalAlpha = 1;
+            glow(bx, by, 0.9, 0.9, C_FIRE, u);
+          } break;
+        case 'spot':
+          if (o && !o.dead) { g.globalAlpha = 0.16 + 0.24 * u; Pg([o.x - 2.35, o.y + 3.15, o.x - 2.2, o.y + 2.9, z.x + hw, y, z.x - hw, y], '#fff6c0'); g.globalAlpha = 1; glow(z.x, y + 0.2, hw * 1.2, 0.6, C_GOLD, 0.7); } break;
+        case 'laser': g.globalAlpha = 0.5 + 0.5 * u; Ln([z.x - hw, y + 0.1, z.x + hw, y + 0.1], 0.06 + 0.1 * u, '#39e6ff'); for (i = 0; i < 6; i++) Ci(z.x - hw + ((i / 6 + t * 0.7) % 1) * z.w, y + 0.14, 0.07, '#e8fdff'); g.globalAlpha = 1; break;
+        case 'blade': g.globalAlpha = 0.25 + 0.5 * u; Pg([z.x - hw, y, z.x, y + 0.5 + u, z.x + hw, y], '#3a2a48'); Ln([z.x - hw * u, y + 0.08, z.x + hw * u, y + 0.08], 0.09, BRASS); g.globalAlpha = 1; break;
+        case 'parkbay':
+          g.globalAlpha = 0.9; Ln([z.x - hw, y + 0.9, z.x - hw, y + 0.06, z.x + hw, y + 0.06, z.x + hw, y + 0.9], 0.13, '#ffffff'); g.globalAlpha = 1; B(z.x - 0.42, y + 1.7, 0.84, 0.84, '#1f5fc0'); txt('P', z.x, y + 2.12, 0.8, '#ffffff'); break;
+        default: break;
+      }
+    }
+    // the article gates: three lanes that look alike, each with its article on a sign (which one is right is not given away)
+    var FZ = { on: false, l: 0, r: 0, t: 0, b: 0 };        // free part of the picture in world metres
+    function freeArea() {
+      var f = null;
+      FZ.on = !!(vw && isFinite(vw.x0) && isFinite(vw.x1) && vw.x1 > vw.x0 && isFinite(vw.y0) && isFinite(vw.y1) && vw.y1 > vw.y0);
+      if (!FZ.on) return;
+      try { f = RB.ui && RB.ui.freeZone ? RB.ui.freeZone() : null; } catch (err) { f = null; }
+      var W = vw.x1 - vw.x0, H = vw.y1 - vw.y0, l = f ? num(f.l, 0) : 0.02, r = f ? num(f.r, 1) : 0.98, tp = f ? num(f.t, 0.28) : 0.28, bt = f ? num(f.b, 1) : 1;
+      if (r - l < 0.3) { l = 0.02; r = 0.98; }
+      FZ.l = vw.x0 + l * W; FZ.r = vw.x0 + r * W; FZ.t = vw.y1 - clamp(tp, 0, 0.45) * H; FZ.b = vw.y1 - bt * H;
+    }
+    // a word that never slips under a display, a button or over the edge
+    function txtIn(s, x, y, size, c) {
+      if (FZ.on) {
+        var hw = s.length * size * 0.34;
+        g.save(); g.font = FONT; if (g.measureText) hw = num(g.measureText(s).width, 0) * size / 80 || hw; g.restore();
+        hw += 0.15; x = FZ.r - FZ.l > hw * 2 ? clamp(x, FZ.l + hw, FZ.r - hw) : (FZ.l + FZ.r) / 2; y = min(y, FZ.t - size * 0.75);
+      }
+      txt(s, x, y, size, c);
+    }
+    var HITIT = { it: 'COLPISCI!', de: 'JETZT!', es: '¡GOLPEA!' }, LANE = ['#5ad0ff', '#ffb347', '#e58cff'];
+    function gateSign(z, x, y, k, col, inside) {
+      V(x - 1.25 * k, y, 2.5 * k, 1.15 * k, '#1f4a38', 0.14); Bf(x - 1.25 * k, y, 2.5 * k, 0.16 * k, col); Bf(x - 1.25 * k, y + 1.06 * k, 2.5 * k, 0.09 * k, '#a87440');
+      txt(z.label || '?', x, y + 0.63 * k, 0.95 * k, inside ? '#ffe98a' : '#f6f6ee');
+    }
+    // The three answers hang in one row between the bike and the boss, in the order of their lanes. As soon as a lane comes near, its
+    // sign moves over it; until then a thread or a small arrow in the colour of the lane shows where it is.
+    var GS = [];
+    function drawGateSigns(b) {
+      var n = 0, z, i, k, sp, l, r, y, x, w, m = 0, top;
+      GS.length = 0;
+      for (i = 0; i < zones.length; i++) { z = zones[i]; if (!z.done && !z.dead && (z.kind === 'gate' || z.kind === 'gateok')) GS.push(z); }
+      n = GS.length;
+      if (!n) return;
+      GS.sort(function (p, q) { return p.x - q.x; });
+      w = max(3.4, b.board.length * 0.56 + 0.9);
+      if (FZ.on) { l = FZ.l; r = FZ.r; if (b.x > P.x) r = min(r, max(b.x - b.hw - 0.6, l + 5)); top = FZ.t; }
+      else { l = GS[0].x - 1.3; r = GS[n - 1].x + 1.3; top = GS[0].gy + 6.4; }
+      // either in front of the bike (then it may hang low) or over it: whichever makes the words bigger
+      var need = max(n * 2.65, w + 0.2), l2 = max(l, P.x + 1.3), ka = min((r - l2) / need, (top - P.y - 0.7) / 2.95), kb = min((r - l) / need, (top - P.y - 1.9) / 2.95);
+      if (b.signLow ? ka < kb * 0.88 : ka > kb * 1.12) b.signLow = !b.signLow;
+      k = clamp(b.signLow ? ka : kb, 0.62, min(SK, 1.25));
+      if (b.signLow) l = l2;
+      sp = 2.65 * k;
+      y = min(top - 2.95 * k, max(GS[0].gy, P.y - 0.5) + (b.signLow ? 2.2 : 3.1));
+      for (i = 0; i < n; i++) {
+        z = GS[i]; x = clamp(z.x, l + 1.3 * k + i * sp, r - 1.3 * k - (n - 1 - i) * sp); if (i && x < z.sx0 + sp) x = z.sx0 + sp;
+        if (i + 1 < n) GS[i + 1].sx0 = x;
+        var c = LANE[i % 3], inside = abs(P.x - z.x) < z.w / 2 + 0.45;
+        if (z.x < r + 0.4) { g.globalAlpha = 0.75; Ln([x, y, z.x, z.gy + 0.15], 0.06 * SK, c); g.globalAlpha = 1; }
+        else Pg([x - 0.2 * k, y - 0.42 * k, x + 0.35 * k, y - 0.22 * k, x - 0.2 * k, y - 0.02 * k], c);
+        Bf(z.x - z.w / 2, z.gy, z.w, 0.12 * SK, c);
+        gateSign(z, x, y, k, c, inside); m += x;
+      }
+      if (!b.board) return;
+      x = clamp(m / n, l + w * k / 2 + 0.08, max(l + w * k / 2 + 0.08, r - w * k / 2 - 0.08)); y += 1.42 * k;
+      B(x - w * k / 2 - 0.08, y - 0.08, w * k + 0.16, 1.25 * k + 0.16, '#1b2140'); Bf(x - w * k / 2, y, w * k, 1.25 * k, '#fff8e2'); Bf(x - w * k / 2, y, w * k, 0.14 * k, '#c8302a');
+      txt(b.board, x, y + 0.7 * k, 0.95 * k, '#1b2140');
+    }
+    function drawGate(z, t) {
+      var y = z.gy, hw = z.w / 2, u = clamp(1 - z.t / z.T, 0, 1), hot = z.t < 0.5, inside = abs(P.x - z.x) < hw + 0.45;
+      g.globalAlpha = hot ? 0.5 : 0.28; Bf(z.x - hw, y - 0.08, z.w, 0.32, inside ? '#ffffff' : '#4a7ad8'); g.globalAlpha = 1;
+      V(z.x - hw - 0.1, y, 0.2, 3.5, '#8a5a34', 0.12); V(z.x + hw - 0.1, y, 0.2, 3.5, '#8a5a34', 0.12);
+      Bf(z.x - hw, y + 0.32, z.w * u, 0.1, hot && sin(t * 40) > 0 ? '#ffffff' : ORANGE);
+    }
+    function drawSafe(z, t) {                            // the hole in a wall of blows
+      var y = z.gy, hw = z.w / 2, by = y + 1.5 + 0.2 * sin(t * 8);
+      if (z.t > 1.7) return;
+      g.globalAlpha = 0.4; Bf(z.x - hw, y - 0.06, z.w, 0.26, '#4af08a'); g.globalAlpha = 0.9; Bf(z.x - hw, y, z.w, 0.08, '#c8ffd8');
+      Pg([z.x - 0.45 * SK, by + 0.6 * SK, z.x, by, z.x + 0.45 * SK, by + 0.6 * SK, z.x, by + 0.3 * SK], '#4af08a'); g.globalAlpha = 1;
+    }
+    // the signature blow of a boss on its way to the bike
+    function drawSig(b, t) {
+      var s = b.sig, f = s.fx.fx, u = clamp(1 - s.t / s.T, 0, 1), left = max(0, s.t), x = P.x, y = P.gy, i, k, q;
+      var col = s.fx.col || '#ffb347', now = s.now;
+      g.globalAlpha = 0.25 + 0.4 * u; g.strokeStyle = now ? '#ffffff' : '#ff5a2a'; g.lineWidth = (now ? 0.16 : 0.1) * SK;
+      if (g.ellipse) { g.beginPath(); g.ellipse(x, y + 0.08, 1.3 + left * 3.4, 0.3 + left * 0.8, 0, 0, TAU); g.stroke(); }
+      g.globalAlpha = 1;
+      if (f === 'drop') {
+        g.globalAlpha = 0.2 + 0.4 * u; g.save(); g.translate(x, y + 0.05); g.scale(1.6 + u, 0.32); Ci(0, 0, 1, '#120a08'); g.restore(); g.globalAlpha = 1;
+        k = left > 0.42 ? 1 : left / 0.42; q = y + 1.6 + 10.5 * k * k;
+        if (s.fx.skin !== 'pin') Ln([x, q + 1.5, x + 0.6, q + 14], 0.12, '#6a645c');
+        glow(x, q, 3, 3, C_RED, 0.35 + 0.4 * u); item(s.fx.skin, x, q, s.fx.skin === 'hand' ? 2.1 : 1.55, s.fx.skin === 'hand' ? 0 : sin(t * 5) * 0.16 * k, t);
+      } else if (f === 'wave') {
+        k = u * u; q = s.x0 + (b.x - (b.def.fly ? 0 : b.hw) - s.x0) * (1 - k); q = q + (x + 0.7 - q) * k;
+        var wh = 1.2 + 1.9 * u;
+        g.globalAlpha = 0.28; Pg([q, y, q + 2.6, y, q + 0.8, y + wh * 0.9], col); g.globalAlpha = 0.85;
+        Pg([q + 1.2, y - 0.05, q + 0.75, y + wh * 0.65, q - 0.45, y + wh, q + 0.1, y + wh * 0.55, q - 0.25, y - 0.05], col); g.globalAlpha = 1;
+        Ln([q - 0.4, y + wh * 0.98, q + 0.12, y + wh * 0.55, q - 0.2, y], 0.1, '#ffffff');
+        for (i = 0; i < 5; i++) Ci(q + 0.9 + i * 0.45, y + 0.25 + abs(sin(t * 9 + i * 1.7)) * 0.7, 0.2, i % 2 ? '#e8d4a8' : col);
+      } else if (f === 'beam') {
+        var sx = b.x - (b.def.fly ? 0.4 : b.hw), sy = b.y + (b.y0 + b.y1) * 0.55;
+        glow(sx, sy, 1 + 1.6 * u, 1 + 1.6 * u, C_FIRE, 0.4 + 0.6 * u);
+        g.globalAlpha = 0.15 + 0.3 * u; Pg([sx, sy + 0.2, sx, sy - 0.2, x - 1.2 * u, y, x + 1.2 * u, y + 1.8 * u], col); g.globalAlpha = now ? 0.95 : 0.4; Ln([sx, sy, x, P.y + 0.4], now ? 0.22 : 0.06, '#ffffff'); g.globalAlpha = 1;
+      } else if (f === 'bolt') {
+        for (i = -2; i < 3; i++) { k = i * (2.2 * (1 - u) + 0.15); g.globalAlpha = 0.25 + 0.6 * u * (sin(t * 45 + i) > 0 ? 1 : 0.4); Ln([x + k * 1.6, y + 15, x + k + 0.4, y + 8.5, x + k - 0.3, y + 5, x + k, y], i ? 0.06 : 0.12, i ? col : '#ffffff'); }
+        g.globalAlpha = 1; glow(x, y + 12, 5, 2, C_CYAN, 0.6 * u);
+      } else if (f === 'bite') {                         // two rows of giant teeth close around the bike
+        k = left > 0.5 ? 1 : left / 0.5; q = 0.5 + 2.6 * k;
+        g.globalAlpha = 0.35 + 0.6 * u;
+        Pg([x - 2.4, P.y + q + 1.5, x + 2.6, P.y + q + 1.8, x + 2.6, P.y + q + 0.6, x - 2.4, P.y + q + 0.6], '#b8323a'); Pg([x - 2.2, y - 0.5, x + 2.6, y - 0.5, x + 2.6, y + 0.12, x - 2.2, y + 0.12], '#b8323a');
+        for (i = 0; i < 5; i++) { var tx = x - 2.2 + i * 0.95; k = i === 1 || i === 2 ? 1.5 : 0.8; Pg([tx, P.y + q + 0.7, tx + 0.9, P.y + q + 0.7, tx + 0.62, P.y + q + 0.7 - k, tx + 0.24, P.y + q + 0.7 - k], '#fff6dc'); Pg([tx, y + 0.05, tx + 0.8, y + 0.05, tx + 0.4, y + 0.75], '#efe0b8'); }
+        g.globalAlpha = 1;
+      } else if (f === 'pen') {                          // the great red pen crosses out the whole road
+        k = u * u; q = b.x + (x - b.x) * k;
+        Ln([q, y + 0.12, b.x + 3, y + 0.12], 0.26, '#d01f26'); Ln([q, y + 0.2, b.x + 3, y + 0.2], 0.07, '#ff8a8a');
+        glow(q, y + 0.5, 2.2, 1.6, C_RED, 0.5 + 0.4 * u); item('redpen', q + 1.1, y + 1.95, 2.0, -2.15 + sin(t * 20) * 0.05, t);
+      } else {
+        g.globalAlpha = 0.5 + 0.4 * sin(t * 25);
+        for (i = 0; i < 4; i++) { k = x + (b.x - x) * (i + 1 - (t * 2) % 1) / 5; q = P.y + 0.6 + (b.def.fly ? (b.y - P.y) * (k - x) / ((b.x - x) || 1) : 0); i % 2 === 0 || true ? Pg([k + 0.4 * b.ldir, q, k - 0.35 * b.ldir, q + 0.42, k - 0.1 * b.ldir, q, k - 0.35 * b.ldir, q - 0.42], now ? '#ffffff' : RED) : 0; }
+        g.globalAlpha = 1;
+      }
+    }
+    // the Watchmaker calls fights out of the past: see-through, cyan, cached per boss
+    var echoCache = {};
+    function drawEcho(f, t) {
+      if (typeof document === 'undefined' || !document.createElement) return;
+      var c = echoCache[f.type], S = 26, W0 = 520, H0 = 380;
+      if (!c) {
+        c = echoCache[f.type] = document.createElement('canvas'); c.width = W0; c.height = H0;
+        var old = g, ctx2 = c.getContext && c.getContext('2d');
+        if (!ctx2) return;
+        var d = makeEnemy(f.type, BOSSES[f.type], P.x, 0); d.boss = true; d.st = 'idle'; d.tm = 9; d.x = 0; d.y = 0; d.angle = 0; d.jump = { t: 0, dur: 1 }; d.vx = 0; d.echo = true; d.phase = 1; d.form = null;
+        try { g = ctx2; g.save(); g.translate(W0 / 2, H0 - 30 - (d.def.fly ? 90 : 0)); g.scale(S, -S); g.lineCap = 'round'; g.lineJoin = 'round'; drawEnemy(d, 1); g.restore(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(60,225,255,0.62)'; g.fillRect(0, 0, W0, H0); } catch (eE) { /* no ghost, the marks are enough */ } finally { g = old; }
+      }
+      var a = clamp(min(f.t * 3, (f.dur - f.t) * 3), 0, 1), k = f.s / S;
+      for (var i = 0; i < 2; i++) {
+        g.save(); g.globalAlpha = a * (i ? 0.62 : 0.24) * (0.85 + 0.15 * sin(t * 17)); g.translate(f.x + (i ? 0 : 0.35), f.gy); g.scale(k, -k); g.drawImage(c, -W0 / 2, -(H0 - 30)); g.restore();
+      }
+      g.globalAlpha = 1;
+    }
+    // (mx, my) = the mouth, topY = top of the head. The box stays below the HUD (28 % of the picture) and inside both edges and never
+    // lies over the bike; it is drawn before the warning signs, so a sign is always on top of it.
+    function bubble(mx, my, topY, main, help, loud, t) {
+      var w = main.length * (loud ? 0.36 : 0.27) + 1.3, h = loud ? 1.9 : 1.55, bs = min(SK, 1.45), j = loud ? sin(t * 40) * 0.05 : 0;
+      var ok = vw && isFinite(vw.x0) && isFinite(vw.x1) && vw.x1 > vw.x0 && isFinite(vw.y0) && isFinite(vw.y1) && vw.y1 > vw.y0;
+      var L = ok ? vw.x0 + 0.3 : -1e9, R = ok ? vw.x1 - 0.3 : 1e9, top = ok ? min(vw.y1 - (vw.y1 - vw.y0) * 0.28, FZ.t) : 1e9;
+      var cx, by, above = topY + 0.7 + h * bs <= top;
+      if (above) { cx = mx + 1; by = topY + 0.7; bs = min(bs, (R - L) / w); }
+      else {
+        var rx = min(mx - 1.0, R), lx = P.x < rx ? max(L, P.x + 1.5) : L, over = rx - lx < w * 0.6;
+        if (over) lx = L;                                // the bike is too close: over its head
+        bs = clamp((rx - lx) / w, 0.5, bs);
+        by = min(my - h * bs * 0.4, top - h * bs);
+        if (over) { by = max(by, P.y + 2.3); bs = clamp((top - by) / h, 0.5, bs); }
+        cx = rx - w * bs / 2;
+      }
+      cx = clamp(cx, L + w * bs / 2, max(L + w * bs / 2, R - w * bs / 2));
+      var tx = mx - cx, ty = (above ? topY + 0.1 : my) - by, ex = above ? clamp(tx + 0.5, -w * bs * 0.4, w * bs * 0.4) : w * bs / 2 - 0.05, ey = above ? 0.05 : clamp(ty, 0.35 * bs, (h - 0.35) * bs), hw = 0.28 * bs;
+      g.save(); g.translate(cx + j, by);
+      var tail = function (k, c) { if (above) Pg([ex - hw * k, ey, ex + hw * k, ey, tx * k + ex * (1 - k), ty * k], c); else if (tx > ex) Pg([ex, ey - hw * k, ex, ey + hw * k, ex + (tx - ex) * k, ey + (ty - ey) * k], c); };
+      tail(1, '#1a1210'); g.save(); g.scale(bs, bs); B(-w / 2, 0, w, h, '#1a1210'); Bf(-w / 2 + 0.1, 0.1, w - 0.2, h - 0.2, loud ? '#ffe14a' : '#fff8e6'); g.restore();
+      tail(0.72, loud ? '#ffe14a' : '#fff8e6');
+      g.scale(bs / 40, -bs / 40); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = loud ? '#a80e0e' : '#2a1a14';
+      var sc = loud ? 0.72 : 0.54; g.save(); g.translate(0, -h * 0.62 * 40); g.scale(sc, sc); g.fillText(main, 0, 0); g.restore();
+      g.fillStyle = '#5a4030'; g.translate(0, -h * 0.25 * 40); sc = g.measureText ? num(g.measureText(help).width, 0) : 0; sc = sc > 0 ? min(0.36, (w - 0.7) * 40 / sc) : 0.32; g.scale(sc, sc); g.fillText(help, 0, 0); g.restore();
+    }
+    // ---- the six clockwork toys
+    function windKey(x, y, r, rot) {                     // a butterfly key, seen turning
+      var c = cos(rot);
+      B(x - 0.05, y - 0.05, 0.1, r * 0.8, STEEL2); g.save(); g.translate(x, y + r); g.scale(0.25 + 0.75 * abs(c), 1); Ci(-r * 0.55, 0.05, r * 0.5, BRASS); Ci(r * 0.55, 0.05, r * 0.5, BRASS); Ci(-r * 0.55, 0.05, r * 0.24, DARK); Ci(r * 0.55, 0.05, r * 0.24, DARK); B(-r * 0.2, -r * 0.2, r * 0.4, r * 0.5, BRASS2); g.restore();
+    }
+    function drawAutoma(e, t) {
+      if (RB.bossArt && RB.bossArt.automa && RB.bossArt.automa(g, e, t)) return;
+      var flat = e.st === 'flat', ch = e.st === 'lunge', ga = flat ? 0 : sin(e.x * 2.1) * 0.09, rot = -e.x * 2.6 * e.dir, sp = num(e.spring, 1);
+      // tin horse on a wheeled board
+      V(-1.05, 0.26, 2.1, 0.16, '#7a2f24', 0.12); Bf(-1.05, 0.32, 2.1, 0.05, BRASS); wheel(-0.7, 0.24, 0.24, rot, 0, BRASS2, 5); wheel(0.75, 0.24, 0.24, rot, 0, BRASS2, 5);
+      g.save(); g.translate(0, ga);
+      Tk(-0.55, 0.45, -0.5, 0.95, 0.16, '#8f98a0'); Tk(0.45, 0.45, 0.42, 0.95, 0.16, '#8f98a0'); Tk(-0.3, 0.45, -0.34, 0.95, 0.14, '#6a7278'); Tk(0.68, 0.5, 0.56, 0.95, 0.14, '#6a7278');
+      V(-0.75, 0.85, 1.4, 0.52, '#b4bdc4', 0.16); Bf(-0.75, 0.85, 1.4, 0.16, '#b02a22'); for (var i = 0; i < 5; i++) Pg([-0.75 + i * 0.28, 0.85, -0.47 + i * 0.28, 0.85, -0.61 + i * 0.28, 0.68], i % 2 ? '#e8c24a' : '#b02a22');
+      rv(-0.68, 1.22, 1.2, 7); Pg([0.42, 1.2, 0.72, 1.3, 1.02, 1.88, 0.72, 1.98], '#b4bdc4'); Pg([0.7, 1.96, 1.0, 1.92, 1.36, 1.62, 1.26, 1.46, 0.9, 1.62], '#cfd6da'); Ci(0.95, 1.8, 0.05, flat ? DARK : CYAN); Pg([0.7, 1.95, 0.76, 2.18, 0.86, 1.94], '#8f98a0'); Ln([0.6, 1.9, 0.38, 1.4], 0.12, '#b02a22');
+      Ln([-0.75, 1.3, -1.0, 1.1, -0.98, 0.8], 0.1, '#b02a22');
+      // the knight
+      g.save(); g.translate(-0.05, 1.36); if (flat) g.rotate(0.45);
+      V(-0.24, 0, 0.46, 0.5, '#9aa4ac', 0.12); Bf(-0.1, 0.02, 0.18, 0.46, '#b02a22'); Bf(-0.04, 0.14, 0.06, 0.24, '#fff'); Bf(-0.1, 0.23, 0.18, 0.06, '#fff');
+      V(-0.19, 0.52, 0.38, 0.36, '#c4ccd2', 0.1); Bf(-0.02, 0.66, 0.22, 0.06, flat ? '#2a2422' : '#39e6ff'); Pg([-0.12, 0.88, 0.04, 0.9, -0.3, 1.2, -0.42, 1.02], '#d8322a');
+      windKey(-0.36, 0.1, 0.24, flat ? 0.4 : t * (ch ? 16 : 7));
+      g.restore();
+      // lance and shield
+      g.save(); g.translate(0.16, 1.55); g.rotate(flat ? -0.7 : (ch ? 0 : 0.42)); Tk(-0.6, 0, 1.6, 0, 0.09, '#e8dcc0'); for (i = 0; i < 4; i++) Bf(-0.3 + i * 0.45, -0.045, 0.18, 0.09, '#b02a22'); Pg([0.12, -0.17, 0.3, 0, 0.12, 0.17], BRASS); Pg([1.6, -0.1, 2.0, 0, 1.6, 0.1], STEEL); g.restore();
+      Pg([-0.02, 1.88, 0.36, 1.88, 0.34, 1.55, 0.17, 1.38, 0, 1.55], '#b02a22'); Pg([0.12, 1.85, 0.22, 1.85, 0.21, 1.46, 0.13, 1.46], '#f4ead2');
+      g.restore();
+      // spring gauge: three lamps
+      for (i = 0; i < 3; i++) Ci(-0.35 + i * 0.35, 0.53, 0.07, sp > i * 0.34 + 0.05 ? '#ffd34d' : '#3a2f28');
+      if (flat) for (i = 0; i < 3; i++) Ci(0.2 + cos(t * 5 + i * 2.1) * 0.5, 2.55 + sin(t * 5 + i * 2.1) * 0.14, 0.09, '#ffe14a');
+    }
+    function drawBombarda(e, t) {
+      var aim = e.st === 'aim', k = e.recoil > 0 ? e.recoil : 0, tick = aim ? t * 14 : t * 2, i;
+      V(-1.25, 0, 2.5, 0.22, '#5a4028', 0.18); rv(-1.15, 0.08, 2.3, 8);
+      Pg([-1.15, 0.22, 1.0, 0.22, 0.65, 0.95, -0.6, 0.95], '#8a5e34'); Pg([-1.0, 0.28, -0.2, 0.28, -0.35, 0.85, -0.6, 0.85], '#a8764a'); Ln([-1.15, 0.24, -0.6, 0.94, 0.65, 0.94, 1.0, 0.24], 0.07, '#4a3018');
+      item('gear', -0.95, 0.52, 0.42, tick * 0.4, t); item('gear', -0.42, 0.36, 0.26, -tick * 0.65, t);
+      g.save(); g.translate(0, 1.08); g.rotate(0.62); g.translate(-k * 0.9, 0);
+      Pg([-0.75, -0.42, 0.95, -0.3, 0.95, 0.3, -0.75, 0.42], '#a86a2c'); Pg([-0.75, 0.12, 0.95, 0.08, 0.95, 0.3, -0.75, 0.42], '#d89a4a'); Ci(-0.75, 0, 0.42, '#8a5420'); Ci(-1.16, 0, 0.13, BRASS);
+      B(0.85, -0.42, 0.28, 0.84, '#c08038'); Bf(-0.1, -0.38, 0.12, 0.76, BRASS2); Bf(0.4, -0.34, 0.1, 0.68, BRASS2); Ci(1.13, 0, 0.26, '#160e0a');
+      if (aim) glow(1.25, 0, 0.8, 0.6, C_FIRE, 0.4 + 0.5 * abs(sin(t * 20)));
+      Ln([-0.5, 0.4, -0.62, 0.66, -0.5, 0.78], 0.05, '#e8d4a8'); if (aim) { Ci(-0.5, 0.78, 0.09, '#ffd34d'); glow(-0.5, 0.78, 0.4, 0.4, C_GOLD, 0.9); }
+      g.restore();
+      item('clock', 0.55, 0.62, 0.36, 0, aim ? t * 2.5 : t * 0.3);
+      if (k > 0) glow(1.2, 2.1, 1.4, 1.2, C_FIRE, k * 2);
+    }
+    function drawDrone(e, t) {
+      var scan = e.st === 'scan', hot = scan || e.st === 'fire', i;
+      Tk(-0.7, 0.18, 0.7, 0.18, 0.08, '#4a5a66');
+      for (i = -1; i < 2; i += 2) { B(i * 0.72 - 0.07, 0.14, 0.14, 0.2, '#2f3a44'); g.globalAlpha = 0.45; g.save(); g.translate(i * 0.72, 0.4); g.scale(0.52, 0.06); Ci(0, 0, 1, '#bfefff'); g.restore(); g.globalAlpha = 1; Ln([i * 0.72 - 0.5 * cos(t * 43 + i), 0.4, i * 0.72 + 0.5 * cos(t * 43 + i), 0.4], 0.05, '#e8f8ff'); }
+      Pg([-0.55, 0.06, -0.38, 0.32, 0.38, 0.32, 0.55, 0.06, 0.36, -0.24, -0.36, -0.24], '#e8edf0'); Pg([-0.38, 0.32, 0.38, 0.32, 0.48, 0.16, -0.48, 0.16], '#ffffff'); Pg([-0.44, -0.1, 0.44, -0.1, 0.36, -0.24, -0.36, -0.24], '#a8b4bc');
+      Bf(-0.46, 0.05, 0.92, 0.05, hot ? RED : CYAN); Ci(0.1, -0.18, 0.21, '#1a2228'); Ci(0.12, -0.2, 0.14, hot ? '#ff3a2a' : '#1fb8d8'); Ci(0.07, -0.14, 0.05, '#ffffff'); glow(0.12, -0.2, 0.55, 0.5, hot ? C_RED : C_CYAN, 0.6);
+      Ln([-0.3, -0.24, -0.4, -0.44], 0.05, '#4a5a66'); Ln([0.4, -0.2, 0.5, -0.44], 0.05, '#4a5a66'); Ln([-0.34, 0.32, -0.42, 0.62], 0.03, '#4a5a66'); Ci(-0.42, 0.64, 0.05, sin(t * 7) > 0 ? RED : '#5a1510');
+    }
+    function drawRobocameriere(e, t) {
+      var sw = sin(t * 3 + e.slot) * 0.05, thr = e.throwT > 0 ? e.throwT / 0.4 : 0, i;
+      wheel(0, 0.32, 0.32, -e.x * 2.8, 0, '#c8d2d8', 8); Tk(0, 0.32, 0, 0.78, 0.13, '#5a666e');
+      g.save(); g.translate(0, 0.72); g.rotate(-sw - thr * 0.2);
+      Pg([-0.36, 0, 0.36, 0, 0.44, 0.9, -0.44, 0.9], '#22262c'); Pg([-0.13, 0, 0.36, 0, 0.44, 0.9, -0.02, 0.9], '#f4f4f0'); Pg([-0.44, 0.9, 0.1, 0.9, -0.12, 0.2, -0.36, 0], '#2f343c');
+      for (i = 0; i < 3; i++) Ci(0.18, 0.18 + i * 0.2, 0.035, '#22262c'); Pg([0, 0.84, 0.17, 0.75, 0, 0.66], '#d01f26'); Pg([0.34, 0.84, 0.17, 0.75, 0.34, 0.66], '#d01f26'); Ci(0.17, 0.75, 0.05, '#8a1014');
+      V(-0.27, 0.94, 0.56, 0.4, '#d8dfe4', 0.12); Bf(-0.2, 1.04, 0.44, 0.2, '#10282e'); Ci(-0.06, 1.15, 0.055, CYAN); Ci(0.13, 1.15, 0.055, CYAN); g.strokeStyle = BRASS; g.lineWidth = 0.035; g.beginPath(); g.arc(0.13, 1.15, 0.1, 0, TAU); g.stroke();
+      Ln([0.0, 0.99, 0.08, 1.02, 0.16, 0.99], 0.045, '#22262c'); Ln([0, 1.34, 0, 1.5], 0.035, '#5a666e'); Ci(0, 1.53, 0.055, sin(t * 6) > 0 ? '#ffd34d' : '#7a5a10');
+      // the tray on a raised arm, plates of powdered stew steaming on it
+      Tk(-0.38, 0.72, -0.66, 0.98, 0.09, '#b8c4cc'); Tk(-0.66, 0.98, -0.58, 1.38 + thr * 0.25, 0.09, '#b8c4cc');
+      g.save(); g.translate(-0.5, 1.44 + thr * 0.25); g.rotate(sw * 2 + thr * 0.5); B(-0.62, 0, 1.24, 0.07, '#cfd6da'); for (i = 0; i < 3 - (thr > 0.3 ? 1 : 0); i++) { item('plate', -0.38 + i * 0.38, 0.16, 0.19, 0, t); g.globalAlpha = 0.35; Ci(-0.38 + i * 0.38 + sin(t * 3 + i) * 0.05, 0.42 + ((t * 0.5 + i * 0.3) % 1) * 0.3, 0.07, '#fff'); g.globalAlpha = 1; } g.restore();
+      Tk(0.4, 0.7, 0.6, 0.45, 0.09, '#b8c4cc'); Pg([0.5, 0.48, 0.74, 0.48, 0.7, 0.05, 0.54, 0.05], '#ffffff'); Ln([0.56, 0.4, 0.6, 0.1], 0.02, '#c8c8c0');
+      g.restore();
+    }
+    function cuckooBird(x, y, s, dir, open, t) {
+      g.save(); g.translate(x, y); g.scale(s * dir, s);
+      Pg([-0.62, 0.12, -0.2, -0.24, 0.24, -0.2, 0.4, 0.06, 0.2, 0.28, -0.24, 0.22], '#3f7fb0'); Pg([-0.3, 0.16, 0.05, 0.12, -0.18, 0.5 + 0.18 * sin(t * 30), -0.55, 0.42], '#2f5f88'); Pg([-0.16, -0.2, 0.24, -0.2, 0.36, 0, 0, 0.02], '#f2d9b0');
+      Ci(0.36, 0.2, 0.22, '#4a90c4'); Ci(0.43, 0.25, 0.06, '#fff'); Ci(0.45, 0.25, 0.03, DARK); Pg([0.54, 0.24, 0.9, 0.22 + open * 0.1, 0.54, 0.14], '#f2a02a'); Pg([0.54, 0.15, 0.82, 0.08 - open * 0.12, 0.54, 0.06], '#d8801a'); g.restore();
+    }
+    function drawCucu(e, t) {
+      var fl = sin(t * 15) * 0.35, div = e.st === 'dive', i;
+      Pg([-0.6, 0.35, -1.5, 0.62 + fl, -1.35, 0.3 + fl * 0.6, -1.15, 0.22 + fl * 0.4, -0.6, 0.05], '#e8d9b8'); Pg([0.6, 0.35, 1.5, 0.62 + fl, 1.35, 0.3 + fl * 0.6, 1.15, 0.22 + fl * 0.4, 0.6, 0.05], '#e8d9b8');
+      V(-0.62, -0.5, 1.24, 1.05, '#7a4a28', 0.14); Bf(-0.54, -0.44, 0.08, 0.95, '#5a3218'); Bf(0.46, -0.44, 0.08, 0.95, '#5a3218');
+      Pg([-0.95, 0.5, 0.95, 0.5, 0, 1.18], '#4a2a16'); Pg([-0.8, 0.52, 0, 1.08, 0, 0.9, -0.55, 0.52], '#8a5a34'); for (i = 0; i < 5; i++) Ci(-0.72 + i * 0.36, 0.5, 0.09, '#3f7a3a');
+      Ci(0, 1.15, 0.11, '#c8322a'); item('clock', 0, -0.06, 0.38, 0, div ? t * 2 : t * 0.2); Bf(-0.17, 0.52, 0.34, 0.32, '#160c08');
+      if (!div) cuckooBird(0.02, 0.64, 0.24, 1, 0, 0); else { Pg([-0.17, 0.52, -0.17, 0.84, -0.42, 0.8, -0.42, 0.5], '#a8764a'); Pg([0.17, 0.52, 0.17, 0.84, 0.42, 0.8, 0.42, 0.5], '#a8764a'); }
+      var ps = sin(t * 4) * 0.2; Ln([0, -0.5, ps, -0.92], 0.04, BRASS2); Ci(ps, -0.96, 0.11, BRASS); Ln([-0.32, -0.5, -0.32, -0.8 - 0.08 * sin(t)], 0.025, STEEL2); Pg([-0.39, -0.8, -0.25, -0.8, -0.28, -1.02, -0.36, -1.02], '#5a3a20');
+    }
+    function drawParadosso(e, t) {                        // the player's bike as a cyan echo with a colour fringe
+      var fl = 0.55 + 0.2 * sin(t * 23) + (sin(t * 71) > 0.9 ? -0.3 : 0), i, dx, c, rot = -e.x * 3 * e.dir;
+      for (i = 0; i < 3; i++) {
+        dx = i === 0 ? -0.13 - 0.05 * sin(t * 13) : (i === 1 ? 0.12 : 0); c = i === 0 ? '#ff3a8a' : (i === 1 ? '#3affc8' : '#7af0ff');
+        g.save(); g.translate(dx, 0); g.globalAlpha = i === 2 ? fl + 0.25 : 0.32;
+        g.strokeStyle = c; g.lineWidth = 0.1; g.beginPath(); g.arc(-0.6, 0.33, 0.3, 0, TAU); g.stroke(); g.beginPath(); g.arc(0.65, 0.33, 0.3, 0, TAU); g.stroke();
+        if (i === 2) { g.lineWidth = 0.04; for (var k = 0; k < 3; k++) { var a = rot + k * TAU / 6; Ln([-0.6 - cos(a) * 0.28, 0.33 - sin(a) * 0.28, -0.6 + cos(a) * 0.28, 0.33 + sin(a) * 0.28], 0.035, c); Ln([0.65 - cos(a) * 0.28, 0.33 - sin(a) * 0.28, 0.65 + cos(a) * 0.28, 0.33 + sin(a) * 0.28], 0.035, c); } }
+        Ln([-0.6, 0.33, -0.15, 0.4, 0.4, 0.82, -0.35, 0.8, -0.15, 0.4], 0.09, c); Ln([0.65, 0.33, 0.42, 0.95, 0.3, 1.02], 0.08, c); Ln([-0.55, 0.85, -0.12, 0.86], 0.12, c);
+        Tk(-0.25, 0.92, -0.02, 1.32, 0.2, c); Tk(0, 1.28, 0.32, 1.02, 0.1, c); Tk(-0.22, 0.9, 0.02, 0.62, 0.12, c); Tk(0.02, 0.62, -0.08, 0.38, 0.1, c); Ci(0.04, 1.54, 0.17, c);
+        Pg([-0.1, 1.38, -0.55, 1.3 + 0.08 * sin(t * 14), -0.6, 1.18 + 0.08 * sin(t * 14 + 1), -0.12, 1.24], c); g.restore();
+      }
+      g.globalAlpha = 0.8; Bf(0.05, 1.52, 0.16, 0.06, '#ffffff'); g.globalAlpha = 0.5;
+      for (i = 0; i < 4; i++) { k = (t * 1.7 + i * 0.27) % 1; Bf(-0.9 - k * 1.1, 0.25 + i * 0.38, 0.5 * (1 - k), 0.05, '#7af0ff'); }
+      g.globalAlpha = 1; glow(0, 0.8, 1.6, 1.3, C_CYAN, 0.3);
+    }
+    // things of the new enemies that live in the world, not on their body
+    function drawToyWorld(e, t) {
+      if (e.type === 'drone') {
+        if (e.st === 'scan') { var sa = sin(t * 5) * 1.6; g.globalAlpha = 0.2 + 0.1 * sin(t * 20); Pg([e.x, e.y - 0.2, P.x + sa - 1.5, P.gy, P.x + sa + 1.5, P.gy], '#ff6a5a'); g.globalAlpha = 1; }
+        else if (e.st === 'fire' && e.lz) { var du = clamp(1 - e.lz.t / e.lz.T, 0, 1), px = e.lz.x + e.lz.w * 0.5 * sin(t * 6) * (1 - du); g.globalAlpha = 0.35 + 0.4 * du; Ln([e.x - 0.12, e.y - 0.2, px, e.lz.gy], 0.04 + 0.06 * du, '#ff4a3a'); g.globalAlpha = 1; }
+        if (e.beam > 0) { var bk = e.beam / 0.25, bxx = e.bx + e.bw * (1 - 2 * bk); g.globalAlpha = 0.5; Pg([e.x - 0.12, e.y - 0.2, e.bx - e.bw, e.by, e.bx + e.bw, e.by], '#39e6ff'); g.globalAlpha = 1; Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.22, '#39e6ff'); Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.09, '#ffffff'); glow(bxx, e.by, 1.2, 0.8, C_CYAN, 0.9); }
+      } else if (e.type === 'cucu' && e.st === 'dive' && e.lz && !e.lz.done) {      // the bird leaves its door and dives at the mark
+        var u = clamp(1 - e.lz.t / 0.55, 0, 1), hx = e.x, hy = e.y + 0.75, ux = u * u, bx = hx + (e.lz.x - hx) * ux, by = hy + (e.lz.gy + 0.5 - hy) * ux + sin(u * PI) * 0.8;
+        g.setLineDash && g.setLineDash([0.12, 0.12]); Ln([hx, hy, bx, by], 0.05, '#c8c0b0'); g.setLineDash && g.setLineDash([]);
+        cuckooBird(bx, by, 0.62 + 0.3 * u, e.lz.x < hx ? -1 : 1, 0.5 + 0.5 * sin(t * 25), t);
       }
     }
 
     // ---- zones, fires, effects
+    var SK = 1;                                          // sign scale, set in draw() from the pixels per metre
     function drawZone(z, t) {
-      if (z.done || z.dead || z.t > 1.7) return;
+      if (z.done || z.dead) return;
+      if (z.kind === 'gate' || z.kind === 'gateok') { drawGate(z, t); return; }
+      if (z.kind === 'safe') { drawSafe(z, t); return; }
+      zoneExtra(z, t);
+      if (z.t > 1.7 && !z.lock) return;
       var u = clamp(z.t / min(z.T, 1.7), 0, 1), hw = z.w / 2, y = z.gy, hot = z.t < 0.3;
       var blink = hot ? (sin(t * 55) > 0 ? 1 : 0.55) : 0.75;
       g.globalAlpha = 0.22 * blink + (hot ? 0.18 : 0);
-      Bf(z.x - hw, y - 0.1, z.w, 0.34, RED);
+      Bf(z.x - hw, y - 0.1, z.w, 0.1 + 0.24 * SK, RED);
       g.globalAlpha = blink;
-      Bf(z.x - hw, y - 0.02, z.w, 0.1, hot ? '#ffe9a8' : RED);
+      Bf(z.x - hw, y - 0.02, z.w, 0.1 * SK, hot ? '#ffe9a8' : RED);
       // closing brackets = the countdown
       var bx = hw + u * 1.8;
-      Bf(z.x - bx - 0.12, y, 0.12, 0.62, hot ? '#fff' : ORANGE); Bf(z.x - bx - 0.12, y, 0.4, 0.1, hot ? '#fff' : ORANGE);
-      Bf(z.x + bx, y, 0.12, 0.62, hot ? '#fff' : ORANGE); Bf(z.x + bx - 0.28, y, 0.4, 0.1, hot ? '#fff' : ORANGE);
+      var bk = 0.12 * SK, bh = 0.62 * SK, bc = hot ? '#fff' : ORANGE;
+      Bf(z.x - bx - bk, y, bk, bh, bc); Bf(z.x - bx - bk, y, 0.4 * SK, 0.1 * SK, bc);
+      Bf(z.x + bx, y, bk, bh, bc); Bf(z.x + bx - 0.28 * SK, y, 0.4 * SK, 0.1 * SK, bc);
       // bobbing chevrons above
       var by = y + 1.0 + (z.h > 1.2 ? 0.5 : 0) + 0.2 * sin(t * 10 + z.x) + u * 1.1;
-      Pg([z.x - 0.4, by + 0.5, z.x, by, z.x + 0.4, by + 0.5, z.x, by + 0.2], RED);
-      Pg([z.x - 0.4, by + 0.95, z.x, by + 0.45, z.x + 0.4, by + 0.95, z.x, by + 0.65], ORANGE);
+      Pg([z.x - 0.4 * SK, by + 0.5 * SK, z.x, by, z.x + 0.4 * SK, by + 0.5 * SK, z.x, by + 0.2 * SK], RED);
+      Pg([z.x - 0.4 * SK, by + 0.95 * SK, z.x, by + 0.45 * SK, z.x + 0.4 * SK, by + 0.95 * SK, z.x, by + 0.65 * SK], ORANGE);
       g.globalAlpha = 1;
       if (z.kind === 'lightning' && z.t < 0.6) { g.globalAlpha = 0.4; Ln([z.x, y, z.x + 0.3, y + 14], 0.05, CYAN); g.globalAlpha = 1; }
       if (z.kind === 'skybolt' && z.t < 0.7) { var zs = boltSrc(z.owner, z); g.globalAlpha = 0.25 + 0.3 * (sin(t * 40) > 0 ? 1 : 0); Ln([zs[0], zs[1], z.x + 0.2, y + 3, z.x, y], 0.05, '#ffe9a8'); g.globalAlpha = 1; }
     }
     function drawFire(f, t) {
-      var a = clamp(f.t / 0.5, 0, 1), n = 5, i;
+      var a = clamp(f.t / 0.5, 0, 1), n = 5, wd = f.w / n * 0.62, i;
       if (f.spore) {                                     // a hanging cloud of rust spores
         glow(f.x, f.gy + 1.0, f.w * 0.6, 1.3, C_SPORE, 0.5 * a);
         g.globalAlpha = 0.45 * a;
@@ -4636,11 +6078,18 @@
         g.globalAlpha = 1; return;
       }
       g.globalAlpha = 0.35 * a; Bf(f.x - f.w / 2, f.gy - 0.05, f.w, 0.16, '#2a1510'); g.globalAlpha = a;
-      for (i = 0; i < n; i++) fireUp(f.x - f.w / 2 + (i + 0.5) * f.w / n, f.gy, f.w / n * 0.62, 0.8 + 0.5 * ((i * 7) % 3) / 2, t, i + f.x);
+      for (i = 0; i < n; i++) fireUp(f.x + (i / (n - 1) - 0.5) * (f.w - 2 * wd), f.gy, wd, 0.8 + 0.5 * ((i * 7) % 3) / 2, t, i + f.x);
       g.globalAlpha = 1;
     }
     function drawFx(f) {
       if (f.t < 0) return;
+      if ((f.kind === 'fire' || f.kind === 'dust') && RB.paint && RB.paint.burst && RB.paint.dust) {
+        g.save(); g.globalAlpha = clamp((1 - f.t / f.dur) * 1.7, 0, 1);
+        if (f.kind === 'fire' && RB.render && RB.render.blast && RB.render.blast(g, f.x, f.y, f.t, { r: f.r * 1.25, life: f.dur, seed: abs(f.x * 7 | 0) })) { g.restore(); return; }
+        if (f.kind === 'fire') RB.paint.burst(g, f.x, f.y, f.t, { r: f.r, life: f.dur, smoke: '#a07a64', seed: abs(f.x * 7 | 0) });
+        else RB.paint.dust(g, f.x, f.y, f.t, { r: f.r * 0.5, life: f.dur, color: '#d8c090', seed: abs(f.x * 7 | 0) });
+        g.restore(); return;
+      }
       var u = f.t / f.dur, r = f.r * (0.35 + 0.65 * sqrt(u));
       if (f.kind === 'dust') {
         g.globalAlpha = 0.5 * (1 - u);
@@ -4653,9 +6102,17 @@
         Ci(f.x - r * 0.6, f.y, r * 0.6, sc); Ci(f.x + r * 0.5, f.y + r * 0.2, r * 0.55, sc); Ci(f.x, f.y + r * 0.5, r * 0.7, sc);
         g.globalAlpha = 1; return;
       }
-      if (f.kind === 'ring') {
-        g.globalAlpha = 0.8 * (1 - u); g.strokeStyle = '#ffb36a'; g.lineWidth = 0.12;
-        g.beginPath(); g.ellipse ? g.ellipse(f.x, f.y, r * 1.4, r * 0.5, 0, 0, TAU) : g.arc(f.x, f.y, r, 0, TAU); g.stroke();
+      if (f.kind === 'ring') {                         // torn brush arcs, on twos
+        var tw = floor(f.t * 12), k, ka, kb, kw; g.globalAlpha = 0.85 * (1 - u); g.fillStyle = '#ffd9a0';
+        for (k = 0; k < 9; k++) {
+          ka = k * 0.698 + ((k * 7 + tw * 3) % 5) * 0.05; kb = ka + 0.3 + ((k * 5 + tw) % 4) * 0.09; kw = 0.05 + ((k * 3 + tw) % 3) * 0.05;
+          g.beginPath(); g.ellipse(f.x, f.y, r * 1.4, r * 0.5, 0, ka, kb); g.ellipse(f.x, f.y, max(0.01, r * 1.4 - kw * 2.4), max(0.01, r * 0.5 - kw), 0, kb - 0.08, ka + 0.05, true); g.closePath(); g.fill();
+        }
+        g.globalAlpha = 1; return;
+      }
+      if (f.kind === 'stew') {
+        g.globalAlpha = 0.85 * (1 - u);
+        Ci(f.x - r * 0.7, f.y - 0.05, r * 0.45, '#b5602a'); Ci(f.x + r * 0.6, f.y, r * 0.5, '#c8742a'); Ci(f.x, f.y + r * 0.2, r * 0.55, '#e09a4a'); Ci(f.x + r * 0.2, f.y + r * 0.55, r * 0.18, '#7aa03a');
         g.globalAlpha = 1; return;
       }
       if (f.kind === 'spark') {
@@ -4679,7 +6136,10 @@
       vespa: [-0.55, 0.62], motocarro: [-0.72, 0.88], catapulta: [-0.9, 0.95], scudiero: [-0.85, 0.85], zattera: [-1.1, 1.1], tungtung: [-0.3, 0.3],
       boss_pescatore: [-2.3, 2.0], boss_rottame: [-3.4, 2.9], boss_cavaliere: [-1.25, 1.35], boss_gigante: [-0.9, 0.9], boss_corsaro: [-6.3, 6.3],
       talpa: [-0.8, 0.8], minatore: [-0.62, 0.66], boss_treno: [-4.9, 4.95], boss_elefante: [-1.7, 1.7],
-      paracadutista: [-0.5, 0.55], torretta: [-0.9, 0.9], boss_gabbiere: [-2.3, 2.3], boss_ammiraglio: [-2.6, 2.6] };
+      paracadutista: [-0.5, 0.55], torretta: [-0.9, 0.9], boss_gabbiere: [-2.3, 2.3], boss_ammiraglio: [-2.6, 2.6],
+      automa: [-0.7, 0.75], bombarda: [-1.0, 1.0], robocameriere: [-0.3, 0.3], paradosso: [-0.6, 0.65],
+      boss_basilisco: [-3.2, 3.2], boss_nonna3000: [-1.6, 1.6], boss_orologiaio: [-2, 2], boss_aaron: [-1.35, 1.35], boss_francesco: [-1.9, 1.9] };
+    var bv = { gdrop: null, planeAt: null };              // what js/boss-art.js gets to see (one object, filled per boss)
     function drawPose(e) {
       var wb = DRAW_WB[e.type], fl, xa, xb, ya, yb, ang, cy, tmp;
       dpY = e.y; dpA = e.angle; dpE = e; dpOn = false;
@@ -4690,7 +6150,7 @@
       if (ya === null || yb === null) return;
       ang = atan2(yb - ya, xb - xa); cy = ya + (yb - ya) * (e.x - xa) / ((xb - xa) || 1);
       if (abs(cy - e.y) > 1.4 || abs(ang) > 0.75 || (e.fall > 0 && e.y - cy > 0.12)) return;   // really airborne: as simulated
-      dpY = cy; dpA = e.type === 'boss_gigante' ? ang * 0.2 : ang; dpOn = true;   // the giant walks upright
+      dpY = cy; dpA = e.type === 'boss_gigante' || e.type === 'boss_nonna3000' || e.type === 'boss_orologiaio' || e.form === 'maus' || e.form === 'paper' ? ang * 0.25 : ang; dpOn = true;   // the giant walks upright
     }
     var dpY = 0, dpA = 0, dpE = null, dpOn = false;
     // (render) a wheel of a long rig on its own suspension: drops into a dip / tucks up on a crest under the
@@ -4707,6 +6167,8 @@
       if (d > 0.04) { Bf(x - r * 0.16, y - d, r * 0.32, d + r * 0.2, '#2a2420'); Bf(x - r * 0.07, y - d, r * 0.14, d + r * 0.2, STEEL2); }
       wheel(x, y - d, r, rot, spikes, hub, spokes);
     }
+    var artErr = {};
+    var fv = {};                                          // what the painted small enemies get to see (one object, filled per enemy)
     function drawEnemy(e, t) {
       g.save();
       drawPose(e);
@@ -4715,7 +6177,23 @@
       if (!e.def.tower) g.rotate(dpA);
       if (e.dir < 0 && (!e.boss || e.type === 'boss_cavaliere')) g.scale(-1, 1);
       if (e.stun > 0 && !e.boss) g.rotate(sin(t * 22) * 0.05);
-      switch (e.type) {
+      var art = false;
+      if (e.boss && RB.bossArt && RB.bossArt.draw) {      // js/boss-art.js draws the bosses; the older drawings stay as a fallback
+        bv.t = t; bv.ppm = vw && vw.ppm; bv.dpr = vw && vw.dpr; bv.px = P.x; bv.py = P.y; bv.wu = windupOf(e); bv.na = nextAtk(e); bv.planes = planesOf(e); bv.gdrop = gdrop;
+        bv.cue = e.sig ? clamp(1 - e.sig.t / e.sig.T, 0, 1) : 0; bv.counter = e.counterT > 0 ? clamp(e.counterT / COUNTER_T, 0, 1) : 0; bv.echo = !!e.echo;
+        bv.planeAt = planeAt;
+        g.save();
+        try { art = !!RB.bossArt.draw(g, e, bv); } catch (eA) { if (!artErr[e.type]) { artErr[e.type] = 1; if (typeof console !== 'undefined') console.error('[boss-art]', e.type, eA); } }
+        g.restore();
+      }
+      if (!art && !e.boss && RB.bossArt && RB.bossArt.foe) { fv.px = P.x; fv.py = P.y; fv.tether = !!(tether && tether.owner === e); fv.drop = gdrop; art = !!RB.bossArt.foe(g, e, t, fv); }
+      if (!art) switch (e.type) {
+        case 'automa': drawAutoma(e, t); break;
+        case 'bombarda': drawBombarda(e, t); break;
+        case 'drone': drawDrone(e, t); break;
+        case 'robocameriere': drawRobocameriere(e, t); break;
+        case 'cucu': drawCucu(e, t); break;
+        case 'paradosso': drawParadosso(e, t); break;
         case 'predone': drawPredone(e, t); break;
         case 'buggy': drawBuggy(e, t); break;
         case 'arpione': drawArpione(e, t); break;
@@ -4754,7 +6232,7 @@
         case 'boss_ammiraglio': drawAmmiraglio(e, t); break;
         default: B(-e.hw, 0, e.hw * 2, e.y1, RUST); break;
       }
-      if (e.flash > 0) { g.globalAlpha = 0.4; Bf(-e.hw, e.y0, e.hw * 2, e.y1 - e.y0, '#ffffff'); }
+      if (e.flash > 0 && !art && !e.echo) { g.globalAlpha = 0.4; Bf(-e.hw, e.y0, e.hw * 2, e.y1 - e.y0, '#ffffff'); }
       if (e.burn > 0) { g.globalAlpha = 1; fireUp(-e.hw * 0.4, e.y1 * 0.7, 0.2, 0.6, t, 1); fireUp(e.hw * 0.4, e.y1 * 0.5, 0.2, 0.5, t, 2); }
       g.restore();
       g.globalAlpha = 1;
@@ -4779,6 +6257,8 @@
     function draw(ctx, view) {
       if (!ctx) return;
       g = ctx; vw = view || null;
+      SK = vw && vw.ppm > 0 ? clamp(44 * num(vw.dpr, 1) / vw.ppm, 1, 1.7) : 1;
+      freeArea();
       var t = (vw && typeof vw.t === 'number') ? vw.t : T;
       var x0 = vw && isFinite(vw.x0) ? vw.x0 : -Infinity, x1 = vw && isFinite(vw.x1) ? vw.x1 : Infinity;
       var i, e, z;
@@ -4799,7 +6279,12 @@
       drawDodgeGhost();
       if (bossState === 1 && bossDef && bossDef.x1 + 1.2 > x0 - 6 && bossDef.x1 + 1.2 < x1 + 6) drawBarricade(bossDef.x1 + 1.2, barGy, t);
       for (i = 0; i < fires.length; i++) if (fires[i].x > x0 - 4 && fires[i].x < x1 + 4) drawFire(fires[i], t);
+      for (i = 0; i < list.length; i++) {
+        e = list[i];
+        if (!e.dead && e.boss && e.sayT > 0 && e.st !== 'stun' && e.x - e.hw - 9 < x1) { var mm = e.form === 'maus'; bubble(e.x - (mm ? 3.2 : e.hw + 0.1), e.y + (mm ? 4.4 : 2.2), e.y + e.y1, MAUSEN.de, '(' + (learnLang() === 'es' ? MAUSEN.es : MAUSEN.it) + ')', mm, t); }
+      }
       for (i = 0; i < zones.length; i++) { z = zones[i]; if (z.x > x0 - 4 && z.x < x1 + 4) drawZone(z, t); }
+      for (i = 0; i < list.length; i++) if (!list[i].dead && (list[i].type === 'drone' || list[i].type === 'cucu')) drawToyWorld(list[i], t);
       // v14: the Gabbiere's spyglass beam burns towards its mark
       for (i = 0; i < zones.length; i++) {
         z = zones[i];
@@ -4843,7 +6328,9 @@
         if (e.x + e.hw + 9 < x0 || e.x - e.hw - 9 > x1) continue;
         drawEnemy(e, t);
         if (e.type === 'boss_rottame') drawRottameBall(e, t);
-        if (e.st === 'stun') txt('COLPISCI!', e.x, e.y + e.y1 + 1.5 + sin(t * 8) * 0.12, 0.6, CYAN);
+        if (e.type === 'boss_francesco') drawGateSigns(e);
+        if (e.type === 'boss_francesco' && e.boardOk !== null && e.boardT > 0 && e.gateX !== undefined && e.board.length > 2) txtIn(e.board, e.gateX, e.gateY + 2.6 + (1.9 - e.boardT) * 0.4, 1.0, '#7dffa0');
+        if (e.st === 'stun') { var tall = FZ.on && e.y + e.y1 + 1.0 > FZ.t; txtIn(HITIT[learnLang()], tall && e.hw < 4 ? e.x - e.hw - 2.6 * SK : e.x, e.y + e.y1 + 1.5 + sin(t * 8) * 0.12, 0.6 * SK, CYAN); }      // no room over a tall boss: beside its head
       }
       for (i = 0; i < list.length; i++) {
         e = list[i];
@@ -4863,7 +6350,7 @@
         g.strokeStyle = '#c9b58a'; g.lineWidth = 0.07; g.beginPath(); g.moveTo(ox, oy);
         g.quadraticCurveTo((ox + px) * 0.5, min(oy, py) - tight, px, py); g.stroke();
         Pg([px - 0.15, py - 0.12, px + 0.2 * tether.dir, py, px - 0.15, py + 0.12], BONE);
-        if (sin(t * 12) > -0.3) txt('FRENA!', P.x, P.y + 2.7, 0.62, '#ffd34d');
+        if (sin(t * 12) > -0.3) txtIn(SAY.brake[learnLang()], P.x, P.y + 2.7, 0.62, '#ffd34d');
       }
       // net over the bike
       if (tangle > 0) {
@@ -4871,6 +6358,8 @@
         Ln([P.x - 1, P.y - 0.2, P.x + 1, P.y + 1], 0.04, DARK); Ln([P.x - 1, P.y + 1, P.x + 1, P.y - 0.2], 0.04, DARK); Ln([P.x, P.y - 0.7, P.x, P.y + 1.5], 0.04, DARK);
       }
 
+      for (i = 0; i < rollers.length; i++) if (!rollers[i].dead && rollers[i].x > x0 - 4 && rollers[i].x < x1 + 4) drawRoller(rollers[i], t);
+      if (boss && boss.sig && !P.dead) drawSig(boss, t);
       for (i = 0; i < skyFx.length; i++) if (skyFx[i].x > x0 - 6 && skyFx[i].x < x1 + 6) drawSkyFx(skyFx[i], t);
       for (i = 0; i < projectiles.length; i++) { var p = projectiles[i]; if (p.x > x0 - 3 && p.x < x1 + 3) drawProjectile(p, t); }
 
@@ -4884,6 +6373,11 @@
           Ci(fxp, sin(t * 31 + i * 2) * 0.12 * (1 + fu * 2), fr, fu < 0.3 ? FLAME1 : (fu < 0.65 ? FLAME2 : FLAME3));
         }
         g.restore(); g.globalAlpha = 1;
+      }
+      if (beamFx && !P.dead) {                           // prism laser: one beam, split into its colours at the edges
+        var bmx = P.x + cos(P.angle) * 0.9 - sin(P.angle) * 0.5, bmy = P.y + sin(P.angle) * 0.9 + cos(P.angle) * 0.5, bex = P.x + beamFx.x, bey = P.y + beamFx.y, ba0 = clamp(beamFx.t / 0.1, 0, 1);
+        g.globalAlpha = 0.35 * ba0; Ln([bmx, bmy + 0.09, bex, bey + 0.09], 0.12, '#ff4a6a'); Ln([bmx, bmy - 0.09, bex, bey - 0.09], 0.12, '#4a8aff'); g.globalAlpha = 0.8 * ba0; Ln([bmx, bmy, bex, bey], 0.17, '#4affd0');
+        g.globalAlpha = ba0; Ln([bmx, bmy, bex, bey], 0.07, '#ffffff'); glow(bex, bey, 0.9, 0.9, C_CYAN, 0.9); g.globalAlpha = 1;
       }
       if (ropeFx && !ropeFx.e.dead) Ln([P.x + 0.6, P.y + 0.5, ropeFx.e.x, ropeFx.e.y + (ropeFx.e.y0 + ropeFx.e.y1) * 0.5], 0.05, '#c9b58a');
       for (i = 0; i < bolts.length; i++) {

@@ -59,6 +59,15 @@
   }
   function PL(it, deTxt, esTxt) { return P(it, deTxt, esTxt).main; }
   function PH(it, deTxt, esTxt) { return P(it, deTxt, esTxt).help; }
+  // one label: main line = the language being learned, small help line = the help language (P decides).
+  // lab(it, de, es, cls) for fixed words, lab({it,de,es}, cls) for texts from the data files
+  function lab(it, deTxt, esTxt, cls) {
+    if (it && typeof it === 'object') { cls = deTxt; deTxt = esTxt = null; }
+    var p = P(it, deTxt, esTxt);
+    return esc(p.main) + de(p.help, cls);
+  }
+  // only the help line (for the few labels whose Italian screen has a help line that is worded on its own)
+  function helpTxt(it, deTxt) { return learn() === 'de' ? it : deTxt; }
   function srsOf(id) { try { return RB.italian && RB.italian.srsEntry ? RB.italian.srsEntry(id) : ((RB.save && RB.save.srs) || {})[id]; } catch (e) { return null; } }
 
   // German line (respects settings via CSS class on #ui). extra 'always' → never hidden.
@@ -69,10 +78,15 @@
   function ico(name, cls) {
     return '<svg class="ico' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"></use></svg>';
   }
+  // emoji that arrive inside texts from other modules (toasts, level numbers, mode icons) become our own drawings
+  var EMO = { '🔊': 'speaker', '🔈': 'speaker', '🔇': 'mute', '💀': 'skull', '☠': 'skull', '🌱': 'sprout', '🛵': 'frame', '🔥': 'flame', '🥁': 'drum', '⚠': 'warn', '☕': 'cup',
+    '🌧': 'rain', '⛈': 'thunder', '⚙': 'gear', '⚡': 'bolt', '🤲': 'hand', '🎧': 'headset', '⛰': 'mountain', '🐭': 'mouse', '📕': 'book', '🍿': 'popcorn', '🔒': 'lock', '🏆': 'trophy', '⭐': 'star', '🔧': 'wrench', '🎵': 'music' };
+  var EMO_RE = new RegExp('(?:' + Object.keys(EMO).join('|') + ')\\uFE0F?', 'g');
+  function emo(html) { return String(html == null ? '' : html).replace(EMO_RE, function (m) { return ico(EMO[m.replace('\uFE0F', '')]); }); }
   function sayBtn(text, cls, lang, rate) {
     if (!text) return '';
     return '<button class="say' + (cls ? ' ' + cls : '') + '" data-act="say" data-quiet="1" data-say="' + esc(text) + '" data-lang="' + langCode(lang) + '"' +
-      (rate ? ' data-rate="' + rate + '"' : '') + ' aria-label="Ascolta">🔊</button>';
+      (rate ? ' data-rate="' + rate + '"' : '') + ' aria-label="' + esc(PL('Ascolta', 'Anhören', 'Escuchar')) + '">' + ico('speaker') + '</button>';
   }
   // speaker for the main (target-language) side of an it/de pair; sayPair(obj, cls) keeps obj.es
   function sayPair(it, deTxt, cls) { if (it && typeof it === 'object') { cls = deTxt; deTxt = null; } var p = P(it, deTxt); return sayBtn(p.main, cls, p.mainLang); }
@@ -94,7 +108,7 @@
   }
   function scrapChip(extra) {
     var n = scrapBal();
-    return '<div class="chip scrap-chip' + (n < 0 ? ' neg' : '') + (extra ? ' ' + extra : '') + '" title="Rottami">' + ico('gear') + '<b>' + esc(fmtScrap(n)) + '</b></div>';
+    return '<div class="chip scrap-chip' + (n < 0 ? ' neg' : '') + (extra ? ' ' + extra : '') + '" title="' + esc(PL('Rottami', 'Schrott', 'Chatarra')) + '">' + ico('gear') + '<b>' + esc(fmtScrap(n)) + '</b></div>';
   }
   function starsHTML(n, max, cls) {
     var h = '<span class="stars' + (cls ? ' ' + cls : '') + '">';
@@ -106,7 +120,7 @@
   function levelList() { return (RB.levels && RB.levels.list) || []; }
   function levelById(id) {
     try { if (RB.levels && RB.levels.get) { var l = RB.levels.get(id); if (l) return l; } } catch (e) { /* ignore */ }
-    var list = levelList().concat(world2List(), world3List());     // RB.levels.get may not know the newer worlds yet
+    var list = levelList().concat(world2List(), world3List(), world4List());     // RB.levels.get may not know the newer worlds yet
     for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
     return null;
   }
@@ -123,16 +137,23 @@
   function world3List() { return (RB.levels && RB.levels.world3) || []; }
   function world3Open() { try { return !!(RB.game && RB.game.world3Unlocked && RB.game.world3Unlocked()) && world3List().length > 0; } catch (e) { return false; } }
   function w3Save() { var w = RB.save && RB.save.world3; if (!w || typeof w !== 'object') { w = { riseSeen: false }; if (RB.save) RB.save.world3 = w; } return w; }
+  // world 4 "Malta nel Tempo": opens when L'Ammiraglio (cuore_arca) is done; a fourth map view 'tempo'
+  function world4List() { return (RB.levels && RB.levels.world4) || []; }
+  function world4Open() { try { return !!(RB.game && RB.game.world4Unlocked && RB.game.world4Unlocked()) && world4List().length > 0; } catch (e) { return false; } }
+  function w4Save() { var w = RB.save && RB.save.world4; if (!w || typeof w !== 'object') { w = { riftSeen: false }; if (RB.save) RB.save.world4 = w; } return w; }
   function mapView() {
     var v = w2Save().view;
+    if (v === 'tempo' && world4Open()) return 'tempo';
     if (v === 'cielo' && world3Open()) return 'cielo';
     return world2Open() && v === 'sotto' ? 'sotto' : 'sopra';
   }
-  function viewList() { var v = mapView(); return v === 'cielo' ? world3List() : (v === 'sotto' ? world2List() : levelList()); }
-  function worldOfView(v) { return v === 'cielo' ? 3 : (v === 'sotto' ? 2 : 1); }
+  function viewList() { return worldLevels(worldOfView(mapView())); }
+  function worldLevels(w) { return w === 4 ? world4List() : (w === 3 ? world3List() : (w === 2 ? world2List() : levelList())); }
+  function worldOfView(v) { return v === 'tempo' ? 4 : (v === 'cielo' ? 3 : (v === 'sotto' ? 2 : 1)); }
+  function viewOfWorld(w) { return w === 4 ? 'tempo' : (w === 3 ? 'cielo' : (w === 2 ? 'sotto' : 'sopra')); }
   // the ordered list (world 1 or world 2) a level belongs to, and its index in it
   function seqOf(id) {
-    var lists = [levelList(), world2List(), world3List()];
+    var lists = [levelList(), world2List(), world3List(), world4List()];
     for (var k = 0; k < lists.length; k++) for (var i = 0; i < lists[k].length; i++) if (lists[k][i].id === id) return { list: lists[k], i: i, world: k + 1 };
     return { list: [], i: -1, world: 0 };
   }
@@ -150,36 +171,42 @@
     var n = 0; levelList().forEach(function (l) { if (levelSave(l.id).done) n++; }); return n;
   }
   function nextOpenLevel(world) {
-    var list = world === 3 ? world3List() : (world === 2 ? world2List() : levelList());
+    var list = worldLevels(world || 1);
     for (var i = 0; i < list.length; i++) if (!levelSave(list[i].id).done && isUnlocked(list[i].id)) return list[i];
     if (!world && world2Open()) { var n2 = nextOpenLevel(2); if (n2) return n2; }
-    if (!world && world3Open()) return nextOpenLevel(3);
+    if (!world && world3Open()) { var n3 = nextOpenLevel(3); if (n3) return n3; }
+    if (!world && world4Open()) return nextOpenLevel(4);
     return null;
   }
-  function levelName(def) { return def ? (txt(def.name, 'it') || def.place || def.id) : ''; }
+  function levelName(def) { return def ? ((def.name && PL(def.name)) || def.place || def.id) : ''; }
+  // places are proper names; the newer worlds add Italian words ("La coffa", "Mdina – nel cielo"): there we take the translated name
+  function placeName(def) { return def ? (learn() !== 'it' && def.name && /[–—]|^(La|Il|Lo|L'|Nell'|Nel|Le|I)(\s|\b)/.test(def.place || '') ? levelName(def) : def.place || '') : ''; }
   // Phase A: locked content stays a mystery ("???": no name, place, picture or description)
   var MYSTERY = '???';
   function levelKnown(def) { if (!def) return false; try { return isUnlocked(def.id) || !!levelSave(def.id).done; } catch (e) { return true; } }
   function shownName(def) { return levelKnown(def) ? levelName(def) : MYSTERY; }
 
+  // older data has no Spanish yet: take it from our own short table
+  function withEs(o, fb) { return !o || o.es || !fb || !fb.es ? o : { it: o.it, de: o.de, es: fb.es, kind: o.kind }; }
   function topicInfo(id) {
     var t = RB.italian && RB.italian.topics && RB.italian.topics[id];
-    if (t) return t;
+    if (t) return withEs(t, TOPIC_FALLBACK[id]);
     return TOPIC_FALLBACK[id] || { it: id || '', de: '' };
   }
   var TOPIC_FALLBACK = {
-    saluti: { it: 'Saluti', de: 'Begrüßung' }, direzioni: { it: 'Direzioni', de: 'Wegbeschreibung' },
-    veicolo: { it: 'Il veicolo', de: 'Fahrzeug' }, cibo: { it: 'Il cibo', de: 'Essen' },
-    mare: { it: 'Il mare', de: 'Meer' }, citta: { it: 'La città', de: 'Stadt' },
-    tempo: { it: 'Il tempo', de: 'Zeit & Wetter' }, storia: { it: 'La storia', de: 'Geschichte' },
-    viaggio: { it: 'Il viaggio', de: 'Reisen' }, emozioni: { it: 'Le emozioni', de: 'Gefühle' },
-    azione: { it: 'Azione', de: 'Bewegung' }, numeri: { it: 'I numeri', de: 'Zahlen' },
-    articoli: { it: 'Gli articoli', de: 'Artikel' }, presente: { it: 'Il presente', de: 'Präsens' },
-    passato_prossimo: { it: 'Il passato prossimo', de: 'Perfekt' }, imperfetto: { it: "L'imperfetto", de: 'Imperfekt' },
-    preposizioni: { it: 'Le preposizioni', de: 'Präpositionen' }, riflessivi: { it: 'I verbi riflessivi', de: 'Reflexive Verben' },
-    pronomi: { it: 'I pronomi', de: 'Pronomen' }, futuro: { it: 'Il futuro', de: 'Futur' },
-    condizionale: { it: 'Il condizionale', de: 'Konditional' }, imperativo: { it: "L'imperativo", de: 'Imperativ' },
-    comparativi: { it: 'I comparativi', de: 'Vergleiche' }, congiuntivo: { it: 'Il congiuntivo', de: 'Konjunktiv' }
+    saluti: { it: 'Saluti', de: 'Begrüßung', es: 'Saludos y charla' }, direzioni: { it: 'Direzioni', de: 'Wegbeschreibung', es: 'Direcciones' },
+    veicolo: { it: 'Il veicolo', de: 'Fahrzeug', es: 'Bici, motor y taller' }, cibo: { it: 'Il cibo', de: 'Essen', es: 'Comida y mercado' },
+    mare: { it: 'Il mare', de: 'Meer', es: 'Mar y playa' }, citta: { it: 'La città', de: 'Stadt', es: 'Ciudad y edificios' },
+    epoche: { it: 'Epoche', de: 'Zeit & Epochen', es: 'Épocas' }, tempo: { it: 'Il tempo', de: 'Zeit & Wetter', es: 'Hora, tiempo y naturaleza' }, storia: { it: 'La storia', de: 'Geschichte', es: 'Historia y templos' },
+    viaggio: { it: 'Il viaggio', de: 'Reisen', es: 'Viaje y alojamiento' }, emozioni: { it: 'Le emozioni', de: 'Gefühle', es: 'Emociones y carácter' },
+    azione: { it: 'Azione', de: 'Bewegung', es: 'Acción y movimiento' }, numeri: { it: 'I numeri', de: 'Zahlen', es: 'Números y precios' },
+    articoli: { it: 'Gli articoli', de: 'Artikel', es: 'Los artículos' }, presente: { it: 'Il presente', de: 'Präsens', es: 'El presente' },
+    passato_prossimo: { it: 'Il passato prossimo', de: 'Perfekt', es: 'El pretérito perfecto' }, imperfetto: { it: "L'imperfetto", de: 'Imperfekt', es: 'El imperfecto' },
+    preposizioni: { it: 'Le preposizioni', de: 'Präpositionen', es: 'Las preposiciones' }, riflessivi: { it: 'I verbi riflessivi', de: 'Reflexive Verben', es: 'Los verbos reflexivos' },
+    pronomi: { it: 'I pronomi', de: 'Pronomen', es: 'Los pronombres' }, futuro: { it: 'Il futuro', de: 'Futur', es: 'El futuro' },
+    condizionale: { it: 'Il condizionale', de: 'Konditional', es: 'El condicional' }, imperativo: { it: "L'imperativo", de: 'Imperativ', es: 'El imperativo' },
+    comparativi: { it: 'I comparativi', de: 'Vergleiche', es: 'Los comparativos' }, congiuntivo: { it: 'Il congiuntivo', de: 'Konjunktiv', es: 'El subjuntivo' },
+    sottoterra: { it: 'Sottoterra', de: 'Unter der Erde', es: 'Bajo tierra' }, cielo: { it: 'Cielo', de: 'Himmel', es: 'Cielo' }, frutta: { it: 'Frutta', de: 'Obst', es: 'Fruta' }
   };
 
   var wordIndex = null, wordIndexLen = -1;
@@ -194,14 +221,16 @@
 
   function slotsList() { return (RB.parts && RB.parts.slots) || ['frame', 'motor', 'energy', 'tires', 'brakes', 'suspension', 'armor', 'extra']; }
   var SLOT_FALLBACK = {
-    frame: { it: 'Telaio', de: 'Rahmen' }, motor: { it: 'Motore', de: 'Motor' }, energy: { it: 'Energia', de: 'Energie' },
-    tires: { it: 'Gomme', de: 'Reifen' }, brakes: { it: 'Freni', de: 'Bremsen' }, suspension: { it: 'Sospensioni', de: 'Federung' },
-    armor: { it: 'Corazza', de: 'Panzerung' }, weapon: { it: 'Arma', de: 'Waffe' }, extra: { it: 'Extra', de: 'Extra' }
+    frame: { it: 'Telaio', de: 'Rahmen', es: 'Cuadro' }, motor: { it: 'Motore', de: 'Motor', es: 'Motor' }, energy: { it: 'Energia', de: 'Energie', es: 'Energía' },
+    tires: { it: 'Gomme', de: 'Reifen', es: 'Neumáticos' }, brakes: { it: 'Freni', de: 'Bremsen', es: 'Frenos' }, suspension: { it: 'Sospensioni', de: 'Federung', es: 'Suspensión' },
+    armor: { it: 'Corazza', de: 'Panzerung', es: 'Blindaje' }, weapon: { it: 'Arma', de: 'Waffe', es: 'Arma' }, extra: { it: 'Extra', de: 'Extra', es: 'Extra' }
   };
+  var TROPHY_ICON = { extra_paletta: 'paddle', weapon_penna_rossa: 'redpen' };
+  function partIcon(pt) { return TROPHY_ICON[pt.id] || SLOT_ICON[pt.slot] || 'bolt'; }
   var SLOT_ICON = { frame: 'frame', motor: 'motor', energy: 'battery', tires: 'tire', brakes: 'disc', suspension: 'spring', armor: 'shield', weapon: 'target', extra: 'bolt' };
   function slotName(slot) {
     var si = RB.parts && RB.parts.slotInfo && RB.parts.slotInfo[slot];
-    return (si && si.name) || SLOT_FALLBACK[slot] || { it: slot, de: '' };
+    return withEs(si && si.name, SLOT_FALLBACK[slot]) || SLOT_FALLBACK[slot] || { it: slot, de: '' };
   }
   function partById(id) {
     try { if (RB.parts && RB.parts.get) return RB.parts.get(id) || null; } catch (e) { /* ignore */ }
@@ -245,7 +274,7 @@
       if (typeof x === 'object') {
         if (x.ok === true) return;
         if (x.warnings) { norm(x.warnings); return; }
-        if (x.it || x.de) { out.push({ it: x.it || '', de: x.de || '' }); return; }
+        if (x.it || x.de) { out.push({ it: x.it || '', de: x.de || '', es: x.es || '' }); return; }
         if (x.msg || x.text || x.message) { norm(x.msg || x.text || x.message); return; }
       }
     })(r);
@@ -276,30 +305,36 @@
   function atOfficina() { return !!(RB.save && RB.save.atOfficina) || !hasTrips(); }
   var ZONES = ['motor', 'wheels', 'frame'];
   var ZONE = {
-    motor: { it: 'Motore', de: 'Motor', ico: 'motor', fx: 'Potenza', fxDe: 'Leistung', k: 0.5 },
-    wheels: { it: 'Ruote', de: 'Räder', ico: 'tire', fx: 'Aderenza', fxDe: 'Grip', k: 0.3 },
-    frame: { it: 'Telaio', de: 'Rahmen', ico: 'frame', fx: 'Integrità', fxDe: 'Stabilität', k: 0.35 }
+    motor: { it: 'Motore', de: 'Motor', ico: 'motor', es: 'Motor', fx: { it: 'Potenza', de: 'Leistung', es: 'Potencia' }, k: 0.5 },
+    wheels: { it: 'Ruote', de: 'Räder', ico: 'tire', es: 'Ruedas', fx: { it: 'Aderenza', de: 'Grip', es: 'Agarre' }, k: 0.3 },
+    frame: { it: 'Telaio', de: 'Rahmen', ico: 'frame', es: 'Cuadro', fx: { it: 'Integrità', de: 'Stabilität', es: 'Integridad' }, k: 0.35 }
   };
-  var WEAR_WORD = [{ it: 'Come nuovo', de: 'Wie neu' }, { it: 'Usato', de: 'Gebraucht' }, { it: 'Rovinato', de: 'Angeschlagen' }, { it: 'Rottame!', de: 'Schrott!' }];
-  var OFFICINA_FALLBACK = { name: { it: "L'Officina di Ġużè", de: 'Ġużès Werkstatt' }, place: 'Żebbuġ', mapPos: { x: 70, y: 70 } };
+  var WEAR_WORD = [{ it: 'Come nuovo', de: 'Wie neu', es: 'Como nuevo' }, { it: 'Usato', de: 'Gebraucht', es: 'Usado' }, { it: 'Rovinato', de: 'Angeschlagen', es: 'Dañado' }, { it: 'Rottame!', de: 'Schrott!', es: '¡Chatarra!' }];
+  var OFFICINA_FALLBACK = { name: { it: "L'Officina di Ġużè", de: 'Ġużès Werkstatt', es: 'El taller de Ġużè' }, place: 'Żebbuġ', mapPos: { x: 70, y: 70 } };
   function officinaInfo() {
     var o = RB.levels && RB.levels.officina;
     if (!o) return OFFICINA_FALLBACK;
-    return { name: o.name || OFFICINA_FALLBACK.name, place: o.place || OFFICINA_FALLBACK.place, mapPos: o.mapPos || OFFICINA_FALLBACK.mapPos };
+    return { name: withEs(o.name, OFFICINA_FALLBACK.name) || OFFICINA_FALLBACK.name, place: o.place || OFFICINA_FALLBACK.place, mapPos: o.mapPos || OFFICINA_FALLBACK.mapPos };
   }
-  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-  var CHAPTER_NAMES = [{ it: 'Malta del Nord', de: 'Maltas Norden' }, { it: 'Il Sud Bruciato', de: 'Der verbrannte Süden' }, { it: 'Gozo e il Grande Assedio', de: 'Gozo und die Große Belagerung' }];
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  var CHAPTER_NAMES = [{ it: 'Malta del Nord', de: 'Maltas Norden', es: 'El norte de Malta' }, { it: 'Il Sud Bruciato', de: 'Der verbrannte Süden', es: 'El sur quemado' }, { it: 'Gozo e il Grande Assedio', de: 'Gozo und die Große Belagerung', es: 'Gozo y el Gran Asedio' }];
   // → [{id, name:{it,de}, levels:[LevelDef]}], every level of RB.levels.list exactly once
   function chapterList(view) {
+    if ((view || mapView()) === 'tempo') {                // world 4: chapters X–XII in broken time
+      return ((RB.levels && RB.levels.chapters4) || []).map(function (c, ci) {
+        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[9 + ci], de: 'Kapitel ' + ROMAN[9 + ci], es: 'Capítulo ' + ROMAN[9 + ci] }, world: 4,
+          levels: (c.levels || []).map(function (id) { return levelById(id); }).filter(Boolean) };
+      }).filter(function (c) { return c.levels.length; });
+    }
     if ((view || mapView()) === 'cielo') {                // world 3: chapters VII–IX in the sky
       return ((RB.levels && RB.levels.chapters3) || []).map(function (c, ci) {
-        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[6 + ci], de: 'Kapitel ' + ROMAN[6 + ci] }, world: 3,
+        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[6 + ci], de: 'Kapitel ' + ROMAN[6 + ci], es: 'Capítulo ' + ROMAN[6 + ci] }, world: 3,
           levels: (c.levels || []).map(function (id) { return levelById(id); }).filter(Boolean) };
       }).filter(function (c) { return c.levels.length; });
     }
     if ((view || mapView()) === 'sotto') {                // world 2: its own three chapters (IV–VI)
       return ((RB.levels && RB.levels.chapters2) || []).map(function (c, ci) {
-        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[3 + ci], de: 'Kapitel ' + ROMAN[3 + ci] }, world: 2,
+        return { id: c.id, name: c.name || { it: 'Capitolo ' + ROMAN[3 + ci], de: 'Kapitel ' + ROMAN[3 + ci], es: 'Capítulo ' + ROMAN[3 + ci] }, world: 2,
           levels: (c.levels || []).map(function (id) { return levelById(id); }).filter(Boolean) };
       }).filter(function (c) { return c.levels.length; });
     }
@@ -312,7 +347,7 @@
           var d = levelById(typeof id === 'string' ? id : (id && id.id));
           if (d && !used[d.id]) { used[d.id] = 1; defs.push(d); }
         });
-        out.push({ id: (c && c.id) || ('c' + ci), name: (c && c.name) || CHAPTER_NAMES[ci] || { it: 'Capitolo ' + (ROMAN[ci] || ci + 1), de: 'Kapitel ' + (ROMAN[ci] || ci + 1) }, levels: defs });
+        out.push({ id: (c && c.id) || ('c' + ci), name: withEs(c && c.name, CHAPTER_NAMES[ci]) || CHAPTER_NAMES[ci] || { it: 'Capitolo ' + (ROMAN[ci] || ci + 1), de: 'Kapitel ' + (ROMAN[ci] || ci + 1), es: 'Capítulo ' + (ROMAN[ci] || ci + 1) }, levels: defs });
       });
       var rest = list.filter(function (l) { return !used[l.id]; });
       if (rest.length && out.length) out[out.length - 1].levels = out[out.length - 1].levels.concat(rest);
@@ -324,7 +359,7 @@
     var per = Math.ceil(list.length / 3);
     for (i = 0; i < list.length; i += per) {
       var ci2 = out.length;
-      out.push({ id: 'c' + ci2, name: CHAPTER_NAMES[ci2] || { it: 'Capitolo ' + (ROMAN[ci2] || ci2 + 1), de: 'Kapitel ' + (ROMAN[ci2] || ci2 + 1) }, levels: list.slice(i, i + per) });
+      out.push({ id: 'c' + ci2, name: CHAPTER_NAMES[ci2] || { it: 'Capitolo ' + (ROMAN[ci2] || ci2 + 1), de: 'Kapitel ' + (ROMAN[ci2] || ci2 + 1), es: 'Capítulo ' + (ROMAN[ci2] || ci2 + 1) }, levels: list.slice(i, i + per) });
     }
     return out;
   }
@@ -332,24 +367,36 @@
     for (var i = 0; i < chs.length; i++) for (var k = 0; k < chs[i].levels.length; k++) if (chs[i].levels[k].id === levelId) return i;
     return -1;
   }
-  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1 };
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1, boss_nonna3000: 1, boss_orologiaio: 1 };
   var BOSS_FALLBACK = {
-    boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, taunt: { it: 'Oggi pesco una bicicletta!', de: 'Heute angle ich mir ein Fahrrad!' } },
-    boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig' }, taunt: { it: 'Tutto il ferro di Malta è mio!', de: 'Alles Eisen auf Malta gehört mir!' } },
-    boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter' }, taunt: { it: 'In guardia, piccolo ciclista!', de: 'En garde, kleiner Radfahrer!' } },
-    boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe' }, taunt: { it: 'Il vento obbedisce solo a me!', de: 'Der Wind gehorcht nur mir!' } },
-    boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija' }, taunt: { it: 'Chi osa svegliare il gigante?', de: 'Wer wagt es, den Riesen zu wecken?' } },
-    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, taunt: { it: 'Nessuno attraversa la mia isola!', de: 'Niemand durchquert meine Insel!' } },
-    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, taunt: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
-    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, taunt: { it: 'La grotta trema quando cammino!', de: 'Die Höhle bebt, wenn ich gehe!' } },
-    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, taunt: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } },
+    boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer', es: 'El Pescador Loco' }, titleEs: 'Capitán del luzzu con ruedas', taunt: { it: 'Oggi pesco una bicicletta!', de: 'Heute angle ich mir ein Fahrrad!', es: '¡Hoy pesco una bicicleta!' } },
+    boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig', es: 'El Rey de la Chatarra' }, titleEs: 'Señor de Ta\' Qali', taunt: { it: 'Tutto il ferro di Malta è mio!', de: 'Alles Eisen auf Malta gehört mir!', es: '¡Todo el hierro de Malta es mío!' } },
+    boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter', es: 'El Caballero Negro' }, titleEs: 'El último de los caballeros corsarios', taunt: { it: 'In guardia, piccolo ciclista!', de: 'En garde, kleiner Radfahrer!', es: '¡En guardia, pequeño ciclista!' } },
+    boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe', es: 'La Bruja de la Tormenta' }, titleEs: 'Reina del viento de arena', taunt: { it: 'Il vento obbedisce solo a me!', de: 'Der Wind gehorcht nur mir!', es: '¡El viento solo me obedece a mí!' } },
+    boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija', es: 'El Gigante de Ġgantija' }, titleEs: 'Guardián de los templos', taunt: { it: 'Chi osa svegliare il gigante?', de: 'Wer wagt es, den Riesen zu wecken?', es: '¿Quién se atreve a despertar al gigante?' } },
+    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar', es: 'El Gran Corsario' }, titleEs: 'Rey de los Corsarios del Óxido', taunt: { it: 'Nessuno attraversa la mia isola!', de: 'Niemand durchquert meine Insel!', es: '¡Nadie cruza mi isla!' } },
+    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug', es: 'El Tren Fantasma' }, titleEs: 'Locomotora del ferrocarril perdido', taunt: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!', es: '¡El billete, por favor!' } },
+    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam', es: 'El Elefante de Hierro de Għar Dalam' }, titleEs: 'Guardián de los huesos antiguos', taunt: { it: 'La grotta trema quando cammino!', de: 'Die Höhle bebt, wenn ich gehe!', es: '¡La cueva tiembla cuando camino!' } },
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Rostkönigin', es: 'La Reina del Óxido' }, titleEs: 'Señora de todo el óxido', taunt: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.', es: 'Todo el hierro vuelve a mí.' } },
     boss_gabbiere: { name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche', es: 'El Vigía del Arca' }, taunt: { it: 'Dalla mia coffa vedo tutto il cielo!', de: 'Von meinem Ausguck sehe ich den ganzen Himmel!', es: '¡Desde mi cofa veo todo el cielo!' } },
     boss_gladiatori: { name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' }, taunt: { it: 'Un tempo difendevamo quest\'isola…', de: 'Einst haben wir diese Insel verteidigt …', es: 'Antes defendíamos esta isla…' } },
-    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' }, taunt: { it: 'Benvenuto a bordo della mia Arca!', de: 'Willkommen an Bord meiner Arche!', es: '¡Bienvenido a bordo de mi Arca!' } }
+    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' }, taunt: { it: 'Benvenuto a bordo della mia Arca!', de: 'Willkommen an Bord meiner Arche!', es: '¡Bienvenido a bordo de mi Arca!' } },
+    boss_aaron: { name: { it: 'Aaron, l\'istruttore di guida', de: 'Aaron, der Fahrlehrer', es: 'Aaron, el instructor de autoescuela' }, taunt: null },
+    boss_basilisco: { name: { it: 'Il Basilisco d\'Assedio', de: 'Der Belagerungs-Basilisk', es: 'El Basilisco de Asedio' }, taunt: { it: 'Girate la chiave! Fuoco!', de: 'Dreht den Schlüssel! Feuer!', es: '¡Girad la llave! ¡Fuego!' } },
+    boss_nonna3000: { name: { it: 'Nonna 3000', de: 'Nonna 3000', es: 'Nonna 3000' }, title: { it: 'La cuoca del futuro', de: 'Die Köchin der Zukunft', es: 'La cocinera del futuro' }, taunt: { it: 'Mangia lo stuffat in polvere! È efficiente!', de: 'Iss den Pulver-Eintopf! Er ist effizient!', es: '¡Come el guiso en polvo! ¡Es eficiente!' } },
+    boss_orologiaio: { name: { it: 'L\'Orologiaio del Diavolo', de: 'Der Uhrmacher des Teufels', es: 'El Relojero del Diablo' }, title: { it: 'Padrone di tutte le ore', de: 'Herr aller Stunden', es: 'Señor de todas las horas' }, taunt: { it: 'Il tuo tempo è finito.', de: 'Deine Zeit ist abgelaufen.', es: 'Tu tiempo se ha acabado.' } }
   };
   // name/taunt of a boss type; a live boss object from the enemy manager wins over static tables
+  // Francesco teaches the language the player learns, so his name changes with the learn mode (read on every call)
+  var FRANCESCO = {
+    it: { it: 'Francesco, il prof d\'italiano', de: 'Francesco, der Italienischlehrer', es: 'Francesco, el profesor de italiano' },
+    de: { it: 'Francesco, il prof di tedesco', de: 'Francesco, der Deutschlehrer', es: 'Francesco, el profesor de alemán' },
+    es: { it: 'Francesco, il prof di spagnolo', de: 'Francesco, der Spanischlehrer', es: 'Francesco, el profesor de español' }
+  };
   function bossInfo(type, live) {
-    var fb = BOSS_FALLBACK[type] || { name: { it: 'Il Boss', de: 'Der Boss' }, taunt: null };
+    var teacher = type === 'boss_francesco';
+    if (teacher) live = live ? { reward: live.reward, big: live.big } : null;      // his texts come from info(), for the current mode
+    var fb = (teacher ? { name: FRANCESCO[learn()] || FRANCESCO.it, taunt: null } : BOSS_FALLBACK[type]) || { name: { it: 'Il Boss', de: 'Der Boss', es: 'El jefe' }, taunt: null };
     var info = null, en = RB.enemies;
     try {
       if (en) {
@@ -369,9 +416,13 @@
     if (typeof taunt === 'string') taunt = { it: taunt, de: '' };
     var title = (live && live.title) || (info && info.title) || null;
     if (typeof title === 'string') title = { it: title, de: '' };
+    if (!teacher) name = withEs(name, fb.name);
+    if (title && !title.es && fb.titleEs) title = { it: title.it, de: title.de, es: fb.titleEs };
     return { type: type, name: name, title: (title && title.it) ? title : null, taunt: (taunt && taunt.it) ? taunt : null,
       reward: Math.round(num((live && live.reward) || (info && info.reward))), big: !!(BOSS_BIG[type] || (live && live.big) || (info && info.big)) };
   }
+  function bossWord(big) { return big ? PL('BOSS', 'BOSS', 'JEFE') : PL('MINI-BOSS', 'MINI-BOSS', 'MINIJEFE'); }
+  function bossHelp(bi) { return [PH(bi.name), bi.title ? PH(bi.title) : ''].filter(Boolean).join(' · '); }   // name · title in the help language
   function bossTypeOf(def) { return def && def.boss ? (typeof def.boss === 'string' ? def.boss : def.boss.type) : null; }
   // German on the HUD: never needs a tap (it cannot be tapped while riding), but respects "hide"
   function deHud(text, cls) { return (!text || S().german === 'hide') ? '' : de(text, 'always' + (cls ? ' ' + cls : '')); }
@@ -399,11 +450,11 @@
     }
     return { motor: Math.max(0, Math.ceil(num(c.motor))), wheels: Math.max(0, Math.ceil(num(c.wheels))), frame: Math.max(0, Math.ceil(num(c.frame))), all: Math.max(0, Math.ceil(num(c.all))) };
   }
-  function reasonOf(r, fbIt, fbDe) {
+  function reasonOf(r, fbIt, fbDe, fbEs) {
     var m = r && (r.reason || r.msg);
     if (typeof m === 'string') return { it: m, de: '' };
     if (m && (m.it || m.de)) return { it: m.it || fbIt, de: m.de || '', es: m.es || null };
-    return { it: fbIt, de: fbDe };
+    return { it: fbIt, de: fbDe, es: fbEs || null };
   }
   // v13 FOLLIA upgrades: levels 1..5 normal, 6..10 "Follia" (crazy). Read from RB.parts, with fallbacks.
   function folliaFrom() { var f = Math.floor(num(RB.parts && RB.parts.FOLLIA_FROM, 6)); return f > 0 ? f : 6; }
@@ -417,16 +468,24 @@
   function leggendaFrom() { var f = Math.floor(num(RB.parts && RB.parts.LEGGENDA_FROM, 11)); return f > 0 ? f : 11; }
   function isLeggendaLv(lv) {
     lv = Math.floor(num(lv));
-    if (lv <= 0) return false;
+    if (lv <= 0 || isEternoLv(lv)) return false;
     try { if (RB.parts && typeof RB.parts.isLeggenda === 'function') return !!RB.parts.isLeggenda(lv); } catch (e) { /* fall through */ }
     return lv >= leggendaFrom();
   }
-  function lvTag(lv) { return isLeggendaLv(lv) ? '★ LEGGENDA ' : (isFolliaLv(lv) ? '💀 FOLLIA ' : 'Lv '); }
+  // world 4 ETERNO: levels 16..20 above Leggenda (open once L'Ammiraglio is beaten)
+  function isEternoLv(lv) {
+    lv = Math.floor(num(lv));
+    if (lv <= 0) return false;
+    try { if (RB.parts && typeof RB.parts.isEterno === 'function') return !!RB.parts.isEterno(lv); } catch (e) { /* fall through */ }
+    var f = Math.floor(num(RB.parts && RB.parts.ETERNO_FROM, 16)); return lv >= (f > 0 ? f : 16);
+  }
+  var ETERNO_W = { it: 'ETERNO', de: 'EWIG', es: 'ETERNO' }, LEGG_W = { it: 'LEGGENDA', de: 'LEGENDE', es: 'LEYENDA' }, FOLLIA_W = { it: 'FOLLIA', de: 'WAHNSINN', es: 'LOCURA' };
+  function lvTag(lv) { return isEternoLv(lv) ? '∞ ' + PL(ETERNO_W) + ' ' : isLeggendaLv(lv) ? '★ ' + PL(LEGG_W) + ' ' : (isFolliaLv(lv) ? ico('skull') + ' ' + PL(FOLLIA_W) + ' ' : PL('Lv', 'Lv', 'Nv') + ' '); }
   function lvBadge(lv, cls) {
     lv = Math.floor(num(lv));
     if (lv <= 0) return '';
     var f = isFolliaLv(lv), g = isLeggendaLv(lv);
-    return '<span class="' + (cls || 'pc-lv') + (f ? ' follia' : '') + (g ? ' leggenda' : '') + '">' + lvTag(lv) + lv + '</span>';
+    return '<span class="' + (cls || 'pc-lv') + (f ? ' follia' : '') + (g ? ' leggenda' : '') + (isEternoLv(lv) ? ' eterno' : '') + '">' + lvTag(lv) + lv + '</span>';
   }
   // the reason an upgrade is blocked by something other than scrap / the Officina (e.g. Follia still closed)
   function upgradeLock(id) {
@@ -434,7 +493,7 @@
     var r = null; try { r = RB.parts.canUpgrade(id); } catch (e) { r = null; }
     if (!r || r.ok !== false) return null;
     if (r.code === 'scrap' || r.code === 'officina' || r.code === 'max' || r.code === 'not_owned') return null;
-    var m = reasonOf(r, 'Non ancora.', 'Noch nicht.');
+    var m = reasonOf(r, 'Non ancora.', 'Noch nicht.', 'Todavía no.');
     m.code = r.code;
     return m;
   }
@@ -478,7 +537,13 @@
     return out;
   }
   function diffName(p, lang) { var n = p && p.name; return (n && (n[lang] || n.it)) || ''; }
-  function diffShort(p) { var sh = p && p.short; if (sh && typeof sh === 'object') sh = sh.it; return (typeof sh === 'string' && sh) || diffName(p, 'it'); }
+  function diffShort(p) {
+    var sh = p && p.short;
+    if (p && p.id === 'ultra') return 'ULTRA';
+    if (learn() !== 'it' && p && p.name) return PL(p.name);            // the short word in the profile is Italian
+    if (sh && typeof sh === 'object') sh = sh.it;
+    return (typeof sh === 'string' && sh) || diffName(p, 'it');
+  }
   function diffSet(id) {
     var ok = false;
     try { if (RB.difficulty && typeof RB.difficulty.set === 'function') { RB.difficulty.set(id); ok = true; } } catch (e) { log(e); }
@@ -487,7 +552,7 @@
   }
   function diffMulTxt(m) { m = Math.round(num(m, 1) * 100) / 100; return '×' + String(m).replace('.', ','); }
   function ultraBosses() { var st = RB.save && RB.save.stats; return Math.max(0, Math.floor(num(st && st.ultraBosses))); }
-  var NEED_OFFICINA = { it: "Vai all'Officina per comprare", de: 'Fahr zur Werkstatt, um einzukaufen' };
+  var NEED_OFFICINA = { it: "Vai all'Officina per comprare", de: 'Fahr zur Werkstatt, um einzukaufen', es: 'Ve al taller para comprar' };
 
   // =================================================================== state
   var ui = {
@@ -501,7 +566,6 @@
   var CTL_NAMES = ['gas', 'brake', 'boost', 'fire', 'dodge', 'fury'];
   var held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {}, fury: {} };
   // v4 dodge button icon (a swoosh), inline so the icon sprite stays untouched
-  var SWOOSH = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6">' +
     '<path d="M3 16c5.5.6 11-2.6 17.5-9.5"/><path d="M4.5 20.5c5 0 9.6-2 14-6"/><path d="M14.5 5.5h6v6"/></g></svg>';
   var ctlEls = {};
   var mapState = { chapter: -1 };   // chapter tab last shown on the map
@@ -527,12 +591,54 @@
   }
   function q1(sel, el) { return (el || ui.scr || document).querySelector(sel); }
 
+  function onArticleGate(e) {
+    if (!hud || ui.screen !== 'play' || !e) return;
+    if (e.phase === 'start') { hud.gateUntil = ui.clock + clamp(num(e.t) || 3, 1, 9); clearToasts(); }
+    else hud.gateUntil = -1;
+  }
+  function onBossStun(e) {
+    if (!hud || ui.screen !== 'play' || !e) return;
+    if (!e.on) { hud.stunUntil = -1; return; }
+    hud.stunUntil = ui.clock + clamp(num(e.boss && e.boss.tm) || 3, 1, 5);
+    var all = ui.toastLayer ? ui.toastLayer.querySelectorAll('.toast:not(.t-taunt):not(.t-crate)') : [];
+    for (var i = 0; i < all.length; i++) dismissToast(all[i], true);
+  }
+  // The part of the picture that no control and no display covers, as fractions of the screen { l, t, r, b } (0..1, y down).
+  // enemies.js keeps signs and hints inside it. null when no ride is on. Measured twice a second at most.
+  var zone = null, zoneAt = -9;
+  function freeZone() {
+    if (!HAS_DOM || !hud || !ui.scr || ui.screen !== 'play') return null;
+    if (zone && Math.abs(ui.clock - zoneAt) < 0.5) return zone;
+    var W = ui.scr.clientWidth, H = ui.scr.clientHeight; if (!W || !H) return null;
+    var o = ui.scr.getBoundingClientRect(), k = o.width / W || 1, z = { l: 0, t: 0, r: W, b: H };
+    function box(e) {
+      if (!e) return null;
+      var a = e.getBoundingClientRect(); if (!a.width || !a.height) return null;
+      return { l: (a.left - o.left) / k, t: (a.top - o.top) / k, r: (a.right - o.left) / k, b: (a.bottom - o.top) / k };
+    }
+    var i, a, els = ui.scr.querySelectorAll('.hud-num, .hud-chips, .diff-chip.in-hud, .pause-btn, .meter, .wind, .fury-meter, .prog');
+    for (i = 0; i < els.length; i++) { a = box(els[i]); if (a && a.b < H * 0.5) z.t = Math.max(z.t, a.b); }
+    if (H > W && ui.rootEl) { a = box(ui.rootEl.querySelector('.toast:not(.out)')); if (a && a.b < H * 0.4) z.t = Math.max(z.t, a.b); }   // upright the radio box lies over the picture
+    a = box(hud.bossBar) || box(ctlEls.gas); if (a) z.b = a.t;
+    if (H > W) { for (i in ctlEls) { a = box(ctlEls[i]); if (a) z.b = Math.min(z.b, a.t); } }          // upright: everything above the buttons
+    else {
+      els = ui.scr.querySelectorAll('.controls .ctl, .controls .stew-btn');
+      for (i = 0; i < els.length; i++) { a = box(els[i]); if (!a || a.t > z.b - 14) continue; if ((a.l + a.r) / 2 < W / 2) z.l = Math.max(z.l, a.r); else z.r = Math.min(z.r, a.l); }
+    }
+    zoneAt = ui.clock;
+    zone = { l: (z.l + 6) / W, t: (z.t + 6) / H, r: (z.r - 6) / W, b: (z.b - 6) / H };
+    return zone;
+  }
+  function inBoss() { return !!(ui.screen === 'play' && hud && hud.c && hud.c.bossOn); }
   function applyRootClasses() {
     if (!ui.rootEl) return;
     var mode = S().german || 'show';
     if (mode !== 'show' && mode !== 'tap' && mode !== 'hide') mode = 'show';
     var cls = 'de-' + mode + ' s-' + (ui.screen || 'none');
+    if (learn() !== 'it') cls += ' l-' + learn();                       // longer words may need a smaller size (css)
     if (quiz && quiz.el) cls += ' quiz-on';
+    if (ui.screen === 'play' && ctlEls.boost) cls += ' has-bst';
+    if (inBoss()) cls += ' in-boss';                                     // boss fight: small radio box at the side (css)
     if (ui.rootEl.className !== cls) ui.rootEl.className = cls;
   }
 
@@ -560,6 +666,31 @@
       pause: '<rect x="6" y="4.5" width="4.2" height="15" rx="1" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1" fill="currentColor"/>',
       play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
       lock: '<rect x="4.8" y="10.6" width="14.4" height="10.4" rx="2" fill="currentColor"/><path d="M8.2 10.6V8a3.8 3.8 0 0 1 7.6 0v2.6" ' + S2 + ' stroke-width="2.6"/>',
+      warn: '<path d="M12 3 22 20.5H2z" ' + S2 + '/><path d="M12 9.5v5M12 17.4v.2" ' + S2 + '/>',
+      sprout: '<path d="M12 21.5v-9" ' + S2 + '/><path d="M12 13C12 8 8.5 5.5 3 5.5 3 10.5 6.5 13 12 13z" fill="currentColor"/><path d="M12 10.5c0-4.5 3.2-7 9-7 0 5-3.2 7-9 7z" fill="currentColor"/>',
+      drum: '<ellipse cx="12" cy="11" rx="8.5" ry="3.3" ' + S2 + '/><path d="M3.5 11v6.5c0 1.8 3.8 3.3 8.5 3.3s8.5-1.5 8.5-3.3V11M8.5 14.2v6.2M15.5 14.2v6.2" ' + S2 + '/><path d="M3 2l7 6.5M21 2l-7 6.5" ' + S2 + '/>',
+      cup: '<path d="M4 9h13v6.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M17 10.5h1.5a2.7 2.7 0 0 1 0 5.5H17" ' + S2 + '/><path d="M8 2.5c-1.2 1.5 1.2 2.5 0 4M13 2.5c-1.2 1.5 1.2 2.5 0 4" ' + S2 + '/>',
+      cloud: '<path d="M7 18.5a4.7 4.7 0 0 1-.4-9.4 6 6 0 0 1 11.5 1.3 4.1 4.1 0 0 1-.6 8.1z" fill="currentColor"/>',
+      rain: '<path d="M7 13.5a4.2 4.2 0 0 1-.3-8.4 5.5 5.5 0 0 1 10.6 1.2 3.7 3.7 0 0 1-.4 7.2z" fill="currentColor"/><path d="M8 17l-1.2 4M12.5 17l-1.2 4M17 17l-1.2 4" ' + S2 + '/>',
+      thunder: '<path d="M7 12.5a4.2 4.2 0 0 1-.3-8.4 5.5 5.5 0 0 1 10.6 1.2 3.7 3.7 0 0 1-.4 7.2z" fill="currentColor"/><path d="M13.5 13 10 17.5h4L11 22" ' + S2 + '/>',
+      fog: '<path d="M3 6.5h13M7 11h14M3 15.5h12M8 20h12" ' + S2 + '/>',
+      heat: '<path d="M8.5 13.5V5a2.5 2.5 0 0 1 5 0v8.5a4.5 4.5 0 1 1-5 0z" ' + S2 + '/><circle cx="11" cy="17.3" r="2.2" fill="currentColor"/><path d="M11 9v7M18 5h3M18 9.5h3" ' + S2 + '/>',
+      hourglass: '<path d="M5.5 2.5h13M5.5 21.5h13M7 3v3.5L12 12l5-5.5V3M7 21v-3.5L12 12l5 5.5V21" ' + S2 + '/><path d="M8.8 20.5 12 17l3.2 3.5z" fill="currentColor"/>',
+      hammer: '<path d="M4 4h12.5L20 7.5V11H4z" fill="currentColor"/><path d="M10.5 11v10" ' + S2 + ' stroke-width="3.2"/>',
+      snail: '<path d="M2.5 20.5h13.5c3 0 4.7-1.8 4.7-5V9M20.7 9l-2-3.5M20.7 9l1.3-4" ' + S2 + '/><circle cx="9.5" cy="13.5" r="6" ' + S2 + '/><path d="M9.5 13.5a2 2 0 1 1 2 2" ' + S2 + '/>',
+      pick: '<path d="M2.5 10C7.5 2.8 16.5 2.8 21.5 10 15.5 6.8 8.5 6.8 2.5 10z" fill="currentColor"/><path d="M12 6v15.5" ' + S2 + ' stroke-width="2.8"/>',
+      hand: '<path d="M8 21.5 3.3 14.8a1.7 1.7 0 0 1 2.7-2l1.5 1.7V5.2a1.5 1.5 0 0 1 3 0V11h.5V3.5a1.5 1.5 0 0 1 3 0V11h.5V4.7a1.5 1.5 0 0 1 3 0V12h.5V7.5a1.5 1.5 0 0 1 3 0V15c0 3-1.2 5-2.8 6.5z" fill="currentColor"/>',
+      headset: '<path d="M4 15v-3a8 8 0 0 1 16 0v3" ' + S2 + '/><rect x="2.5" y="13.5" width="5" height="7.5" rx="1.8" fill="currentColor"/><rect x="16.5" y="13.5" width="5" height="7.5" rx="1.8" fill="currentColor"/>',
+      bulb: '<path d="M8.5 16.5c0-2-3-3.5-3-7.5a6.5 6.5 0 0 1 13 0c0 4-3 5.5-3 7.5z" fill="currentColor"/><path d="M9 19.2h6M10.5 22h3" ' + S2 + '/>',
+      mute: '<path d="M3.5 9h4l5-4.5v15L7.5 15h-4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" ' + S2 + '/>',
+      mountain: '<path d="M1.5 20.5 9 5.5l4.2 7.5L15.5 9.5l7 11z" fill="currentColor"/>',
+      mouse: '<circle cx="5.8" cy="7" r="4.2" fill="currentColor"/><circle cx="18.2" cy="7" r="4.2" fill="currentColor"/><path d="M12 6c5 0 7.5 3.8 7.5 7.3S15.2 21.5 12 21.5s-7.5-4.7-7.5-8.2S7 6 12 6z" fill="currentColor"/><circle cx="9" cy="13" r="1.5" fill="#ff5a3c"/><circle cx="15" cy="13" r="1.5" fill="#ff5a3c"/><circle cx="12" cy="18.3" r="1.4" fill="#fff"/>',
+      flagIt: '<path d="M2 5h7v14H2z" fill="#1f8a4c"/><path d="M9 5h6v14H9z" fill="#f6efdf"/><path d="M15 5h7v14h-7z" fill="#c8322b"/>',
+      flagDe: '<path d="M2 5h20v4.7H2z" fill="#1c1714"/><path d="M2 9.7h20v4.6H2z" fill="#c8322b"/><path d="M2 14.3h20V19H2z" fill="#eab52e"/>',
+      flagEs: '<path d="M2 5h20v14H2z" fill="#c0302a"/><path d="M2 8.5h20v7H2z" fill="#efb92f"/><path d="M6.5 10h3v2.5a1.5 1.5 0 0 1-3 0z" fill="#a5281f"/>',
+      popcorn: '<path d="M5 10.5h14l-1.8 11H6.8z" ' + S2 + '/><path d="M10 11l.5 10M14 11l-.5 10" ' + S2 + '/><path d="M5 10.5a2.8 2.8 0 0 1 1.6-5 3.4 3.4 0 0 1 5.2-2 3.4 3.4 0 0 1 5.4 1.8 2.8 2.8 0 0 1 1.8 5.2z" fill="currentColor"/>',
+      redpen: '<path d="M4 20l1.4-5L16.2 4.2a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L9 18.6z" ' + S2 + '/><path d="M4 20l1.4-5L9 18.6z" fill="#e0281c"/><path d="M14 6.4l3.6 3.6" ' + S2 + '/>',
+      paddle: '<circle cx="12" cy="8.5" r="6.3" ' + S2 + '/><circle cx="12" cy="8.5" r="2.6" fill="currentColor"/><path d="M12 15v7" ' + S2 + '/>',
       star: '<path d="M12 2.2l2.95 6.1 6.7.85-4.95 4.6 1.3 6.65L12 17.1l-6 3.3 1.3-6.65L2.35 9.15l6.7-.85z" fill="currentColor"/>',
       back: '<path d="M15 4.5 7.5 12l7.5 7.5" ' + S2 + ' stroke-width="3.2"/>',
       check: '<path d="M4.5 12.5l5 5L19.5 7" ' + S2 + ' stroke-width="3.2"/>',
@@ -640,6 +771,7 @@
 
     if (RB.bus) {
       RB.bus.on('pause', onPauseEvt);
+      RB.bus.on('quest', onQuestEvt);
       RB.bus.on('quizResult', onQuizResult);
       RB.bus.on('respawn', onRespawn);
       RB.bus.on('resize', onResize);
@@ -652,6 +784,8 @@
       RB.bus.on('comboLost', onComboLost);
       RB.bus.on('bossStart', onBossStart);
       RB.bus.on('bossPhase', onBossPhase);
+      RB.bus.on('articleGate', onArticleGate);
+      RB.bus.on('bossStun', onBossStun);
       RB.bus.on('bossDefeated', onBossDefeated);
       RB.bus.on('taunt', onTaunt);
       RB.bus.on('quiz', onQuizEvt);
@@ -743,25 +877,27 @@
     if (RB.save && RB.save.atOfficina) { go('garage', { atOfficina: true, back: { screen: 'map', params: {} } }); return; }
     if (!hasTrips()) { go('garage', { back: { screen: 'map', params: {} } }); return; }
     var sc = scrapNow(), iv = inv();
-    var loss = sc >= 10 ? Math.max(10, Math.floor(sc * 0.3)) : sc, stewRisk = iv.stew > 0 ? 1 : 0;
+    var loss = sc >= 10 ? Math.max(10, Math.floor(sc * (0.3 - (RB.skills ? RB.skills.val('lossCut') : 0)) + 1e-6)) : sc, stewRisk = iv.stew > 0 ? 1 : 0;
     try { if (typeof RB.game.robberyRisk === 'function') { var rk = RB.game.robberyRisk(); loss = Math.max(0, Math.round(num(rk && rk.scrap, loss))); stewRisk = Math.max(0, Math.round(num(rk && rk.stew, stewRisk))); } } catch (e) { /* keep the estimate */ }
     var w = wearOf(), worn = wearMax(w) >= 0.5;
+    var stake = P('Solo da Ġużè puoi comprare, potenziare e riparare. Ma se cadi per strada, i Corsari della Ruggine ti derubano.',
+      'Nur bei Ġużè kannst du kaufen, aufrüsten und reparieren. Stürzt du unterwegs, rauben dich die Rost-Korsaren aus.',
+      'Solo con Ġużè puedes comprar, mejorar y reparar. Pero si te caes por el camino, los Corsarios del Óxido te roban.');
     RB.ui.modal({
-      title: 'Vai dal meccanico?',
+      title: { it: 'Vai dal meccanico?', de: 'Zum Mechaniker fahren?', es: '¿Vas al mecánico?' },
       html: '<div class="trip-warn">' +
-        '<div class="tw-head">' + ico('wrench') + '<div><b>' + esc(txt(off.name, 'it')) + '</b>' + de(txt(off.name, 'de')) + '<small>' + esc(off.place || '') + '</small></div></div>' +
-        '<div class="warn-strip danger">' + ico('skull') + '<div><b>La strada è piena di pirati!</b>' + de('Die Straße ist voller Piraten!') + '</div></div>' +
-        '<p class="tw-it">Solo da Ġużè puoi comprare, potenziare e riparare. Ma se cadi per strada, i Corsari della Ruggine ti derubano.</p>' +
-        de('Nur bei Ġużè kannst du kaufen, aufrüsten und reparieren. Stürzt du unterwegs, rauben dich die Rost-Korsaren aus.', 'tw-de') +
+        '<div class="tw-head">' + ico('wrench') + '<div>' + pairHTML(off.name) + '<small>' + esc(off.place || '') + '</small></div></div>' +
+        '<div class="warn-strip danger">' + ico('skull') + '<div>' + pairHTML({ it: 'La strada è piena di pirati!', de: 'Die Straße ist voller Piraten!', es: '¡El camino está lleno de piratas!' }) + '</div></div>' +
+        '<p class="tw-it">' + esc(stake.main) + '</p>' + de(stake.help, 'tw-de') +
         '<div class="tw-stake">' +
-          '<div><small>Porti con te' + de('Du hast dabei') + '</small><b>' + ico('gear') + scrapSpan(scrapBal()) + '</b></div>' +
-          '<div class="risk"><small>A rischio' + de('Auf dem Spiel') + '</small><b>' + (loss ? '−' + loss + ' ' + ico('gear') : (stewRisk ? '' : '–')) + (stewRisk ? (loss ? ' · ' : '') + '−' + stewRisk + ' ' + ico('pot') : '') + '</b></div>' +
+          '<div><small>' + lab('Porti con te', 'Du hast dabei', 'Llevas contigo') + '</small><b>' + ico('gear') + scrapSpan(scrapBal()) + '</b></div>' +
+          '<div class="risk"><small>' + lab('A rischio', 'Auf dem Spiel', 'En juego') + '</small><b>' + (loss ? '−' + loss + ' ' + ico('gear') : (stewRisk ? '' : '–')) + (stewRisk ? (loss ? ' · ' : '') + '−' + stewRisk + ' ' + ico('pot') : '') + '</b></div>' +
         '</div>' +
-        (worn ? '<div class="compat">⚠ La bici è già rovinata: guida con prudenza!' + de('Dein Rad ist schon angeschlagen: Fahr vorsichtig!') + '</div>' : '') +
+        (worn ? '<div class="compat">' + ico('warn') + ' ' + lab('La bici è già rovinata: guida con prudenza!', 'Dein Rad ist schon angeschlagen: Fahr vorsichtig!', 'La bici ya está dañada: ¡conduce con cuidado!') + '</div>' : '') +
         '</div>',
       buttons: [
-        { label: 'Resto qui', de: 'Ich bleibe hier', cls: 'btn-metal' },
-        { label: 'Parto!', de: 'Los, ich riskiere es!', cls: 'btn-fire', onClick: function () {
+        { label: { it: 'Resto qui', de: 'Ich bleibe hier', es: 'Me quedo aquí' }, cls: 'btn-metal' },
+        { label: { it: 'Parto!', de: 'Los, ich riskiere es!', es: '¡Me arriesgo!' }, cls: 'btn-fire', onClick: function () {
           try { RB.game.startTrip(); } catch (e) { log(e); RB.ui.fatal(e); }
         } }
       ]
@@ -770,21 +906,26 @@
   function showTrickHelp() {
     var list = (RB.tricks && RB.tricks.list) || [];
     var rows = list.map(function (t) {
-      return '<div class="trk-row"><b>' + esc(txt(t.name, 'it')) + '</b>' + de(txt(t.name, 'de')) +
-        (t.desc ? '<span class="trk-desc">' + esc(txt(t.desc, 'it')) + '</span>' + de(txt(t.desc, 'de')) : '') +
+      return '<div class="trk-row">' + pairHTML(t.name) +
+        (t.desc ? '<span class="trk-desc">' + esc(PL(t.desc)) + '</span>' + de(PH(t.desc)) : '') +
         (t.base != null ? '<em>' + esc(t.base) + '</em>' : '') + '</div>';
     }).join('');
     if (!rows) {
-      rows = '<div class="trk-row"><b>Salto all\'indietro</b>' + de('Rückwärtssalto') + '<span class="trk-desc">In aria tieni premuto Gas.</span>' + de('In der Luft Gas halten.') + '</div>' +
-        '<div class="trk-row"><b>Salto in avanti</b>' + de('Vorwärtssalto') + '<span class="trk-desc">In aria tieni premuto Freno.</span>' + de('In der Luft Bremse halten.') + '</div>' +
-        '<div class="trk-row"><b>Impennata</b>' + de('Wheelie') + '<span class="trk-desc">Solo la ruota dietro tocca terra.</span>' + de('Nur das Hinterrad berührt den Boden.') + '</div>';
+      rows = [['Salto all\'indietro', 'Rückwärtssalto', 'Mortal hacia atrás', 'In aria tieni premuto Gas.', 'In der Luft Gas halten.', 'En el aire mantén pulsado Gas.'],
+        ['Salto in avanti', 'Vorwärtssalto', 'Mortal hacia delante', 'In aria tieni premuto Freno.', 'In der Luft Bremse halten.', 'En el aire mantén pulsado Freno.'],
+        ['Impennata', 'Wheelie', 'Caballito', 'Solo la ruota dietro tocca terra.', 'Nur das Hinterrad berührt den Boden.', 'Solo la rueda trasera toca el suelo.']].map(function (t) {
+          return '<div class="trk-row">' + pairHTML({ it: t[0], de: t[1], es: t[2] }) + '<span class="trk-desc">' + esc(PL(t[3], t[4], t[5])) + '</span>' + de(PH(t[3], t[4], t[5])) + '</div>';
+        }).join('');
     }
+    var serie = P('Le acrobazie in serie fanno salire il moltiplicatore (fino a ×5). Un atterraggio brutto e la combo è persa!',
+      'Tricks in Folge erhöhen den Multiplikator (bis ×5). Eine schlechte Landung – und die Combo ist weg!',
+      'Las acrobacias seguidas suben el multiplicador (hasta ×5). ¡Un mal aterrizaje y pierdes el combo!');
     RB.ui.modal({
-      title: 'Acrobazie',
+      title: { it: 'Acrobazie', de: 'Tricks', es: 'Acrobacias' },
       html: '<div class="trk-list scroll">' + rows + '</div>' +
-        '<p class="muted small">Le acrobazie in serie fanno salire il moltiplicatore (fino a ×5). Un atterraggio brutto e la combo è persa!</p>',
-      de: 'Tricks in Folge erhöhen den Multiplikator (bis ×5). Eine schlechte Landung – und die Combo ist weg!',
-      buttons: [{ label: 'Capito!', de: 'Verstanden!', cls: 'btn-cyan' }]
+        '<p class="muted small">' + esc(serie.main) + '</p>',
+      de: serie.help,
+      buttons: [{ label: { it: 'Capito!', de: 'Verstanden!', es: '¡Entendido!' }, cls: 'btn-cyan' }]
     });
   }
 
@@ -794,12 +935,13 @@
       // leaving the Officina closes the shop again: ask first
       if (ui.screen === 'garage' && hasTrips() && RB.save && RB.save.atOfficina) {
         RB.ui.modal({
-          title: "Lasciare l'officina?",
+          title: { it: "Lasciare l'officina?", de: 'Werkstatt verlassen?', es: '¿Salir del taller?' },
           it: 'Per tornare da Ġużè devi rifare la strada dei pirati.',
           de: 'Um wieder zu Ġużè zu kommen, musst du die Piratenstraße noch einmal fahren.',
+          es: 'Para volver con Ġużè tienes que recorrer otra vez el camino de los piratas.',
           buttons: [
-            { label: 'Resto ancora', de: 'Ich bleibe noch', cls: 'btn-metal' },
-            { label: 'Esco', de: 'Ich gehe', cls: 'btn-fire', onClick: function () { goBack(); } }
+            { label: { it: 'Resto ancora', de: 'Ich bleibe noch', es: 'Me quedo un rato' }, cls: 'btn-metal' },
+            { label: { it: 'Esco', de: 'Ich gehe', es: 'Me voy' }, cls: 'btn-fire', onClick: function () { goBack(); } }
           ]
         });
         return;
@@ -809,16 +951,29 @@
     chap: function (a) { mapState.chapter = parseInt(a.getAttribute('data-i'), 10) || 0; renderMapChapter(true); },
     // v12: Sopra / Sotto — turn the map over (180° flip) between Malta and the tunnels under it
     world: function (a) {
-      var wa = a.getAttribute('data-w'), w = wa === 'cielo' ? 'cielo' : (wa === 'sotto' ? 'sotto' : 'sopra');
-      if (!world2Open() || w === mapView() || (w === 'cielo' && !world3Open())) return;
+      var wa = a.getAttribute('data-w'), w = (wa === 'tempo' || wa === 'cielo' || wa === 'sotto') ? wa : 'sopra';
+      if (!world2Open() || w === mapView() || (w === 'cielo' && !world3Open()) || (w === 'tempo' && !world4Open())) return;
       w2Save().view = w; w2Save().flipSeen = true;
       if (w === 'cielo') w3Save().riseSeen = true;
+      if (w === 'tempo') w4Save().riftSeen = true;
       persist();
       mapState.chapter = -1; mapState.forLevel = null;
       showMap({ flip: w });
     },
     officina: function () { officinaPrompt(); },
     frutti: function () { fvOpen(); },
+    library: function () { openExt(RB.library); },
+    cinema: function () {
+      if (cinemaOpen()) { openExt(RB.cinema); return; }
+      var v = shownName(levelById('valletta'));
+      RB.ui.toast('Prima finisci: ' + v, 'Beende zuerst: ' + v, { kind: 'info', es: 'Termina antes: ' + v });
+    },
+    quests: function () { openExt(RB.quests); },
+    quest: function (a) { try { if (RB.quests && RB.quests.talk) RB.quests.talk(a.getAttribute('data-id')); } catch (e) { log(e); } },
+    'brief-story': function (a) {
+      var d = levelById(a.getAttribute('data-id')), SL = RB.storyLevels;
+      try { if (d && SL && SL.play) SL.play(d, function () { /* the briefing is still underneath */ }, { replay: true }); } catch (e) { log(e); }
+    },
     'fv-close': function () { fvClose(); },
     'fv-next': function () { fvNext(); },
     'fv-ans': function (a) { fvAnswer(parseInt(a.getAttribute('data-i'), 10)); },
@@ -835,12 +990,12 @@
     },
     gup: function (a) { upgradePart(a.getAttribute('data-id')); },
     grep: function (a) { repairZone(a.getAttribute('data-zone')); },
-    gwhy: function () { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' }); },
+    gwhy: function () { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info', es: NEED_OFFICINA.es }); },
     // v13: an upgrade blocked by a rule (e.g. FOLLIA levels not open yet) explains itself
     gupwhy: function (a) {
       var l = upgradeLock(a.getAttribute('data-id'));
       if (l) RB.ui.toast(l.it, l.de, { kind: 'info', duration: 4, es: l.es || null });
-      else RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' });
+      else RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info', es: NEED_OFFICINA.es });
     },
     say: function (a) { speak(a.getAttribute('data-say'), true, { lang: a.getAttribute('data-lang') || 'it', rate: parseFloat(a.getAttribute('data-rate')) || undefined }); },
     play: function () { if (RB.story && RB.story.onPlay && RB.story.onPlay(function () { go('map'); })) return; go('map'); },
@@ -850,7 +1005,7 @@
       var id = a.getAttribute('data-id');
       if (!isUnlocked(id)) {
         var sq = seqOf(id), bd = sq.i < 0 ? levelById(id) : null;
-        var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : (sq.world === 3 && sq.i === 0 ? levelById('ruggine_madre') : sq.list[sq.i - 1]));
+        var prev = bd && bd.unlockAfter ? levelById(bd.unlockAfter) : (sq.world === 2 && sq.i === 0 ? levelById('grand_harbour') : (sq.world === 3 && sq.i === 0 ? levelById('ruggine_madre') : (sq.world === 4 && sq.i === 0 ? levelById('cuore_arca') : sq.list[sq.i - 1])));
         RB.ui.toast('Livello bloccato', 'Gesperrt – beende zuerst: ' + shownName(prev), { kind: 'info', es: 'Nivel bloqueado – termina antes: ' + shownName(prev) });
         return;
       }
@@ -872,6 +1027,12 @@
     'brief-garage': function (a) { go('garage', { back: { screen: 'briefing', params: { levelId: a.getAttribute('data-id') } } }); },
     'brief-lesson': function (a) {
       go('lesson', { topic: a.getAttribute('data-topic'), back: { screen: 'briefing', params: { levelId: a.getAttribute('data-id') } } });
+    },
+    // the short lesson (lesson.js) once more: same cards as before the first ride, then back to the briefing
+    'brief-quick': function (a) {
+      var id = a.getAttribute('data-id'), d = null;
+      try { if (RB.storyLevels && RB.storyLevels.lessonData) d = RB.storyLevels.lessonData(id); } catch (e) { log(e); }
+      if (RB.lesson) RB.lesson.open(id, d, null, { review: true });
     },
     // play
     pause: function () { if (RB.game && RB.game.pause) RB.game.pause(true); },
@@ -925,15 +1086,15 @@
     },
     reset: function () {
       RB.ui.modal({
-        title: 'Cancellare tutto?', it: 'Tutti i progressi, i pezzi e le parole imparate andranno persi.',
-        de: 'Aller Fortschritt, alle Teile und gelernten Wörter gehen verloren.',
+        title: { it: 'Cancellare tutto?', de: 'Alles löschen?', es: '¿Borrar todo?' }, it: 'Tutti i progressi, i pezzi e le parole imparate andranno persi.',
+        de: 'Aller Fortschritt, alle Teile und gelernten Wörter gehen verloren.', es: 'Se perderán todo el progreso, las piezas y las palabras aprendidas.',
         buttons: [
-          { label: 'Annulla', de: 'Abbrechen', cls: 'btn-metal' },
-          { label: 'Sì, cancella', de: 'Ja, löschen', cls: 'btn-danger', onClick: function () {
+          { label: { it: 'Annulla', de: 'Abbrechen', es: 'Cancelar' }, cls: 'btn-metal' },
+          { label: { it: 'Sì, cancella', de: 'Ja, löschen', es: 'Sí, borrar' }, cls: 'btn-danger', onClick: function () {
             try { RB.store.reset(); } catch (e) { log(e); }
             applyRootClasses();
             go('title');
-            RB.ui.toast('Progressi cancellati', 'Fortschritt gelöscht', { kind: 'info' });
+            RB.ui.toast('Progressi cancellati', 'Fortschritt gelöscht', { kind: 'info', es: 'Progreso borrado' });
           } }
         ]
       });
@@ -955,18 +1116,19 @@
       var copied = false;
       try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(function () { copied = true; }, function () { }); } } catch (e) { }
       RB.ui.modal({
-        title: 'Salvataggio esportato',
+        title: { it: 'Salvataggio esportato', de: 'Spielstand exportiert', es: 'Partida exportada' },
         it: 'Il file è stato scaricato. In alternativa copia questo codice e incollalo sull\'altro dispositivo in Impostazioni → Importa.',
         de: 'Die Datei wurde heruntergeladen. Alternativ diesen Code kopieren und auf dem anderen Gerät unter Einstellungen → Spielstand laden einfügen.',
+        es: 'El archivo se ha descargado. También puedes copiar este código y pegarlo en el otro dispositivo en Ajustes → Importar partida.',
         html: '<textarea class="save-code" readonly rows="4" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)">' + esc(code) + '</textarea>',
         buttons: [
-          { label: 'Copia codice', de: 'Code kopieren', cls: 'btn-cyan', close: false, onClick: function () {
+          { label: { it: 'Copia codice', de: 'Code kopieren', es: 'Copiar código' }, cls: 'btn-cyan', close: false, onClick: function () {
             var ta = document.querySelector('.modal .save-code');
             try { if (ta) { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); document.execCommand('copy'); } } catch (e) { }
             try { if (navigator.clipboard) navigator.clipboard.writeText(code); } catch (e) { }
-            RB.ui.toast('Codice copiato', 'Code kopiert', { kind: 'info', duration: 1.6 });
+            RB.ui.toast('Codice copiato', 'Code kopiert', { es: 'Código copiado', kind: 'info', duration: 1.6 });
           } },
-          { label: 'Fatto', de: 'Fertig', cls: 'btn-metal' }
+          { label: { it: 'Fatto', de: 'Fertig', es: 'Listo' }, cls: 'btn-metal' }
         ]
       });
     },
@@ -983,16 +1145,17 @@
         }
         applyRootClasses();
         go('title');
-        RB.ui.toast('Salvataggio caricato!', 'Spielstand geladen!', { kind: 'info', duration: 2.5 });
+        RB.ui.toast('Salvataggio caricato!', 'Spielstand geladen!', { es: '¡Partida cargada!', kind: 'info', duration: 2.5 });
         return true;
       }
       var m = RB.ui.modal({
-        title: 'Importa salvataggio',
+        title: { it: 'Importa salvataggio', de: 'Spielstand laden', es: 'Importar partida' },
         it: 'Scegli il file del salvataggio oppure incolla il codice. I progressi attuali su questo dispositivo verranno sostituiti.',
         de: 'Spielstand-Datei wählen oder den Code einfügen. Der aktuelle Spielstand auf diesem Gerät wird ersetzt.',
+        es: 'Elige el archivo de la partida o pega el código. Se sustituirá el progreso actual de este dispositivo.',
         html: '<textarea class="save-paste" rows="4" placeholder="RB2:…" style="width:100%;font:12px/1.3 monospace;margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)"></textarea>',
         buttons: [
-          { label: 'Scegli file', de: 'Datei wählen', cls: 'btn-metal', close: false, onClick: function (close) {
+          { label: { it: 'Scegli file', de: 'Datei wählen', es: 'Elegir archivo' }, cls: 'btn-metal', close: false, onClick: function (close) {
             var inp = document.querySelector('.save-file');
             if (!inp) return;
             inp.value = '';
@@ -1004,11 +1167,11 @@
             };
             inp.click();
           } },
-          { label: 'Carica codice', de: 'Code laden', cls: 'btn-cyan', close: false, onClick: function (close) {
+          { label: { it: 'Carica codice', de: 'Code laden', es: 'Cargar código' }, cls: 'btn-cyan', close: false, onClick: function (close) {
             var ta = document.querySelector('.modal .save-paste');
             if (ta && apply(ta.value)) close();
           } },
-          { label: 'Annulla', de: 'Abbrechen', cls: 'btn-metal' }
+          { label: { it: 'Annulla', de: 'Abbrechen', es: 'Cancelar' }, cls: 'btn-metal' }
         ]
       });
       return m;
@@ -1030,6 +1193,15 @@
     // v13 difficulty: chooser cards, title chip / ultra badge, settings segment
     diff: function (a) { chooseDiff(a.getAttribute('data-val')); },
     'diff-open': function () { showDiffChooser(); },
+    strk: function (a) {
+      var v = a.getAttribute('data-val'), box = q1('.set-body'), y = box ? box.scrollTop : 0;
+      if (!((RB.audio && RB.audio.SOUNDTRACKS) || []).some(function (x) { return x.id === v; })) return;
+      S().soundtrack = v;
+      try { if (RB.audio.setSoundtrack) RB.audio.setSoundtrack(v); } catch (e) { log(e); }
+      persist(); showSettings();
+      box = q1('.set-body'); if (box) box.scrollTop = y;
+    },
+    'strk-play': function (a) { try { RB.audio.preview(a.getAttribute('data-val')); } catch (e) { log(e); } },
     diffset: function (a) {
       var v = a.getAttribute('data-val');
       if (diffIds().indexOf(v) < 0) return;
@@ -1058,10 +1230,13 @@
     if (!ui.inited) init();
     params = params || {};
     // leaving a screen: clean transient state
+    ui.extOpen = false;
+    if (RB.hudFx && RB.hudFx.clear) { try { RB.hudFx.clear(); } catch (e0) { log(e0); } }
     releaseAll();
     fvClose(true);
     hideOverlay(); hideQuiz();
     closeAllModals();
+    radioReset();
     clearToasts();
     cancelTag('screen');
     hud = null; gar = null; res = null;
@@ -1080,10 +1255,10 @@
     try {
       var fn = SCREENS[id];
       if (fn) fn(params);
-      else renderMissing('Schermata sconosciuta: ' + id);
+      else renderMissing(PL('Schermata sconosciuta: ', 'Unbekannter Bildschirm: ', 'Pantalla desconocida: ') + id);
     } catch (e) {
       log(e);
-      renderMissing('Errore: ' + (e && e.message ? e.message : e));
+      renderMissing(PL('Errore: ', 'Fehler: ', 'Error: ') + (e && e.message ? e.message : e));
     }
     // things announced right before the screen change must survive it
     if (pendingRobbed) {
@@ -1096,14 +1271,88 @@
     }
   }
   function renderMissing(msg) {
-    ui.scr.innerHTML = '<div class="center-box plate accent scroll"><h2 class="h-stencil">Ops!</h2><p>' + esc(msg) + '</p>' +
-      '<button class="btn" data-act="go" data-to="title">Menu</button></div>';
+    ui.scr.innerHTML = '<div class="center-box plate accent scroll"><h2 class="h-stencil">' + esc(PL('Ops!', 'Hoppla!', '¡Ups!')) + '</h2><p>' + esc(msg) + '</p>' +
+      '<button class="btn" data-act="go" data-to="title">' + esc(PL('Menu', 'Menü', 'Menú')) + '</button></div>';
+  }
+  // experience (skills.js) and the library where it is spent (library.js); both may be missing
+  function xpInfo() {
+    try { var i = RB.skills && RB.skills.info ? RB.skills.info() : null; return i && isFinite(+i.level) ? i : null; } catch (e) { log(e); return null; }
+  }
+  function xpPct(i) { return num(i.need) > 0 ? clamp(num(i.into) / num(i.need), 0, 1) * 100 : 100; }
+  function xpLine(cls) {
+    var i = xpInfo(); if (!i) return '';
+    return '<div class="xp-line' + (cls ? ' ' + cls : '') + '"><b>' + esc(PL('Lv', 'Lv', 'Nv')) + ' ' + esc(i.level) + '</b><span class="xp-bar"><i style="width:' + xpPct(i).toFixed(1) + '%"></i></span>' +
+      (num(i.need) > 0 ? '<small>' + Math.round(num(i.into)) + '/' + Math.round(num(i.need)) + '</small>' : '<small>MAX</small>') + '</div>';
+  }
+  function hasLibrary() { return !!(RB.library && typeof RB.library.open === 'function'); }
+  function openExt(mod) {                              // library.js, quests.js: overlays of their own above the map
+    if (!mod || typeof mod.open !== 'function' || ui.extOpen) return;
+    ui.extOpen = true; releaseAll();
+    var from = ui.scr;
+    try {
+      if (mod.open(function () {
+        if (ui.scr !== from) return;
+        ui.extOpen = false;
+        if (ui.screen === 'map') showMap({ chapter: mapState.chapter });     // new points, level, badges and markers
+        else if (ui.screen === 'results') { var b = q1('.res-xp-host'); if (b) b.innerHTML = xpCard(ui.params && ui.params.xp); }
+      }) === false) ui.extOpen = false;
+    } catch (e) { ui.extOpen = false; log(e); }
+  }
+  // side quests (quests.js): the "!" markers of a map view
+  function questMarks(view) {
+    try { return (RB.quests && RB.quests.markers && RB.quests.markers(view) || []).filter(function (m) { return m && m.id != null && isFinite(+m.x) && isFinite(+m.y); }); } catch (e) { log(e); return []; }
+  }
+  function onQuestEvt() { if (ui.screen === 'map' && !ui.extOpen) later(0.05, function () { if (ui.screen === 'map') renderMapChapter(true); }, 'screen'); }
+  // the places of the island as one row of round buttons (instead of tall rows and extra pins)
+  function hasCinema() { return !!(RB.cinema && typeof RB.cinema.open === 'function'); }
+  function cinemaOpen() { return hasCinema() && !!levelSave('valletta').done; }
+  function placesRow(view, marks) {
+    var up = view === 'cielo' || view === 'tempo', h = '';
+    var btn = function (act, cls, icon, t, badge) {
+      h += '<button class="place ' + cls + '" data-act="' + act + '" aria-label="' + esc(t.main + (badge ? ' (' + badge + ')' : '')) + '"><span class="pl-ico">' + icon + '</span>' + (badge ? '<em>' + esc(badge) + '</em>' : '') + '<span class="pl-t">' + esc(t.main) + '</span></button>';
+    };
+    if (!up) {
+      var open = hasTrips() && !!(RB.save && RB.save.atOfficina), worn = wearMax(wearOf()) >= 0.5;
+      btn('officina', 'pl-off' + (open ? ' open' : '') + (worn ? ' urgent' : ''), ico('wrench'), P('Officina', 'Werkstatt', 'Taller'), worn ? '!' : '');
+      if (view === 'sopra') btn('frutti', 'pl-fru', ico('jack'), P('Frutta', 'Obst', 'Fruta'), '');
+      if (RB.story && RB.story.cafeAction) {
+        var cOpen = isUnlocked('gzira'), been = levelSave('gzira').done;
+        btn('cafe', 'pl-caf cafe-row' + (cOpen ? '' : ' locked') + (cOpen && !been ? ' new' : ''), cOpen ? ico('cup') : ico('lock'), P('Café', 'Café', 'Café'), cOpen && !been ? '!' : '');
+      }
+    }
+    if (hasLibrary()) { var i = xpInfo(), pts = i ? num(i.points) : 0; btn('library', 'pl-lib' + (pts > 0 ? ' news' : ''), ico('book'), P('Biblioteca', 'Bibliothek', 'Biblioteca'), pts > 0 ? pts : ''); }
+    if (RB.quests && typeof RB.quests.open === 'function') btn('quests', 'pl-que', '<b>!</b>', P('Missioni', 'Quests', 'Misiones'), marks.length || '');
+    if (hasCinema()) {                                 // the cinema in Valletta (cinema.js): "???" until the town is reached
+      var cine = cinemaOpen();
+      btn('cinema', 'pl-cin' + (cine ? '' : ' locked'), ico(cine ? 'popcorn' : 'lock'), cine ? P('Cinema', 'Kino', 'Cine') : { main: MYSTERY }, '');
+    }
+    return h ? '<div class="places' + (h.split('<button').length > 6 ? ' many' : '') + '">' + h + '</div>' : '';
+  }
+  // bonus levels: the offroad ones and the driving school (Gżira belongs to the café)
+  function bonusLevels() {
+    var seen = {};
+    return ((RB.levels && RB.levels.offroad) || []).concat((RB.levels && RB.levels.bonus) || []).filter(function (l) {
+      if (!l || !l.id || l.id === 'gzira' || !l.unlockAfter || seen[l.id]) return false;
+      return (seen[l.id] = true);
+    });
+  }
+  // result screen: what the ride taught you
+  function xpCard(x) {
+    var i = xpInfo(); if (!i || !x || !(num(x.gained) > 0 || num(x.up) > 0)) return '';
+    var up = num(x.up) > 0, pts = num(i.points), t = P('Esperienza', 'Erfahrung', 'Experiencia');
+    var h = '<div class="res-xp' + (up ? ' up' : '') + '"><div class="rx-head"><span>' + esc(t.main) + de(t.help) + '</span><b>+' + Math.round(num(x.gained)) + ' XP</b></div>' + xpLine();
+    if (up) { var u = P('Nuovo livello: ' + i.level + '!', 'Neues Level: ' + i.level + '!', '¡Nuevo nivel: ' + i.level + '!'); h += '<div class="rx-up">' + ico('up') + ' <b>' + esc(u.main) + '</b>' + de(u.help) + '</div>'; }
+    if (pts > 0 && hasLibrary()) {
+      var g = pts === 1 ? P('1 punto: vai in Biblioteca', '1 Punkt: Zur Bibliothek', '1 punto: a la Biblioteca') : P(pts + ' punti: vai in Biblioteca', pts + ' Punkte: Zur Bibliothek', pts + ' puntos: a la Biblioteca');
+      h += '<button class="btn btn-sm btn-green rx-btn" data-act="library">' + ico('book') + ' ' + esc(g.main) + de(g.help) + '</button>';
+    }
+    return h + '</div>';
   }
   function topBar(title, titleDe, opts) {
     opts = opts || {};
     return '<header class="bar">' +
-      (opts.noBack ? '' : '<button class="btn btn-metal btn-icon" data-act="back" aria-label="Indietro">' + ico('back') + '</button>') +
-      '<div class="bar-title"><h1 class="h-stencil">' + esc(title) + '</h1>' + de(titleDe, 'bar-de') + '</div>' +
+      (opts.noBack ? '' : '<button class="btn btn-metal btn-icon" data-act="back" aria-label="' + esc(PL('Indietro', 'Zurück', 'Atrás')) + '">' + ico('back') + '</button>') +
+      '<div class="bar-title"><h1 class="h-stencil">' + emo(esc(title)) + '</h1>' + emo(de(titleDe, 'bar-de')) + (opts.sub || '') + '</div>' +
       (opts.right || '') + scrapChip() + '</header>';
   }
 
@@ -1111,12 +1360,12 @@
   function statusStrip(cls) {
     var iv = inv(), w = wearOf();
     var wz = ZONES.map(function (z) {
-      return '<span class="wz w' + wearLevel(w[z]) + '" title="' + esc(ZONE[z].it) + '">' + ico(ZONE[z].ico) + '<i>' + Math.round(w[z] * 100) + '%</i></span>';
+      return '<span class="wz w' + wearLevel(w[z]) + '" title="' + esc(PL(ZONE[z])) + '">' + ico(ZONE[z].ico) + '<i>' + Math.round(w[z] * 100) + '%</i></span>';
     }).join('');
     return '<div class="status-strip' + (cls ? ' ' + cls : '') + '">' +
       '<span class="st-item st-jack" title="' + esc(PL('Frutta dal Fruttivendolo', 'Obst vom Obsthändler', 'Fruta de la frutería')) + '">' + ico('jack') + '<b>' + iv.jackfruit + '</b><small>/3</small></span>' +
-      '<span class="st-item st-stew' + (iv.stew ? ' has' : '') + '" title="Lo stuffat di jackfruit di Nonna">' + ico('pot') + '<b>' + iv.stew + '</b><small>/' + stewMax() + '</small></span>' +
-      '<span class="st-item st-wear" title="Usura">' + wz + '</span>' +
+      '<span class="st-item st-stew' + (iv.stew ? ' has' : '') + '" title="' + esc(PL('Lo stuffat di jackfruit di Nonna', 'Nonnas Jackfruit-Eintopf', 'El guiso de jackfruit de Nonna')) + '">' + ico('pot') + '<b>' + iv.stew + '</b><small>/' + stewMax() + '</small></span>' +
+      '<span class="st-item st-wear" title="' + esc(PL('Usura', 'Verschleiß', 'Desgaste')) + '">' + wz + '</span>' +
       '</div>';
   }
   function statusLegend() {
@@ -1131,8 +1380,8 @@
   // chip, the notebook or the settings.
   function learnChip() {
     var l = learn();
-    return '<button class="learn-chip" data-act="learn-open" aria-label="Lingua">' + (l === 'de' ? '🇩🇪 Tedesco' : (l === 'es' ? '🇪🇸 Español' : '🇮🇹 Italiano')) +
-      '<span class="de always">' + (l === 'de' ? 'Deutsch lernen' : (l === 'es' ? 'Spanisch lernen' : 'Italienisch lernen')) + '</span></button>';
+    return '<button class="learn-chip" data-act="learn-open" aria-label="' + esc(PL('Lingua', 'Sprache', 'Idioma')) + '">' + ico(l === 'de' ? 'flagDe' : (l === 'es' ? 'flagEs' : 'flagIt'), 'flg') + ' ' + esc(PL('Italiano', 'Deutsch', 'Español')) +
+      '<span class="de always">' + (l === 'de' ? 'Impara il tedesco' : (l === 'es' ? 'Spanisch lernen' : 'Italienisch lernen')) + '</span></button>';
   }
   function showLangChooser() {
     if (!HAS_DOM) return;
@@ -1143,16 +1392,18 @@
         '<span class="lc-flag">' + flag + '</span><b class="lc-name">' + big + '</b><span class="lc-sub">' + sub + '</span><small class="lc-sub2">' + sub2 + '</small>' +
         (cur === v ? '<em class="lc-pre">✓</em>' : '') + '</button>';
     };
+    var lt = P('Cosa vuoi imparare?', 'Was willst du lernen?', '¿Qué quieres aprender?');
+    var lf = P('Puoi cambiarlo quando vuoi nelle impostazioni', 'Jederzeit in den Einstellungen änderbar', 'Puedes cambiarlo cuando quieras en los ajustes');
     openOverlay('lang',
       '<div class="lang-choose plate accent scroll">' +
         '<div class="hazard thin"></div>' +
-        '<h2 class="lc-title">Cosa vuoi imparare?</h2><div class="lc-title2">Was willst du lernen?</div>' +
+        '<h2 class="lc-title">' + esc(lt.main) + '</h2><div class="lc-title2">' + esc(lt.help) + '</div>' +
         '<div class="lc-cards lc-3">' +
-          card('it', '🇮🇹', 'Italiano', 'für Deutschsprachige', 'Hilfe auf Deutsch · Malta · Italiano in sella') +
-          card('de', '🇩🇪', 'Tedesco', 'per italofoni', 'Aiuto in italiano · Deutsch im Sattel') +
-          card('es', '🇪🇸', 'Español', 'für Deutschsprachige', 'Hilfe auf Deutsch · Malta · Español en la bici') +
+          card('it', ico('flagIt', 'flg'), 'Italiano', 'für Deutschsprachige', 'Hilfe auf Deutsch · Malta · Italiano in sella') +
+          card('de', ico('flagDe', 'flg'), PL('Tedesco', 'Deutsch', 'Deutsch'), 'per italofoni', 'Aiuto in italiano · Deutsch im Sattel') +
+          card('es', ico('flagEs', 'flg'), 'Español', 'für Deutschsprachige', 'Hilfe auf Deutsch · Malta · Español en la bici') +
         '</div>' +
-        '<small class="lc-foot">Puoi cambiarlo quando vuoi nelle impostazioni · Jederzeit in den Einstellungen änderbar</small>' +
+        '<small class="lc-foot">' + esc(lf.main + ' · ' + lf.help) + '</small>' +
       '</div>');
   }
   function chooseLearn(v) {
@@ -1174,7 +1425,7 @@
     var p = diffProfile(id), np = P(p.name || {}), dp = P(p.desc || {});
     var mul = num(p.reward, 1);
     return '<button class="diff-card d-' + esc(id) + (cur === id ? ' pre' : '') + '" data-act="diff" data-val="' + esc(id) + '" style="--dc:' + esc(p.color || '#43f3ff') + '">' +
-      '<span class="dc-ico">' + esc(p.icon || (DIFF_FB[id] && DIFF_FB[id].icon) || '★') + '</span>' +
+      '<span class="dc-ico">' + diffIco(id, p) + '</span>' +
       '<b class="dc-name">' + esc(np.main) + '</b>' + (np.help && np.help.toLowerCase() !== String(np.main).toLowerCase() ? '<span class="dc-help">' + esc(np.help) + '</span>' : '') +
       '<small class="dc-desc">' + esc(dp.main || '') + (dp.help ? '<span class="de always">' + esc(dp.help) + '</span>' : '') + '</small>' +
       '<em class="dc-mul">' + ico('gear') + diffMulTxt(mul) + '</em>' +
@@ -1185,12 +1436,14 @@
     if (!ui.inited) init();
     var cur = S().difficultyChosen ? diffId() : 'normale';     // first launch: Normale preselected
     var ids = diffIds();
+    var dt = P('Quanto vuoi soffrire?', 'Wie schwer soll es sein?', '¿Cuánto quieres sufrir?');
+    var df = P('Più difficile = più rottami', 'Schwerer = mehr Schrott', 'Más difícil = más chatarra'), dg = P('Cambiabile nelle impostazioni', 'In den Einstellungen änderbar', 'Se cambia en los ajustes');
     openOverlay('diff',
       '<div class="diff-choose plate accent scroll">' +
         '<div class="hazard thin"></div>' +
-        '<h2 class="lc-title">Quanto vuoi soffrire?</h2><div class="lc-title2">Wie schwer soll es sein?' + (learn() === 'es' ? ' · ¿Cuánto quieres sufrir?' : '') + '</div>' +
+        '<h2 class="lc-title">' + esc(dt.main) + '</h2><div class="lc-title2">' + esc(dt.help) + '</div>' +
         '<div class="dc-cards">' + ids.map(function (id) { return diffCardHTML(id, cur); }).join('') + '</div>' +
-        '<small class="lc-foot">Più difficile = più rottami · Schwerer = mehr Schrott · Cambiabile nelle impostazioni · In den Einstellungen änderbar</small>' +
+        '<small class="lc-foot">' + esc([df.main, df.help, dg.main, dg.help].join(' · ')) + '</small>' +
       '</div>');
     // keyboard: the preselected card already carries the focus ring
     if (KB.on) { var pre = q1('.ov-diff .diff-card.pre', ui.ovLayer); if (pre) kbSetFocus(pre); }
@@ -1210,11 +1463,13 @@
     if (ui.screen === 'title' || ui.screen === 'settings') go(ui.screen);
   }
   // compact colored mode chip (title, HUD, results)
+  var DIFF_ICO = { facile: 'sprout', normale: 'frame', difficile: 'flame', estremo: 'skull', ultra: 'drum' };
+  function diffIco(id, p) { return DIFF_ICO[id] ? ico(DIFF_ICO[id]) : emo(esc((p && p.icon) || '★')); }
   function diffChip(cls, act, forId) {
     var id = forId || diffId(), p = diffProfile(id);
     var tag = act ? 'button' : 'span';
-    return '<' + tag + ' class="diff-chip d-' + esc(id) + (cls ? ' ' + cls : '') + '"' + (act ? ' data-act="' + act + '"' : '') + ' style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(diffName(p, 'it')) + '">' +
-      '<i>' + esc(p.icon || '') + '</i>' + esc(diffShort(p)) + '</' + tag + '>';
+    return '<' + tag + ' class="diff-chip d-' + esc(id) + (cls ? ' ' + cls : '') + '"' + (act ? ' data-act="' + act + '"' : '') + ' style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(PL(p.name || {})) + '">' +
+      '<i>' + diffIco(id, p) + '</i>' + esc(diffShort(p)) + '</' + tag + '>';
   }
 
   // ------------------------------------------------------------------ title
@@ -1223,12 +1478,12 @@
     var ub = ultraBosses();
     if (ub > 0) {
       var lp = P('Leggenda del Sahur', 'Sahur-Legende', 'Leyenda del Sahur');
-      h += '<span class="sahur-legend" title="Ultra Boss ×' + ub + '">🥁 <b>' + esc(lp.main) + '</b>' + (lp.help ? '<span class="de always">' + esc(lp.help) + '</span>' : '') + (ub > 1 ? '<em>×' + ub + '</em>' : '') + '</span>';
+      h += '<span class="sahur-legend" title="Ultra Boss ×' + ub + '">' + ico('drum') + ' <b>' + esc(lp.main) + '</b>' + (lp.help ? '<span class="de always">' + esc(lp.help) + '</span>' : '') + (ub > 1 ? '<em>×' + ub + '</em>' : '') + '</span>';
     }
     h += '</div>';
     if (id === 'ultra') {
-      h += '<button class="ultra-badge" data-act="diff-open"><span class="ub-drum">🥁</span><b>ULTRA BOSS<br>TUNG TUNG SAHUR</b><span class="ub-drum r">🥁</span>' +
-        '<small class="de always">' + (learn() === 'es' ? 'Ultra Boss Tung Tung Sahur · ¡locura total!' : 'Ultra-Modus · purer Wahnsinn') + '</small></button>';
+      h += '<button class="ultra-badge" data-act="diff-open"><span class="ub-drum">' + ico('drum') + '</span><b>ULTRA BOSS<br>TUNG TUNG SAHUR</b><span class="ub-drum r">' + ico('drum') + '</span>' +
+        '<small class="de always">' + esc(PH('Modalità Ultra · pura follia', 'Ultra-Modus · purer Wahnsinn', 'Modo Ultra · ¡locura total!')) + '</small></button>';
     }
     return h;
   }
@@ -1236,34 +1491,34 @@
     var list = levelList();
     var words = 0; try { words = RB.italian.stats().seen || 0; } catch (e) { words = 0; }
     var nx = nextOpenLevel();
-    var nxLine = nx ? ('Prossima tappa: ' + nx.place) : (list.length ? 'Tutte le tappe completate!' : '');
+    var nxLine = nx ? (PL('Prossima tappa: ', 'Nächste Etappe: ', 'Próxima etapa: ') + placeName(nx)) : (list.length ? PL('Tutte le tappe completate!', 'Alle Etappen geschafft!', '¡Todas las etapas completadas!') : '');
     var bossCount = 0, bossWon = 0;
     list.forEach(function (l) { var bt = bossTypeOf(l); if (bt) { bossCount++; if (bossBeaten(bt)) bossWon++; } });
     var shopOpen = hasTrips() && !!(RB.save && RB.save.atOfficina);
+    var tl = learn() === 'de' ? { main: 'Malta · Deutsch im Sattel', help: 'Malta · Tedesco in sella' }
+      : learn() === 'es' ? { main: 'Malta · Español en la bici', help: 'Malta · Spanisch im Sattel' } : { main: 'Malta · Italiano in sella', help: 'Malta · Italienisch im Sattel' };
     ui.scr.innerHTML =
-      '<div class="title-top">' + (RB.story ? '<button class="chip story-chip" data-act="story">' + ico('book') + ' Storia' + de('Geschichte') + '</button>' : '') + scrapChip() + '</div>' +
+      '<div class="title-top">' + (RB.story ? '<button class="chip story-chip" data-act="story">' + ico('book') + ' ' + lab('Storia', 'Geschichte', 'Historia') + '</button>' : '') + scrapChip() + '</div>' +
       '<div class="title-grid">' +
         '<div class="logo-block">' +
           '<div class="logo" aria-label="Ruggine e Benzina"><span class="logo-l1">RUGGINE</span><span class="logo-amp">&amp;</span><span class="logo-l2">BENZINA</span></div>' +
-          (learn() === 'de' ? '<div class="tagline">Malta · Tedesco in sella</div>' + de('Malta · Deutsch im Sattel', 'tagline-de')
-            : learn() === 'es' ? '<div class="tagline">Malta · Español en la bici</div>' + de('Malta · Spanisch im Sattel', 'tagline-de')
-            : '<div class="tagline">Malta · Italiano in sella</div>' + de('Malta · Italienisch im Sattel', 'tagline-de')) +
+          '<div class="tagline">' + esc(tl.main) + '</div>' + de(tl.help, 'tagline-de') +
           learnChip() +
           titleDiffBlock() +
           '<div class="hazard"></div>' +
           '<div class="title-stats">' +
             '<span>' + ico('star') + totalStars() + '/' + (list.length * 3) + '</span>' +
             '<span>' + ico('flag') + doneCount() + '/' + list.length + '</span>' +
-            '<span>' + ico('book') + words + ' parole</span>' +
+            '<span>' + ico('book') + words + ' ' + esc(PL('parole', 'Wörter', 'palabras')) + '</span>' +
             (bossCount ? '<span>' + ico('crest') + bossWon + '/' + bossCount + '</span>' : '') +
           '</div>' +
           statusStrip('on-title') +
         '</div>' +
         '<nav class="menu">' +
-          '<button class="btn btn-big btn-fire" data-act="play">' + ico('play') + ' Gioca' + de('Spielen') + (nxLine ? '<small class="btn-sub">' + esc(nxLine) + '</small>' : '') + '</button>' +
-          '<button class="btn btn-metal" data-act="go" data-to="garage">' + ico('wrench') + (shopOpen ? ' Officina' : ' Garage') + de(shopOpen ? 'Werkstatt (offen)' : 'Garage') + '</button>' +
-          '<button class="btn btn-cyan" data-act="go" data-to="vocab">' + ico('book') + ' Il mio quaderno' + de('Mein Vokabelheft') + '</button>' +
-          '<button class="btn btn-metal" data-act="go" data-to="settings">' + ico('cog') + ' Impostazioni' + de('Einstellungen') + '</button>' +
+          '<button class="btn btn-big btn-fire" data-act="play">' + ico('play') + ' ' + lab('Gioca', 'Spielen', 'Jugar') + (nxLine ? '<small class="btn-sub">' + esc(nxLine) + '</small>' : '') + '</button>' +
+          '<button class="btn btn-metal" data-act="go" data-to="garage">' + ico('wrench') + ' ' + (shopOpen ? lab('Officina', learn() === 'de' ? 'Werkstatt' : 'Werkstatt (offen)', 'Taller') : lab('Garage', 'Garage', 'Garaje')) + '</button>' +
+          '<button class="btn btn-cyan" data-act="go" data-to="vocab">' + ico('book') + ' ' + lab('Il mio quaderno', 'Mein Vokabelheft', 'Mi cuaderno') + '</button>' +
+          '<button class="btn btn-metal" data-act="go" data-to="settings">' + ico('cog') + ' ' + lab('Impostazioni', 'Einstellungen', 'Ajustes') + '</button>' +
         '</nav>' +
       '</div>';
     if (!S().learnChosen) { showLangChooser(); return; }
@@ -1272,7 +1527,7 @@
     if (!greeted && doneCount() === 0) {
       greeted = true;
       later(0.9, function () {
-        if (ui.screen === 'title') RB.ui.toast('Ciao, tesoro! Sono Nonna Carmela. Ti aspetto a Sliema!', 'Hallo, Schatz! Ich bin Nonna Carmela. Ich warte in Sliema auf dich!', { kind: 'radio' });
+        if (ui.screen === 'title') RB.ui.toast('Ciao, tesoro! Sono Nonna Carmela. Ti aspetto a Sliema!', 'Hallo, Schatz! Ich bin Nonna Carmela. Ich warte in Sliema auf dich!', { kind: 'radio', es: '¡Hola, cariño! Soy Nonna Carmela. ¡Te espero en Sliema!' });
       }, 'screen');
     }
   }
@@ -1338,8 +1593,8 @@
         '<text x="19.5" y="8.6" class="lbl-island">GĦAWDEX · GOZO</text>' +
         '<text x="49.5" y="34.2" class="lbl-small">KEMMUNA</text>' +
         '<text x="76" y="78.5" class="lbl-island lbl-malta">MALTA</text>' +
-        '<text x="22" y="58" class="lbl-sea">MARE</text><text x="22" y="61.6" class="lbl-sea">MEDITERRANEO</text>' +
-        '<text x="35.2" y="33" class="lbl-tiny">traghetto</text>' +
+        '<text x="22" y="58" class="lbl-sea">' + PL('MARE', 'MITTEL-', 'MAR') + '</text><text x="22" y="61.6" class="lbl-sea">' + PL('MEDITERRANEO', 'MEER', 'MEDITERRÁNEO') + '</text>' +
+        '<text x="35.2" y="33" class="lbl-tiny">' + PL('traghetto', 'Fähre', 'ferri') + '</text>' +
       '</g>' +
       '<g class="compass" transform="translate(12 84)"><circle r="5.4"/><path d="M0 -6.8 1.3 -1.3 6.8 0 1.3 1.3 0 6.8 -1.3 1.3 -6.8 0 -1.3 -1.3Z"/><path class="cn" d="M0 -6.8 1.3 -1.3 0 0 -1.3 -1.3Z"/><text y="-7.6">N</text></g>' +
       '<g class="routes">' + route + '</g>' +
@@ -1385,9 +1640,9 @@
       '<circle cx="82" cy="72" r="9" fill="url(#uCore)"/>' +
       '<path d="' + spiral + '" transform="translate(82 72)" fill="none" stroke="#b5482a" stroke-width=".45" opacity=".75"/>' +
       '<g class="map-labels">' +
-        '<text x="50" y="8.6" class="lbl-island lbl-under">MALTA DI SOTTO</text>' +
-        '<text x="19.5" y="40" class="lbl-small lbl-under2">roccia · Gozo</text>' +
-        '<text x="82" y="85" class="lbl-small lbl-under2">RUGGINE MADRE</text>' +
+        '<text x="50" y="8.6" class="lbl-island lbl-under">' + PL('MALTA DI SOTTO', 'MALTA VON UNTEN', 'MALTA DE ABAJO') + '</text>' +
+        '<text x="19.5" y="40" class="lbl-small lbl-under2">' + PL('roccia', 'Fels', 'roca') + ' · Gozo</text>' +
+        '<text x="82" y="85" class="lbl-small lbl-under2">' + PL('RUGGINE MADRE', 'ROSTMUTTER', 'ÓXIDO MADRE') + '</text>' +
       '</g>' +
       '<g class="tunnel-glow" fill="none" stroke="#ff7a2a" stroke-width="2.2" stroke-linecap="round" opacity=".22">' + glowR + '</g>' +
       '<g class="routes tunnels" fill="none" stroke-linecap="round">' + route + '</g>' +
@@ -1431,11 +1686,80 @@
       '<g class="sk-clouds far">' + clouds + '</g>' +
       '<g class="sk-chunks">' + chunks + '</g>' +
       '<g class="map-labels">' +
-        '<text x="50" y="96" class="lbl-island lbl-sky">MALTA NEL CIELO</text>' +
-        '<text x="80" y="29" class="lbl-small lbl-sky2">L\'ARCA DELLA RUGGINE</text>' +
+        '<text x="50" y="96" class="lbl-island lbl-sky">' + esc(PL('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo').toUpperCase()) + '</text>' +
+        '<text x="80" y="29" class="lbl-small lbl-sky2">' + esc(PL('L\'Arca della Ruggine', 'Die Rost-Arche', 'El Arca del Óxido').toUpperCase()) + '</text>' +
       '</g>' +
       '<g class="routes sk-routes" fill="none" stroke-linecap="round">' + route + '</g>' +
       '</svg>';
+  }
+  // world 4: a broken map — the island seen through a clock face, split into three ages (1565 / 3000 / the clock).
+  // The bands follow the levels' own map positions, so they always lie under the right chapter.
+  function mapSVGTime(list) {
+    var r = (RB.util && RB.util.rng) ? RB.util.rng(1565) : Math.random, i, k;
+    var SKIN = { assedio: 'tmSepia', futuro: 'tmNeon', orologio: 'tmClock' };
+    var LBL = { assedio: ['1565', '1565', '1565'], futuro: ['3000', '3000', '3000'], orologio: ['L\'ora che non esiste', 'Die Stunde, die es nicht gibt', 'La hora que no existe'] };
+    var FALL = ['assedio', 'futuro', 'orologio'];
+    var bands = chapterList('tempo').map(function (c, ci) {
+      var x = 0, y = 0, n = 0, y0 = 100, y1 = 0, x0 = 100, x1 = 0;
+      c.levels.forEach(function (l) { var q = posOf(l); if (!q) return; x += q.x; y += q.y; n++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+      return { id: SKIN[c.id] ? c.id : FALL[ci % 3], n: n, x: n ? x / n : 50, y: n ? y / n : 16 + ci * 33, x0: x0, x1: x1, y0: y0, y1: y1 };
+    });
+    if (!bands.length) bands = FALL.map(function (id, ci) { return { id: id, x: 50, y: 16 + ci * 33, x0: 0, x1: 100, y0: ci * 33, y1: ci * 33 + 33 }; });
+    var span = function (a) { var v = bands.map(function (b) { return b[a]; }); return Math.max.apply(null, v) - Math.min.apply(null, v); };
+    var vert = span('x') > span('y'), ax = vert ? 'x' : 'y';          // side by side or stacked
+    bands.sort(function (a, b) { return a[ax] - b[ax]; });
+    var cuts = [0];
+    for (k = 1; k < bands.length; k++) {
+      var hi = bands[k - 1][ax + '1'], lo = bands[k][ax + '0'];
+      cuts.push(clamp(hi <= lo ? (hi + lo) / 2 : (bands[k - 1][ax] + bands[k][ax]) / 2, 8, 92));
+    }
+    cuts.push(100);
+    var pt = function (u, v) { return vert ? v.toFixed(1) + ' ' + u.toFixed(1) : u.toFixed(1) + ' ' + v.toFixed(1); };
+    var edges = cuts.map(function (c, ci) {                            // jagged cracks between the ages
+      var e = [], u; for (u = 0; u <= 100; u += 6.25) e.push([u, (ci === 0 || ci === cuts.length - 1) ? c : c + (r() * 4.4 - 2.2)]); return e;
+    });
+    var isl = [smoothClosed(MALTA), smoothClosed(GOZO), smoothClosed(COMINO)].map(function (d) { return '<path d="' + d + '"/>'; }).join('');
+    var clips = '', body = '', cracks = '', labels = '';
+    bands.forEach(function (b, bi) {
+      var top = edges[bi], bot = edges[bi + 1].slice().reverse();
+      clips += '<clipPath id="tmC' + bi + '"><path d="M' + top.concat(bot).map(function (q) { return pt(q[0], q[1]); }).join('L') + 'Z"/></clipPath>';
+      var deco = '';
+      if (b.id === 'assedio') { for (i = 0; i < 9; i++) deco += '<path d="M' + (4 + r() * 90).toFixed(1) + ' ' + (4 + r() * 92).toFixed(1) + 'v-3h.9v.8h.8v-.8h.9v.8h.8v-.8h.9v3z"/>'; }
+      else if (b.id === 'futuro') { for (i = 0; i <= 100; i += 7) deco += '<path d="M' + i + ' 0V100M0 ' + i + 'H100"/>'; for (i = 0; i < 26; i++) { var h = 2 + r() * 7; deco += '<rect x="' + (2 + r() * 94).toFixed(1) + '" y="' + (4 + r() * 88).toFixed(1) + '" width="1.6" height="' + h.toFixed(1) + '"/>'; } }
+      else { for (i = 0; i < 8; i++) { var R = 4 + r() * 9; deco += '<circle cx="' + (4 + r() * 92).toFixed(1) + '" cy="' + (4 + r() * 92).toFixed(1) + '" r="' + R.toFixed(1) + '" stroke-dasharray="1.1 .9" stroke-width="1.3"/>'; } }
+      body += '<g clip-path="url(#tmC' + bi + ')" class="tm-band ' + b.id + '"><rect width="100" height="100" fill="url(#' + SKIN[b.id] + ')"/><g class="tm-deco">' + deco + '</g><g class="tm-isl">' + isl + '</g></g>';
+      if (bi) { var cd = 'M' + edges[bi].map(function (q) { return pt(q[0], q[1]); }).join('L'); cracks += '<path class="tm-crack2" d="' + cd + '"/><path class="tm-crack" d="' + cd + '"/>'; }
+      var L = LBL[b.id], mid = (cuts[bi] + cuts[bi + 1]) / 2;
+      labels += '<text class="lbl-island lbl-time ' + b.id + '" x="' + (vert ? mid.toFixed(1) : 50) + '" y="' + (vert ? 94 : Math.min(96, cuts[bi + 1] - 2.6)).toFixed(1) + '">' + esc(PL(L[0], L[1], L[2]).toUpperCase()) + '</text>';
+    });
+    var route = '';
+    for (k = 1; k < list.length; k++) {
+      var a = posOf(list[k - 1]), b2 = posOf(list[k]); if (!a || !b2) continue;
+      route += '<path class="tm-route' + (levelSave(list[k - 1].id).done ? ' done' : '') + '" d="M' + a.x + ' ' + a.y + 'Q' + ((a.x + b2.x) / 2 + (k % 2 ? 2.5 : -2.5)).toFixed(1) + ' ' + ((a.y + b2.y) / 2 + 1.5).toFixed(1) + ' ' + b2.x + ' ' + b2.y + '"/>';
+    }
+    var ticks = '', RN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    for (i = 0; i < 60; i++) { var an = i * Math.PI / 30, r1 = i % 5 ? 45.4 : 43.8; ticks += 'M' + (50 + Math.sin(an) * r1).toFixed(1) + ' ' + (50 - Math.cos(an) * r1).toFixed(1) + 'L' + (50 + Math.sin(an) * 47).toFixed(1) + ' ' + (50 - Math.cos(an) * 47).toFixed(1); }
+    var nums = RN.map(function (t, ni) { var an2 = ni * Math.PI / 6; return '<text x="' + (50 + Math.sin(an2) * 40.6).toFixed(1) + '" y="' + (51.4 - Math.cos(an2) * 40.6).toFixed(1) + '">' + t + '</text>'; }).join('');
+    return '<svg class="map-svg map-time" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>' +
+        '<linearGradient id="tmSepia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c79a5c"/><stop offset="1" stop-color="#6b431f"/></linearGradient>' +
+        '<linearGradient id="tmNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#161043"/><stop offset=".6" stop-color="#3a1470"/><stop offset="1" stop-color="#0a3b5e"/></linearGradient>' +
+        '<radialGradient id="tmClock" cx="50%" cy="60%" r="80%"><stop offset="0" stop-color="#5a4420"/><stop offset=".6" stop-color="#241a2c"/><stop offset="1" stop-color="#0c0914"/></radialGradient>' + clips + '</defs>' +
+      '<rect width="100" height="100" rx="2.5" fill="#0c0914"/>' + body +
+      '<g class="tm-face" fill="none"><circle cx="50" cy="50" r="47.6"/><circle cx="50" cy="50" r="36.8"/><path d="' + ticks + '"/></g><g class="tm-num">' + nums + '</g>' +
+      '<g class="tm-hands"><path class="tm-h1" d="M49.4 54L50 27L50.6 54Z"/><path class="tm-h2" d="M49.6 56L50 14L50.4 56Z"/><circle cx="50" cy="50" r="1.5"/></g>' +
+      '<g class="tm-cracks" fill="none">' + cracks + '</g>' +
+      '<g class="map-labels">' + labels + '</g>' +
+      '<g class="routes" fill="none" stroke-linecap="round">' + route + '</g></svg>';
+  }
+  // one-time opening: a clock face over the map, the hands race backwards, the glass cracks and flies apart
+  function riftHTML() {
+    var sh = '', n = 10, i;
+    for (i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, m = (a + b) / 2, f = function (v) { return (50 + v).toFixed(1); };
+      sh += '<path style="--dx:' + (Math.cos(m) * 46).toFixed(0) + 'px;--dy:' + (Math.sin(m) * 46).toFixed(0) + 'px;--dr:' + (i % 2 ? 50 : -60) + 'deg" d="M50 50L' + f(Math.cos(a) * 72) + ' ' + f(Math.sin(a) * 72) + 'L' + f(Math.cos(b) * 72) + ' ' + f(Math.sin(b) * 72) + 'Z"/>';
+    }
+    return '<div class="rift" aria-hidden="true"><svg viewBox="0 0 100 100"><g class="rf-sh">' + sh + '</g><g class="rf-ring" fill="none"><circle cx="50" cy="50" r="42"/><path d="M50 10v5M50 85v5M10 50h5M85 50h5"/></g>' +
+      '<path class="rf-h1" d="M49 54L50 30L51 54Z"/><path class="rf-h2" d="M49.4 56L50 16L50.6 56Z"/></svg></div>';
   }
   // the Fruttivendolo (greengrocer) of Sliema, next to Nonna: always open, on the world-1 map
   var FRUTTI_FALLBACK = { name: { it: 'Il Fruttivendolo', de: 'Der Obsthändler', es: 'La frutería' }, place: 'Sliema', mapPos: { x: 76, y: 61 } };
@@ -1486,18 +1810,6 @@
     var X = clamp(50 - cx * s, 100 - 100 * s, 0), Y = clamp(50 - cy * s, 100 - 100 * s, 0);
     return { s: s, X: X, Y: Y };
   }
-  function officinaRow() {
-    var off = officinaInfo(), sc = scrapNow();
-    var open = hasTrips() && !!(RB.save && RB.save.atOfficina);
-    var w = wearOf(), worn = wearMax(w) >= 0.5;
-    var sub = open ? 'Sei da Ġużè: entra!' : (hasTrips() ? 'Porti ' + sc + ' rottami · attento ai pirati!' : 'Compra, potenzia, ripara');
-    var subDe = open ? 'Du bist bei Ġużè: komm rein!' : (hasTrips() ? 'Du hast ' + sc + ' Schrott dabei · Achtung, Piraten!' : 'Kaufen, aufrüsten, reparieren');
-    return '<button class="off-row' + (open ? ' open' : '') + (worn ? ' urgent' : '') + '" data-act="officina">' +
-      '<span class="off-ico">' + ico('wrench') + '</span>' +
-      '<span class="off-txt"><b>' + (open ? 'Entra in officina' : 'Vai dal meccanico') + '</b>' + de(open ? 'In die Werkstatt' : 'Zum Mechaniker fahren') +
-        '<small>' + esc(sub) + '</small>' + de(subDe, 'off-sub-de') + '</span>' +
-      '<span class="off-risk">' + ico(open ? 'play' : 'skull') + '</span></button>';
-  }
   // =================================================================== Il Fruttivendolo (fruit vocabulary stall in Sliema, near Nonna)
   // A hub in the style of the café (story.js): pot progress, tier badges, streak and one question card at a time.
   // Driven by RB.fruttivendolo (core.js). Without it the pin only shows a toast. The UI never calls RB.italian.answer:
@@ -1521,18 +1833,6 @@
   }
   function fvGain(t) { var g = RB.fruttivendolo && RB.fruttivendolo.gain; return (g && g[t]) || FV_GAIN[t] || 1; }
   function fvNeed(t) { var g = RB.fruttivendolo && RB.fruttivendolo.tierNeed; return (g && g[t]) || FV_NEED[t] || 10; }
-  function fruttiRow() {
-    var fi = fruttiInfo(), st = fvState(), nm = P(fi.name);
-    var per = (st && st.perStew) || 3;
-    var sub = st ? P('Frutta ' + num(st.jackfruit) + '/' + per + ' · stuffat ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · serie ' + num(st.streak),
-                     'Obst ' + num(st.jackfruit) + '/' + per + ' · Eintopf ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · Serie ' + num(st.streak),
-                     'Fruta ' + num(st.jackfruit) + '/' + per + ' · guiso ' + num(st.stew) + '/' + (st.stewMax || stewMax()) + ' · racha ' + num(st.streak))
-                 : P('Impara la frutta per lo stuffat di Nonna', 'Lerne Obst für Nonnas Eintopf', 'Aprende la fruta para el guiso de Nonna');
-    return '<button class="off-row frutti-row" data-act="frutti">' +
-      '<span class="off-ico fv-ico">' + ico('jack') + '</span>' +
-      '<span class="off-txt"><b>' + esc(nm.main) + '</b>' + de(nm.help) + '<small>' + esc(sub.main) + '</small>' + de(sub.help, 'off-sub-de') + '</span>' +
-      '<span class="off-risk">' + ico('play') + '</span></button>';
-  }
   function fvPlayable(q) {
     return !!q && (q.kind === 'pairs' ? !!(q.pairs && q.pairs.length) : (q.kind === 'order' ? !!(q.tiles && q.tiles.length) : !!(q.opts && q.opts.length)));
   }
@@ -1725,9 +2025,12 @@
       else if (world3Open() && !w3Save().riseSeen) {      // world 3: the island rises into the sky, once
         w3Save().riseSeen = true; w2.view = 'cielo'; flip = 'cielo'; persist(); mapState.chapter = -1;
       }
-      else if (p.levelId && !flip) { var sqm = seqOf(p.levelId); if (sqm.world) w2.view = sqm.world === 3 ? 'cielo' : (sqm.world === 2 ? 'sotto' : 'sopra'); }
+      else if (world4Open() && !w4Save().riftSeen) {      // world 4: time cracks the map open, once
+        w4Save().riftSeen = true; w2.view = 'tempo'; flip = 'tempo'; persist(); mapState.chapter = -1; sfx('timeZone');
+      }
+      else if (p.levelId && !flip) { var sqm = seqOf(p.levelId); if (sqm.world) w2.view = viewOfWorld(sqm.world); }
     }
-    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', R0 = sky ? 6 : (under ? 3 : 0);
+    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', time4 = view === 'tempo', R0 = (worldOfView(view) - 1) * 3;
     var list = levelList(), vlist = viewList();
     var chs = chapterList();
     var nx = nextOpenLevel(worldOfView(view));
@@ -1750,23 +2053,25 @@
         var open = c.levels.some(function (l) { return isUnlocked(l.id); });
         return '<button class="chap-tab' + (open ? '' : ' locked') + '" data-act="chap" data-i="' + i + '">' +
           '<span class="ct-n">' + (open ? esc(ROMAN[i + R0] || (i + R0 + 1)) : ico('lock')) + '</span>' +
-          '<span class="ct-txt"><b>' + (open ? esc(txt(c.name, 'it')) + '</b>' + de(txt(c.name, 'de')) : MYSTERY + '</b>') + '</span>' +
+          '<span class="ct-txt"><b>' + (open ? esc(PL(c.name)) + '</b>' + de(PH(c.name)) : MYSTERY + '</b>') + '</span>' +
           '<span class="ct-meta">' + ico('star') + st + '/' + (c.levels.length * 3) + (boss ? ' ' + ico('crest', bossWon >= boss ? 'on' : '') : '') + '</span></button>';
       }).join('') + '</nav>';
     }
-    var wtog = world2Open() ? '<div class="world-toggle' + (world3Open() ? ' three' : '') + '" role="group">' +
-      '<button class="wt-btn' + (view === 'sopra' ? ' on' : '') + '" data-act="world" data-w="sopra">' + ico('map') + ' ' + esc(PL('Sopra', 'Oben', 'Arriba')) + de(PH('Sopra', 'Oben', 'Arriba')) + '</button>' +
-      '<button class="wt-btn sotto' + (under ? ' on' : '') + '" data-act="world" data-w="sotto">' + ico('flame') + ' ' + esc(PL('Sotto', 'Unten', 'Abajo')) + de(PH('Sotto', 'Unten', 'Abajo')) + '</button>' +
-      (world3Open() ? '<button class="wt-btn cielo' + (sky ? ' on' : '') + '" data-act="world" data-w="cielo">' + ico('up') + ' ' + esc(PL('Cielo', 'Himmel', 'Cielo')) + de(PH('Cielo', 'Himmel', 'Cielo')) + '</button>' : '') +
-      '</div>' : '';
+    var wbtn = function (w, icon, it, dt, es) {
+      return '<button class="wt-btn ' + w + (view === w ? ' on' : '') + '" data-act="world" data-w="' + w + '">' + ico(icon) + '<span class="wt-t">' + esc(PL(it, dt, es)) + de(PH(it, dt, es)) + '</span></button>';
+    };
+    var wtog = world2Open() ? '<div class="world-toggle' + (world4Open() ? ' three four' : (world3Open() ? ' three' : '')) + '" role="group">' +
+      wbtn('sopra', 'map', 'Sopra', 'Oben', 'Arriba') + wbtn('sotto', 'flame', 'Sotto', 'Unten', 'Abajo') +
+      (world3Open() ? wbtn('cielo', 'up', 'Cielo', 'Himmel', 'Cielo') : '') +
+      (world4Open() ? wbtn('tempo', 'clock', 'Tempo', 'Zeit', 'Tiempo') : '') + '</div>' : '';
     var vStars = 0; vlist.forEach(function (l) { vStars += levelSave(l.id).stars || 0; });
-    var mt = sky ? P('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo') : (under ? P('Malta di Sotto', 'Malta von unten', 'Malta de Abajo') : P('La mappa', 'Die Karte', 'El mapa'));
-    var svg = sky ? mapSVGSky(vlist) : (under ? mapSVGUnder(vlist) : mapSVG(list));
-    ui.scr.innerHTML = topBar(mt.main, mt.help, { right: '<div class="chip">' + ico('star') + '<b>' + vStars + '/' + (vlist.length * 3) + '</b></div>' }) +
-      '<div class="map-body' + (under ? ' under' : '') + (sky ? ' sky' : '') + '">' +
-        '<div class="map-area"><div class="map-wrap' + (under ? ' under' : '') + (sky ? ' sky' : '') + (flip ? ' flip flip-' + flip : '') + '"><div class="map-zoom">' + svg +
+    var mt = time4 ? P('Malta nel Tempo', 'Malta in der Zeit', 'Malta en el Tiempo') : sky ? P('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo') : (under ? P('Malta di Sotto', 'Malta von unten', 'Malta de Abajo') : P('La mappa', 'Die Karte', 'El mapa'));
+    var svg = time4 ? mapSVGTime(vlist) : sky ? mapSVGSky(vlist) : (under ? mapSVGUnder(vlist) : mapSVG(list));
+    ui.scr.innerHTML = topBar(mt.main, mt.help, { sub: xpLine(), right: '<div class="chip">' + ico('star') + '<b>' + vStars + '/' + (vlist.length * 3) + '</b></div>' }) +
+      '<div class="map-body' + (under ? ' under' : '') + (sky ? ' sky' : '') + (time4 ? ' time' : '') + '">' +
+        '<div class="map-area"><div class="map-wrap' + (under ? ' under' : '') + (sky ? ' sky' : '') + (time4 ? ' time' : '') + (flip ? ' flip flip-' + flip : '') + '"><div class="map-zoom">' + svg +
           '<svg class="map-over" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>' +
-          '<div class="pins"></div></div></div></div>' +
+          '<div class="pins"></div></div>' + (flip === 'tempo' ? riftHTML() : '') + '</div></div>' +
         '<div class="map-side">' + wtog + tabs + '<aside class="lvl-list plate scroll"></aside></div>' +
       '</div>';
     renderMapChapter(false);
@@ -1778,7 +2083,7 @@
     var chs = chapterList();
     if (!chs.length) return;
     var ci = clamp(mapState.chapter, 0, chs.length - 1), ch = chs[ci];
-    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', R0 = sky ? 6 : (under ? 3 : 0);
+    var view = mapView(), under = view === 'sotto', sky = view === 'cielo', time4 = view === 'tempo', R0 = (worldOfView(view) - 1) * 3;
     var nx = nextOpenLevel(worldOfView(view));
     var off = officinaInfo(), offPos = view !== 'sopra' ? null : posOf(off);   // the Officina is up on the surface
     var fru = view === 'sopra' ? fruttiInfo() : null, fruPos = fru ? posOf(fru) : null;   // the Fruttivendolo: Sliema, near Nonna
@@ -1787,11 +2092,12 @@
     var win = { x0: -z.X / z.s, y0: -z.Y / z.s, x1: (100 - z.X) / z.s, y1: (100 - z.Y) / z.s };
     var offVisible = !!(offPos && offPos.x > win.x0 + 3 && offPos.x < win.x1 - 3 && offPos.y > win.y0 + 3 && offPos.y < win.y1 - 3);
     // v5: the offroad bonus levels of this chapter (pins + rows; they open after def.unlockAfter)
-    var offr = ((RB.levels && RB.levels.offroad) || []).filter(function (l) { return chapterIndexOf([ch], l.unlockAfter) >= 0; });
+    var offr = bonusLevels().filter(function (l) { return chapterIndexOf([ch], l.unlockAfter) >= 0; });
     var offrPts = offr.map(function (l) { return posOf(l) || { x: 50, y: 50 }; });
     var basePts = truePts.concat(offrPts);
     var fruVisible = !!(fruPos && fruPos.x > win.x0 + 3 && fruPos.x < win.x1 - 3 && fruPos.y > win.y0 + 3 && fruPos.y < win.y1 - 3);
-    var extraPts = (offVisible ? [offPos] : []).concat(fruVisible ? [fruPos] : []);
+    var marks = questMarks(view), seenMarks = marks.filter(function (m) { return +m.x > win.x0 + 3 && +m.x < win.x1 - 3 && +m.y > win.y0 + 3 && +m.y < win.y1 - 3; });
+    var extraPts = (offVisible ? [offPos] : []).concat(fruVisible ? [fruPos] : [], seenMarks.map(function (m) { return { x: +m.x, y: +m.y }; }));
     var disp = relaxPins(basePts.concat(extraPts), 13 / z.s, win);
     var pins = '', rows = '', over = '';
     // other chapters: small dots so the whole journey stays readable
@@ -1815,14 +2121,14 @@
         '<span class="pin-hex">' + (!open ? ico('lock') : (bt ? ico(beaten ? 'trophy' : 'crest') : '<b>' + esc(n) + '</b>')) + '</span>' +
         (bt && open ? '<span class="pin-n">' + esc(n) + '</span>' : '') +
         (ls.done ? starsHTML(ls.stars || 0, 3, 'pin-stars') : '') + '</button>';
-      var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">VAI ▸</small>' : '');
+      var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">' + PL('VAI', 'LOS', 'VE') + ' ▸</small>' : '');
       var badges = (l.chase ? '<small class="lvl-chase">' + ico(l.chase.type === 'raiders' ? 'skull' : 'storm') + '</small>' : '') +
         (ls.trick ? '<small class="lvl-trick">' + ico('up') + esc(Math.round(ls.trick)) + '</small>' : '');
       rows += '<button class="lvl-row ' + state + (isNext ? ' next' : '') + (bt && open ? ' boss' + (beaten ? ' beaten' : '') : '') + (open ? '' : ' mystery') + '" data-act="pin" data-id="' + esc(l.id) + '">' +
         '<span class="lvl-n">' + (open ? (bt ? ico(beaten ? 'trophy' : 'crest') : esc(n)) : ico('lock')) + '</span>' +
         (open ? '<span class="lvl-txt"><span class="lvl-name">' + (bt ? '<em class="lvl-n2">' + esc(n) + '</em> ' : '') + esc(levelName(l)) + '</span>' +
-          (bt ? '<span class="lvl-boss">' + (bi.big ? 'BOSS' : 'MINI-BOSS') + ' · ' + esc(txt(bi.name, 'it')) + '</span>' : de(txt(l.name, 'de'), 'lvl-de')) + '</span>'
-          : '<span class="lvl-txt"><span class="lvl-name">' + MYSTERY + '</span><span class="lvl-de de always">' + esc(n) + ' · bloccato · gesperrt</span></span>') +
+          (bt ? '<span class="lvl-boss">' + bossWord(bi.big) + ' · ' + esc(PL(bi.name)) + '</span>' : de(PH(l.name), 'lvl-de')) + '</span>'
+          : '<span class="lvl-txt"><span class="lvl-name">' + MYSTERY + '</span><span class="lvl-de de always">' + esc(n) + ' · ' + esc(PL('bloccato', 'gesperrt', 'bloqueado') + ' · ' + PH('bloccato', 'gesperrt', 'bloqueado')) + '</span></span>') +
         '<span class="lvl-meta">' + meta + (badges ? '<span class="lvl-badges">' + badges + '</span>' : '') + '</span>' +
         '</button>';
     });
@@ -1834,18 +2140,20 @@
       if (Math.abs(dp.x - mp.x) + Math.abs(dp.y - mp.y) > 0.9 / z.s) {
         over += '<path class="leader" stroke-width="' + (0.32 / z.s).toFixed(2) + '" d="M' + mp.x + ' ' + mp.y + 'L' + dp.x.toFixed(2) + ' ' + dp.y.toFixed(2) + '"/>';
       }
-      pins += '<button class="pin offroad ' + state + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(open ? levelName(l) : MYSTERY) + '">' +
-        '<span class="pin-hex">' + (open ? '<b>⛰</b>' : ico('lock')) + '</span>' + (ls.done ? starsHTML(ls.stars || 0, 3, 'pin-stars') : '') + '</button>';
-      var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">VAI ▸</small>' : '');
-      var sub = open ? 'FUORISTRADA · bonus' : 'FUORISTRADA · dopo ' + shownName(after);
-      offRows += '<button class="lvl-row offroad ' + state + '" data-act="pin" data-id="' + esc(l.id) + '">' +
-        '<span class="lvl-n">' + (open ? '⛰' : ico('lock')) + '</span>' +
-        '<span class="lvl-txt"><span class="lvl-name">' + esc(open ? levelName(l) : MYSTERY) + '</span><span class="lvl-off">' + esc(sub) + '</span>' + (open ? de(txt(l.name, 'de'), 'lvl-de') : '') + '</span>' +
+      var road = l.offroad !== false && !l.boss, bIco = road ? ico('mountain') : emo(esc(l.n || '🐭'));
+      pins += '<button class="pin ' + (road ? 'offroad ' : 'bonus ') + state + '" style="left:' + dp.x.toFixed(2) + '%;top:' + dp.y.toFixed(2) + '%" data-act="pin" data-id="' + esc(l.id) + '" aria-label="' + esc(open ? levelName(l) : MYSTERY) + '">' +
+        '<span class="pin-hex">' + (open ? '<b>' + bIco + '</b>' : ico('lock')) + '</span>' + (ls.done ? starsHTML(ls.stars || 0, 3, 'pin-stars') : '') + '</button>';
+      var meta = ls.done ? starsHTML(ls.stars || 0, 3) + '<small>' + esc(fmtTime(ls.best)) + '</small>' : (open ? '<small class="lvl-go">' + PL('VAI', 'LOS', 'VE') + ' ▸</small>' : '');
+      var kindT = road ? PL('FUORISTRADA', 'GELÄNDE', 'TODOTERRENO') : 'BONUS';
+      var sub = kindT + (open ? (road ? PL(' · bonus', ' · Bonus', ' · bonus') : PL(' · BOSS', ' · BOSS', ' · JEFE')) : PL(' · dopo ', ' · nach ', ' · después de ') + shownName(after));
+      offRows += '<button class="lvl-row ' + (road ? 'offroad ' : 'offroad bonus ') + state + '" data-act="pin" data-id="' + esc(l.id) + '">' +
+        '<span class="lvl-n">' + (open ? bIco : ico('lock')) + '</span>' +
+        '<span class="lvl-txt"><span class="lvl-name">' + esc(open ? levelName(l) : MYSTERY) + '</span><span class="lvl-off">' + esc(sub) + '</span>' + (open ? de(PH(l.name), 'lvl-de') : '') + '</span>' +
         '<span class="lvl-meta">' + meta + '</span></button>';
     });
     if (fruPos) {
       if (fruVisible) {
-        var fd = disp[disp.length - 1];
+        var fd = disp[basePts.length + (offVisible ? 1 : 0)];
         pins += '<button class="pin frutti" style="left:' + fd.x.toFixed(2) + '%;top:' + fd.y.toFixed(2) + '%" data-act="frutti" aria-label="' + esc(PL(fru.name)) + '">' +
           '<span class="pin-hex">' + ico('jack') + '</span><span class="pin-lbl">' + esc(PL('FRUTTA', 'OBST', 'FRUTA')) + '</span></button>';
       } else {
@@ -1855,12 +2163,16 @@
     if (offPos) {
       if (offVisible) {
         var od = disp[basePts.length];
-        pins += '<button class="pin officina' + (RB.save && RB.save.atOfficina ? ' open' : '') + '" style="left:' + od.x.toFixed(2) + '%;top:' + od.y.toFixed(2) + '%" data-act="officina" aria-label="' + esc(txt(off.name, 'it')) + '">' +
-          '<span class="pin-hex">' + ico('wrench') + '</span><span class="pin-lbl">OFFICINA</span></button>';
+        pins += '<button class="pin officina' + (RB.save && RB.save.atOfficina ? ' open' : '') + '" style="left:' + od.x.toFixed(2) + '%;top:' + od.y.toFixed(2) + '%" data-act="officina" aria-label="' + esc(PL(off.name)) + '">' +
+          '<span class="pin-hex">' + ico('wrench') + '</span><span class="pin-lbl">' + PL('OFFICINA', 'WERKSTATT', 'TALLER') + '</span></button>';
       } else {
         over += '<circle class="far-dot off" cx="' + offPos.x + '" cy="' + offPos.y + '" r="' + (1.3 / z.s).toFixed(2) + '"/>';
       }
     }
+    seenMarks.forEach(function (m, k) {
+      var qd = disp[disp.length - seenMarks.length + k];
+      pins += '<button class="pin quest ' + esc(m.state || '') + '" style="left:' + qd.x.toFixed(2) + '%;top:' + qd.y.toFixed(2) + '%" data-act="quest" data-id="' + esc(m.id) + '" aria-label="' + esc(PL('Missione secondaria', 'Nebenquest', 'Misión secundaria')) + '"><span>!</span></button>';
+    });
     var chOpen = ch.levels.some(function (l) { return isUnlocked(l.id); });
     var zoomEl = q1('.map-zoom'), pinsEl = q1('.pins'), overEl = q1('.map-over'), listEl = q1('.lvl-list');
     if (zoomEl) {
@@ -1872,9 +2184,9 @@
     if (listEl) {
       listEl.innerHTML =
         '<div class="map-status">' + statusStrip() + statusLegend() + '</div>' +
-        officinaRow() + (view === 'sopra' ? fruttiRow() : '') + (RB.story && RB.story.mapRowHTML ? RB.story.mapRowHTML() : '') +
-        '<div class="chap-head"><b>' + (chs.length > 1 ? 'Capitolo ' + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + (chOpen ? esc(txt(ch.name, 'it')) + '</b>' + de(txt(ch.name, 'de')) : MYSTERY + '</b>') + '</div>' +
-        rows + (offRows ? '<div class="chap-head off-head"><b>Fuoristrada</b>' + de('Gelände') + '</div>' + offRows : '');
+        placesRow(view, marks) +            // officina, fruit, café (not in the sky or in time), library, quests
+        '<div class="chap-head"><b>' + (chs.length > 1 ? PL('Capitolo ', 'Kapitel ', 'Capítulo ') + esc(ROMAN[ci + R0] || (ci + R0 + 1)) + ' · ' : '') + (chOpen ? esc(PL(ch.name)) + '</b>' + de(PH(ch.name)) : MYSTERY + '</b>') + '</div>' +
+        rows + (offRows ? '<div class="chap-head off-head"><b>' + (offr.every(function (l) { return l.offroad !== false && !l.boss; }) ? PL('Fuoristrada', 'Gelände', 'Todoterreno') + '</b>' + de(PH('Fuoristrada', 'Gelände', 'Todoterreno')) : 'Bonus</b>' + de('Bonus')) + '</div>' + offRows : '');
       var nextRow = q1('.lvl-row.next', listEl);
       listEl.scrollTop = (nextRow && !userPick) ? Math.max(0, nextRow.offsetTop - 150) : 0;
     }
@@ -1897,14 +2209,14 @@
 
   // ------------------------------------------------------------------ briefing
   function ratingBars(cur, prev) {
-    var keys = [['speed', 'Velocità', 'Tempo'], ['accel', 'Spinta', 'Beschl.'], ['grip', 'Aderenza', 'Grip'], ['armor', 'Corazza', 'Panzer'], ['range', 'Autonomia', 'Reichweite']];
+    var keys = [['speed', 'Velocità', 'Tempo', 'Velocidad'], ['accel', 'Spinta', 'Beschl.', 'Empuje'], ['grip', 'Aderenza', 'Grip', 'Agarre'], ['armor', 'Corazza', 'Panzer', 'Blindaje'], ['range', 'Autonomia', 'Reichweite', 'Autonomía']];
     var h = '<div class="ratings">';
     keys.forEach(function (k) {
       var c = cur ? clamp(+cur[k[0]] || 0, 0, 10) : 0;
       var p = prev ? clamp(+prev[k[0]] || 0, 0, 10) : c;
       var lo = Math.min(c, p), hi = Math.max(c, p);
       var cls = c > p + 0.05 ? 'up' : (c < p - 0.05 ? 'down' : '');
-      h += '<div class="rt-row"><span class="rt-lbl">' + esc(k[1]) + de(k[2], 'rt-de') + '</span>' +
+      h += '<div class="rt-row"><span class="rt-lbl">' + lab(k[1], k[2], k[3], 'rt-de') + '</span>' +
         '<span class="rt-bar"><i class="rt-base" style="width:' + (lo * 10).toFixed(1) + '%"></i>' +
         (cls ? '<i class="rt-delta ' + cls + '" style="left:' + (lo * 10).toFixed(1) + '%;width:' + ((hi - lo) * 10).toFixed(1) + '%"></i>' : '') +
         '</span><b class="rt-val">' + c.toFixed(1).replace(/\.0$/, '') + '</b></div>';
@@ -1912,28 +2224,36 @@
     return h + '</div>';
   }
   var ENEMY_NAMES = {
-    predone: { it: 'predoni', de: 'Plünderer' }, buggy: { it: 'buggy con le molotov', de: 'Molotow-Buggys' },
-    arpione: { it: "camion con l'arpione", de: 'Harpunen-Laster' }, kamikaze: { it: 'carretti kamikaze', de: 'Kamikaze-Karren' },
-    cecchino: { it: 'cecchini', de: 'Scharfschützen' }, gabbiano: { it: 'gabbiani meccanici', de: 'mechanische Möwen' },
-    cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter' },
-    vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten' }, motocarro: { it: 'motocarri lanciabottiglie', de: 'Flaschenwerfer-Dreiräder' },
-    catapulta: { it: 'catapulte', de: 'Katapulte' }, scudiero: { it: 'scudieri', de: 'Schildträger' },
-    zattera: { it: 'zattere cannoniere', de: 'Kanonen-Flöße' },
-    tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur' },
+    predone: { it: 'predoni', de: 'Plünderer', es: 'saqueadores' }, buggy: { it: 'buggy con le molotov', de: 'Molotow-Buggys', es: 'buggies con molotov' },
+    arpione: { it: "camion con l'arpione", de: 'Harpunen-Laster', es: 'camiones con arpón' }, kamikaze: { it: 'carretti kamikaze', de: 'Kamikaze-Karren', es: 'carritos kamikaze' },
+    cecchino: { it: 'cecchini', de: 'Scharfschützen', es: 'francotiradores' }, gabbiano: { it: 'gabbiani meccanici', de: 'mechanische Möwen', es: 'gaviotas mecánicas' },
+    cavaliere: { it: 'cavalieri corazzati', de: 'gepanzerte Ritter', es: 'caballeros acorazados' },
+    vespa: { it: 'pirati in Vespa', de: 'Vespa-Piraten', es: 'piratas en Vespa' }, motocarro: { it: 'motocarri lanciabottiglie', de: 'Flaschenwerfer-Dreiräder', es: 'motocarros lanzabotellas' },
+    catapulta: { it: 'catapulte', de: 'Katapulte', es: 'catapultas' }, scudiero: { it: 'scudieri', de: 'Schildträger', es: 'escuderos' },
+    zattera: { it: 'zattere cannoniere', de: 'Kanonen-Flöße', es: 'balsas cañoneras' },
+    tungtung: { it: 'Tung Tung Tung Sahur', de: 'Tung Tung Tung Sahur', es: 'Tung Tung Tung Sahur' },
     talpa: { it: 'talpe trivella', de: 'Bohr-Maulwürfe', es: 'topos taladro' }, pipistrello: { it: 'pipistrelli di ruggine', de: 'Rost-Fledermäuse', es: 'murciélagos de óxido' },
     ragno: { it: 'ragni di ferro', de: 'Eisenspinnen', es: 'arañas de hierro' }, minatore: { it: 'minatori col carrello', de: 'Bergleute im Lorenwagen', es: 'mineros en vagoneta' },
     spora: { it: 'spore di ruggine', de: 'Rostsporen', es: 'esporas de óxido' },
     // world 3 "Malta nel Cielo"
     zeppelin: { it: 'zeppelin dei Corsari', de: 'Korsaren-Zeppeline', es: 'zepelines de los corsarios' }, aquilone: { it: "predoni sull'aquilone", de: 'Drachen-Plünderer', es: 'saqueadores en cometa' },
     nembo: { it: 'nembi di ruggine', de: 'Rost-Gewitterwolken', es: 'nubes de tormenta oxidadas' }, arpionista: { it: 'arpionisti sulle scialuppe volanti', de: 'Harpuniere in Himmelsbooten', es: 'arponeros en esquifes voladores' },
-    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' }
+    torretta: { it: 'torrette di bordo', de: 'Deckgeschütztürme', es: 'torretas de cubierta' }, paracadutista: { it: 'paracadutisti della ruggine', de: 'Rost-Fallschirmjäger', es: 'paracaidistas del óxido' },
+    // world 4 "Malta nel Tempo"
+    automa: { it: 'soldatini a molla', de: 'Aufzieh-Soldaten', es: 'soldaditos de cuerda' }, bombarda: { it: 'bombarde a orologeria', de: 'Uhrwerk-Bombarden', es: 'bombardas de relojería' },
+    drone: { it: 'droni di sorveglianza', de: 'Überwachungsdrohnen', es: 'drones de vigilancia' }, robocameriere: { it: 'robot camerieri', de: 'Roboter-Kellner', es: 'robots camareros' },
+    cucu: { it: 'cucù impazziti', de: 'verrückte Kuckucke', es: 'cucos locos' }, paradosso: { it: 'il tuo doppio', de: 'dein Doppelgänger', es: 'tu doble' }
   };
   var WEAPON_NAMES = {
-    ram: { it: 'Speroni', de: 'Rammsporne' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer' }, pastizzi: { it: 'Cannone a pastizzi', de: 'Pastizzi-Kanone' },
-    scrap: { it: 'Spara-rottami', de: 'Schrottflinte' }, harpoon: { it: 'Arpione', de: 'Harpune' }, tesla: { it: 'Bobina Tesla', de: 'Tesla-Spule' }
+    ram: { it: 'Speroni', de: 'Rammsporne', es: 'Espolones' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer', es: 'Lanzallamas' }, pastizzi: { it: 'Cannone a pastizzi', de: 'Pastizzi-Kanone', es: 'Cañón de pastizzi' },
+    scrap: { it: 'Spara-rottami', de: 'Schrottflinte', es: 'Escupechatarra' }, harpoon: { it: 'Arpione', de: 'Harpune', es: 'Arpón' }, tesla: { it: 'Bobina Tesla', de: 'Tesla-Spule', es: 'Bobina Tesla' },
+    skyharpoon: { it: 'Arpione del cielo', de: 'Himmelsharpune', es: 'Arpón del cielo' }, thunder: { it: 'Cannone del tuono', de: 'Donnerkanone', es: 'Cañón del trueno' }, missile: { it: 'Missili', de: 'Raketen', es: 'Misiles' },
+    ballista: { it: 'Balestra d\'assedio', de: 'Belagerungs-Balliste', es: 'Balista de asedio' }, laser: { it: 'Laser a prisma', de: 'Prismen-Laser', es: 'Láser de prisma' }, clockblade: { it: 'Lancette', de: 'Uhrzeiger-Klingen', es: 'Agujas de reloj' },
+    saw: { it: 'Seghe circolari', de: 'Kreissäge', es: 'Sierra' }, gatling: { it: 'Gatling', de: 'Gatling', es: 'Gatling' }, fuochi: { it: 'Lanciafuochi', de: 'Feuerwerk', es: 'Fuegos artificiales' }, fulmine: { it: 'Cannone fulmine', de: 'Blitz', es: 'Rayo' }
   };
-  var DRIVE = { front: { it: 'anteriore', de: 'Vorderrad' }, rear: { it: 'posteriore', de: 'Hinterrad' }, awd: { it: 'integrale', de: 'Allrad' } };
-  var ENERGY = { battery: { it: 'Batteria', de: 'Akku', ico: 'battery' }, petrol: { it: 'Benzina', de: 'Benzin', ico: 'fuel' }, hybrid: { it: 'Ibrido', de: 'Hybrid', ico: 'hybrid' } };
+  var DRIVE = { front: { it: 'anteriore', de: 'Vorderrad', es: 'delantera' }, rear: { it: 'posteriore', de: 'Hinterrad', es: 'trasera' }, awd: { it: 'integrale', de: 'Allrad', es: 'total' } };
+  var ENERGY = { battery: { it: 'Batteria', de: 'Akku', es: 'Batería', ico: 'battery' }, petrol: { it: 'Benzina', de: 'Benzin', es: 'Gasolina', ico: 'fuel' }, hybrid: { it: 'Ibrido', de: 'Hybrid', es: 'Híbrido', ico: 'hybrid' } };
+  function driveTxt(k) { var d = DRIVE[k] || DRIVE.front; return PL('Trazione ' + d.it, d.de + (d === DRIVE.awd ? '' : 'antrieb'), 'Tracción ' + d.es); }
   function statChips(st) {
     if (!st) return '';
     var en = ENERGY[st.energyType] || ENERGY.battery;
@@ -1943,11 +2263,11 @@
       '<span class="schip">' + ico(en.ico) + Math.round(st.energyMax || 0) + '</span>' +
       '<span class="schip">' + ico('wrench') + Math.round(st.hpMax || 0) + '</span>' +
       '<span class="schip">' + Math.round(st.mass || 0) + ' kg</span>' +
-      '<span class="schip">Trazione ' + esc((DRIVE[st.drive] || DRIVE.front).it) + '</span>' +
-      (st.brakeFrontOnly ? '<span class="schip warn">Solo freno sinistro!</span>' : '') +
+      '<span class="schip">' + esc(driveTxt(st.drive)) + '</span>' +
+      (st.brakeFrontOnly ? '<span class="schip warn">' + esc(PL('Solo freno sinistro!', 'Nur linke Bremse!', '¡Solo freno izquierdo!')) + '</span>' : '') +
       (st.boost ? '<span class="schip hot">' + ico('flame') + 'Boost</span>' : '') +
-      (st.weapon && st.weapon.kind ? '<span class="schip hot">' + ico('target') + esc((WEAPON_NAMES[st.weapon.kind] || { it: st.weapon.kind }).it) + '</span>' : '') +
-      (num(st.armorReduce) > 0.005 ? '<span class="schip">' + ico('shield') + '−' + Math.round(num(st.armorReduce) * 100) + '% danni</span>' : '') +
+      (st.weapon && st.weapon.kind ? '<span class="schip hot">' + ico('target') + esc(PL(WEAPON_NAMES[st.weapon.kind] || { it: st.weapon.kind })) + '</span>' : '') +
+      (num(st.armorReduce) > 0.005 ? '<span class="schip">' + ico('shield') + '−' + Math.round(num(st.armorReduce) * 100) + PL('% danni', ' % Schaden', ' % daño') + '</span>' : '') +
       '</div>';
   }
   // level briefing as an {it, de, es?} pair object (briefings may be plain strings)
@@ -2026,21 +2346,50 @@
     if (ui.screen === 'garage' && gar) { renderGarageList(); renderGaragePreview(); refreshScrapChip(); }
     else if (ui.screen === 'briefing' || ui.screen === 'map' || ui.screen === 'title') go(ui.screen, ui.params || {});
   }
+  function stageBar(n) { var t = P('Tappa ' + n, 'Etappe ' + n, 'Etapa ' + n); return topBar(t.main, t.help); }
   function showLockedBriefing(def) {
     var n = def.n || (levelIndex(def.id) + 1);
     var t = P('Tappa bloccata', 'Etappe gesperrt', 'Etapa bloqueada');
-    ui.scr.innerHTML = topBar('Tappa ' + n, 'Etappe ' + n) +
+    ui.scr.innerHTML = stageBar(n) +
       '<div class="brief-body scroll"><section class="brief-main plate accent scroll mystery">' +
         '<div class="brief-place">' + MYSTERY + '</div><h2 class="brief-name">' + MYSTERY + '</h2>' +
         '<div class="nocp">' + ico('lock') + '<span><b>' + esc(t.main) + '</b>' + de(t.help) + '</span></div>' +
       '</section><section class="brief-side scroll"><div class="brief-btns">' +
         '<button class="btn btn-big btn-fire btn-go disabled" data-act="start" data-id="' + esc(def.id) + '" disabled>' + ico('lock') + '</button></div></section></div>';
   }
+  var WEATHER = {
+    rain: ['rain', 'Pioggia', 'Regen', 'Lluvia'], storm: ['thunder', 'Temporale', 'Gewitter', 'Tormenta'], dust: ['storm', 'Scirocco e sabbia', 'Sandwind', 'Viento con arena'],
+    fog: ['fog', 'Nebbia', 'Nebel', 'Niebla'], heat: ['heat', 'Grande caldo', 'Große Hitze', 'Mucho calor'], embers: ['flame', 'Scintille nell\'aria', 'Funkenflug', 'Chispas en el aire'], snowash: ['hourglass', 'Polvere del tempo', 'Zeitstaub', 'Polvo del tiempo']
+  };
+  function chipTag(cls, icon, it, dt, es) { var t = P(it, dt, es); return '<span class="tag ' + cls + '">' + ico(icon) + ' ' + esc(t.main) + (t.help ? '<span class="de"> · ' + esc(t.help) + '</span>' : '') + '</span>'; }
+  // weather + the moving things of world 4 (read from the built level, once per level)
+  var featCache = {};
+  function levelFeats(def) {
+    if (def.world !== 4) return {};
+    if (featCache[def.id]) return featCache[def.id];
+    var f = {};
+    try {
+      var rt = RB.levels.build(def), tz = rt.timeZones || [];
+      f = { ham: (rt.hammers || []).length, belt: (rt.belts || []).length, slow: tz.some(function (z) { return z.k < 1; }), fast: tz.some(function (z) { return z.k > 1; }) };
+    } catch (e) { log(e); }
+    return (featCache[def.id] = f);
+  }
+  function featChips(def) {
+    var h = '', w = WEATHER[def.weather], f = levelFeats(def);
+    if (w) h += chipTag('tag-weather', w[0], w[1], w[2], w[3]);
+    if (f.ham) h += chipTag('tag-time', 'hammer', 'Martelli: passa quando salgono', 'Hämmer: Fahr durch, wenn sie oben sind', 'Martillos: pasa cuando suben');
+    if (f.belt) h += chipTag('tag-time', 'gear', 'La strada si muove', 'Die Straße bewegt sich', 'La carretera se mueve');
+    if (f.slow) h += chipTag('tag-time', 'snail', 'Campo lento: nemici lenti', 'Langsames Feld: langsame Gegner', 'Campo lento: enemigos lentos');
+    if (f.fast) h += chipTag('tag-time', 'bolt', 'Campo veloce: nemici rapidi', 'Schnelles Feld: schnelle Gegner', 'Campo rápido: enemigos rápidos');
+    return h;
+  }
+  function hasEpisode(def) { try { var SL = RB.storyLevels; return !!(SL && SL.has && SL.play && SL.has(def.id)); } catch (e) { return false; } }
   function showBriefing(p) {
     var def = levelById(p.levelId) || levelList()[0];
-    if (!def) { renderMissing('Livello non trovato'); return; }
+    if (!def) { renderMissing(PL('Livello non trovato', 'Level nicht gefunden', 'Nivel no encontrado')); return; }
     var ls = levelSave(def.id), open = isUnlocked(def.id);
     if (!open && !ls.done) { showLockedBriefing(def); return; }
+    try { if (RB.storyLevels && RB.storyLevels.prepare) RB.storyLevels.prepare(def.id); } catch (e) { log(e); }   // the first picture of the film loads while the card is read
     var seen = ((RB.save && RB.save.lessonsSeen) || []).indexOf(def.grammar) >= 0;
     var gram = topicInfo(def.grammar), top = topicInfo(def.topic), gramLabel = gram;
     if (learn() !== 'it') { try { var GL = RB.italian.lesson(def.grammar); if (GL && GL.title) gramLabel = GL.title; } catch (e) { /* keep */ } }
@@ -2050,10 +2399,10 @@
     var chase = '';
     if (def.chase) {
       chase = def.chase.type === 'raiders'
-        ? '<div class="warn-strip">' + ico('skull') + '<div><b>I Corsari della Ruggine ti inseguono!</b>' + de('Die Rost-Korsaren verfolgen dich! Nicht anhalten!') + '</div></div>'
-        : '<div class="warn-strip">' + ico('storm') + '<div><b>Tempesta di sabbia! Non fermarti!</b>' + de('Sandsturm! Halte nicht an!') + '</div></div>';
+        ? '<div class="warn-strip">' + ico('skull') + '<div>' + pairHTML({ it: 'I Corsari della Ruggine ti inseguono!', de: 'Die Rost-Korsaren verfolgen dich! Nicht anhalten!', es: '¡Los Corsarios del Óxido te persiguen!' }) + '</div></div>'
+        : '<div class="warn-strip">' + ico('storm') + '<div>' + pairHTML({ it: 'Tempesta di sabbia! Non fermarti!', de: 'Sandsturm! Halte nicht an!', es: '¡Tormenta de arena! ¡No te pares!' }) + '</div></div>';
     }
-    var night = def.theme === 'night' ? '<span class="tag tag-night">Di notte</span>' : '';
+    var night = def.theme === 'night' ? '<span class="tag tag-night">' + esc(PL('Di notte', 'Bei Nacht', 'De noche')) + '</span>' : '';
     // world 3: lighter gravity on the sky levels (def.gravity < 1)
     var gv = +def.gravity;
     if (gv > 0 && gv < 0.995) {
@@ -2061,10 +2410,15 @@
       night += '<span class="tag tag-grav" title="' + esc(PH('Gravità ×' + gvs, 'Schwerkraft ×' + gvs, 'Gravedad ×' + gvs)) + '">' + esc(PL('Gravità ×' + gvs, 'Schwerkraft ×' + gvs, 'Gravedad ×' + gvs)) + '</span>';
     }
     var firstTime = (def.n === 1 || levelIndex(def.id) === 0) && !ls.done;
+    var L0 = learn();                                    // the help line repeats the name of the pedal, the main line has it in bold
+    var hg = L0 === 'de' ? { main: 'beschleunigen · in der Luft: Rückwärtssalto', help: 'Gas: accelera · in aria: salto all\'indietro' }
+      : { main: L0 === 'es' ? 'acelera · en el aire: mortal hacia atrás' : 'accelera · in aria: salto all\'indietro', help: 'Gas: beschleunigen · in der Luft: Rückwärtssalto' };
+    var hb = L0 === 'de' ? { main: 'bremsen · in der Luft: Vorwärtssalto', help: 'Freno: frena · in aria: salto in avanti' }
+      : { main: L0 === 'es' ? 'frena · en el aire: mortal hacia delante' : 'frena · in aria: salto in avanti', help: 'Bremse: bremsen · in der Luft: Vorwärtssalto' };
     var help = firstTime ? (
-      '<div class="howto plate-inset"><div class="howto-row"><span class="key-k gas">' + ico('arrowR') + '</span><div><b>Gas</b>: accelera · in aria: salto all\'indietro' + de('Gas: beschleunigen · in der Luft: Rückwärtssalto') + '</div></div>' +
-      '<div class="howto-row"><span class="key-k brk">' + ico('arrowL') + '</span><div><b>Freno</b>: frena · in aria: salto in avanti' + de('Bremse: bremsen · in der Luft: Vorwärtssalto') + '</div></div>' +
-      '<div class="howto-row"><span class="key-k crate">' + ico('cube') + '</span><div>Raccogli le casse delle parole e passa le porte del quiz!' + de('Sammle Wörterkisten und fahr durch die Quiz-Tore!') + '</div></div>' +
+      '<div class="howto plate-inset"><div class="howto-row"><span class="key-k gas">' + ico('arrowR') + '</span><div><b>Gas</b>: ' + esc(hg.main) + de(hg.help) + '</div></div>' +
+      '<div class="howto-row"><span class="key-k brk">' + ico('arrowL') + '</span><div><b>' + esc(PL('Freno', 'Bremse', 'Freno')) + '</b>: ' + esc(hb.main) + de(hb.help) + '</div></div>' +
+      '<div class="howto-row"><span class="key-k crate">' + ico('cube') + '</span><div>' + lab('Raccogli le casse delle parole e passa le porte del quiz!', 'Sammle Wörterkisten und fahr durch die Quiz-Tore!', '¡Recoge las cajas de palabras y pasa las puertas del quiz!') + '</div></div>' +
       '<div class="howto-row"><span class="key-k jack">' + ico('jack') + '</span><div>' + esc(PL('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) +
         de(PH('Impara la frutta dal Fruttivendolo: 3 frutti = 1 stuffat di Nonna, che ripara la bici in corsa!', 'Lerne Obst beim Obsthändler: 3 Obst = 1 Portion Nonnas Eintopf, der das Rad während der Fahrt repariert!', 'Aprende la fruta en la frutería: 3 frutas = 1 guiso de Nonna, ¡que repara la bici en marcha!')) + '</div></div></div>') : '';
     // v2: boss, enemies, wind, no checkpoints, wear
@@ -2073,62 +2427,65 @@
       var bi = bossInfo(bt), beaten = bossBeaten(bt);
       bossCard = '<div class="boss-brief' + (bi.big ? ' big' : '') + (beaten ? ' beaten' : '') + '">' +
         '<span class="bb-crest">' + ico(beaten ? 'trophy' : 'crest') + '</span>' +
-        '<div class="bb-txt"><small>' + (bi.big ? 'BOSS' : 'MINI-BOSS') + (beaten ? ' · già sconfitto' : '') + '</small>' +
-          '<b>' + esc(txt(bi.name, 'it')) + '</b>' + (bi.title ? '<span class="bb-title">' + esc(bi.title.it) + '</span>' : '') + de(txt(bi.name, 'de') + (bi.title && bi.title.de ? ' · ' + bi.title.de : '')) +
+        '<div class="bb-txt"><small>' + bossWord(bi.big) + (beaten ? ' · ' + esc(PL('già sconfitto', 'schon besiegt', 'ya vencido')) : '') + '</small>' +
+          '<b>' + esc(PL(bi.name)) + '</b>' + (bi.title ? '<span class="bb-title">' + esc(PL(bi.title)) + '</span>' : '') + de(bossHelp(bi)) +
           (bi.taunt && bi.taunt.it ? '<i>«' + esc(P(bi.taunt).main) + '»</i>' + de(P(bi.taunt).help) : '') + '</div>' +
         (bi.taunt && bi.taunt.it ? sayPair(bi.taunt) : '') + '</div>';
     }
     var foes = '';
     if (def.enemies && def.enemies.length) {
-      var seenT = {}, names = [], namesDe = [];
+      var seenT = {}, names = [], namesDe = [], namesEs = [];
       def.enemies.forEach(function (e) {
         var k = e && e.type; if (!k || seenT[k]) return; seenT[k] = 1;
         var en = ENEMY_NAMES[k] || { it: k, de: k };
-        names.push(en.it); namesDe.push(en.de);
+        names.push(en.it); namesDe.push(en.de); namesEs.push(en.es || en.de);
       });
-      if (names.length) foes = '<div class="warn-strip foes">' + ico('skull') + '<div><b>Nemici: ' + esc(names.join(', ')) + '</b>' + de('Gegner: ' + namesDe.join(', ')) + '</div></div>';
+      if (names.length) foes = '<div class="warn-strip foes">' + ico('skull') + '<div>' + pairHTML({ it: 'Nemici: ' + names.join(', '), de: 'Gegner: ' + namesDe.join(', '), es: 'Enemigos: ' + namesEs.join(', ') }) + '</div></div>';
     }
     var windInfo = '';
     if (def.wind && (Math.abs(num(def.wind.base)) >= 1 || num(def.wind.gust) >= 2)) {
       var wb = num(def.wind.base), wg = Math.abs(num(def.wind.gust));
-      var wIt = wb >= 1 ? 'Vento a favore' : (wb <= -1 ? 'Vento contrario' : 'Vento variabile');
-      var wDe = wb >= 1 ? 'Rückenwind' : (wb <= -1 ? 'Gegenwind' : 'Wechselnder Wind');
-      windInfo = '<span class="tag tag-wind' + (wb <= -1 ? ' head' : '') + '">' + ico('wind') + esc(wIt) + ' ' + Math.round(Math.abs(wb)) + ' m/s' + (wg >= 2 ? ' · raffiche ' + Math.round(wg) : '') +
-        '<span class="de"> ' + esc(wDe) + (wg >= 2 ? ' · Böen' : '') + '</span></span>';
+      var wn = wb >= 1 ? P('Vento a favore', 'Rückenwind', 'Viento a favor') : (wb <= -1 ? P('Vento contrario', 'Gegenwind', 'Viento en contra') : P('Vento variabile', 'Wechselnder Wind', 'Viento variable'));
+      windInfo = '<span class="tag tag-wind' + (wb <= -1 ? ' head' : '') + '">' + ico('wind') + esc(wn.main) + ' ' + Math.round(Math.abs(wb)) + ' m/s' + (wg >= 2 ? ' · ' + PL('raffiche', 'Böen', 'rachas') + ' ' + Math.round(wg) : '') +
+        '<span class="de"> ' + esc(wn.help) + (wg >= 2 ? ' · ' + PH('raffiche', 'Böen', 'rachas') : '') + '</span></span>';
     }
     var w = wearOf(), wearWarn = '';
     if (wearMax(w) >= 0.5) {
-      var worst = ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0];
-      wearWarn = '<button class="wear-warn" data-act="officina">' + ico(ZONE[worst].ico) + '<span><b>' + esc(ZONE[worst].it) + ' ' + Math.round(w[worst] * 100) + '% rovinato!</b> Vai dal meccanico.' +
-        de(ZONE[worst].de + ' zu ' + Math.round(w[worst] * 100) + ' % kaputt! Fahr zum Mechaniker.') + '</span>' + ico('wrench') + '</button>' + emergencyPatchBtn();
+      var worst = ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0], wp = Math.round(w[worst] * 100);
+      wearWarn = '<button class="wear-warn" data-act="officina">' + ico(ZONE[worst].ico) + '<span><b>' + esc(PL(ZONE[worst].it + ' ' + wp + '% rovinato!', ZONE[worst].de + ' zu ' + wp + ' % kaputt!', ZONE[worst].es + ' al ' + wp + ' % de desgaste.')) + '</b> ' + esc(PL('Vai dal meccanico.', 'Fahr zum Mechaniker.', 'Ve al mecánico.')) +
+        de(helpTxt(ZONE[worst].it + ' ' + wp + '% rovinato! Vai dal meccanico.', ZONE[worst].de + ' zu ' + wp + ' % kaputt! Fahr zum Mechaniker.')) + '</span>' + ico('wrench') + '</button>' + emergencyPatchBtn();
     }
-    var noCp = '<div class="nocp">' + ico('flag') + '<span><b>Niente checkpoint:</b> se cadi, riparti dall\'inizio.' + de('Keine Checkpoints: Wenn du stürzt, geht es von vorne los.') + '</span></div>';
-    ui.scr.innerHTML = topBar('Tappa ' + (def.n || levelIndex(def.id) + 1), 'Etappe ' + (def.n || levelIndex(def.id) + 1)) +
+    var noCp = '<div class="nocp">' + ico('flag') + '<span><b>' + esc(PL('Niente checkpoint:', 'Keine Checkpoints:', 'Sin puntos de control:')) + '</b> ' + esc(PL('se cadi, riparti dall\'inizio.', 'Wenn du stürzt, geht es von vorne los.', 'si te caes, empiezas de nuevo.')) +
+      de(helpTxt('Niente checkpoint: se cadi, riparti dall\'inizio.', 'Keine Checkpoints: Wenn du stürzt, geht es von vorne los.')) + '</span></div>';
+    ui.scr.innerHTML = stageBar(def.n || levelIndex(def.id) + 1) +
       '<div class="brief-body scroll">' +
         '<section class="brief-main plate accent scroll">' +
-          '<div class="brief-place">' + esc(def.place || '') + night + '</div>' +
-          '<h2 class="brief-name">' + esc(levelName(def)) + '</h2>' + de(txt(def.name, 'de'), 'brief-name-de') +
-          '<div class="diff"><span>Difficoltà</span><span class="pips">' + pips + '</span></div>' +
+          '<div class="brief-place">' + esc(placeName(def)) + night + '</div>' +
+          '<h2 class="brief-name">' + esc(levelName(def)) + '</h2>' + de(PH(def.name), 'brief-name-de') +
+          '<div class="diff"><span>' + esc(PL('Difficoltà', 'Schwierigkeit', 'Dificultad')) + '</span><span class="pips">' + pips + '</span></div>' +
           bossCard + chase + foes +
           '<div class="brief-text"><div class="bt-it">' + esc(P(briefObj(def)).main) + ' ' + sayPair(briefObj(def)) + '</div>' + de(P(briefObj(def)).help, 'bt-de') + '</div>' +
-          (def.recommended ? '<div class="recommend">' + ico('wrench') + '<div><b>Consiglio:</b> ' + esc(txt(def.recommended, 'it')) + de(txt(def.recommended, 'de')) + '</div></div>' : '') +
+          (def.recommended ? '<div class="recommend">' + ico('wrench') + '<div><b>' + esc(PL('Consiglio:', 'Tipp:', 'Consejo:')) + '</b> ' + esc(PL(def.recommended)) + de(PH(def.recommended)) + '</div></div>' : '') +
           noCp + help +
-          '<div class="topics"><span class="tag">' + ico('book') + 'Parole: ' + esc(top.it) + '</span><span class="tag">' + ico('cog') + 'Grammatica: ' + esc(gramLabel.it) + '</span>' + windInfo +
-            '<button class="tag tag-btn" data-act="tricks-help">' + ico('up') + 'Acrobazie</button>' + bikeScaleChip(def, st) + '</div>' +
+          '<div class="topics"><span class="tag">' + ico('book') + esc(PL('Parole: ', 'Wörter: ', 'Palabras: ') + PL(top)) + '</span><span class="tag">' + ico('cog') + esc(PL('Grammatica: ', 'Grammatik: ', 'Gramática: ') + PL(gramLabel)) + '</span>' + windInfo + featChips(def) +
+            '<button class="tag tag-btn" data-act="tricks-help">' + ico('up') + esc(PL('Acrobazie', 'Tricks', 'Acrobacias')) + '</button>' + bikeScaleChip(def, st) + '</div>' +
           langBriefHTML(def) +
         '</section>' +
         '<section class="brief-side scroll">' +
           '<div class="plate record">' +
-            '<div class="rec-col"><small>Record</small><b>' + esc(fmtTime(ls.best)) + '</b>' + (ls.trick ? '<small>' + ico('up') + esc(Math.round(ls.trick)) + ' punti</small>' : '') + '</div>' +
-            '<div class="rec-col">' + starsHTML(ls.stars || 0, 3, 'rec-stars') + '<small>' + ico('clock') + '★★ sotto ' + esc(fmtTime(def.parTime)) + '</small></div>' +
+            '<div class="rec-col"><small>' + esc(PL('Record', 'Rekord', 'Récord')) + '</small><b>' + esc(fmtTime(ls.best)) + '</b>' + (ls.trick ? '<small>' + ico('up') + esc(Math.round(ls.trick)) + ' ' + esc(PL('punti', 'Punkte', 'puntos')) + '</small>' : '') + '</div>' +
+            '<div class="rec-col">' + starsHTML(ls.stars || 0, 3, 'rec-stars') + '<small>' + ico('clock') + '★★ ' + PL('sotto', 'unter', 'en menos de') + ' ' + esc(fmtTime(def.parTime)) + '</small></div>' +
           '</div>' +
           wearWarn +
           '<button class="btn btn-lesson' + (seen ? ' btn-metal' : ' btn-cyan new') + '" data-act="brief-lesson" data-id="' + esc(def.id) + '" data-topic="' + esc(def.grammar) + '">' +
-            ico('book') + ' Lezione: ' + esc(gramLabel.it) + de(gramLabel.de) + (seen ? '' : '<em class="badge-new">NUOVO!</em>') + '</button>' +
+            ico('cog') + ' ' + esc(PL('Grammatica: ', 'Grammatik: ', 'Gramática: ') + PL(gramLabel)) + de(PH(gramLabel)) + (seen ? '' : '<em class="badge-new">' + esc(PL('NUOVO!', 'NEU!', '¡NUEVO!')) + '</em>') + '</button>' +
+          '<div class="brief-pair">' +
+          (RB.lesson ? '<button class="btn btn-metal btn-quick" data-act="brief-quick" data-id="' + esc(def.id) + '">' + ico('book') + ' ' + esc(PL('Lezione', 'Lektion', 'Lección')) + de(PH('Lezione', 'Lektion', 'Lección')) + '</button>' : '') +
+          (hasEpisode(def) ? '<button class="btn btn-metal btn-story" data-act="brief-story" data-id="' + esc(def.id) + '">' + ico('play') + ' ' + esc(PL('Storia', 'Geschichte', 'Historia')) + de(PH('Storia', 'Geschichte', 'Historia')) + '</button>' : '') + '</div>' +
           '<div class="plate bike-sum">' + ratingBars(rating(st)) + statChips(st) + '</div>' +
           '<div class="brief-btns">' +
-            '<button class="btn btn-metal" data-act="brief-garage" data-id="' + esc(def.id) + '">' + ico('wrench') + ' Garage' + de('Garage') + '</button>' +
-            '<button class="btn btn-big btn-fire btn-go' + (open ? '' : ' disabled') + '" data-act="start" data-id="' + esc(def.id) + '"' + (open ? '' : ' disabled') + '>Parti!' + de('Los geht\'s!') + '</button>' +
+            '<button class="btn btn-metal" data-act="brief-garage" data-id="' + esc(def.id) + '">' + ico('wrench') + ' ' + lab('Garage', 'Garage', 'Garaje') + '</button>' +
+            '<button class="btn btn-big btn-fire btn-go' + (open ? '' : ' disabled') + '" data-act="start" data-id="' + esc(def.id) + '"' + (open ? '' : ' disabled') + '>' + lab('Parti!', 'Los geht\'s!', '¡Vamos!') + '</button>' +
           '</div>' +
         '</section>' +
       '</div>';
@@ -2136,25 +2493,31 @@
 
   // ------------------------------------------------------------------ garage
   var STAT_DEFS = [
-    { k: 'power', it: 'Coppia', unit: ' N·m', dec: 0, better: 1 },
-    { k: 'topSpeed', it: 'Velocità', unit: ' km/h', mul: 3.6, dec: 0, better: 1 },
-    { k: 'grip', it: 'Aderenza', unit: '', dec: 2, better: 1 },
-    { k: 'brake', it: 'Freni', unit: ' N·m', dec: 0, better: 1 },
-    { k: 'energyMax', it: 'Energia', unit: '', dec: 0, better: 1 },
-    { k: 'energyUse', it: 'Consumo', unit: '/s', dec: 2, better: -1 },
-    { k: 'hpMax', it: 'Integrità', unit: '', dec: 0, better: 1 },
-    { k: 'mass', it: 'Peso', unit: ' kg', dec: 0, better: -1 },
-    { k: 'airControl', it: 'Volo', unit: '', dec: 0, better: 1 },
-    { k: 'suspTravel', it: 'Sospensione', unit: ' cm', mul: 100, dec: 0, better: 1 },
-    { k: 'wheelRadius', it: 'Ruote', unit: ' cm', mul: 100, dec: 0, better: 1 },
-    { k: 'boostMax', it: 'Boost', unit: ' s', dec: 1, better: 1, get: function (s) { return s.boost ? (s.boost.max || 0) : 0; } },
-    { k: 'boostForce', it: 'Spinta', unit: ' N', dec: 0, better: 1, get: function (s) { return s.boost ? (s.boost.force || 0) : 0; } },
-    { k: 'armorReduce', it: 'Protezione', unit: '%', mul: 100, dec: 0, better: 1 },
-    { k: 'wDmg', it: 'Danno arma', unit: '', dec: 0, better: 1, get: function (s) { return s.weapon ? num(s.weapon.dmg) : 0; } },
-    { k: 'wRate', it: 'Cadenza', unit: '/s', dec: 1, better: 1, get: function (s) { return s.weapon ? num(s.weapon.rate) : 0; } },
-    { k: 'wRange', it: 'Gittata', unit: ' m', dec: 0, better: 1, get: function (s) { return s.weapon ? num(s.weapon.range) : 0; } }
+    { k: 'power', it: 'Coppia', de: 'Drehmoment', es: 'Par', unit: ' N·m', dec: 0, better: 1 },
+    { k: 'topSpeed', it: 'Velocità', de: 'Tempo', es: 'Velocidad', unit: ' km/h', mul: 3.6, dec: 0, better: 1 },
+    { k: 'grip', it: 'Aderenza', de: 'Grip', es: 'Agarre', unit: '', dec: 2, better: 1 },
+    { k: 'brake', it: 'Freni', de: 'Bremsen', es: 'Frenos', unit: ' N·m', dec: 0, better: 1 },
+    { k: 'energyMax', it: 'Energia', de: 'Energie', es: 'Energía', unit: '', dec: 0, better: 1 },
+    { k: 'energyUse', it: 'Consumo', de: 'Verbrauch', es: 'Consumo', unit: '/s', dec: 2, better: -1 },
+    { k: 'hpMax', it: 'Integrità', de: 'Stabilität', es: 'Integridad', unit: '', dec: 0, better: 1 },
+    { k: 'mass', it: 'Peso', de: 'Gewicht', es: 'Peso', unit: ' kg', dec: 0, better: -1 },
+    { k: 'airControl', it: 'Volo', de: 'Flug', es: 'Vuelo', unit: '', dec: 0, better: 1 },
+    { k: 'suspTravel', it: 'Sospensione', de: 'Federweg', es: 'Suspensión', unit: ' cm', mul: 100, dec: 0, better: 1 },
+    { k: 'wheelRadius', it: 'Ruote', de: 'Räder', es: 'Ruedas', unit: ' cm', mul: 100, dec: 0, better: 1 },
+    { k: 'boostMax', it: 'Boost', de: 'Boost', es: 'Boost', unit: ' s', dec: 1, better: 1, get: function (s) { return s.boost ? (s.boost.max || 0) : 0; } },
+    { k: 'boostForce', it: 'Spinta', de: 'Schub', es: 'Empuje', unit: ' N', dec: 0, better: 1, get: function (s) { return s.boost ? (s.boost.force || 0) : 0; } },
+    { k: 'armorReduce', it: 'Protezione', de: 'Schutz', es: 'Protección', unit: '%', mul: 100, dec: 0, better: 1 },
+    { k: 'wDmg', it: 'Danno arma', de: 'Waffenschaden', es: 'Daño del arma', unit: '', dec: 0, better: 1, get: function (s) { return s.weapon ? num(s.weapon.dmg) : 0; } },
+    { k: 'wRate', it: 'Cadenza', de: 'Feuerrate', es: 'Cadencia', unit: '/s', dec: 1, better: 1, get: function (s) { return s.weapon ? num(s.weapon.rate) : 0; } },
+    { k: 'wRange', it: 'Gittata', de: 'Reichweite', es: 'Alcance', unit: ' m', dec: 0, better: 1, get: function (s) { return s.weapon ? num(s.weapon.range) : 0; } }
   ];
-  var EXTRA_NAMES = { spikes: 'Spuntoni', flamer: 'Lanciafiamme', wings: 'Ali', magnet: 'Calamita', horn: 'Clacson', nitro: 'Nitro' };
+  var EXTRA_NAMES = {
+    spikes: { it: 'Spuntoni', de: 'Stacheln', es: 'Pinchos' }, flamer: { it: 'Lanciafiamme', de: 'Flammenwerfer', es: 'Lanzallamas' }, wings: { it: 'Ali', de: 'Flügel', es: 'Alas' },
+    magnet: { it: 'Calamita', de: 'Magnet', es: 'Imán' }, horn: { it: 'Clacson', de: 'Hupe', es: 'Claxon' }, nitro: { it: 'Nitro', de: 'Nitro', es: 'Nitro' },
+    drill: { it: 'Trivella', de: 'Bohrer', es: 'Taladro' }, lantern: { it: 'Lanterna', de: 'Laterne', es: 'Linterna' }, glider: { it: 'Aliante', de: 'Gleiter', es: 'Planeador' },
+    grapple: { it: 'Rampino', de: 'Enterhaken', es: 'Gancho' }, nonnabot: { it: 'Nonna-Bot', de: 'Nonna-Bot', es: 'Nonna-bot' }, rewind: { it: 'Riavvolgimento', de: 'Zeitsprung', es: 'Rebobinado' }
+  };
+  function extraName(x) { return EXTRA_NAMES[x] ? PL(EXTRA_NAMES[x]) : x; }
   function statDeltas(a, b) {   // a = current, b = with part
     if (!a || !b) return '';
     var out = [];
@@ -2163,17 +2526,17 @@
       var m = d.mul || 1, diff = (vb - va) * m, thr = 0.5 * Math.pow(10, -d.dec);
       if (Math.abs(diff) < thr) return;
       var good = diff * d.better > 0;
-      out.push('<span class="dchip ' + (good ? 'good' : 'bad') + '">' + esc(d.it) + ' ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(d.dec) + esc(d.unit) + '</span>');
+      out.push('<span class="dchip ' + (good ? 'good' : 'bad') + '">' + esc(PL(d)) + ' ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(d.dec) + esc(d.unit) + '</span>');
     });
-    if (a.drive !== b.drive) out.push('<span class="dchip info">Trazione ' + esc((DRIVE[b.drive] || DRIVE.front).it) + '</span>');
-    if (a.brakeFrontOnly && !b.brakeFrontOnly) out.push('<span class="dchip good">Due freni!</span>');
-    if (!a.brakeFrontOnly && b.brakeFrontOnly) out.push('<span class="dchip bad">Solo freno sinistro</span>');
-    if (a.energyType !== b.energyType) out.push('<span class="dchip info">' + esc((ENERGY[b.energyType] || ENERGY.battery).it) + '</span>');
+    if (a.drive !== b.drive) out.push('<span class="dchip info">' + esc(driveTxt(b.drive)) + '</span>');
+    if (a.brakeFrontOnly && !b.brakeFrontOnly) out.push('<span class="dchip good">' + esc(PL('Due freni!', 'Zwei Bremsen!', '¡Dos frenos!')) + '</span>');
+    if (!a.brakeFrontOnly && b.brakeFrontOnly) out.push('<span class="dchip bad">' + esc(PL('Solo freno sinistro', 'Nur linke Bremse', 'Solo freno izquierdo')) + '</span>');
+    if (a.energyType !== b.energyType) out.push('<span class="dchip info">' + esc(PL(ENERGY[b.energyType] || ENERGY.battery)) + '</span>');
     var wa = a.weapon ? a.weapon.kind : null, wb = b.weapon ? b.weapon.kind : null;
-    if (wa !== wb) out.push(wb ? '<span class="dchip good">+ ' + esc((WEAPON_NAMES[wb] || { it: wb }).it) + '</span>' : '<span class="dchip bad">Senza arma</span>');
+    if (wa !== wb) out.push(wb ? '<span class="dchip good">+ ' + esc(PL(WEAPON_NAMES[wb] || { it: wb })) + '</span>' : '<span class="dchip bad">' + esc(PL('Senza arma', 'Ohne Waffe', 'Sin arma')) + '</span>');
     var ea = a.extras || [], eb = b.extras || [];
-    eb.forEach(function (x) { if (ea.indexOf(x) < 0) out.push('<span class="dchip good">+ ' + esc(EXTRA_NAMES[x] || x) + '</span>'); });
-    ea.forEach(function (x) { if (eb.indexOf(x) < 0) out.push('<span class="dchip bad">− ' + esc(EXTRA_NAMES[x] || x) + '</span>'); });
+    eb.forEach(function (x) { if (ea.indexOf(x) < 0) out.push('<span class="dchip good">+ ' + esc(extraName(x)) + '</span>'); });
+    ea.forEach(function (x) { if (eb.indexOf(x) < 0) out.push('<span class="dchip bad">− ' + esc(extraName(x)) + '</span>'); });
     return out.join('');
   }
   function slotHasNews(slot) {
@@ -2189,18 +2552,18 @@
     if (off && hasTrips() && wearMax(wearOf()) >= 0.25 && !(p && p.slot)) gar.slot = REPAIR_TAB;   // arriving with a damaged bike: repairs first
     gar.sel = loadout()[gar.slot] || null;
     var w = wearOf();
-    var tabs = '<button class="slot-tab tab-repair" data-act="gslot" data-slot="' + REPAIR_TAB + '">' + ico('wrench') + '<span>Ripara</span><i class="dot"></i></button>' +
+    var tabs = '<button class="slot-tab tab-repair" data-act="gslot" data-slot="' + REPAIR_TAB + '">' + ico('wrench') + '<span>' + esc(PL('Ripara', 'Reparatur', 'Reparar')) + '</span><i class="dot"></i></button>' +
       slots.map(function (s) {
         var n = slotName(s);
-        return '<button class="slot-tab" data-act="gslot" data-slot="' + esc(s) + '">' + ico(SLOT_ICON[s] || 'bolt') + '<span>' + esc(n.it) + '</span><i class="dot"></i></button>';
+        return '<button class="slot-tab" data-act="gslot" data-slot="' + esc(s) + '">' + ico(SLOT_ICON[s] || 'bolt') + '<span>' + esc(PL(n)) + '</span><i class="dot"></i></button>';
       }).join('');
-    var title = off && hasTrips() ? txt(info.name, 'it') : 'Garage', titleDe = off && hasTrips() ? txt(info.name, 'de') : 'Garage · Fahrrad-Vetrina';
-    ui.scr.innerHTML = topBar(title, titleDe) +
+    var tt = off && hasTrips() ? P(info.name) : P('Garage', learn() === 'de' ? 'Garage' : 'Garage · Fahrrad-Vetrina', 'Garaje');
+    ui.scr.innerHTML = topBar(tt.main, tt.help) +
       '<div class="garage-body' + (off ? ' is-officina' : ' is-vetrina') + '">' +
         '<nav class="slot-tabs scroll">' + tabs + '</nav>' +
         '<section class="bay plate accent">' +
           '<div class="bay-stage"><canvas class="bay-canvas"></canvas><div class="bay-floor"></div><div class="bay-label"></div>' +
-            '<div class="bay-mode">' + (off ? (hasTrips() ? 'OFFICINA ĠUŻÈ · APERTA' : 'OFFICINA') : 'VETRINA') + '</div></div>' +
+            '<div class="bay-mode">' + (off ? (hasTrips() ? PL('OFFICINA ĠUŻÈ · APERTA', 'WERKSTATT ĠUŻÈ · OFFEN', 'TALLER ĠUŻÈ · ABIERTO') : PL('OFFICINA', 'WERKSTATT', 'TALLER')) : PL('VETRINA', 'SCHAUFENSTER', 'ESCAPARATE')) + '</div></div>' +
           '<div class="bay-info scroll"></div>' +
         '</section>' +
         '<section class="part-list scroll"></section>' +
@@ -2213,7 +2576,7 @@
       later(0.5, function () {
         if (ui.screen !== 'garage') return;
         RB.ui.toast(wearMax(w) >= 0.25 ? 'Mamma mia, che disastro! Ripariamo subito.' : 'Benvenuto! Che cosa montiamo oggi?',
-          wearMax(w) >= 0.25 ? 'Meine Güte, was für ein Wrack! Das reparieren wir sofort.' : 'Willkommen! Was bauen wir heute ein?', { kind: 'mech', duration: 4.5 });
+          wearMax(w) >= 0.25 ? 'Meine Güte, was für ein Wrack! Das reparieren wir sofort.' : 'Willkommen! Was bauen wir heute ein?', { kind: 'mech', duration: 4.5, es: wearMax(w) >= 0.25 ? '¡Madre mía, qué desastre! Lo reparamos ahora mismo.' : '¡Bienvenido! ¿Qué montamos hoy?' });
       }, 'screen');
     }
   }
@@ -2233,18 +2596,18 @@
       return '<span class="pc-state lock' + (pt.unlockBoss ? ' boss' : '') + '">' + ico(pt.unlockBoss ? 'crest' : 'lock') + '<span class="lk-txt">' + esc(lp.main) + de(lp.help) + '</span></span>';
     }
     if (pt.unlockBoss && !bossBeaten(pt.unlockBoss)) {
-      return '<span class="pc-state lock boss">' + ico('crest') + 'Sconfiggi: ' + esc(txt(bossInfo(pt.unlockBoss).name, 'it')) + '</span>';
+      return '<span class="pc-state lock boss">' + ico('crest') + esc(PL('Sconfiggi: ', 'Besiege: ', 'Derrota a: ') + PL(bossInfo(pt.unlockBoss).name)) + '</span>';
     }
     var lv = levelById(pt.unlockLevel);
-    return '<span class="pc-state lock">' + ico('lock') + 'Completa: ' + esc(lv ? lv.place || levelName(lv) : pt.unlockLevel) + '</span>';
+    return '<span class="pc-state lock">' + ico('lock') + esc(PL('Completa: ', 'Schaffe: ', 'Completa: ') + (lv ? placeName(lv) || levelName(lv) : pt.unlockLevel)) + '</span>';
   }
   function garageButtonFor(pt) {
     var lo = loadout(), sc = scrapNow();
-    if (lo[pt.slot] === pt.id) return '<span class="pc-state on">' + ico('check') + 'Montato</span>';
-    if (isOwned(pt.id)) return '<button class="btn btn-sm btn-cyan" data-act="gequip" data-id="' + esc(pt.id) + '">Monta' + de('Einbauen') + '</button>';
+    if (lo[pt.slot] === pt.id) return '<span class="pc-state on">' + ico('check') + esc(PL('Montato', 'Eingebaut', 'Montado')) + '</span>';
+    if (isOwned(pt.id)) return '<button class="btn btn-sm btn-cyan" data-act="gequip" data-id="' + esc(pt.id) + '">' + lab('Monta', 'Einbauen', 'Montar') + '</button>';
     if (!partUnlocked(pt)) return lockLabel(pt);
     if (!gar.off) {
-      return '<span class="pc-need">' + ico('wrench') + 'Solo in officina</span>' +
+      return '<span class="pc-need">' + ico('wrench') + esc(PL('Solo in officina', 'Nur in der Werkstatt', 'Solo en el taller')) + '</span>' +
         '<button class="btn btn-sm btn-fire disabled" data-act="gwhy" aria-disabled="true">' + ico('gear') + (pt.price || 0) + '</button>';
     }
     var can = (pt.price || 0) <= sc;
@@ -2257,29 +2620,32 @@
     // v13: 5 normal pips + 5 FOLLIA pips (levels 6..10) behind a skull; world 3: 5 gold LEGGENDA pips (11..15) behind a star
     var pips = '';
     for (var i = 0; i < max; i++) {
-      var fo = isFolliaLv(i + 1), lg = isLeggendaLv(i + 1);
-      if (fo && !isFolliaLv(i)) pips += '<b class="up-sep" aria-hidden="true">💀</b>';
+      var fo = isFolliaLv(i + 1), lg = isLeggendaLv(i + 1), et = isEternoLv(i + 1);
+      if (fo && !isFolliaLv(i)) pips += '<b class="up-sep" aria-hidden="true">' + ico('skull') + '</b>';
       if (lg && !isLeggendaLv(i)) pips += '<b class="up-sep lg" aria-hidden="true">★</b>';
-      pips += '<i class="' + (i < lv ? 'on' : '') + (fo ? ' fo' : '') + (lg ? ' lg' : '') + (i === lv && cost != null ? ' next' : '') + '"></i>';
+      if (et && !isEternoLv(i)) pips += '<b class="up-sep et" aria-hidden="true">∞</b>';
+      pips += '<i class="' + (i < lv ? 'on' : '') + (fo ? ' fo' : '') + (lg ? ' lg' : '') + (et ? ' et' : '') + (i === lv && cost != null ? ' next' : '') + '"></i>';
     }
     var nextF = cost != null && isFolliaLv(lv + 1), curF = isFolliaLv(lv);
     var nextL = cost != null && isLeggendaLv(lv + 1), curL = isLeggendaLv(lv);
+    var nextE = cost != null && isEternoLv(lv + 1), curE = isEternoLv(lv);
     var lock = cost != null ? upgradeLock(pt.id) : null;
-    var fcls = nextL ? ' btn-leggenda' : (nextF ? ' btn-follia' : '');
+    var fcls = nextE ? ' btn-eterno' : nextL ? ' btn-leggenda' : (nextF ? ' btn-follia' : '');
+    var upT = nextF ? P('FOLLIA! Lv ' + (lv + 1), 'Wahnsinns-Tuning! Stufe ' + (lv + 1), '¡LOCURA! Nv ' + (lv + 1)) : P('Potenzia → Lv ' + (lv + 1), 'Aufrüsten auf Stufe ' + (lv + 1), 'Mejorar → Nv ' + (lv + 1));
     var btn;
-    if (cost == null) btn = '<span class="pc-state on max' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + '">' + (curL ? '★ LEGGENDA MAX' : (curF ? '💀 FOLLIA MAX' : 'MAX')) + '</span>';
+    if (cost == null) btn = '<span class="pc-state on max' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + (curE ? ' eterno' : '') + '">' + (curE ? '∞ ' + PL(ETERNO_W) + ' MAX' : curL ? '★ ' + PL(LEGG_W) + ' MAX' : (curF ? ico('skull') + ' ' + PL(FOLLIA_W) + ' MAX' : 'MAX')) + '</span>';
     else if (lock) {
       btn = '<span class="up-lock">' + ico('lock') + '<span>' + esc(P(lock).main) + de(P(lock).help) + '</span></span>' +
         '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gupwhy" data-id="' + esc(pt.id) + '" aria-disabled="true">' + ico('lock') + ' ' + ico('gear') + cost + '</button>';
     }
-    else if (!gar.off) btn = '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gwhy" aria-disabled="true">' + (nextF ? '💀' : ico('up')) + ' ' + ico('gear') + cost + '</button>';
-    else if (nextL) {
-      var lgT = P('LEGGENDA! Lv ' + (lv + 1), 'LEGENDE! Stufe ' + (lv + 1), '¡LEYENDA! Nv ' + (lv + 1));
+    else if (!gar.off) btn = '<button class="btn btn-sm btn-up' + fcls + ' disabled" data-act="gwhy" aria-disabled="true">' + ico(nextF ? 'skull' : 'up') + ' ' + ico('gear') + cost + '</button>';
+    else if (nextL || nextE) {
+      var lgT = nextE ? P('ETERNO! Lv ' + (lv + 1), 'EWIG! Stufe ' + (lv + 1), '¡ETERNO! Nv ' + (lv + 1)) : P('LEGGENDA! Lv ' + (lv + 1), 'LEGENDE! Stufe ' + (lv + 1), '¡LEYENDA! Nv ' + (lv + 1));
       btn = '<button class="btn btn-sm btn-up' + fcls + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' +
-        '★ ' + esc(lgT.main) + ' ' + ico('gear') + cost + de(lgT.help) + '</button>';
+        (nextE ? '∞ ' : '★ ') + esc(lgT.main) + ' ' + ico('gear') + cost + de(lgT.help) + '</button>';
     }
     else btn = '<button class="btn btn-sm btn-up' + fcls + (cost <= scrapNow() ? '' : ' disabled') + '" data-act="gup" data-id="' + esc(pt.id) + '">' +
-      (nextF ? '💀 FOLLIA! Lv ' + (lv + 1) : ico('up') + ' Potenzia → Lv ' + (lv + 1)) + ' ' + ico('gear') + cost + de(nextF ? 'Wahnsinns-Tuning! Stufe ' + (lv + 1) : 'Aufrüsten auf Stufe ' + (lv + 1)) + '</button>';
+      ico(nextF ? 'skull' : 'up') + ' ' + esc(upT.main) + ' ' + ico('gear') + cost + de(upT.help) + '</button>';
     // what the next level gives (only meaningful with the part mounted)
     var gain = '';
     if (cost != null) {
@@ -2290,47 +2656,63 @@
       var w = wearOf();
       gain = statDeltas(computeStats(test, { upgrades: up0, wear: w }), computeStats(test, { upgrades: up1, wear: w }));
     }
-    return '<div class="pc-up' + (curF ? ' follia' : '') + (nextF ? ' next-follia' : '') + (curL ? ' leggenda' : '') + (nextL ? ' next-leggenda' : '') + '"><div class="up-head"><span class="up-pips">' + pips + '</span>' +
-      '<b class="up-lv' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + '">' + lvTag(lv) + lv + '<small>/' + max + '</small></b></div>' +
+    return '<div class="pc-up' + (curF ? ' follia' : '') + (nextF ? ' next-follia' : '') + (curL ? ' leggenda' : '') + (nextL ? ' next-leggenda' : '') + (curE ? ' eterno' : '') + '"><div class="up-head"><span class="up-pips' + (max > 15 ? ' many' : '') + '">' + pips + '</span>' +
+      '<b class="up-lv' + (curF ? ' follia' : '') + (curL ? ' leggenda' : '') + (curE ? ' eterno' : '') + '">' + lvTag(lv) + lv + '<small>/' + max + '</small></b></div>' +
       (gain ? '<div class="deltas up-gain">' + gain + '</div>' : '') +
       '<div class="up-btn">' + btn + '</div></div>';
   }
   function vetrinaStrip() {
     if (!gar || gar.off) return '';
+    var vn = P(NEED_OFFICINA.it + ', potenziare e riparare.', 'Kaufen, aufrüsten und reparieren geht nur in der Werkstatt.', NEED_OFFICINA.es + ', mejorar y reparar.');
     return '<div class="vetrina-strip"><div class="hazard thin"></div>' +
-      '<div class="vs-row"><div class="vs-txt"><b>Vetrina</b>: qui puoi solo montare i pezzi che hai già.' +
-        de('Fahrrad-Vetrina: Hier kannst du nur Teile einbauen, die du schon besitzt.') +
-        '<span class="vs-need">' + esc(NEED_OFFICINA.it) + ', potenziare e riparare.</span>' + de('Kaufen, aufrüsten und reparieren geht nur in der Werkstatt.') + '</div>' +
-      '<button class="btn btn-sm btn-fire" data-act="officina">' + ico('wrench') + ' Vai dal meccanico' + de('Zum Mechaniker') + '</button></div></div>';
+      '<div class="vs-row"><div class="vs-txt"><b>' + esc(PL('Vetrina', 'Schaufenster', 'Escaparate')) + '</b>: ' + esc(PL('qui puoi solo montare i pezzi che hai già.', 'Hier kannst du nur Teile einbauen, die du schon besitzt.', 'aquí solo puedes montar las piezas que ya tienes.')) +
+        de(helpTxt('Vetrina: qui puoi solo montare i pezzi che hai già.', 'Fahrrad-Vetrina: Hier kannst du nur Teile einbauen, die du schon besitzt.')) +
+        '<span class="vs-need">' + esc(vn.main) + '</span>' + de(vn.help) + '</div>' +
+      '<button class="btn btn-sm btn-fire" data-act="officina">' + ico('wrench') + ' ' + lab('Vai dal meccanico', 'Zum Mechaniker', 'Ir al mecánico') + '</button></div></div>';
   }
   function renderRepairList() {
     var w = wearOf(), costs = repairCosts(w), sc = scrapNow(), off = gar.off;
     var eb = emergencyPatchBtn();
-    var html = vetrinaStrip() + '<div class="slot-head"><b>Riparazioni</b>' + de('Reparaturen') + '</div>' +
+    var html = vetrinaStrip() + '<div class="slot-head">' + pairHTML({ it: 'Riparazioni', de: 'Reparaturen', es: 'Reparaciones' }) + '</div>' +
       (eb ? '<div class="rcard emerg"><p class="muted small">' + esc(P('Sei senza rottami e la bici è a pezzi: Ġużè ti fa un rattoppo gratis.', 'Kein Schrott und das Rad ist hinüber: Ġużè flickt es dir gratis.', 'Sin chatarra y la bici destrozada: Ġużè te la parchea gratis.').main) + '</p>' + eb + '</div>' : '');
     ZONES.forEach(function (z) {
       var Z = ZONE[z], v = w[z], lvl = wearLevel(v), word = WEAR_WORD[v < 0.05 ? 0 : Math.max(1, lvl)];
       var fine = v < 0.01, cost = costs[z];
-      var btn = fine ? '<span class="pc-state on">' + ico('check') + 'A posto</span>'
-        : (!off ? '<span class="pc-need">' + ico('wrench') + 'Solo in officina</span><button class="btn btn-sm btn-green disabled" data-act="gwhy" aria-disabled="true">' + ico('gear') + cost + '</button>'
-          : '<button class="btn btn-sm btn-green' + (cost <= sc ? '' : ' disabled') + '" data-act="grep" data-zone="' + z + '">' + ico('wrench') + ' Ripara ' + ico('gear') + cost + de('Reparieren') + '</button>');
+      var btn = fine ? '<span class="pc-state on">' + ico('check') + esc(PL('A posto', 'In Ordnung', 'En orden')) + '</span>'
+        : (!off ? '<span class="pc-need">' + ico('wrench') + esc(PL('Solo in officina', 'Nur in der Werkstatt', 'Solo en el taller')) + '</span><button class="btn btn-sm btn-green disabled" data-act="gwhy" aria-disabled="true">' + ico('gear') + cost + '</button>'
+          : '<button class="btn btn-sm btn-green' + (cost <= sc ? '' : ' disabled') + '" data-act="grep" data-zone="' + z + '">' + ico('wrench') + ' ' + esc(PL('Ripara', 'Reparieren', 'Reparar')) + ' ' + ico('gear') + cost + de(PH('Ripara', 'Reparieren', 'Reparar')) + '</button>');
       html += '<div class="rcard w' + lvl + '">' +
-        '<div class="rc-head"><span class="rc-ico">' + ico(Z.ico) + '</span><div class="rc-name"><b>' + esc(Z.it) + '</b>' + de(Z.de) + '</div>' +
+        '<div class="rc-head"><span class="rc-ico">' + ico(Z.ico) + '</span><div class="rc-name">' + pairHTML(Z) + '</div>' +
           '<span class="rc-pct">' + Math.round(v * 100) + '%</span></div>' +
         '<div class="rc-bar"><i style="width:' + (v * 100).toFixed(1) + '%"></i></div>' +
-        '<div class="rc-fx"><span>' + esc(word.it) + de(word.de) + '</span>' + (fine ? '' : '<span class="dchip bad">' + esc(Z.fx) + ' −' + Math.round(v * Z.k * 100) + '%</span>') + '</div>' +
+        '<div class="rc-fx"><span>' + lab(word) + '</span>' + (fine ? '' : '<span class="dchip bad">' + esc(PL(Z.fx)) + ' −' + Math.round(v * Z.k * 100) + '%</span>') + '</div>' +
         '<div class="pc-foot">' + btn + '</div></div>';
     });
     var any = wearMax(w) >= 0.01;
     html += '<div class="rcard all">' +
-      '<div class="rc-head"><span class="rc-ico">' + ico('wrench') + '</span><div class="rc-name"><b>Ripara tutto</b>' + de('Alles reparieren') + '</div></div>' +
-      '<div class="pc-foot">' + (!any ? '<span class="pc-state on">' + ico('check') + 'La bici è come nuova</span>'
-        : (!off ? '<span class="pc-need">' + ico('wrench') + 'Solo in officina</span><button class="btn btn-sm btn-green disabled" data-act="gwhy" aria-disabled="true">' + ico('gear') + costs.all + '</button>'
-          : '<button class="btn btn-green' + (costs.all <= sc ? '' : ' disabled') + '" data-act="grep" data-zone="all">' + ico('wrench') + ' Ripara tutto ' + ico('gear') + costs.all + de('Alles reparieren') + '</button>')) +
+      '<div class="rc-head"><span class="rc-ico">' + ico('wrench') + '</span><div class="rc-name">' + pairHTML({ it: 'Ripara tutto', de: 'Alles reparieren', es: 'Reparar todo' }) + '</div></div>' +
+      '<div class="pc-foot">' + (!any ? '<span class="pc-state on">' + ico('check') + esc(PL('La bici è come nuova', 'Das Rad ist wie neu', 'La bici está como nueva')) + '</span>'
+        : (!off ? '<span class="pc-need">' + ico('wrench') + esc(PL('Solo in officina', 'Nur in der Werkstatt', 'Solo en el taller')) + '</span><button class="btn btn-sm btn-green disabled" data-act="gwhy" aria-disabled="true">' + ico('gear') + costs.all + '</button>'
+          : '<button class="btn btn-green' + (costs.all <= sc ? '' : ' disabled') + '" data-act="grep" data-zone="all">' + ico('wrench') + ' ' + esc(PL('Ripara tutto', 'Alles reparieren', 'Reparar todo')) + ' ' + ico('gear') + costs.all + de(PH('Ripara tutto', 'Alles reparieren', 'Reparar todo')) + '</button>')) +
       '</div></div>' +
-      '<p class="muted small rc-note">L\'usura resta dopo ogni corsa. Lo stuffat di jackfruit di Nonna la riduce un po\' durante la corsa.' +
-        de('Verschleiß bleibt nach jeder Fahrt. Nonnas Jackfruit-Eintopf verringert ihn unterwegs ein wenig.') + '</p>';
+      '<p class="muted small rc-note">' + lab('L\'usura resta dopo ogni corsa. Lo stuffat di jackfruit di Nonna la riduce un po\' durante la corsa.',
+        'Verschleiß bleibt nach jeder Fahrt. Nonnas Jackfruit-Eintopf verringert ihn unterwegs ein wenig.', 'El desgaste se queda después de cada carrera. El guiso de jackfruit de Nonna lo reduce un poco en marcha.') + '</p>';
     return html;
+  }
+  // the tabs are a sideways row on upright phones, else a column: bring the chosen one fully into view
+  // (moves only the row or column itself, never the page)
+  function showSlotTab() {
+    var row = q1('.slot-tabs'), on = row && q1('.slot-tab.on', row);
+    if (!on) return;
+    var r = row.getBoundingClientRect(), t = on.getBoundingClientRect(), pad = 14;   // a bit of the neighbour stays visible
+    if (row.scrollWidth > row.clientWidth) {
+      if (t.left < r.left + pad) row.scrollLeft -= r.left + pad - t.left;
+      else if (t.right > r.right - pad) row.scrollLeft += t.right - (r.right - pad);
+    }
+    if (row.scrollHeight > row.clientHeight) {
+      if (t.top < r.top + pad) row.scrollTop -= r.top + pad - t.top;
+      else if (t.bottom > r.bottom - pad) row.scrollTop += t.bottom - (r.bottom - pad);
+    }
   }
   function renderGarageList() {
     if (!gar) return;
@@ -2342,15 +2724,16 @@
       if (s === REPAIR_TAB) tabs[i].classList.toggle('alert', worn);
       else tabs[i].classList.toggle('news', slotHasNews(s));
     }
+    showSlotTab();
     var listEl = q1('.part-list'); if (!listEl) return;
     if (gar.slot === REPAIR_TAB) { listEl.innerHTML = renderRepairList(); return; }
     var lo = loadout(), cur = computeStats(lo);
-    var html = vetrinaStrip() + '<div class="slot-head"><b>' + esc(slotName(gar.slot).it) + '</b>' + de(slotName(gar.slot).de) + '</div>';
+    var html = vetrinaStrip() + '<div class="slot-head">' + pairHTML(slotName(gar.slot)) + '</div>';
     partsInSlot(gar.slot).forEach(function (pt) {
       // Phase A: a locked part is a dark silhouette ("???"); only the unlock hint stays readable
       if (!partUnlocked(pt) && !isOwned(pt.id)) {
         html += '<div class="pcard locked mystery' + (pt.unlockBoss ? ' trophy' : '') + '" data-act="gsel" data-id="' + esc(pt.id) + '" data-quiet="1">' +
-          '<div class="pc-head"><span class="pc-sil" aria-hidden="true">' + ico(SLOT_ICON[pt.slot] || 'bolt') + '</span><span class="pc-name">' + MYSTERY + '</span></div>' +
+          '<div class="pc-head"><span class="pc-sil" aria-hidden="true">' + ico(partIcon(pt)) + '</span><span class="pc-name">' + MYSTERY + '</span></div>' +
           '<div class="pc-desc muted">' + esc(P('Pezzo sconosciuto', 'Unbekanntes Teil', 'Pieza desconocida').main) + de(P('Pezzo sconosciuto', 'Unbekanntes Teil', 'Pieza desconocida').help) + '</div>' +
           '<div class="pc-foot">' + lockLabel(pt) + '</div></div>';
         return;
@@ -2360,15 +2743,16 @@
       var tier = '', tmax = Math.max(5, pt.tier || 1); for (var t = 0; t < tmax; t++) tier += '<i class="' + (t < (pt.tier || 1) ? 'on' : '') + (t >= 5 ? ' t6' : '') + '"></i>';
       var lv = upgradeLevel(pt.id);
       var cls = 'pcard' + (lo[pt.slot] === pt.id ? ' equipped' : '') + (isOwned(pt.id) ? ' owned' : '') + (!partUnlocked(pt) && !isOwned(pt.id) ? ' locked' : '') +
-        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '') + (isFolliaLv(lv) ? ' follia' : '') + (isLeggendaLv(lv) ? ' leggenda' : '') + (pt.world === 2 ? ' w2' : '') + (pt.world === 3 ? ' w3' : '');
+        (pt.unlockBoss ? ' trophy' : '') + (gar.sel === pt.id ? ' sel' : '') + (isFolliaLv(lv) ? ' follia' : '') + (isLeggendaLv(lv) ? ' leggenda' : '') + (isEternoLv(lv) ? ' eterno' : '') + (pt.world === 2 ? ' w2' : '') + (pt.world === 3 ? ' w3' : '') + (pt.world === 4 ? ' w4' : '');
       html += '<div class="' + cls + '" data-act="gsel" data-id="' + esc(pt.id) + '" data-quiet="1">' +
-        '<div class="pc-head"><span class="pc-tier">' + tier + '</span><span class="pc-name">' + esc(txt(pt.name, 'it')) + '</span>' +
-          lvBadge(lv) + (pt.unlockBoss ? '<span class="pc-trophy">' + ico('trophy') + '</span>' : '') + '</div>' +
-        ((pt.world === 2 || pt.world === 3 || (pt.price || 0) > 0) ? '<div class="pc-tags">' + ((pt.price || 0) > 0 ? '<span class="pc-price">' + ico('gear') + pt.price + '</span>' : '') +
-          (pt.world === 2 ? '<span class="pc-w2" title="Malta von unten">⛏ Malta di Sotto</span>' : '') +
-          (pt.world === 3 ? '<span class="pc-w3" title="Malta im Himmel">☁ Malta nel Cielo</span>' : '') + '</div>' : '') +
-        de(txt(pt.name, 'de'), 'pc-name-de') +
-        '<div class="pc-desc">' + esc(txt(pt.desc, 'it')) + de(txt(pt.desc, 'de')) + '</div>' +
+        '<div class="pc-head"><span class="pc-tier">' + tier + '</span><span class="pc-name">' + esc(PL(pt.name)) + '</span>' +
+          lvBadge(lv) + (pt.unlockBoss ? '<span class="pc-trophy">' + (TROPHY_ICON[pt.id] ? ico(TROPHY_ICON[pt.id]) : '') + ico('trophy') + '</span>' : '') + '</div>' +
+        ((pt.world === 2 || pt.world === 3 || pt.world === 4 || (pt.price || 0) > 0) ? '<div class="pc-tags">' + ((pt.price || 0) > 0 ? '<span class="pc-price">' + ico('gear') + pt.price + '</span>' : '') +
+          (pt.world === 2 ? '<span class="pc-w2" title="' + esc(PH('Malta di Sotto', 'Malta von unten', 'Malta de Abajo')) + '">' + ico('pick') + ' ' + esc(PL('Malta di Sotto', 'Malta von unten', 'Malta de Abajo')) + '</span>' : '') +
+          (pt.world === 3 ? '<span class="pc-w3" title="' + esc(PH('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo')) + '">' + ico('cloud') + ' ' + esc(PL('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo')) + '</span>' : '') +
+          (pt.world === 4 ? '<span class="pc-w4" title="' + esc(PH('Malta nel Tempo', 'Malta in der Zeit', 'Malta en el Tiempo')) + '">' + ico('hourglass') + ' ' + esc(PL('Malta nel Tempo', 'Malta in der Zeit', 'Malta en el Tiempo')) + '</span>' : '') + '</div>' : '') +
+        de(PH(pt.name), 'pc-name-de') +
+        '<div class="pc-desc">' + lab(pt.desc) + '</div>' +
         (nb ? '<div class="deltas">' + nb + '</div>' : '') +
         '<div class="pc-foot">' + garageButtonFor(pt) + '</div>' +
         upgradeRow(pt, lo) + '</div>';
@@ -2388,7 +2772,7 @@
     var w = wearOf();
     if (wearMax(w) < 0.05) return '';
     return '<div class="wear-chips">' + ZONES.map(function (z) {
-      return w[z] < 0.05 ? '' : '<span class="schip wz w' + wearLevel(w[z]) + '">' + ico(ZONE[z].ico) + esc(ZONE[z].it) + ' ' + Math.round(w[z] * 100) + '%</span>';
+      return w[z] < 0.05 ? '' : '<span class="schip wz w' + wearLevel(w[z]) + '">' + ico(ZONE[z].ico) + esc(PL(ZONE[z])) + ' ' + Math.round(w[z] * 100) + '%</span>';
     }).join('') + '</div>';
   }
   function renderGaragePreview() {
@@ -2399,61 +2783,66 @@
     if (pt && !isOwned(pt.id) && !partUnlocked(pt)) pt = null;          // a locked part is never previewed
     var trying = pt && lo[pt.slot] !== pt.id;
     var lbl = q1('.bay-label');
-    if (lbl) lbl.innerHTML = trying ? '<span class="try">PROVA</span> ' + esc(txt(pt.name, 'it')) : '<span class="cur">LA TUA BICI</span>';
-    var warns = compatWarnings(plo).map(function (w) { return '<div class="compat">⚠ ' + esc(w.it) + de(w.de) + '</div>'; }).join('');
+    if (lbl) lbl.innerHTML = trying ? '<span class="try">' + PL('PROVA', 'PROBE', 'PRUEBA') + '</span> ' + esc(PL(pt.name)) : '<span class="cur">' + PL('LA TUA BICI', 'DEIN RAD', 'TU BICI') + '</span>';
+    var warns = compatWarnings(plo).map(function (w) { return '<div class="compat">' + ico('warn') + ' ' + lab(w) + '</div>'; }).join('');
     var info = q1('.bay-info');
     if (info) info.innerHTML = ratingBars(rating(pre), trying ? rating(cur) : null) + statChips(pre) + wearChips() + warns;
   }
   function refreshScrapChip() { var chip = q1('.scrap-chip:not(.run) b'); if (chip) setScrapEl(chip, scrapBal()); }
+  function inEs(o) { return txt(o, 'es') || txt(o, 'de') || txt(o, 'it'); }        // data without Spanish: German, as everywhere
+  function tastePart(id) {
+    if (!RB.bikeSound || !RB.bikeSound.taste || (RB.italian && RB.italian.isSpeaking && RB.italian.isSpeaking())) return;
+    RB.bikeSound.taste(id);
+  }
   function equipPart(id) {
     var pt = partById(id); if (!pt || !isOwned(id) || !gar) return;
     RB.save.loadout[pt.slot] = id;
     persist();
-    sfx('buy');
+    sfx('buy'); tastePart(id);
     gar.sel = id;
     renderGarageList(); renderGaragePreview();
     var w = compatWarnings(loadout());
-    if (w.length) RB.ui.toast('⚠ ' + w[0].it, w[0].de, { kind: 'info', duration: 5 });
-    else RB.ui.toast('Montato: ' + txt(pt.name, 'it'), 'Eingebaut: ' + txt(pt.name, 'de'), { kind: 'info' });
+    if (w.length) RB.ui.toast('⚠ ' + w[0].it, w[0].de, { kind: 'info', duration: 5, es: w[0].es || null });
+    else RB.ui.toast('Montato: ' + txt(pt.name, 'it'), 'Eingebaut: ' + txt(pt.name, 'de'), { kind: 'info', es: 'Montado: ' + inEs(pt.name) });
   }
   function buyPart(id) {
     var pt = partById(id); if (!pt || isOwned(id) || !gar) return;
     if (!partUnlocked(pt)) return;
-    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' }); return; }
+    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info', es: NEED_OFFICINA.es }); return; }
     var sc = scrapNow(), price = pt.price || 0;
     if (price > sc) {
-      RB.ui.toast('Ti mancano ' + (price - sc) + ' rottami', 'Dir fehlen ' + (price - sc) + ' Schrottteile', { kind: 'info' });
+      RB.ui.toast('Ti mancano ' + (price - sc) + ' rottami', 'Dir fehlen ' + (price - sc) + ' Schrottteile', { kind: 'info', es: 'Te faltan ' + (price - sc) + ' de chatarra' });
       gar.sel = id; markGarageSel(); renderGaragePreview();
       return;
     }
     var after = copyLoadout(loadout()); after[pt.slot] = id;
-    var warn = compatWarnings(after).map(function (w) { return '<div class="compat">⚠ ' + esc(w.it) + de(w.de) + '</div>'; }).join('');
+    var warn = compatWarnings(after).map(function (w) { return '<div class="compat">' + ico('warn') + ' ' + lab(w) + '</div>'; }).join('');
     RB.ui.modal({
-      title: 'Comprare?',
-      html: '<div class="buy-box"><b>' + esc(txt(pt.name, 'it')) + '</b>' + de(txt(pt.name, 'de')) +
-        '<div class="buy-price">' + ico('gear') + price + ' <small>→ ti restano ' + (sc - price) + '</small></div>' + warn + '</div>',
-      de: 'Kaufen und gleich einbauen?',
+      title: { it: 'Comprare?', de: 'Kaufen?', es: '¿Comprar?' },
+      html: '<div class="buy-box">' + pairHTML(pt.name) +
+        '<div class="buy-price">' + ico('gear') + price + ' <small>→ ' + esc(PL('ti restano', 'dir bleiben', 'te quedan')) + ' ' + (sc - price) + '</small></div>' + warn + '</div>',
+      de: helpTxt('Comprare e montare subito?', 'Kaufen und gleich einbauen?'),
       buttons: [
-        { label: 'Annulla', de: 'Abbrechen', cls: 'btn-metal' },
-        { label: 'Compra e monta', de: 'Kaufen & einbauen', cls: 'btn-fire', onClick: function () {
+        { label: { it: 'Annulla', de: 'Abbrechen', es: 'Cancelar' }, cls: 'btn-metal' },
+        { label: { it: 'Compra e monta', de: 'Kaufen & einbauen', es: 'Comprar y montar' }, cls: 'btn-fire', onClick: function () {
           if (isOwned(id) || scrapNow() < price) return;
           var done = false;
           if (RB.parts && typeof RB.parts.buy === 'function') {
             var r = null; try { r = RB.parts.buy(id); } catch (e) { log(e); r = null; }
-            if (r && r.ok === false) { var why = reasonOf(r, 'Non si può comprare adesso.', 'Das geht gerade nicht.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4 }); return; }
+            if (r && r.ok === false) { var why = reasonOf(r, 'Non si può comprare adesso.', 'Das geht gerade nicht.', 'Ahora no se puede comprar.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4, es: why.es || null }); return; }
             done = isOwned(id);
           }
           if (!done) { RB.save.scrap = sc - price; RB.save.owned.push(id); }
           RB.save.loadout[pt.slot] = id;
           persist();
-          sfx('buy'); buzz(25);
+          sfx('buy'); buzz(25); tastePart(id);          // buying also fits the part: one taste, here
           if (!gar) return;
           gar.sel = id;
           refreshScrapChip();
           renderGarageList(); renderGaragePreview();
           var cw = compatWarnings(loadout());
-          if (cw.length) RB.ui.toast('⚠ ' + cw[0].it, cw[0].de, { kind: 'info', duration: 5 });
-          else RB.ui.toast('Nuovo pezzo: ' + txt(pt.name, 'it'), txt(pt.name, 'de'), { kind: 'info' });
+          if (cw.length) RB.ui.toast('⚠ ' + cw[0].it, cw[0].de, { kind: 'info', duration: 5, es: cw[0].es || null });
+          else RB.ui.toast('Nuovo pezzo: ' + txt(pt.name, 'it'), (learn() === 'de' ? 'Neues Teil: ' : '') + txt(pt.name, 'de'), { kind: 'info', es: 'Pieza nueva: ' + inEs(pt.name) });
           // v5: Ġużè has a word to say about his excavator tracks (once)
           if (pt.visual && pt.visual.kind === 'tracks' && RB.save && !RB.save.tracksTalk) {
             RB.save.tracksTalk = true; persist();
@@ -2469,14 +2858,14 @@
   }
   function upgradePart(id) {
     var pt = partById(id); if (!pt || !isOwned(id) || !gar) return;
-    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' }); return; }
+    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info', es: NEED_OFFICINA.es }); return; }
     var cost = upgradeCost(id); if (cost == null) return;
     var sc = scrapNow(), lv = upgradeLevel(id);
-    if (cost > sc) { RB.ui.toast('Ti mancano ' + (cost - sc) + ' rottami', 'Dir fehlen ' + (cost - sc) + ' Schrottteile', { kind: 'info' }); return; }
+    if (cost > sc) { RB.ui.toast('Ti mancano ' + (cost - sc) + ' rottami', 'Dir fehlen ' + (cost - sc) + ' Schrottteile', { kind: 'info', es: 'Te faltan ' + (cost - sc) + ' de chatarra' }); return; }
     var r = null, ok = false;
     if (typeof RB.parts.upgrade === 'function') {
       try { r = RB.parts.upgrade(id); } catch (e) { log(e); r = null; }
-      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può potenziare adesso.', 'Aufrüsten geht gerade nicht.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4, es: why.es || null }); return; }
+      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può potenziare adesso.', 'Aufrüsten geht gerade nicht.', 'Ahora no se puede mejorar.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4, es: why.es || null }); return; }
       ok = upgradeLevel(id) > lv;
     }
     if (!ok) {
@@ -2490,29 +2879,33 @@
     renderGarageList(); renderGaragePreview();
     var card = null, cards = ui.scr.querySelectorAll('.pcard');
     for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute('data-id') === id) card = cards[i];
-    var nl = upgradeLevel(id), fol = isFolliaLv(nl), leg = isLeggendaLv(nl);
-    if (card) { card.classList.add('upgraded'); if (fol) card.classList.add('follia-up'); if (leg) card.classList.add('leggenda-up'); }
-    if (leg) {
+    var nl = upgradeLevel(id), fol = isFolliaLv(nl), leg = isLeggendaLv(nl), ete = isEternoLv(nl);
+    if (card) { card.classList.add('upgraded'); if (fol) card.classList.add('follia-up'); if (leg) card.classList.add('leggenda-up'); if (ete) card.classList.add('eterno-up'); }
+    if (ete) {
+      RB.ui.toast('∞ ETERNO ' + nl + '! ' + txt(pt.name, 'it') + ' non conosce più il tempo!', 'EWIG Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' kennt keine Zeit mehr!',
+        { kind: 'mech', duration: 3.5, es: '∞ ¡ETERNO ' + nl + '! ¡' + inEs(pt.name) + ' ya no conoce el tiempo!' });
+      buzz([30, 30, 30, 30, 30, 30, 120]);
+    } else if (leg) {
       RB.ui.toast('★ LEGGENDA ' + nl + '! ' + txt(pt.name, 'it') + ' entra nella leggenda!', 'LEGENDE Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' wird zur Legende!',
-        { kind: 'mech', duration: 3.5, es: '★ ¡LEYENDA ' + nl + '! ¡' + (txt(pt.name, 'es') || txt(pt.name, 'it')) + ' entra en la leyenda!' });
+        { kind: 'mech', duration: 3.5, es: '★ ¡LEYENDA ' + nl + '! ¡' + inEs(pt.name) + ' entra en la leyenda!' });
       buzz([30, 30, 30, 30, 90]);
     } else if (fol) {
       RB.ui.toast('💀 FOLLIA ' + nl + '! ' + txt(pt.name, 'it') + ' è impazzito!', 'WAHNSINN Stufe ' + nl + '! ' + txt(pt.name, 'de') + ' dreht durch!',
-        { kind: 'mech', duration: 3.5, es: '💀 ¡LOCURA ' + nl + '! ¡' + (txt(pt.name, 'es') || txt(pt.name, 'it')) + ' se ha vuelto loco!' });
+        { kind: 'mech', duration: 3.5, es: '💀 ¡LOCURA ' + nl + '! ¡' + inEs(pt.name) + ' se ha vuelto loco!' });
       buzz([30, 30, 60]);
-    } else RB.ui.toast('Potenziato: ' + txt(pt.name, 'it') + ' · Lv ' + nl, 'Aufgerüstet: ' + txt(pt.name, 'de') + ' · Stufe ' + nl, { kind: 'info' });
+    } else RB.ui.toast('Potenziato: ' + txt(pt.name, 'it') + ' · Lv ' + nl, 'Aufgerüstet: ' + txt(pt.name, 'de') + ' · Stufe ' + nl, { kind: 'info', es: 'Mejorado: ' + inEs(pt.name) + ' · Nv ' + nl });
   }
   function repairZone(zone) {
     if (!gar || !zone) return;
-    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info' }); return; }
+    if (!gar.off) { RB.ui.toast(NEED_OFFICINA.it, NEED_OFFICINA.de, { kind: 'info', es: NEED_OFFICINA.es }); return; }
     var w = wearOf(), costs = repairCosts(w), cost = costs[zone], sc = scrapNow();
     if (cost == null) return;
     if ((zone === 'all' ? wearMax(w) : w[zone]) < 0.01) return;
-    if (cost > sc) { RB.ui.toast('Ti mancano ' + (cost - sc) + ' rottami', 'Dir fehlen ' + (cost - sc) + ' Schrottteile', { kind: 'info' }); return; }
+    if (cost > sc) { RB.ui.toast('Ti mancano ' + (cost - sc) + ' rottami', 'Dir fehlen ' + (cost - sc) + ' Schrottteile', { kind: 'info', es: 'Te faltan ' + (cost - sc) + ' de chatarra' }); return; }
     var r = null, ok = false;
     if (RB.parts && typeof RB.parts.repair === 'function') {
       try { r = RB.parts.repair(zone); } catch (e) { log(e); r = null; }
-      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può riparare adesso.', 'Reparieren geht gerade nicht.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4 }); return; }
+      if (r && r.ok === false) { var why = reasonOf(r, 'Non si può riparare adesso.', 'Reparieren geht gerade nicht.', 'Ahora no se puede reparar.'); RB.ui.toast(why.it, why.de, { kind: 'info', duration: 4, es: why.es || null }); return; }
       var w2 = wearOf();
       ok = zone === 'all' ? wearMax(w2) < wearMax(w) : w2[zone] < w[zone];
     }
@@ -2525,8 +2918,8 @@
     sfx('buy'); buzz(25);
     refreshScrapChip();
     renderGarageList(); renderGaragePreview();
-    var name = zone === 'all' ? { it: 'Tutta la bici', de: 'Das ganze Rad' } : ZONE[zone];
-    RB.ui.toast('Riparato: ' + name.it + '!', 'Repariert: ' + name.de + '!', { kind: 'mech' });
+    var name = zone === 'all' ? { it: 'Tutta la bici', de: 'Das ganze Rad', es: 'Toda la bici' } : ZONE[zone];
+    RB.ui.toast('Riparato: ' + name.it + '!', 'Repariert: ' + name.de + '!', { kind: 'mech', es: '¡Reparado: ' + name.es + '!' });
   }
   function updateGarage(dt) {
     if (!gar || !gar.canvas || !RB.render || !RB.render.drawBikePreview || gar.previewErr) return;
@@ -2538,7 +2931,7 @@
   // ------------------------------------------------------------------ play (HUD + controls)
   function showPlay() {
     var s = RB.game && RB.game.session;
-    if (!s) { renderMissing('Nessuna corsa attiva'); return; }
+    if (!s) { renderMissing(PL('Nessuna corsa attiva', 'Keine Fahrt aktiv', 'Ninguna carrera activa')); return; }
     var st = s.stats || computeStats(loadout()) || {};
     var en = ENERGY[st.energyType] || ENERGY.battery;
     var def = s.def || {}, lvl = s.level || {};
@@ -2547,7 +2940,7 @@
     var boost = !!st.boost;
     var trip = s.kind === 'trip' || def.kind === 'trip';
     var fire = !!(st.weapon && st.weapon.kind && st.weapon.kind !== 'ram');   // "ram" is passive
-    var wname = fire ? (WEAPON_NAMES[st.weapon.kind] || { it: 'Arma' }).it : '';
+    var wname = fire ? PL(WEAPON_NAMES[st.weapon.kind] || { it: 'Arma', de: 'Waffe', es: 'Arma' }) : '';
     var objs = (s.sim && s.sim.objects) || lvl.objects || [];
     var jfObjs = objs.filter(function (o) { return o && o.type === 'jackfruit'; });
     var bossT = bossTypeOf(def);
@@ -2556,14 +2949,14 @@
       bossMark = '<i class="pboss" style="left:' + (clamp((def.boss.x0 - sx) / span, 0, 1) * 100).toFixed(2) + '%">' + ico('crest') + '</i>';
     }
     var stew = inv().stew;
-    var place = trip ? txt(officinaInfo().name, 'it') : (def.place || levelName(def));
+    var place = trip ? PL(officinaInfo().name) : (placeName(def) || levelName(def));
     // v13 FURIA TOTALE: meter under the progress bar + a button over Gas (key R)
     var hasFury = !!(s.fury || (RB.game && typeof RB.game.fury === 'function'));
     ui.scr.innerHTML =
       '<div class="hud">' +
         '<div class="hud-left">' +
-          '<div class="meter m-energy et-' + esc(st.energyType || 'battery') + '"><span class="m-ico">' + ico(en.ico) + '</span><div class="m-body"><span class="m-lbl">' + esc(en.it) + '</span><span class="m-bar"><i class="m-fill"></i></span></div></div>' +
-          '<div class="meter m-hp"><span class="m-ico">' + ico('wrench') + '</span><div class="m-body"><span class="m-lbl">Integrità</span><span class="m-bar"><i class="m-fill"></i></span></div></div>' +
+          '<div class="meter m-energy et-' + esc(st.energyType || 'battery') + '"><span class="m-ico">' + ico(en.ico) + '</span><div class="m-body"><span class="m-lbl">' + esc(PL(en)) + '</span><span class="m-bar"><i class="m-fill"></i></span></div></div>' +
+          '<div class="meter m-hp"><span class="m-ico">' + ico('wrench') + '</span><div class="m-body"><span class="m-lbl">' + esc(PL('Integrità', 'Stabilität', 'Integridad')) + '</span><span class="m-bar"><i class="m-fill"></i></span></div></div>' +
           (boost ? '<div class="meter m-boost"><span class="m-ico">' + ico('flame') + '</span><div class="m-body"><span class="m-lbl">Boost</span><span class="m-bar"><i class="m-fill"></i></span></div></div>' : '') +
           '<div class="wear-row">' +
             ZONES.map(function (z) { return '<span class="wz w0" data-z="' + z + '">' + ico(ZONE[z].ico) + '</span>'; }).join('') +
@@ -2572,31 +2965,30 @@
           '<div class="combo"><b class="combo-x">×1</b><span class="combo-pts">0</span><span class="combo-t"><i></i></span></div>' +
         '</div>' +
         '<div class="hud-center">' +
-          '<div class="lvl-tag">' + (trip ? ico('wrench') + ' ' : '<b>' + esc(def.n || '') + '</b> ') + esc(place) + '</div>' +
+          '<div class="lvl-tag">' + (trip ? ico('wrench') + ' ' : '<b>' + emo(esc(def.n || '')) + '</b> ') + esc(place) + '</div>' +
           '<div class="prog"><span class="prog-track"><i class="prog-fill"></i>' + bossMark +
             (chaseType ? '<span class="pm-wrap pm-chase-wrap"><span class="pm pm-chase ' + chaseType + '">' + ico(chaseType === 'raiders' ? 'skull' : 'storm') + '</span></span>' : '') +
             '<span class="pm-wrap pm-bike-wrap"><span class="pm pm-bike"></span></span>' +
           '</span><span class="prog-flag">' + ico(trip ? 'wrench' : 'flag') + '</span></div>' +
-          (chaseType ? '<div class="chase-warn">' + (chaseType === 'raiders' ? 'I CORSARI!' : 'LA TEMPESTA!') + ' <b class="cw-dist"></b></div>' : '') +
+          (chaseType ? '<div class="chase-warn">' + (chaseType === 'raiders' ? PL('I CORSARI!', 'KORSAREN!', '¡CORSARIOS!') : PL('LA TEMPESTA!', 'SANDSTURM!', '¡TORMENTA!')) + ' <b class="cw-dist"></b></div>' : '') +
           '<div class="wind"><span class="wind-arr">' + ico('wind') + '</span><b>0</b><small>m/s</small></div>' +
-          (hasFury ? '<div class="fury-meter"><span class="fm-lbl">' + ico('flame') + 'FURIA</span><span class="fm-bar"><i class="fm-fill"></i></span><b class="fm-t"></b></div>' : '') +
+          (hasFury ? '<div class="fury-meter"><span class="fm-lbl">' + ico('flame') + PL('FURIA', 'WUT', 'FURIA') + '</span><span class="fm-bar"><i class="fm-fill"></i></span><b class="fm-t"></b></div>' : '') +
         '</div>' +
         '<div class="hud-right">' +
           '<div class="hud-num"><span class="timer">0:00.0</span><span class="speed"><b>0</b> km/h</span></div>' +
           '<div class="hud-chips"><div class="chip scrap-chip run">' + ico('gear') + '<b>0</b></div>' +
-            (scrapBal() < 0 ? '<div class="chip scrap-chip debt neg" title="Debito · Schulden">' + ico('skull') + '<b>' + fmtScrap(scrapBal()) + '</b></div>' : '') + diffChip('in-hud') +
-            (trip ? '<div class="chip risk-chip" title="A rischio">' + ico('skull') + '<b>' + scrapNow() + '</b></div>' : '') + '</div>' +
-          '<button class="pause-btn" data-act="pause" aria-label="Pausa">' + ico('pause') + '</button>' +
+            (scrapBal() < 0 ? '<div class="chip scrap-chip debt neg" title="' + esc(PL('Debito', 'Schulden', 'Deuda') + ' · ' + PH('Debito', 'Schulden', 'Deuda')) + '">' + ico('skull') + '<b>' + fmtScrap(scrapBal()) + '</b></div>' : '') + diffChip('in-hud') +
+            (trip ? '<div class="chip risk-chip" title="' + esc(PL('A rischio', 'Auf dem Spiel', 'En juego')) + '">' + ico('skull') + '<b>' + scrapNow() + '</b></div>' : '') + '</div>' +
+          '<button class="pause-btn" data-act="pause" aria-label="' + esc(PL('Pausa', 'Pause', 'Pausa')) + '">' + ico('pause') + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="fury-fx"></div>' +
       '<div class="controls' + (boost ? ' has-boost' : '') + (fire ? ' has-fire' : '') + (hasFury ? ' has-fury' : '') + '">' +
-        '<div class="ctl ctl-brake" data-ctl="brake" role="button" aria-label="Freno"><span class="ctl-ico">' + ico('arrowL') + '</span><span class="ctl-lbl">Freno</span></div>' +
-        '<button class="stew-btn' + (stew > 0 ? '' : ' none') + '" data-act="eat" data-quiet="1" aria-label="Mangia lo stuffat di jackfruit di Nonna"><span class="sb-ico">' + ico('pot') + '</span><span class="sb-lbl">Mangia!</span><b class="sb-n">' + stew + '</b></button>' +
+        '<div class="ctl ctl-brake" data-ctl="brake" role="button" aria-label="' + esc(PL('Freno', 'Bremse', 'Freno')) + '"><span class="ctl-ico">' + ico('arrowL') + '</span><span class="ctl-lbl">' + esc(PL('Freno', 'Bremse', 'Freno')) + '</span></div>' +
+        '<button class="stew-btn' + (stew > 0 ? '' : ' none') + '" data-act="eat" data-quiet="1" aria-label="' + esc(PL('Mangia lo stuffat di jackfruit di Nonna', 'Iss Nonnas Jackfruit-Eintopf', 'Come el guiso de jackfruit de Nonna')) + '"><span class="sb-ico">' + ico('pot') + '</span><span class="sb-lbl">' + esc(PL('Mangia!', 'Iss!', '¡Come!')) + '</span><b class="sb-n">' + stew + '</b></button>' +
         (boost ? '<div class="ctl ctl-boost" data-ctl="boost" role="button" aria-label="Boost"><span class="ctl-ico">' + ico('flame') + '</span><span class="ctl-lbl">Boost</span></div>' : '') +
-        (fire ? '<div class="ctl ctl-fire" data-ctl="fire" role="button" aria-label="Fuoco: ' + esc(wname) + '"><span class="ctl-ico">' + ico('target') + '</span><span class="ctl-lbl">Fuoco</span></div>' : '') +
-        '<div class="ctl ctl-dodge" data-ctl="dodge" role="button" aria-label="Schivata"><span class="ctl-ico">' + SWOOSH + '</span><span class="ctl-lbl">Schiva</span></div>' +
-        (hasFury ? '<div class="ctl ctl-fury" data-ctl="fury" role="button" aria-label="Furia totale"><i class="cf-fill"></i><span class="ctl-ico">' + ico('flame') + '</span><span class="ctl-lbl">Furia</span></div>' : '') +
+        (fire ? '<div class="ctl ctl-fire" data-ctl="fire" role="button" aria-label="' + esc(PL('Fuoco: ', 'Feuer: ', 'Fuego: ') + wname) + '"><span class="ctl-ico">' + ico('target') + '</span><span class="ctl-lbl">' + esc(PL('Fuoco', 'Feuer', 'Fuego')) + '</span></div>' : '') +
+        (hasFury ? '<div class="ctl ctl-fury" data-ctl="fury" role="button" aria-label="' + esc(PL('Furia totale', 'Totale Wut', 'Furia total')) + '"><i class="cf-fill"></i><span class="ctl-ico">' + ico('flame') + '</span><span class="ctl-lbl">' + esc(PL('Furia', 'Wut', 'Furia')) + '</span></div>' : '') +
         '<div class="ctl ctl-gas" data-ctl="gas" role="button" aria-label="Gas"><span class="ctl-ico">' + ico('arrowR') + '</span><span class="ctl-lbl">Gas</span></div>' +
       '</div>' +
       '<div class="earrow left"><span class="ea-ico">' + ico('skull') + '</span><b></b></div>' +
@@ -2607,7 +2999,10 @@
       '<div class="boss-card"></div>' +
       '<div class="banner"></div>' +
       '<div class="dmg"></div>' +
-      (rotateDismissed ? '' : '<div class="rotate-hint"><span class="rh-phone">' + ico('phone') + '</span><div class="rh-txt"><b>Gira il telefono</b>' + de('Handy drehen – quer fährt es sich besser', 'always') + '</div><button class="btn btn-sm btn-metal" data-act="rot-x">OK</button></div>');
+      (rotateDismissed ? '' : '<div class="rotate-hint"><span class="rh-phone">' + ico('phone') + '</span><div class="rh-txt">' + pairHTML({ it: 'Gira il telefono', de: learn() === 'de' ? 'Dreh das Handy' : 'Dreh das Handy quer.', es: 'Gira el teléfono' }, 'b', 'always') + '</div><button class="btn btn-sm btn-metal" data-act="rot-x">OK</button></div>');
+    // the hint about turning the phone: once, and it goes by itself
+    cancelTag('rothint');
+    if (!rotateDismissed && (root.innerHeight || 0) > (root.innerWidth || 0)) later(4, function () { rotateDismissed = true; var h = q1('.rotate-hint'); if (h) h.classList.add('dismissed'); }, 'rothint');
     var r = ui.scr;
     var wz = {}, wzEls = r.querySelectorAll('.wear-row .wz');
     for (var i = 0; i < wzEls.length; i++) wz[wzEls[i].getAttribute('data-z')] = wzEls[i];
@@ -2669,12 +3064,6 @@
       var empty = (st.boost || 0) < 0.08;
       if (empty !== c.bEmpty) { c.bEmpty = empty; if (hud.boostBtn) hud.boostBtn.classList.toggle('empty', empty); }
     }
-    // v4 dodge button: dimmed while cooling down, glowing during the i-frames
-    var dg = st.dodge, dEl = ctlEls.dodge;
-    if (dg && dEl) {
-      var dState = dg.active ? 2 : (dg.ready ? 0 : 1);
-      if (dState !== c.dState) { c.dState = dState; dEl.classList.toggle('cooling', dState === 1); dEl.classList.toggle('dodging', dState === 2); }
-    }
     if (hud.furyMeter) updateFury(s, c);
     // progress
     var p = clamp(st.progress != null ? st.progress : ((st.x - hud.sx) / hud.span), 0, 1);
@@ -2705,6 +3094,7 @@
     }
     updateCombo(s);
     updateBossBar(s);
+    if (RB.hudFx && RB.hudFx.update) { try { RB.hudFx.update(s, st.t != null && c.fxT != null ? Math.max(0, Math.min(0.1, st.t - c.fxT)) : 0); } catch (e2) { if (!c.fxErr) { c.fxErr = 1; log(e2); } } c.fxT = st.t; }
     // slower-changing things: ~8 times a second
     if (ui.clock - hud.slowAt >= 0.12) { hud.slowAt = ui.clock; updatePlaySlow(s, st); }
     syncControls();
@@ -2797,12 +3187,12 @@
   function updateBossBar(s) {
     var c = hud.c, mgr = s.enemies, boss = mgr && mgr.boss;
     var on = !!(boss && !boss.dead && boss.hpMax > 0);
-    if (on !== c.bossOn) { c.bossOn = on; hud.bossBar.classList.toggle('on', on); }
+    if (on !== c.bossOn) { c.bossOn = on; hud.bossBar.classList.toggle('on', on); applyRootClasses(); }
     if (!on) return;
     var key = boss.id != null ? boss.id : boss.type;
     if (key !== c.bossKey) {
       c.bossKey = key; c.bossHp = -1; c.bossPh = null; c.bossPh0 = false;
-      hud.bossName.textContent = txt(bossInfo(boss.type, boss).name, 'it');
+      hud.bossName.textContent = PL(bossInfo(boss.type, boss).name);
     }
     var f = Math.round(clamp(boss.hp / boss.hpMax, 0, 1) * 250) / 250;
     if (f !== c.bossHp) {
@@ -2813,7 +3203,7 @@
     if (ph !== c.bossPh) {
       c.bossPh = ph;
       if (ph === 0) c.bossPh0 = true;          // phases counted from 0 → show them from 1
-      hud.bossPhase.textContent = (typeof ph === 'number' && isFinite(ph)) ? 'FASE ' + (Math.floor(ph) + (c.bossPh0 ? 1 : 0)) + (boss.phases > 1 ? '/' + Math.floor(boss.phases) : '') : '';
+      hud.bossPhase.textContent = (typeof ph === 'number' && isFinite(ph)) ? PL('FASE', 'PHASE', 'FASE') + ' ' + (Math.floor(ph) + (c.bossPh0 ? 1 : 0)) + (boss.phases > 1 ? '/' + Math.floor(boss.phases) : '') : '';
     }
   }
   function viewRange(st) {
@@ -2831,6 +3221,23 @@
     el.classList.add('on');
     el.classList.toggle('boss', !!boss);
     nEl.textContent = Math.round(dist / 2) * 2 + ' m';
+  }
+  // an enemy flies behind the wind chip or the Furia bar (storm cloud, airship): those two turn thin until it is out again
+  function seeThrough(s, st) {
+    var c = hud.c, host = q1('.hud-center'), list = (s.enemies && s.enemies.list) || [], on = false, v = null, i, e, k, o, els, b; if (!host) return;
+    if (list.length && !st.crashed && !st.finished) try { v = RB.render.getView(); } catch (x) { v = null; }
+    if (v && v.ppm) {
+      k = v.ppm / (v.dpr || 1);
+      for (i = 0; i < list.length && !on; i++) {
+        e = list[i]; if (!e || e.dead || e.gone || typeof e.x !== 'number' || typeof e.y !== 'number') continue;
+        var hw = num(e.hw) || 1, l = (e.x - hw - v.x0) * k, r = (e.x + hw - v.x0) * k, t = (v.y1 - e.y - Math.max(num(e.y1), 1.4)) * k, u = (v.y1 - e.y + 1) * k;
+        if (t > 170 || u < 0) continue;
+        if (!els) { o = ui.scr.getBoundingClientRect(); els = [hud.wind, hud.furyMeter].filter(Boolean).map(function (n) { return n.getBoundingClientRect(); }); }
+        els.forEach(function (n) { b = n.width && r > n.left - o.left - 6 && l < n.right - o.left + 6 && u > n.top - o.top - 6 && t < n.bottom - o.top + 6; if (b) on = true; });
+      }
+    }
+    if (on) c.seeT = ui.clock + 0.4; on = ui.clock < (c.seeT || 0);                 // no flicker at the edge
+    if (on !== !!c.see) { c.see = on; host.classList.toggle('see', on); }
   }
   function updatePlaySlow(s, st) {
     var c = hud.c, i;
@@ -2867,6 +3274,7 @@
       var kind = (wx <= -1 ? 'head' : (wx >= 1 ? 'tail' : (wy > 0.5 ? 'up' : 'calm'))) + (mag >= 9 ? ' gust' : '');
       if (kind !== c.wK) { c.wK = kind; hud.wind.className = 'wind on ' + kind; }
     }
+    seeThrough(s, st);
     // enemies outside the picture
     var mgr = s.enemies, list = mgr && mgr.list;
     var lD = 1e9, rD = 1e9, lB = false, rB = false;
@@ -2961,6 +3369,20 @@
       }
     });
   }
+  // The dodge has no button: while a boss's "Schiva!" prompt runs, a tap anywhere on the picture dodges (keyboard: Q / K).
+  function dodgeTap(target) {
+    var s = RB.game && RB.game.session;
+    if (ui.screen !== 'play' || !s || s.paused || s.quiz || s.over || !s.enemies || !s.enemies.dodgeCue) return false;
+    if (target && target.closest && target.closest('[data-ctl], [data-act], button, a, input')) return false;
+    release('dodge', 'tap');
+    press('dodge', 'tap');
+    setTimeout(function () { release('dodge', 'tap'); }, 130);   // long enough for one frame, however short the tap was
+    return true;
+  }
+  RB.uiDodgeTap = dodgeTap;
+  if (HAS_DOM && document.addEventListener) {
+    document.addEventListener(root.PointerEvent ? 'pointerdown' : 'touchstart', function (e) { dodgeTap(e.target); }, true);
+  }
   function bindControls(scope) {
     ctlEls = {};
     held = { gas: {}, brake: {}, boost: {}, fire: {}, dodge: {}, fury: {} };
@@ -3044,7 +3466,7 @@
     var el = q1('.sahur-warn');
     if (!el) { el = document.createElement('div'); el.className = 'sahur-warn'; ui.scr.appendChild(el); }
     var t = P('arriva Tung Tung Sahur!', 'Tung Tung Sahur kommt!', '¡llega Tung Tung Sahur!');
-    el.innerHTML = '<span class="sw-drum">🥁</span><div><small>TUNG TUNG TUNG…</small><b>' + esc(t.main) + '</b>' + de(t.help) + '</div><span class="sw-drum r">🥁</span>';
+    el.innerHTML = '<span class="sw-drum">' + ico('drum') + '</span><div><small>TUNG TUNG TUNG…</small><b>' + esc(t.main) + '</b>' + de(t.help) + '</div><span class="sw-drum r">' + ico('drum') + '</span>';
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     buzz([30, 50, 30, 50, 30]);
     cancelTag('sahurwarn');
@@ -3087,7 +3509,7 @@
       '<div class="pu-row">' + ico('gear') + '<div>' + L('Rottami', 'Schrott', 'Chatarra') + '<b class="pu-num">' + scrapSpan(before) + ' → ' + scrapSpan(afterS) + '</b></div></div>';
     var ups = (rep.upgrades || []).filter(function (u) { return u && num(u.from) > num(u.to); });
     h += '<div class="pu-row">' + ico('up') + '<div>' + L('Potenziamenti −' + (rep.upgradesDown || 3) + ' livelli', 'Aufrüstungen −' + (rep.upgradesDown || 3) + ' Stufen', 'Mejoras −' + (rep.upgradesDown || 3) + ' niveles') +
-      (ups.length ? '<ul class="pu-list">' + ups.map(function (u) { return '<li>' + esc(partLabel(u.id).main) + ' <b>Lv ' + Math.round(num(u.from)) + ' → ' + Math.round(num(u.to)) + '</b></li>'; }).join('') + '</ul>' : '') + '</div></div>';
+      (ups.length ? '<ul class="pu-list">' + ups.map(function (u) { return '<li>' + esc(partLabel(u.id).main) + ' <b>' + PL('Lv', 'Lv', 'Nv') + ' ' + Math.round(num(u.from)) + ' → ' + Math.round(num(u.to)) + '</b></li>'; }).join('') + '</ul>' : '') + '</div></div>';
     var conf = rep.confiscated || [];
     var top = conf.filter(function (c) { return c && c.why !== 'world2'; }), w2 = conf.filter(function (c) { return c && c.why === 'world2'; });
     if (top.length) h += '<div class="pu-row">' + ico('lock') + '<div>' + L('Pezzi confiscati', 'Beschlagnahmte Teile', 'Piezas confiscadas') +
@@ -3119,16 +3541,16 @@
     if (!hud || !hud.banner) return;
     releaseAll();
     hideQuiz();
-    hud.banner.innerHTML = '<b>TRAGUARDO!</b>' + de('Ziel!', 'always');
+    hud.banner.innerHTML = pairHTML({ it: 'TRAGUARDO!', de: learn() === 'de' ? 'ZIEL!' : 'Ziel!', es: '¡META!' }, 'b', 'always');
     hud.banner.className = 'banner show finish';
   }
   // --- v2 bus reactions: tricks, bosses, stew, robbery
   function onTrick(e) {
     if (!hud || !e) return;
-    var name = e.name || {}, it = txt(name, 'it') || String(e.id || ''), mult = num(e.mult, 1), pts = Math.round(num(e.points));
+    var name = e.name || {}, np = typeof name === 'string' ? { main: name, help: '' } : P(name), it = np.main || String(e.id || ''), mult = num(e.mult, 1), pts = Math.round(num(e.points));
     var big = !!e.big || pts >= 400 || mult >= 3;
     pop('trick' + (big ? ' big' : '') + ' m' + clamp(Math.floor(mult), 1, 5),
-      '<b class="tp-name">' + esc(it) + '</b>' + deHud(txt(name, 'de'), 'tp-de') +
+      '<b class="tp-name">' + esc(it) + '</b>' + deHud(np.help, 'tp-de') +
       '<span class="tp-line">' + (pts ? '<span class="tp-pts">+' + pts + '</span>' : '') + (mult > 1 ? '<em class="tp-mult">×' + esc(Math.round(mult * 10) / 10) + '</em>' : '') + '</span>',
       big ? 1.9 : 1.4);
     var s = RB.game && RB.game.session;
@@ -3157,11 +3579,11 @@
     if (!e) return;
     var lb = e.label || {}, pr = P(lb);
     memePop('six7-pop',
-      '<div class="s7-row"><span class="s7-hand l">🤲</span><span class="s7-n s7-6">6</span><span class="s7-n s7-7">7</span><span class="s7-hand r">🤲</span></div>' +
+      '<div class="s7-row"><span class="s7-hand l">' + ico('hand') + '</span><span class="s7-n s7-6">6</span><span class="s7-n s7-7">7</span><span class="s7-hand r">' + ico('hand') + '</span></div>' +
       '<b class="s7-title">SIX SEVEN!</b>' +
       '<span class="s7-what">' + esc(pr.main) + '</span>' + (pr.help ? deHud(pr.help, 's7-de') : '') +
-      (e.scrap > 0 ? '<em class="s7-bonus">+' + e.scrap + ' ' + ico('gear') + '</em>' : '<em class="s7-bonus capped">max 3 / giro</em>') +
-      '<small class="s7-count">67 trovati: ' + num(e.kinds) + '/' + num(e.total) + '</small>', 2.6);
+      (e.scrap > 0 ? '<em class="s7-bonus">+' + e.scrap + ' ' + ico('gear') + '</em>' : '<em class="s7-bonus capped">max 3 / ' + esc(PL('giro', 'Fahrt', 'carrera')) + '</em>') +
+      '<small class="s7-count">' + esc(PL('67 trovati: ', '67 gefunden: ', '67 encontrados: ')) + num(e.kinds) + '/' + num(e.total) + '</small>', 2.6);
     buzz(30);
   }
   function onHype() {
@@ -3178,21 +3600,21 @@
     hud.evCombo = null;
     var pts = Math.round(num(e && e.points)), scr = Math.round(num(e && e.scrap));
     if (pts <= 0 && scr <= 0) return;
-    pop('bank', '<b class="tp-name">Combo!</b>' + deHud('Combo gesichert') +
-      '<span class="tp-line"><span class="tp-pts">' + pts + ' punti</span>' + (scr > 0 ? '<em class="tp-scrap">+' + scr + ' ' + ico('gear') + '</em>' : '') + '</span>', 1.7);
+    pop('bank', '<b class="tp-name">' + esc(PL('Combo!', 'Combo gesichert!', '¡Combo!')) + '</b>' + deHud(helpTxt('Combo!', 'Combo gesichert')) +
+      '<span class="tp-line"><span class="tp-pts">' + pts + ' ' + esc(PL('punti', 'Punkte', 'puntos')) + '</span>' + (scr > 0 ? '<em class="tp-scrap">+' + scr + ' ' + ico('gear') + '</em>' : '') + '</span>', 1.7);
   }
   function onComboLost() {
     if (!hud) return;
     var had = hud.c.cbOn || !!hud.evCombo;
     hud.evCombo = null;
     if (!had) return;
-    pop('lost', '<b class="tp-name">Combo persa!</b>' + deHud('Combo verloren!'), 1.2);
+    pop('lost', '<b class="tp-name">' + esc(PL('Combo persa!', 'Combo verloren!', '¡Combo perdido!')) + '</b>' + deHud(helpTxt('Combo persa!', 'Combo verloren!')), 1.2);
   }
   function onStewEaten(e) {
     if (!hud) return;
     hud.slowAt = 0;
-    pop('heal', '<b class="tp-name">Gnam! Che buono!</b>' + deHud('Mmh, lecker!') +
-      '<span class="tp-line"><span class="tp-pts">' + ico('pot') + ' Stuffat di Nonna</span></span>', 1.6);
+    pop('heal', '<b class="tp-name">' + esc(PL('Gnam! Che buono!', 'Mmh, lecker!', '¡Ñam! ¡Qué rico!')) + '</b>' + deHud(helpTxt('Gnam! Che buono!', 'Mmh, lecker!')) +
+      '<span class="tp-line"><span class="tp-pts">' + ico('pot') + ' ' + esc(PL('Stuffat di Nonna', 'Nonnas Eintopf', 'Guiso de Nonna')) + '</span></span>', 1.6);
     if (hud.hp) { hud.hp.classList.remove('heal'); void hud.hp.offsetWidth; hud.hp.classList.add('heal'); }
     buzz(15);
   }
@@ -3204,8 +3626,8 @@
     var taunt = (e && e.taunt) || bi.taunt;
     if (typeof taunt === 'string') taunt = { it: taunt, de: '' };
     hud.bossCard.innerHTML = '<div class="bc-plate' + (bi.big ? ' big' : '') + '"><div class="hazard thin"></div>' +
-      '<small class="bc-kicker">' + ico('crest') + (bi.big ? ' BOSS' : ' MINI-BOSS') + '</small>' +
-      '<b class="bc-name">' + esc(txt(bi.name, 'it')) + '</b>' + (bi.title ? '<span class="bc-title">' + esc(bi.title.it) + '</span>' : '') + deHud(txt(bi.name, 'de') + (bi.title && bi.title.de ? ' · ' + bi.title.de : ''), 'bc-de') +
+      '<small class="bc-kicker">' + ico('crest') + ' ' + bossWord(bi.big) + '</small>' +
+      '<b class="bc-name">' + esc(PL(bi.name)) + '</b>' + (bi.title ? '<span class="bc-title">' + esc(PL(bi.title)) + '</span>' : '') + deHud(bossHelp(bi), 'bc-de') +
       '<div class="bc-taunt">' + (taunt && taunt.it ? '<i>«' + esc(P(taunt).main) + '»</i>' + deHud(P(taunt).help) : '') + '</div>' +
       '<div class="hazard thin low"></div></div>';
     hud.bossCard.className = 'boss-card';
@@ -3234,12 +3656,12 @@
     if (typeof ph !== 'number' || !isFinite(ph)) return;
     var n = Math.floor(ph) + (hud.c.bossPh0 || ph === 0 ? 1 : 0);
     if (n <= 1) return;
-    pop('phase', '<b class="tp-name">Fase ' + n + '!</b>' + deHud('Phase ' + n + ' – Wortduell!'), 1.5);
+    pop('phase', '<b class="tp-name">' + esc(PL('Fase ' + n + '!', 'Phase ' + n + '!', '¡Fase ' + n + '!')) + '</b>' + deHud(helpTxt('Fase ' + n + ': duello di parole!', 'Phase ' + n + ' – Wortduell!')), 1.5);
   }
   function onBossDefeated(e) {
     if (!hud || !hud.banner) return;
     var boss = (e && e.boss) || {}, bi = bossInfo(boss.type, boss), scr = Math.round(num(e && e.scrap));
-    hud.banner.innerHTML = '<b>BOSS SCONFITTO!</b><span class="bn-sub">' + esc(txt(bi.name, 'it')) + (scr > 0 ? ' · +' + scr + ' ' + ico('gear') : '') + '</span>' + deHud('Boss besiegt!');
+    hud.banner.innerHTML = '<b>' + PL('BOSS SCONFITTO!', 'BOSS BESIEGT!', '¡JEFE VENCIDO!') + '</b><span class="bn-sub">' + esc(PL(bi.name)) + (scr > 0 ? ' · +' + scr + ' ' + ico('gear') : '') + '</span>' + deHud(helpTxt('Boss sconfitto!', 'Boss besiegt!'));
     hud.banner.className = 'banner show bossdown';
     cancelTag('banner');
     var bn = hud.banner;
@@ -3256,14 +3678,14 @@
     qz.duel = true;
     qz.el.classList.add('duel');
     var tag = q1('.qtag', qz.el);
-    if (tag) tag.textContent = 'DUELLO DI PAROLE';
+    if (tag) tag.textContent = PL('DUELLO DI PAROLE', 'WORTDUELL', 'DUELO DE PALABRAS');
   }
   function cookedToast(n, ph) {
     n = Math.max(1, Math.floor(num(n, 1)));
     if (ph && ph.it) { toast(ph.it, (ph.de ? ph.de + ' ' : '') + '(' + inv().stew + '/' + stewMax() + ')', { kind: 'stew', speak: ph.it, es: ph.es ? ph.es + ' (' + inv().stew + '/' + stewMax() + ')' : null, duration: 5 }); return; }
     toast(n > 1 ? 'Nonna ha cucinato ' + n + ' porzioni di stuffat di jackfruit!' : 'Nonna ha cucinato lo stuffat di jackfruit!',
       'Nonna hat ' + (n > 1 ? n + ' Portionen Jackfruit-Eintopf' : 'ihren Jackfruit-Eintopf') + ' gekocht – vegan, ganz ohne Kaninchen! (' + inv().stew + '/' + stewMax() + ')',
-      { kind: 'stew', speak: false, duration: 5 });
+      { kind: 'stew', speak: false, duration: 5, es: n > 1 ? '¡Nonna ha cocinado ' + n + ' raciones de guiso de jackfruit!' : '¡Nonna ha cocinado su guiso de jackfruit!' });
   }
   function onCooked(e) {
     var n = Math.max(1, Math.floor(num(e && (e.count || e.n || e.stews), 1)));
@@ -3284,24 +3706,25 @@
     releaseAll(); hideQuiz(); clearToasts();
     var lost = Math.max(0, Math.round(num(d.lost))), stewLost = d.stewLost === true ? 1 : Math.max(0, Math.round(num(d.stewLost)));
     var nothing = lost <= 0 && stewLost <= 0, fled = !!d.fled;
-    var rph = (d.phrase && d.phrase.it) ? d.phrase : { it: "Non importa, tesoro. L'importante è che stai bene!", de: 'Macht nichts, Schatz. Hauptsache, dir geht es gut!' };
+    var rph = (d.phrase && d.phrase.it) ? d.phrase : { it: "Non importa, tesoro. L'importante è che stai bene!", de: 'Macht nichts, Schatz. Hauptsache, dir geht es gut!', es: 'No importa, cariño. ¡Lo importante es que estás bien!' };
     openOverlay('robbed',
       '<div class="ov-card plate accent scroll crash-card robbed-card">' +
         '<div class="hazard thin"></div>' +
         '<div class="rob-crest">' + ico('skull') + '</div>' +
-        '<h2 class="crash-title">DERUBATO!</h2>' +
-        '<div class="crash-why">' + (nothing ? 'I Corsari ti hanno fermato, ma non avevi niente da rubare!' : (fled ? 'Sei scappato, ma i Corsari ti hanno preso lo stesso!' : 'I Corsari della Ruggine ti hanno derubato!')) +
-          de(nothing ? 'Die Korsaren haben dich gestoppt, aber bei dir gab es nichts zu holen!' : (fled ? 'Du bist abgehauen, aber die Korsaren haben dich trotzdem erwischt!' : 'Die Rost-Korsaren haben dich ausgeraubt!')) + '</div>' +
+        '<h2 class="crash-title">' + PL('DERUBATO!', 'AUSGERAUBT!', '¡TE HAN ROBADO!') + '</h2>' +
+        '<div class="crash-why">' + lab(nothing ? { it: 'I Corsari ti hanno fermato, ma non avevi niente da rubare!', de: 'Die Korsaren haben dich gestoppt, aber bei dir gab es nichts zu holen!', es: '¡Los Corsarios te han parado, pero no tenías nada que robar!' }
+          : (fled ? { it: 'Sei scappato, ma i Corsari ti hanno preso lo stesso!', de: 'Du bist abgehauen, aber die Korsaren haben dich trotzdem erwischt!', es: '¡Has huido, pero los Corsarios te han pillado igual!' }
+            : { it: 'I Corsari della Ruggine ti hanno derubato!', de: 'Die Rost-Korsaren haben dich ausgeraubt!', es: '¡Los Corsarios del Óxido te han robado!' })) + '</div>' +
         (nothing ? '' : '<div class="rob-loss">' +
-          (lost > 0 ? '<span class="rl-item">−' + lost + ' ' + ico('gear') + '<small>rottami' + de('Schrott') + '</small></span>' : '') +
-          (stewLost > 0 ? '<span class="rl-item">−' + stewLost + ' ' + ico('pot') + '<small>stuffat' + de('Nonnas Jackfruit-Eintopf') + '</small></span>' : '') +
-          '<span class="rl-item keep">' + scrapNow() + ' ' + ico('gear') + '<small>ti restano' + de('bleiben dir') + '</small></span></div>') +
+          (lost > 0 ? '<span class="rl-item">−' + lost + ' ' + ico('gear') + '<small>' + lab('rottami', 'Schrott', 'chatarra') + '</small></span>' : '') +
+          (stewLost > 0 ? '<span class="rl-item">−' + stewLost + ' ' + ico('pot') + '<small>' + lab('stuffat', learn() === 'de' ? 'Eintopf' : 'Nonnas Jackfruit-Eintopf', 'guiso') + '</small></span>' : '') +
+          '<span class="rl-item keep">' + scrapNow() + ' ' + ico('gear') + '<small>' + lab('ti restano', 'bleiben dir', 'te quedan') + '</small></span></div>') +
         '<div class="radio-bubble"><span class="rb-ico">' + ico('radio') + '</span><div><small>Radio</small><b>«' + esc(P(rph).main) + '»</b>' + de(P(rph).help) + '</div>' + sayPair(rph) + '</div>' +
-        '<div class="crash-tip">' + ico('wrench') + '<span>L\'officina resta chiusa finché non arrivi da Ġużè. Non fermarti e usa il boost!' +
-          de('Die Werkstatt bleibt zu, bis du bei Ġużè ankommst. Nicht anhalten und den Boost nutzen!') + '</span></div>' +
+        '<div class="crash-tip">' + ico('wrench') + '<span>' + lab('L\'officina resta chiusa finché non arrivi da Ġużè. Non fermarti e usa il boost!',
+          'Die Werkstatt bleibt zu, bis du bei Ġużè ankommst. Nicht anhalten und den Boost nutzen!', 'El taller sigue cerrado hasta que llegues con Ġużè. ¡No te pares y usa el boost!') + '</span></div>' +
         '<div class="ov-btns">' +
-          (hasTrips() ? '<button class="btn btn-big btn-fire" data-act="trip-again">' + ico('retry') + ' Riprova il viaggio' + de('Fahrt nochmal wagen') + '</button>' : '') +
-          '<button class="btn btn-metal" data-act="rob-map">' + ico('map') + ' Mappa' + de('Karte') + '</button>' +
+          (hasTrips() ? '<button class="btn btn-big btn-fire" data-act="trip-again">' + ico('retry') + ' ' + lab('Riprova il viaggio', 'Fahrt nochmal wagen', 'Repetir el viaje') + '</button>' : '') +
+          '<button class="btn btn-metal" data-act="rob-map">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
         '</div>' +
       '</div>');
   }
@@ -3330,30 +3753,30 @@
     openOverlay('pause',
       '<div class="ov-card plate accent scroll">' +
         '<div class="hazard thin"></div>' +
-        '<h2 class="h-stencil big">PAUSA</h2>' + de('Pause') +
-        '<div class="ov-sub">' + esc(trip ? txt(officinaInfo().name, 'it') : levelName(def)) + ' · ' + ico('clock') + esc(fmtTime(s.time)) + ' · ' + ico('gear') + (s.scrap || 0) + ' · ' + ico('cube') + (s.crates ? s.crates.length : 0) +
+        '<h2 class="h-stencil big">' + PL('PAUSA', 'PAUSE', 'PAUSA') + '</h2>' + de(PH('Pausa', 'Pause', 'Pausa')) +
+        '<div class="ov-sub">' + esc(trip ? PL(officinaInfo().name) : levelName(def)) + ' · ' + ico('clock') + esc(fmtTime(s.time)) + ' · ' + ico('gear') + (s.scrap || 0) + ' · ' + ico('cube') + (s.crates ? s.crates.length : 0) +
           (tp > 0 ? ' · ' + ico('up') + tp : '') + (kills > 0 ? ' · ' + ico('skull') + kills : '') + '</div>' +
         '<div class="ov-btns">' +
-          '<button class="btn btn-big btn-cyan" data-act="resume">' + ico('play') + ' Riprendi' + de('Weiter') + '</button>' +
-          '<button class="btn" data-act="retry">' + ico('retry') + ' Ricomincia' + de('Neustart') + '</button>' +
-          '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' Mappa' + de('Karte') + '</button>' +
+          '<button class="btn btn-big btn-cyan" data-act="resume">' + ico('play') + ' ' + lab('Riprendi', 'Weiter', 'Continuar') + '</button>' +
+          '<button class="btn" data-act="retry">' + ico('retry') + ' ' + lab('Ricomincia', 'Neustart', 'Reiniciar') + '</button>' +
+          '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
         '</div>' +
-        '<div class="pause-togs">' + tog('sound', 'speaker', 'Suoni') + tog('music', 'music', 'Musica') + tog('tts', 'voice', 'Voce') + tog('hype', 'flame', 'Clip TIKI') +
-          '<button class="tog-pill help" data-act="tricks-help">' + ico('up') + 'Acrobazie</button></div>' +
+        '<div class="pause-togs">' + tog('sound', 'speaker', PL('Suoni', 'Töne', 'Sonidos')) + tog('music', 'music', PL('Musica', 'Musik', 'Música')) + tog('tts', 'voice', PL('Voce', 'Stimme', 'Voz')) + tog('hype', 'flame', 'Clip TIKI') +
+          '<button class="tog-pill help" data-act="tricks-help">' + ico('up') + esc(PL('Acrobazie', 'Tricks', 'Acrobacias')) + '</button></div>' +
       '</div>');
   }
   var CRASH = {
-    head: { t: 'CRASH!', it: 'Hai sbattuto la testa!', de: 'Du bist mit dem Kopf aufgeschlagen!', tip: 'In aria: Gas = salto all\'indietro, Freno = salto in avanti. Atterra sulle ruote!', tipDe: 'In der Luft: Gas = Rückwärtssalto, Bremse = Vorwärtssalto. Lande auf den Rädern!' },
-    water: { t: 'SPLASH!', it: 'Sei finito in mare!', de: 'Du bist im Meer gelandet!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.' },
-    fall: { t: 'GIÙ!', it: 'Sei precipitato nel vuoto!', de: 'Du bist in die Tiefe gestürzt!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.' },
-    hp: { t: 'BOOM!', it: 'La bici è esplosa in mille pezzi!', de: 'Dein Rad ist in tausend Teile zerflogen!', tip: 'Mangia lo stuffat di jackfruit di Nonna quando l\'integrità è bassa. Una corazza ti protegge.', tipDe: 'Iss Nonnas Jackfruit-Eintopf, wenn die Stabilität niedrig ist. Eine Panzerung schützt dich.' },
-    quiz: { t: 'SBAGLIATO!', it: 'Una risposta sbagliata ti è costata la bici!', de: 'Eine falsche Antwort hat dich das Rad gekostet!', tip: 'Prima di partire: «Ripassa» le parole della tappa nel briefing.', tipDe: 'Vor dem Start: Wiederhole im Briefing die Wörter der Etappe.' },
-    storm: { t: 'TEMPESTA!', it: 'La tempesta di sabbia ti ha preso!', de: 'Der Sandsturm hat dich erwischt!', tip: 'Non fermarti mai! Un motore più forte aiuta.', tipDe: 'Nie anhalten! Ein stärkerer Motor hilft.' },
-    raiders: { t: 'PRESO!', it: 'I Corsari della Ruggine ti hanno preso!', de: 'Die Rost-Korsaren haben dich geschnappt!', tip: 'Non fermarti mai! Usa il boost.', tipDe: 'Nie anhalten! Nutze den Boost.' },
-    stuck: { t: 'BLOCCATO!', it: 'Sei rimasto bloccato!', de: 'Du steckst fest!', tip: 'Tieni premuto Freno per andare indietro.', tipDe: 'Halte die Bremse, um zurückzufahren.' },
-    battery: { t: 'BATTERIA SCARICA', it: 'La batteria è scarica!', de: 'Der Akku ist leer!', tip: 'Raccogli le batterie o compra una batteria più grande.', tipDe: 'Sammle Akkus ein oder kauf einen größeren.' },
-    petrol: { t: 'SENZA BENZINA', it: 'Hai finito la benzina!', de: 'Dir ist das Benzin ausgegangen!', tip: 'Raccogli le taniche o compra un serbatoio più grande.', tipDe: 'Sammle Kanister oder kauf einen größeren Tank.' },
-    hybrid: { t: 'SENZA ENERGIA', it: "Hai finito l'energia!", de: 'Dir ist die Energie ausgegangen!', tip: 'Raccogli le ricariche lungo la strada.', tipDe: 'Sammle unterwegs Nachschub ein.' }
+    head: { t: { it: 'CRASH!', de: 'CRASH!', es: '¡CRASH!' }, it: 'Hai sbattuto la testa!', de: 'Du bist mit dem Kopf aufgeschlagen!', es: '¡Te has golpeado la cabeza!', tip: 'In aria: Gas = salto all\'indietro, Freno = salto in avanti. Atterra sulle ruote!', tipDe: 'In der Luft: Gas = Rückwärtssalto, Bremse = Vorwärtssalto. Lande auf den Rädern!', tipEs: 'En el aire: Gas = mortal hacia atrás, Freno = mortal hacia delante. ¡Aterriza sobre las ruedas!' },
+    water: { t: { it: 'SPLASH!', de: 'PLATSCH!', es: '¡SPLASH!' }, it: 'Sei finito in mare!', de: 'Du bist im Meer gelandet!', es: '¡Has caído al mar!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.', tipEs: 'Coge más velocidad antes de los saltos.' },
+    fall: { t: { it: 'GIÙ!', de: 'ABGESTÜRZT!', es: '¡AL VACÍO!' }, it: 'Sei precipitato nel vuoto!', de: 'Du bist in die Tiefe gestürzt!', es: '¡Has caído al vacío!', tip: 'Prendi più velocità prima dei salti.', tipDe: 'Nimm vor Sprüngen mehr Schwung.', tipEs: 'Coge más velocidad antes de los saltos.' },
+    hp: { t: { it: 'BOOM!', de: 'BUMM!', es: '¡BUM!' }, it: 'La bici è esplosa in mille pezzi!', de: 'Dein Rad ist in tausend Teile zerflogen!', es: '¡La bici ha explotado en mil pedazos!', tip: 'Mangia lo stuffat di jackfruit di Nonna quando l\'integrità è bassa. Una corazza ti protegge.', tipDe: 'Iss Nonnas Jackfruit-Eintopf, wenn die Stabilität niedrig ist. Eine Panzerung schützt dich.', tipEs: 'Come el guiso de jackfruit de Nonna cuando la integridad sea baja. Un blindaje te protege.' },
+    quiz: { t: { it: 'SBAGLIATO!', de: 'FALSCH!', es: '¡INCORRECTO!' }, it: 'Una risposta sbagliata ti è costata la bici!', de: 'Eine falsche Antwort hat dich das Rad gekostet!', es: '¡Una respuesta errónea te ha costado la bici!', tip: 'Prima di partire: «Ripassa» le parole della tappa nel briefing.', tipDe: 'Vor dem Start: Wiederhole im Briefing die Wörter der Etappe.', tipEs: 'Antes de salir: «Repasa» las palabras de la etapa en el briefing.' },
+    storm: { t: { it: 'TEMPESTA!', de: 'SANDSTURM!', es: '¡TORMENTA!' }, it: 'La tempesta di sabbia ti ha preso!', de: 'Der Sandsturm hat dich erwischt!', es: '¡La tormenta de arena te ha alcanzado!', tip: 'Non fermarti mai! Un motore più forte aiuta.', tipDe: 'Nie anhalten! Ein stärkerer Motor hilft.', tipEs: '¡No te pares nunca! Un motor más fuerte ayuda.' },
+    raiders: { t: { it: 'PRESO!', de: 'GESCHNAPPT!', es: '¡ATRAPADO!' }, it: 'I Corsari della Ruggine ti hanno preso!', de: 'Die Rost-Korsaren haben dich geschnappt!', es: '¡Los Corsarios del Óxido te han atrapado!', tip: 'Non fermarti mai! Usa il boost.', tipDe: 'Nie anhalten! Nutze den Boost.', tipEs: '¡No te pares nunca! Usa el boost.' },
+    stuck: { t: { it: 'BLOCCATO!', de: 'STECKT FEST!', es: '¡ATASCADO!' }, it: 'Sei rimasto bloccato!', de: 'Du steckst fest!', es: '¡Te has quedado atascado!', tip: 'Tieni premuto Freno per andare indietro.', tipDe: 'Halte die Bremse, um zurückzufahren.', tipEs: 'Mantén pulsado Freno para ir hacia atrás.' },
+    battery: { t: { it: 'BATTERIA SCARICA', de: 'AKKU LEER', es: 'BATERÍA AGOTADA' }, it: 'La batteria è scarica!', de: 'Der Akku ist leer!', es: '¡La batería está agotada!', tip: 'Raccogli le batterie o compra una batteria più grande.', tipDe: 'Sammle Akkus ein oder kauf einen größeren.', tipEs: 'Recoge baterías o compra una más grande.' },
+    petrol: { t: { it: 'SENZA BENZINA', de: 'KEIN BENZIN', es: 'SIN GASOLINA' }, it: 'Hai finito la benzina!', de: 'Dir ist das Benzin ausgegangen!', es: '¡Te has quedado sin gasolina!', tip: 'Raccogli le taniche o compra un serbatoio più grande.', tipDe: 'Sammle Kanister oder kauf einen größeren Tank.', tipEs: 'Recoge bidones o compra un depósito más grande.' },
+    hybrid: { t: { it: 'SENZA ENERGIA', de: 'KEINE ENERGIE', es: 'SIN ENERGÍA' }, it: "Hai finito l'energia!", de: 'Dir ist die Energie ausgegangen!', es: '¡Te has quedado sin energía!', tip: 'Raccogli le ricariche lungo la strada.', tipDe: 'Sammle unterwegs Nachschub ein.', tipEs: 'Recoge recargas por el camino.' }
   };
   function crashInfo(reason) {
     var s = RB.game && RB.game.session;
@@ -3369,23 +3792,26 @@
   // One question card renderer for the ride quiz gate, boss duels, lesson practice and drills.
   // Kinds: choice (vocab_*, listen, spell, article, truefalse, grammar), order (tap tiles), pairs.
   var KIND = {
-    vocab_it_de: { it: 'Traduci', de: 'Übersetze', tag: 'IT → DE' },
-    vocab_de_it: { it: 'Traduci', de: 'Übersetze', tag: 'DE → IT' },
-    vocab_es_de: { it: 'Traduci', de: 'Übersetze', tag: 'ES → DE' },
-    vocab_de_es: { it: 'Traduci', de: 'Übersetze', tag: 'DE → ES' },
-    grammar: { it: 'Grammatica', de: 'Grammatik', tag: '' },
-    listen: { it: 'Ascolta', de: 'Hör zu', tag: '🎧' },
-    spell: { it: 'Dettato', de: 'Diktat', tag: '🎧 Aa' },
-    article: { it: 'Articolo', de: 'Artikel', tag: 'der/die/das · il/la · el/la' },
-    truefalse: { it: 'Vero o falso?', de: 'Richtig oder falsch?', tag: '' },
-    pairs: { it: 'Coppie', de: 'Paare', tag: '4 × 2' },
-    order: { it: 'Ordina la frase', de: 'Satzbau', tag: '' }
+    vocab_it_de: { it: 'Traduci', de: 'Übersetze', es: 'Traduce', tag: 'IT → DE' },
+    vocab_de_it: { it: 'Traduci', de: 'Übersetze', es: 'Traduce', tag: 'DE → IT' },
+    vocab_es_de: { it: 'Traduci', de: 'Übersetze', es: 'Traduce', tag: 'ES → DE' },
+    vocab_de_es: { it: 'Traduci', de: 'Übersetze', es: 'Traduce', tag: 'DE → ES' },
+    grammar: { it: 'Grammatica', de: 'Grammatik', es: 'Gramática', tag: '' },
+    listen: { it: 'Ascolta', de: 'Hör zu', es: 'Escucha', tag: '🎧' },
+    spell: { it: 'Dettato', de: 'Diktat', es: 'Dictado', tag: '🎧 Aa' },
+    article: { it: 'Articolo', de: 'Artikel', es: 'Artículo', tag: 'der/die/das · il/la · el/la' },
+    truefalse: { it: 'Vero o falso?', de: 'Richtig oder falsch?', es: '¿Verdadero o falso?', tag: '' },
+    pairs: { it: 'Coppie', de: 'Paare', es: 'Parejas', tag: '4 × 2' },
+    order: { it: 'Ordina la frase', de: 'Satzbau', es: 'Ordena la frase', tag: '' }
   };
   var KIND_LIMIT = { listen: 11, spell: 11, pairs: 15, order: 15, article: 7, truefalse: 7 };
   function quizLimit(q) { return KIND_LIMIT[q && q.kind] || 8; }
   function isListen(q) { return !!q && (q.kind === 'listen' || q.kind === 'spell') && !!q.speak; }
+  // meanings without semicolons and brackets (lesson.js has the rule); only for words, never for grammar
+  function shortM(q, s) { return RB.lesson && RB.lesson.isVocab && RB.lesson.isVocab(q) ? RB.lesson.short(s) : s; }
+  function optTexts(q) { var o = q.opts || []; return RB.lesson && RB.lesson.isVocab && RB.lesson.isVocab(q) ? RB.lesson.labels(o) : o; }
   function promptHTML(q) {
-    return esc(q.prompt || '').replace(/_{2,}/g, '<span class="blank">___</span>');
+    return esc(shortM(q, q.prompt || '')).replace(/_{2,}/g, '<span class="blank">___</span>');
   }
   function solvedText(q) {
     if (!q) return null;
@@ -3396,22 +3822,22 @@
     return q.speak || null;
   }
   function kindLabel(q) {
-    var k = KIND[q.kind] || { it: 'Domanda', de: 'Frage', tag: '' };
-    var it = k.it;
-    if (/^vocab_/.test(q.kind) && q.dir === 'prod') it = 'Come si dice?';
-    return esc(it) + (k.tag ? ' · ' + esc(k.tag) : '');
+    var k = KIND[q.kind] || { it: 'Domanda', de: 'Frage', es: 'Pregunta', tag: '' };
+    var it = PL(k);
+    if (/^vocab_/.test(q.kind) && q.dir === 'prod') it = PL('Come si dice?', 'Wie sagt man das?', '¿Cómo se dice?');
+    return esc(it) + (k.tag ? ' · ' + emo(esc(k.tag)) : '');
   }
   function questionCard(q, mode) {
     var act = mode === 'lesson' ? 'les-ans' : (mode === 'fv' ? 'fv-ans' : 'qans');
     var lang = q.speakLang || 'it';
     var listen = isListen(q);
-    var head = '<div class="qhead"><span class="qtag">' + (mode === 'lesson' ? 'ESERCIZIO' : (mode === 'fv' ? esc(PL('FRUTTIVENDOLO', 'OBSTHÄNDLER', 'FRUTERÍA')) : 'PORTA DELLA PAROLA')) + '</span><span class="qkind">' + kindLabel(q) + '</span>' +
+    var head = '<div class="qhead"><span class="qtag">' + (mode === 'lesson' ? PL('ESERCIZIO', 'ÜBUNG', 'EJERCICIO') : (mode === 'fv' ? esc(PL('FRUTTIVENDOLO', 'OBSTHÄNDLER', 'FRUTERÍA')) : PL('PORTA DELLA PAROLA', 'WORT-TOR', 'PUERTA DE LA PALABRA'))) + '</span><span class="qkind">' + kindLabel(q) + '</span>' +
       (!listen && q.speak ? sayBtn(q.speak, '', lang) : '') + '</div>';
     var prompt;
     if (listen) {
       prompt = '<div class="q-listen">' +
-        '<button class="say big qplay" data-act="qplay" data-quiet="1" data-rate="0.8" aria-label="Ascolta ancora">🔊</button>' +
-        '<button class="btn btn-metal qslow" data-act="qplay" data-quiet="1" data-rate="0.55">🐢 lento<span class="de always">langsam</span></button>' +
+        '<button class="say big qplay" data-act="qplay" data-quiet="1" data-rate="0.8" aria-label="' + esc(PL('Ascolta ancora', 'Noch einmal hören', 'Escuchar otra vez')) + '">' + ico('speaker') + '</button>' +
+        '<button class="btn btn-metal qslow" data-act="qplay" data-quiet="1" data-rate="0.55">' + ico('snail') + ' ' + lab('lento', 'langsam', 'lento', 'always') + '</button>' +
         '<div class="q-listen-txt"><b class="qprompt listen">' + esc(q.ask || q.prompt) + '</b>' + (q.sub ? de(q.sub, 'qsub') : '') +
           '<div class="q-reveal" hidden></div></div>' +
       '</div>';
@@ -3429,12 +3855,12 @@
     } else if (q.kind === 'pairs') {
       var col = function (side, order, key) {
         return '<div class="qp-col qp-' + side + '">' + order.map(function (pi) {
-          return '<button class="qpair" data-act="qpair" data-quiet="1" data-side="' + side + '" data-i="' + pi + '">' + esc(q.pairs[pi][key]) + '</button>';
+          return '<button class="qpair" data-act="qpair" data-quiet="1" data-side="' + side + '" data-i="' + pi + '">' + esc(shortM(q, q.pairs[pi][key])) + '</button>';
         }).join('') + '</div>';
       };
       body = '<div class="qpairs">' + col('l', q.left, 'main') + col('r', q.right, 'help') + '</div>';
     } else {
-      body = '<div class="qopts n' + (q.opts ? q.opts.length : 0) + (q.kind === 'article' ? ' arts' : '') + (q.kind === 'truefalse' ? ' tf' : '') + '">' + (q.opts || []).map(function (o, i) {
+      body = '<div class="qopts n' + (q.opts ? q.opts.length : 0) + (q.kind === 'article' ? ' arts' : '') + (q.kind === 'truefalse' ? ' tf' : '') + '">' + optTexts(q).map(function (o, i) {
         return '<button class="qopt" data-act="' + act + '" data-i="' + i + '"><span class="qk">' + 'ABCD'.charAt(i) + '</span><span class="qo-t">' + esc(o) + '</span></button>';
       }).join('') + '</div>';
     }
@@ -3492,7 +3918,7 @@
     if (!r || !q.reveal) return;
     r.hidden = false;
     r.removeAttribute('hidden');
-    r.innerHTML = (noAudio ? '🔇 ' : '🔈 ') + (q.kind === 'spell'
+    r.innerHTML = ico(noAudio ? 'mute' : 'speaker') + ' ' + (q.kind === 'spell'
       ? '<small>' + (q.lang === 'de' ? 'Significato:' : 'Bedeutung:') + '</small> <b>' + esc(q.reveal) + '</b>'
       : '<b>' + esc(q.reveal) + '</b>');
   }
@@ -3567,14 +3993,14 @@
     var exMain = ex.main != null ? ex.main : ex.it, exHelp = ex.help != null ? ex.help : ex.de;
     var expl = (exMain || exHelp) ? '<div class="qexpl">' + (exMain ? '<span class="qx-it">' + esc(exMain) + '</span> ' : '') + (exHelp ? de(exHelp, 'always') : '') + '</div>' : '';
     // the written word + translation, always (listening must end with the word on screen)
-    var mean = q.meaning && q.meaning.main ? '<div class="q-meaning">' + sayBtn(q.meaning.main, '', q.speakLang) + '<b>' + esc(q.meaning.main) + '</b><span>=</span>' + de(q.meaning.help, 'always') + '</div>' : '';
-    if (q.kind === 'pairs') mean = '<div class="q-meaning pairs">' + q.pairs.map(function (p) { return '<span><b>' + esc(p.main) + '</b> = ' + esc(p.help) + '</span>'; }).join('') + '</div>';
+    var mean = q.meaning && q.meaning.main ? '<div class="q-meaning">' + sayBtn(q.meaning.main, '', q.speakLang) + '<b>' + esc(shortM(q, q.meaning.main)) + '</b><span>=</span>' + de(shortM(q, q.meaning.help), 'always') + '</div>' : '';
+    if (q.kind === 'pairs') mean = '<div class="q-meaning pairs">' + q.pairs.map(function (p) { return '<span><b>' + esc(shortM(q, p.main)) + '</b> = ' + esc(shortM(q, p.help)) + '</span>'; }).join('') + '</div>';
     return { expl: expl, mean: mean };
   }
   function answerText(q) {
     if (q.kind === 'pairs') return '';
     if (q.kind === 'order') return q.answer;
-    return q.opts ? q.opts[q.a] : (q.answer || '');
+    return q.opts ? optTexts(q)[q.a] : (q.answer || '');
   }
 
   function showQuiz(q, opts) {
@@ -3627,13 +4053,13 @@
     var solved = solvedText(q);
     var lang = q.speakLang || 'it';
     if (correct) {
-      fb.innerHTML = '<div class="fb-line ok">' + ico('check') + '<b>' + (quiz.duel ? 'Colpito!' : 'Giusto!') + '</b> <span class="fb-rew">+' + (reward || 1) + ' ' + ico('gear') + (quiz.duel ? ' · ' + ico('crest') + ' −15%' : ' · boost') + '</span></div>' +
+      fb.innerHTML = '<div class="fb-line ok">' + ico('check') + '<b>' + (quiz.duel ? PL('Colpito!', 'Treffer!', '¡Tocado!') : PL('Giusto!', 'Richtig!', '¡Correcto!')) + '</b> <span class="fb-rew">+' + (reward || 1) + ' ' + ico('gear') + (quiz.duel ? ' · ' + ico('crest') + ' −15%' : ' · boost') + '</span></div>' +
         (isListen(q) || q.kind === 'pairs' ? m.mean : '');
       buzz(15);
     } else {
       var timeout = quiz.chosen === -1;
       var ans = answerText(q);
-      fb.innerHTML = '<div class="fb-line ko">' + ico(timeout ? 'clock' : 'cross') + '<b>' + (timeout ? 'Tempo scaduto!' : 'Sbagliato!') + '</b>' + (ans ? ' Giusto: <em>' + esc(ans) + '</em>' : '') +
+      fb.innerHTML = '<div class="fb-line ko">' + ico(timeout ? 'clock' : 'cross') + '<b>' + (timeout ? PL('Tempo scaduto!', 'Zeit abgelaufen!', '¡Se acabó el tiempo!') : PL('Sbagliato!', 'Falsch!', '¡Incorrecto!')) + '</b>' + (ans ? ' ' + PL('Giusto:', 'Richtig:', 'Correcto:') + ' <em>' + esc(ans) + '</em>' : '') +
         (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>' + m.mean + m.expl;
       if (solved) speak(solved, false, { lang: lang, prio: PRIO_HIGH });
       buzz(40);
@@ -3694,23 +4120,24 @@
     var w = wearOf(info.wear || (s && s.sim && s.sim.state && s.sim.state.wear)), worn = wearMax(w) >= 0.5;
     var cooked = '';
     if (pendingCooked) {
-      cooked = '<div class="unlock stew">' + ico('pot') + '<span>Nonna ha cucinato lo stuffat di jackfruit!' + de('Nonna hat ihren Jackfruit-Eintopf gekocht!') + '</span></div>';
+      cooked = '<div class="unlock stew">' + ico('pot') + '<span>' + lab('Nonna ha cucinato lo stuffat di jackfruit!', 'Nonna hat ihren Jackfruit-Eintopf gekocht!', '¡Nonna ha cocinado su guiso de jackfruit!') + '</span></div>';
       pendingCooked = null;
     }
     openOverlay('crash',
       '<div class="ov-card plate accent scroll crash-card' + (info.reason === 'water' ? ' water' : '') + '">' +
         '<div class="hazard thin"></div>' +
-        '<h2 class="crash-title">' + esc(c.t) + '</h2>' +
-        '<div class="crash-why">' + esc(c.it) + de(c.de) + '</div>' +
+        '<h2 class="crash-title">' + esc(PL(c.t)) + '</h2>' +
+        '<div class="crash-why">' + lab(c) + '</div>' +
         rideSummary(s) +
         (ph && ph.it ? '<div class="radio-bubble">' + '<span class="rb-ico">' + ico('radio') + '</span><div><small>Nonna Carmela</small><b>«' + esc(P(ph).main) + '»</b>' + de(P(ph).help) + '</div>' + sayPair(ph) + '</div>' : '') +
-        '<div class="crash-tip">' + ico('wrench') + '<span>' + esc(c.tip) + de(c.tipDe) + '</span></div>' +
-        (worn && !trip ? '<div class="crash-tip wear">' + ico(ZONE[ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0]].ico) + '<span>La bici è molto rovinata: passa dal meccanico!' + de('Dein Rad ist stark beschädigt: Fahr zum Mechaniker!') + '</span></div>' : '') +
+        '<div class="crash-tip">' + ico('wrench') + '<span>' + lab(c.tip, c.tipDe, c.tipEs) + '</span></div>' +
+        (worn && !trip ? '<div class="crash-tip wear">' + ico(ZONE[ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0]].ico) + '<span>' + lab('La bici è molto rovinata: passa dal meccanico!', 'Dein Rad ist stark beschädigt: Fahr zum Mechaniker!', 'La bici está muy dañada: ¡pasa por el mecánico!') + '</span></div>' : '') +
         cooked +
-        '<div class="nocp-line">' + (trip ? 'I pirati non aspettano: si riparte dall\'inizio.' : 'Niente checkpoint: si riparte dall\'inizio.') + de(trip ? 'Die Piraten warten nicht: Es geht von vorne los.' : 'Keine Checkpoints: Es geht von vorne los.') + '</div>' +
+        '<div class="nocp-line">' + (trip ? lab('I pirati non aspettano: si riparte dall\'inizio.', 'Die Piraten warten nicht: Es geht von vorne los.', 'Los piratas no esperan: se empieza de nuevo.')
+          : lab('Niente checkpoint: si riparte dall\'inizio.', 'Keine Checkpoints: Es geht von vorne los.', 'Sin puntos de control: se empieza de nuevo.')) + '</div>' +
         '<div class="ov-btns">' +
-          '<button class="btn btn-big btn-fire" data-act="retry">' + ico('retry') + ' Riprova' + de('Nochmal') + '</button>' +
-          '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' Mappa' + de('Karte') + '</button>' +
+          '<button class="btn btn-big btn-fire" data-act="retry">' + ico('retry') + ' ' + lab('Riprova', 'Nochmal', 'Otra vez') + '</button>' +
+          '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
         '</div>' +
       '</div>');
     if (ph && ph.it) { var pp = P(ph); speak(pp.main, false, { lang: pp.mainLang, prio: PRIO_LOW }); }
@@ -3721,17 +4148,17 @@
     r = r || {};
     var def = levelById(r.levelId) || {};
     var sqr = seqOf(r.levelId), idx = sqr.i, list = sqr.list;
-    var next = idx >= 0 ? (list[idx + 1] || (r.levelId === 'grand_harbour' ? world2List()[0] : (r.levelId === 'ruggine_madre' ? world3List()[0] : null))) : null;
+    var next = idx >= 0 ? (list[idx + 1] || (r.levelId === 'grand_harbour' ? world2List()[0] : (r.levelId === 'ruggine_madre' ? world3List()[0] : (r.levelId === 'cuore_arca' ? world4List()[0] : null)))) : null;
     var stars = clamp(r.stars || 0, 0, 3);
     var quizz = r.quizzes || { asked: 0, correct: 0 };
     var acc = quizz.asked ? Math.round(quizz.correct / quizz.asked * 100) : null;
     var underPar = r.parTime != null && r.time <= r.parTime;
     var starRow = '';
     for (var i = 0; i < 3; i++) starRow += '<span class="rstar ' + (i < stars ? 'on' : 'off') + '" style="animation-delay:' + (0.35 + i * 0.45).toFixed(2) + 's">' + ico('star') + '</span>';
-    var crit3 = quizz.asked ? ('Quiz ≥ 75% (' + (acc != null ? acc : 0) + '%)') : ('Casse ≥ 50% (' + (r.crates || []).length + '/' + (r.crateTotal || 0) + ')');
+    var crit3 = quizz.asked ? ('Quiz ≥ 75% (' + (acc != null ? acc : 0) + '%)') : (PL('Casse', 'Kisten', 'Cajas') + ' ≥ 50% (' + (r.crates || []).length + '/' + (r.crateTotal || 0) + ')');
     var crit = '<ul class="crit">' +
-      '<li class="ok">' + ico('check') + 'Traguardo raggiunto</li>' +
-      '<li class="' + (underPar ? 'ok' : 'no') + '">' + ico(underPar ? 'check' : 'cross') + 'Tempo sotto ' + esc(fmtTime(r.parTime)) + '</li>' +
+      '<li class="ok">' + ico('check') + PL('Traguardo raggiunto', 'Ziel erreicht', 'Meta alcanzada') + '</li>' +
+      '<li class="' + (underPar ? 'ok' : 'no') + '">' + ico(underPar ? 'check' : 'cross') + PL('Tempo sotto', 'Zeit unter', 'Tiempo por debajo de') + ' ' + esc(fmtTime(r.parTime)) + '</li>' +
       '<li class="' + (stars >= 3 ? 'ok' : 'no') + '">' + ico(stars >= 3 ? 'check' : 'cross') + esc(crit3) + '</li></ul>';
     var words = (r.crates || []).map(function (id) {
       var w = wordById(id); if (!w) return '';
@@ -3739,13 +4166,16 @@
     }).join('');
     var unlocked = '';
     if (r.firstClear) {
-      if (next) unlocked += '<div class="unlock">' + ico('map') + '<span>Nuova tappa: <b>' + esc(levelName(next)) + '</b></span></div>';
-      ((RB.levels && RB.levels.offroad) || []).forEach(function (b) {
-        if (b.unlockAfter === r.levelId) unlocked += '<div class="unlock">' + ico('map') + '<span>Fuoristrada: <b>' + esc(levelName(b)) + '</b></span></div>';
+      if (next) unlocked += '<div class="unlock">' + ico('map') + '<span>' + PL('Nuova tappa', 'Neue Etappe', 'Nueva etapa') + ': <b>' + esc(levelName(next)) + '</b></span></div>';
+      bonusLevels().forEach(function (b) {
+        if (b.unlockAfter === r.levelId) unlocked += '<div class="unlock">' + ico('map') + '<span>' + (b.boss ? 'Bonus' : PL('Fuoristrada', 'Gelände', 'Todoterreno')) + ': <b>' + esc(levelName(b)) + '</b></span></div>';
       });
       var np = ((RB.parts && RB.parts.list) || []).filter(function (pt) { return pt.unlockLevel === r.levelId; });
-      if (np.length) unlocked += '<div class="unlock">' + ico('wrench') + '<span>Nuovi pezzi in garage: <b>' + np.map(function (pt) { return esc(txt(pt.name, 'it')); }).join(', ') + '</b></span></div>';
-      if (!next) unlocked += '<div class="unlock final">' + ico('star') + '<span><b>Hai liberato Malta e Gozo dai Corsari! Bravissimo!</b>' + de('Du hast Malta und Gozo von den Korsaren befreit!') + '</span></div>';
+      if (np.length) unlocked += '<div class="unlock">' + ico('wrench') + '<span>' + PL('Nuovi pezzi in garage', 'Neue Teile in der Garage', 'Piezas nuevas en el garaje') + ': <b>' + np.map(function (pt) { return esc(PL(pt.name)); }).join(', ') + '</b></span></div>';
+      if (!next && sqr.world === 4) {
+        var et4 = P('Il tempo di Malta è tornato a scorrere! Bravissimo!', 'Maltas Zeit läuft wieder! Großartig!', '¡El tiempo de Malta vuelve a correr! ¡Bravísimo!');
+        unlocked += '<div class="unlock final">' + ico('clock') + '<span><b>' + esc(et4.main) + '</b>' + de(et4.help) + '</span></div>';
+      } else if (!next && idx >= 0) unlocked += '<div class="unlock final">' + ico('star') + '<span>' + pairHTML({ it: 'Hai liberato Malta e Gozo dai Corsari! Bravissimo!', de: 'Du hast Malta und Gozo von den Korsaren befreit!', es: '¡Has liberado Malta y Gozo de los Corsarios! ¡Bravísimo!' }) + '</span></div>';
     }
     // v2: tricks, kills, boss trophy, jackfruit, wear report (field names read defensively)
     var rt = (r.tricks && typeof r.tricks === 'object') ? r.tricks : {};
@@ -3764,26 +4194,26 @@
     var v2stats = '';
     if (trickPts > 0 || bestCombo > 0 || kills > 0 || jack > 0) {
       v2stats = '<div class="res-v2">' +
-        '<div class="rv"><small>' + ico('up') + 'Acrobazie' + de('Tricks') + '</small><b>' + trickPts + '</b>' + (r.newTrickBest ? '<em class="rv-new">RECORD!</em>' : '') + '</div>' +
-        '<div class="rv"><small>Miglior combo' + de('Beste Combo') + '</small><b>' + bestCombo + '</b></div>' +
-        (flips > 0 ? '<div class="rv"><small>Salti mortali' + de('Saltos') + '</small><b>' + flips + '</b></div>' : '') +
-        '<div class="rv"><small>' + ico('skull') + 'Nemici' + de('Gegner') + '</small><b>' + kills + '</b></div>' +
+        '<div class="rv"><small>' + ico('up') + lab('Acrobazie', 'Tricks', 'Acrobacias') + '</small><b>' + trickPts + '</b>' + (r.newTrickBest ? '<em class="rv-new">' + PL('RECORD!', 'REKORD!', '¡RÉCORD!') + '</em>' : '') + '</div>' +
+        '<div class="rv"><small>' + lab('Miglior combo', 'Beste Combo', 'Mejor combo') + '</small><b>' + bestCombo + '</b></div>' +
+        (flips > 0 ? '<div class="rv"><small>' + lab('Salti mortali', 'Saltos', 'Mortales') + '</small><b>' + flips + '</b></div>' : '') +
+        '<div class="rv"><small>' + ico('skull') + lab('Nemici', 'Gegner', 'Enemigos') + '</small><b>' + kills + '</b></div>' +
         (jack > 0 ? '<div class="rv jack"><small>' + ico('jack') + 'Jackfruit</small><b>+' + jack + '</b></div>' : '') +
         '</div>';
     }
     if (num(r.six7) > 0) {
-      v2stats += '<div class="res-v2 six7"><div class="rv"><small>🤲 Six seven' + de('67-Bonus') + '</small><b>×' + Math.round(num(r.six7)) + '</b>' +
-        (num(r.six7Scrap) > 0 ? '<em class="rv-new">+' + Math.round(num(r.six7Scrap)) + ' ⚙</em>' : '') + '</div>' +
-        '<div class="rv"><small>67 trovati' + de('67 gefunden') + '</small><b>' + memeCount().found + '/' + memeCount().total + '</b></div></div>';
+      v2stats += '<div class="res-v2 six7"><div class="rv"><small>' + ico('hand') + ' Six seven' + de(helpTxt('bonus 67', '67-Bonus')) + '</small><b>×' + Math.round(num(r.six7)) + '</b>' +
+        (num(r.six7Scrap) > 0 ? '<em class="rv-new">+' + Math.round(num(r.six7Scrap)) + ' ' + ico('gear') + '</em>' : '') + '</div>' +
+        '<div class="rv"><small>' + lab('67 trovati', '67 gefunden', '67 encontrados') + '</small><b>' + memeCount().found + '/' + memeCount().total + '</b></div></div>';
     }
     var bossRow = '';
     if (bossType) {
       var rbi = bossInfo(bossType, typeof bossRaw === 'object' ? bossRaw : null);
       bossRow = '<div class="res-boss' + (rbi.big ? ' big' : '') + '"><span class="rb-trophy">' + ico('trophy') + '</span>' +
-        '<div><small>' + (rbi.big ? 'BOSS SCONFITTO' : 'MINI-BOSS SCONFITTO') + de('Boss besiegt', 'always') + '</small><b>' + esc(txt(rbi.name, 'it')) + '</b>' + de(txt(rbi.name, 'de')) + '</div>' +
+        '<div><small>' + (rbi.big ? PL('BOSS SCONFITTO', 'BOSS BESIEGT', 'JEFE VENCIDO') : PL('MINI-BOSS SCONFITTO', 'MINI-BOSS BESIEGT', 'MINIJEFE VENCIDO')) + de(helpTxt('Boss sconfitto', 'Boss besiegt'), 'always') + '</small>' + pairHTML(rbi.name) + '</div>' +
         (bossScrap > 0 ? '<em>+' + bossScrap + ' ' + ico('gear') + '</em>' : '') + '</div>';
       var tp2 = ((RB.parts && RB.parts.list) || []).filter(function (pt) { return pt.unlockBoss === bossType; });
-      if (tp2.length) bossRow += '<div class="unlock trophy">' + ico('trophy') + '<span>Trofeo in officina: <b>' + tp2.map(function (pt) { return esc(txt(pt.name, 'it')); }).join(', ') + '</b>' + de('Trophäe in der Werkstatt') + '</span></div>';
+      if (tp2.length) bossRow += '<div class="unlock trophy">' + ico('trophy') + '<span>' + PL('Trofeo in officina', 'Trophäe in der Werkstatt', 'Trofeo en el taller') + ': <b>' + tp2.map(function (pt) { return esc(PL(pt.name)); }).join(', ') + '</b>' + de(helpTxt('Trofeo in officina', 'Trophäe in der Werkstatt')) + '</span></div>';
     }
     // v13 difficulty: the mode of this ride and its scrap multiplier
     var rDiff = r.diff && typeof r.diff === 'object' ? r.diff.id : r.diff;
@@ -3792,50 +4222,51 @@
     if (rDiff || r.diffMul != null) {
       var rdId = rDiff || diffId(), rdp = diffProfile(rdId);
       var rdMul = r.diffMul != null ? num(r.diffMul, 1) : num(rdp.reward, 1);
-      diffRow = '<div class="diff-mul d-' + esc(rdId) + '" style="--dc:' + esc(rdp.color || '#43f3ff') + '"><span>' + esc(rdp.icon || '') + ' Modalità ' + esc(diffName(rdp, 'it')) +
-        de('Modus: ' + diffName(rdp, 'de')) + '</span><b>' + diffMulTxt(rdMul) + '</b></div>';
+      diffRow = '<div class="diff-mul d-' + esc(rdId) + '" style="--dc:' + esc(rdp.color || '#43f3ff') + '"><span>' + diffIco(rdId, rdp) + ' ' + PL('Modalità', 'Modus:', 'Modo') + ' ' + esc(PL(rdp.name)) +
+        de(helpTxt('Modalità: ' + diffName(rdp, 'it'), 'Modus: ' + diffName(rdp, 'de'))) + '</span><b>' + diffMulTxt(rdMul) + '</b></div>';
       diffHead = diffChip('res', null, rdId);
     }
     var rw = wearOf(r.wear || r.wearAfter || null), rwMax = wearMax(rw);
     var iv = inv();
     var wearCard = '<div class="plate res-wear' + (rwMax >= 0.5 ? ' bad' : '') + '">' +
-      '<h3>' + ico('wrench') + ' Stato della bici <small>' + de('Zustand des Rads') + '</small></h3>' +
+      '<h3>' + ico('wrench') + ' ' + PL('Stato della bici', 'Zustand des Rads', 'Estado de la bici') + ' <small>' + de(helpTxt('Stato della bici', 'Zustand des Rads')) + '</small></h3>' +
       ZONES.map(function (z) {
         var v = rw[z], lvl = wearLevel(v);
-        return '<div class="rw-row w' + lvl + '"><span class="rw-ico">' + ico(ZONE[z].ico) + '</span><span class="rw-name">' + esc(ZONE[z].it) + de(ZONE[z].de) + '</span>' +
+        return '<div class="rw-row w' + lvl + '"><span class="rw-ico">' + ico(ZONE[z].ico) + '</span><span class="rw-name">' + lab(ZONE[z]) + '</span>' +
           '<span class="rw-bar"><i style="width:' + (v * 100).toFixed(1) + '%"></i></span><b>' + Math.round(v * 100) + '%</b></div>';
       }).join('') +
       '<div class="rw-foot"><span class="rw-inv">' + ico('jack') + iv.jackfruit + '/3 · ' + ico('pot') + iv.stew + '/' + stewMax() + '</span>' +
-        '<button class="btn btn-sm ' + (rwMax >= 0.5 ? 'btn-fire urgent' : 'btn-metal') + '" data-act="officina">' + ico('wrench') + ' Vai dal meccanico' + de('Zum Mechaniker') + '</button></div>' +
-      (cookedN > 0 ? '<div class="unlock stew">' + ico('pot') + '<span>Nonna ha cucinato ' + (cookedN > 1 ? cookedN + ' porzioni di stuffat' : 'lo stuffat') + ' di jackfruit!' + de('Nonna hat ' + (cookedN > 1 ? cookedN + ' Portionen Jackfruit-Eintopf' : 'ihren Jackfruit-Eintopf') + ' gekocht!') + '</span></div>' : '') +
-      (rwMax >= 0.5 ? '<div class="compat">⚠ La bici è rovinata: meno potenza, meno aderenza, meno integrità!' + de('Dein Rad ist angeschlagen: weniger Leistung, Grip und Stabilität!') + '</div>' : '') +
+        '<button class="btn btn-sm ' + (rwMax >= 0.5 ? 'btn-fire urgent' : 'btn-metal') + '" data-act="officina">' + ico('wrench') + ' ' + lab('Vai dal meccanico', 'Zum Mechaniker', 'Ir al mecánico') + '</button></div>' +
+      (cookedN > 0 ? '<div class="unlock stew">' + ico('pot') + '<span>' + lab('Nonna ha cucinato ' + (cookedN > 1 ? cookedN + ' porzioni di stuffat' : 'lo stuffat') + ' di jackfruit!', 'Nonna hat ' + (cookedN > 1 ? cookedN + ' Portionen Jackfruit-Eintopf' : 'ihren Jackfruit-Eintopf') + ' gekocht!',
+        '¡Nonna ha cocinado ' + (cookedN > 1 ? cookedN + ' raciones de guiso' : 'su guiso') + ' de jackfruit!') + '</span></div>' : '') +
+      (rwMax >= 0.5 ? '<div class="compat">' + ico('warn') + ' ' + lab('La bici è rovinata: meno potenza, meno aderenza, meno integrità!', 'Dein Rad ist angeschlagen: weniger Leistung, Grip und Stabilität!', 'La bici está dañada: ¡menos potencia, menos agarre, menos integridad!') + '</div>' : '') +
       '</div>';
-    ui.scr.innerHTML = topBar(levelName(def) || 'Risultati', 'Ergebnis', { noBack: true }) +
+    ui.scr.innerHTML = topBar(levelName(def) || PL('Risultati', 'Ergebnis', 'Resultado'), helpTxt('Risultato', 'Ergebnis'), { noBack: true }) +
       '<div class="res-body scroll">' +
         '<section class="res-main plate accent">' +
-          '<div class="res-head"><span class="res-done">TRAGUARDO!</span>' + (r.newBest ? '<span class="badge-new">NUOVO RECORD!</span>' : '') + diffHead + '</div>' +
+          '<div class="res-head"><span class="res-done">' + PL('TRAGUARDO!', 'ZIEL!', '¡META!') + '</span>' + (r.newBest ? '<span class="badge-new">' + PL('NUOVO RECORD!', 'NEUER REKORD!', '¡NUEVO RÉCORD!') + '</span>' : '') + diffHead + '</div>' +
           '<div class="res-stars">' + starRow + '</div>' + crit +
-          '<div class="res-time"><div><small>Tempo</small><b class="' + (underPar ? 'good' : '') + '">' + esc(fmtTime(r.time)) + '</b></div><div><small>Par</small><b>' + esc(fmtTime(r.parTime)) + '</b></div>' +
+          '<div class="res-time"><div><small>' + PL('Tempo', 'Zeit', 'Tiempo') + '</small><b class="' + (underPar ? 'good' : '') + '">' + esc(fmtTime(r.time)) + '</b></div><div><small>' + PL('Par', 'Vorgabe', 'Objetivo') + '</small><b>' + esc(fmtTime(r.parTime)) + '</b></div>' +
             '<div><small>Quiz</small><b>' + (quizz.asked ? quizz.correct + '/' + quizz.asked : '–') + '</b></div></div>' +
-          v2stats + bossRow +
+          v2stats + bossRow + '<div class="res-xp-host">' + xpCard(r.xp) + '</div>' +
           '<div class="scrap-break">' +
-            '<div><span>Rottami raccolti</span><b>+' + (r.scrapRide || 0) + '</b></div>' +
-            (trickScrap > 0 ? '<div class="sub"><span>di cui acrobazie' + de('davon Tricks') + '</span><b>' + trickScrap + '</b></div>' : '') +
-            '<div><span>Bonus traguardo</span><b>+' + (r.finishBonus || 0) + '</b></div>' +
-            (r.starBonus ? '<div><span>Bonus stelle</span><b>+' + r.starBonus + '</b></div>' : '') +
+            '<div><span>' + PL('Rottami raccolti', 'Gesammelter Schrott', 'Chatarra recogida') + '</span><b>+' + (r.scrapRide || 0) + '</b></div>' +
+            (trickScrap > 0 ? '<div class="sub"><span>' + lab('di cui acrobazie', 'davon Tricks', 'por acrobacias') + '</span><b>' + trickScrap + '</b></div>' : '') +
+            '<div><span>' + PL('Bonus traguardo', 'Zielbonus', 'Bonus de meta') + '</span><b>+' + (r.finishBonus || 0) + '</b></div>' +
+            (r.starBonus ? '<div><span>' + PL('Bonus stelle', 'Sternebonus', 'Bonus de estrellas') + '</span><b>+' + r.starBonus + '</b></div>' : '') +
             diffRow +
-            '<div class="tot"><span>Totale</span><b>' + ico('gear') + '<span class="count">0</span></b></div>' +
+            '<div class="tot"><span>' + PL('Totale', 'Gesamt', 'Total') + '</span><b>' + ico('gear') + '<span class="count">0</span></b></div>' +
           '</div>' + unlocked +
         '</section>' +
         '<section class="res-side">' +
           wearCard +
-          '<div class="plate res-words"><h3>' + ico('cube') + ' Parole raccolte <small>' + (r.crates || []).length + '/' + (r.crateTotal || 0) + '</small></h3>' +
-            (words ? '<div class="wgrid">' + words + '</div>' : '<p class="muted">Nessuna cassa raccolta questa volta.' + de('Diesmal keine Kiste gesammelt.') + '</p>') + '</div>' +
+          '<div class="plate res-words"><h3>' + ico('cube') + ' ' + PL('Parole raccolte', 'Gesammelte Wörter', 'Palabras recogidas') + ' <small>' + (r.crates || []).length + '/' + (r.crateTotal || 0) + '</small></h3>' +
+            (words ? '<div class="wgrid">' + words + '</div>' : '<p class="muted">' + lab('Nessuna cassa raccolta questa volta.', 'Diesmal keine Kiste gesammelt.', 'Esta vez no has recogido ninguna caja.') + '</p>') + '</div>' +
           '<div class="res-btns">' +
-            '<button class="btn btn-big btn-fire" data-act="res-next" data-id="' + esc(next ? next.id : '') + '">' + (next ? 'Avanti ' + ico('play') : 'Mappa') + de(next ? 'Weiter' : 'Karte') + '</button>' +
-            '<button class="btn" data-act="res-retry" data-id="' + esc(r.levelId || '') + '">' + ico('retry') + ' Riprova' + de('Nochmal') + '</button>' +
-            '<button class="btn btn-metal" data-act="res-garage" data-id="' + esc(next ? next.id : (r.levelId || '')) + '">' + ico('wrench') + ' Garage' + de('Garage') + '</button>' +
-            '<button class="btn btn-metal" data-act="res-map">' + ico('map') + ' Mappa' + de('Karte') + '</button>' +
+            '<button class="btn btn-big btn-fire" data-act="res-next" data-id="' + esc(next ? next.id : '') + '">' + (next ? PL('Avanti', 'Weiter', 'Siguiente') + ' ' + ico('play') : PL('Mappa', 'Karte', 'Mapa')) + de(next ? helpTxt('Avanti', 'Weiter') : helpTxt('Mappa', 'Karte')) + '</button>' +
+            '<button class="btn" data-act="res-retry" data-id="' + esc(r.levelId || '') + '">' + ico('retry') + ' ' + lab('Riprova', 'Nochmal', 'Otra vez') + '</button>' +
+            '<button class="btn btn-metal" data-act="res-garage" data-id="' + esc(next ? next.id : (r.levelId || '')) + '">' + ico('wrench') + ' ' + lab('Garage', 'Garage', 'Garaje') + '</button>' +
+            '<button class="btn btn-metal" data-act="res-map">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
           '</div>' +
         '</section>' +
       '</div>';
@@ -3888,29 +4319,29 @@
       var tot = t.total || 0, seen = t.seen || 0, mast = t.mastered || 0;
       var ps = tot ? seen / tot * 100 : 0, pm = tot ? mast / tot * 100 : 0;
       var row = '<button class="topic-row" data-act="' + (kind === 'grammar' ? 'voc-lesson' : 'voc-topic') + '" data-topic="' + esc(id) + '">' +
-        '<span class="tr-name"><b>' + esc(info.it) + '</b>' + de(info.de) + '</span>' +
+        '<span class="tr-name">' + pairHTML(info) + '</span>' +
         '<span class="tr-bar"><i class="seen" style="width:' + ps.toFixed(1) + '%"></i><i class="mast" style="width:' + pm.toFixed(1) + '%"></i></span>' +
         '<span class="tr-num">' + seen + '/' + tot + '</span></button>';
       if (kind === 'grammar') grows += row; else rows += row;
     });
-    ui.scr.innerHTML = topBar('Il mio quaderno', 'Mein Vokabelheft') +
+    ui.scr.innerHTML = topBar(PL('Il mio quaderno', 'Mein Vokabelheft', 'Mi cuaderno'), helpTxt('Il mio quaderno', 'Mein Vokabelheft')) +
       '<div class="voc-body scroll">' +
         '<section class="voc-sum plate accent">' +
           '<div class="big-nums">' +
-            '<div><b>' + (stats.seen || 0) + '</b><small>viste' + de('gesehen') + '</small></div>' +
-            '<div><b>' + (stats.learning || 0) + '</b><small>in corso' + de('am Lernen') + '</small></div>' +
-            '<div class="gold"><b>' + (stats.mastered || 0) + '</b><small>imparate' + de('gelernt') + '</small></div>' +
+            '<div><b>' + (stats.seen || 0) + '</b><small>' + lab('viste', 'gesehen', 'vistas') + '</small></div>' +
+            '<div><b>' + (stats.learning || 0) + '</b><small>' + lab('in corso', 'am Lernen', 'en curso') + '</small></div>' +
+            '<div class="gold"><b>' + (stats.mastered || 0) + '</b><small>' + lab('imparate', 'gelernt', 'aprendidas') + '</small></div>' +
           '</div>' +
           '<div class="tot-bar"><i style="width:' + (stats.total ? (stats.seen / stats.total * 100).toFixed(1) : 0) + '%"></i></div>' +
-          '<div class="muted small">' + (stats.seen || 0) + ' di ' + (stats.total || 0) + ' parole' + de('Wörter') + '</div>' +
-          '<button class="btn btn-big btn-cyan" data-act="voc-review">' + ico('retry') + ' Ripasso' + (due ? ' (' + due + ')' : '') + de('Wiederholen') + '</button>' +
-          '<button class="btn btn-fire" data-act="voc-drill" data-topic="mix">' + ico('bolt') + ' Allenamento misto' + de('Gemischte Übungen: Paare, Satzbau, Artikel, Hören …') + '</button>' +
+          '<div class="muted small">' + (stats.seen || 0) + ' ' + PL({ it: 'di', de: 'von', es: 'de' }) + ' ' + (stats.total || 0) + ' ' + lab('parole', learn() === 'de' ? 'Wörtern' : 'Wörter', 'palabras') + '</div>' +
+          '<button class="btn btn-big btn-cyan" data-act="voc-review">' + ico('retry') + ' ' + PL('Ripasso', 'Wiederholen', 'Repaso') + (due ? ' (' + due + ')' : '') + de(helpTxt('Ripasso', 'Wiederholen')) + '</button>' +
+          '<button class="btn btn-fire" data-act="voc-drill" data-topic="mix">' + ico('bolt') + ' ' + PL('Allenamento misto', 'Gemischte Übungen', 'Entrenamiento mixto') + de(helpTxt('Allenamento misto: coppie, frasi, articoli, ascolto …', 'Gemischte Übungen: Paare, Satzbau, Artikel, Hören …')) + '</button>' +
           '<div class="learn-chip-row">' + learnChip() + '</div>' +
-          '<div class="legend"><span><i class="lg seen"></i>viste</span><span><i class="lg mast"></i>imparate</span></div>' +
+          '<div class="legend"><span><i class="lg seen"></i>' + PL('viste', 'gesehen', 'vistas') + '</span><span><i class="lg mast"></i>' + PL('imparate', 'gelernt', 'aprendidas') + '</span></div>' +
         '</section>' +
         '<section class="voc-topics plate scroll">' +
-          '<h3>Parole <small>' + de('Wortschatz – antippen zum Lernen') + '</small></h3>' + (rows || '<p class="muted">Nessun dato.</p>') +
-          (grows ? '<h3 class="h-gram">Grammatica <small>' + de('Grammatik – antippen für die Lektion') + '</small></h3>' + grows : '') +
+          '<h3>' + PL('Parole', 'Wörter', 'Palabras') + ' <small>' + de(helpTxt('Lessico: tocca per imparare', 'Wortschatz – antippen zum Lernen')) + '</small></h3>' + (rows || '<p class="muted">' + PL('Nessun dato.', 'Keine Daten.', 'Sin datos.') + '</p>') +
+          (grows ? '<h3 class="h-gram">' + PL('Grammatica', 'Grammatik', 'Gramática') + ' <small>' + de(helpTxt('Grammatica: tocca per la lezione', 'Grammatik – antippen für die Lektion')) + '</small></h3>' + grows : '') +
         '</section>' +
       '</div>';
   }
@@ -3943,8 +4374,8 @@
   }
   function startDeck(kind, topic) {
     var deck = buildDeck(kind, topic);
-    if (!deck.length) { RB.ui.toast('Nessuna parola qui', 'Keine Wörter vorhanden', { kind: 'info' }); return; }
-    voc = { mode: 'cards', deck: deck, i: 0, flipped: false, ok: 0, ko: 0, topic: kind === 'review' ? null : topic, title: kind === 'review' ? 'Ripasso' : topicInfo(topic).it };
+    if (!deck.length) { RB.ui.toast('Nessuna parola qui', 'Keine Wörter vorhanden', { kind: 'info', es: 'Aquí no hay palabras' }); return; }
+    voc = { mode: 'cards', deck: deck, i: 0, flipped: false, ok: 0, ko: 0, topic: kind === 'review' ? null : topic, title: kind === 'review' ? PL('Ripasso', 'Wiederholen', 'Repaso') : PL(topicInfo(topic)) };
     renderFlashcard();
   }
   function renderFlashcard() {
@@ -3954,14 +4385,14 @@
     var ex = w.ex || {};
     var topic = topicInfo(w.topic);
     var wp = P(w), xp = P(ex);
-    ui.scr.innerHTML = topBar(voc.title, 'Karteikarten', { right: '<div class="chip">' + (voc.i + 1) + '/' + voc.deck.length + '</div>' }) +
+    ui.scr.innerHTML = topBar(voc.title, helpTxt('Schede', 'Karteikarten'), { right: '<div class="chip">' + (voc.i + 1) + '/' + voc.deck.length + '</div>' }) +
       '<div class="fc-body">' +
         '<div class="fc-prog"><i style="width:' + (voc.i / voc.deck.length * 100).toFixed(1) + '%"></i></div>' +
         '<div class="fc-stage"><div class="flashcard" data-act="fc-flip" data-quiet="1">' +
           '<div class="fc-face fc-front plate accent">' +
-            '<div class="fc-topic">' + esc(topic.it) + (w.lvl ? ' · ' + esc(w.lvl) : '') + '</div>' +
+            '<div class="fc-topic">' + esc(PL(topic)) + (w.lvl ? ' · ' + esc(w.lvl) : '') + '</div>' +
             '<div class="fc-word">' + esc(wp.main) + '</div>' + sayBtn(wp.main, 'big', wp.mainLang) +
-            '<div class="fc-hint">Tocca per girare<span class="de always"> · Tippen zum Umdrehen</span></div>' +
+            '<div class="fc-hint">' + PL('Tocca per girare', 'Tippen zum Umdrehen', 'Toca para girar') + '<span class="de always"> · ' + helpTxt('Tocca per girare', 'Tippen zum Umdrehen') + '</span></div>' +
           '</div>' +
           '<div class="fc-face fc-back plate">' +
             '<div class="fc-it-small">' + esc(wp.main) + '</div>' +
@@ -3970,8 +4401,8 @@
           '</div>' +
         '</div></div>' +
         '<div class="fc-btns">' +
-          '<button class="btn btn-danger" data-act="fc-ans" data-ok="0">' + ico('cross') + ' Non lo so' + de('Weiß ich nicht') + '</button>' +
-          '<button class="btn btn-green" data-act="fc-ans" data-ok="1">' + ico('check') + ' Lo so' + de('Weiß ich') + '</button>' +
+          '<button class="btn btn-danger" data-act="fc-ans" data-ok="0">' + ico('cross') + ' ' + lab('Non lo so', 'Weiß ich nicht', 'No lo sé') + '</button>' +
+          '<button class="btn btn-green" data-act="fc-ans" data-ok="1">' + ico('check') + ' ' + lab('Lo so', 'Weiß ich', 'Lo sé') + '</button>' +
         '</div>' +
       '</div>';
     if (S().tts !== false) speak(wp.main, false, { lang: wp.mainLang });
@@ -3990,17 +4421,18 @@
   }
   function renderDeckDone() {
     var tot = voc.ok + voc.ko, pct = tot ? Math.round(voc.ok / tot * 100) : 0;
-    ui.scr.innerHTML = topBar(voc.title || 'Ripasso', 'Fertig') +
+    var dw = pct >= 80 ? { it: 'Bravissimo!', de: 'Super gemacht!', es: '¡Bravísimo!' } : pct >= 50 ? { it: 'Bene!', de: 'Gut!', es: '¡Bien!' } : { it: 'Continua così!', de: 'Weiter so!', es: '¡Sigue así!' };
+    ui.scr.innerHTML = topBar(voc.title || PL('Ripasso', 'Wiederholen', 'Repaso'), helpTxt('Finito', 'Fertig')) +
       '<div class="center-box plate accent scroll">' +
-        '<h2 class="h-stencil big">' + (pct >= 80 ? 'Bravissimo!' : pct >= 50 ? 'Bene!' : 'Continua così!') + '</h2>' +
-        de(pct >= 80 ? 'Super gemacht!' : pct >= 50 ? 'Gut!' : 'Weiter so!') +
-        '<div class="big-nums"><div class="gold"><b>' + voc.ok + '</b><small>lo so</small></div><div><b>' + voc.ko + '</b><small>da ripassare</small></div></div>' +
+        '<h2 class="h-stencil big">' + PL(dw) + '</h2>' +
+        de(PH(dw)) +
+        '<div class="big-nums"><div class="gold"><b>' + voc.ok + '</b><small>' + PL('lo so', 'gewusst', 'lo sé') + '</small></div><div><b>' + voc.ko + '</b><small>' + PL('da ripassare', 'zu wiederholen', 'por repasar') + '</small></div></div>' +
         (voc.brief
-          ? '<div class="row-btns"><button class="btn btn-cyan" data-act="brief-review" data-id="' + esc(voc.brief) + '">' + ico('retry') + ' Ancora' + de('Nochmal') + '</button>' +
-            '<button class="btn btn-fire" data-act="back">' + ico('flag') + ' Torna alla tappa' + de('Zurück zur Etappe') + '</button></div>'
-          : '<div class="row-btns"><button class="btn btn-cyan" data-act="voc-review">' + ico('retry') + ' Ancora' + de('Nochmal') + '</button>' +
-            '<button class="btn btn-fire" data-act="voc-drill" data-topic="' + esc(voc.topic || 'mix') + '">' + ico('bolt') + ' Esercizi' + de('Übungen') + '</button>' +
-            '<button class="btn btn-metal" data-act="voc-exit">Quaderno' + de('Heft') + '</button></div>') +
+          ? '<div class="row-btns"><button class="btn btn-cyan" data-act="brief-review" data-id="' + esc(voc.brief) + '">' + ico('retry') + ' ' + lab('Ancora', 'Nochmal', 'Otra vez') + '</button>' +
+            '<button class="btn btn-fire" data-act="back">' + ico('flag') + ' ' + lab('Torna alla tappa', 'Zurück zur Etappe', 'Volver a la etapa') + '</button></div>'
+          : '<div class="row-btns"><button class="btn btn-cyan" data-act="voc-review">' + ico('retry') + ' ' + lab('Ancora', 'Nochmal', 'Otra vez') + '</button>' +
+            '<button class="btn btn-fire" data-act="voc-drill" data-topic="' + esc(voc.topic || 'mix') + '">' + ico('bolt') + ' ' + lab('Esercizi', 'Übungen', 'Ejercicios') + '</button>' +
+            '<button class="btn btn-metal" data-act="voc-exit">' + lab('Quaderno', 'Heft', 'Cuaderno') + '</button></div>') +
       '</div>';
   }
 
@@ -4011,7 +4443,7 @@
     les = { topic: topic, phase: 'learn', qi: 0, ok: 0, q: null, answered: false, earned: 0, drill: !!p.drill, n: p.drill ? DRILL_QS : LESSON_QS };
     if (les.drill) { startPractice(); return; }
     var seen = RB.save && RB.save.lessonsSeen;
-    if (seen && seen.indexOf(topic) < 0) { seen.push(topic); persist(); }
+    if (seen && seen.indexOf(topic) < 0) { seen.push(topic); if (RB.skills) RB.skills.award('lesson'); persist(); }
     renderLesson();
   }
   function practiceSet() {
@@ -4045,7 +4477,7 @@
     var L = null; try { L = RB.italian.lesson(les.topic); } catch (e) { L = null; }
     var title = L && L.title ? L.title : info;
     var deMode = learn() === 'de';
-    var head = les.drill ? topBar('Allenamento', 'Training') : topBar('Lezione', 'Lektion');
+    var head = les.drill ? topBar(PL('Allenamento', 'Training', 'Entrenamiento'), helpTxt('Allenamento', 'Training')) : topBar(PL('Lezione', 'Lektion', 'Lección'), helpTxt('Lezione', 'Lektion'));
     if (les.phase === 'learn') {
       var table = '';
       if (L && L.table && L.table.length) {
@@ -4063,16 +4495,16 @@
       ui.scr.innerHTML = head +
         '<div class="les-scroll scroll"><div class="les-body">' +
           '<section class="plate accent les-card">' +
-            '<div class="les-kicker">' + ico('book') + (deMode ? 'GRAMMATICA TEDESCA' : (learn() === 'es' ? 'GRAMÁTICA ESPAÑOLA' : 'GRAMMATICA')) + '</div>' +
-            '<h2 class="les-title">' + esc(txt(title, 'it')) + '</h2>' + de(txt(title, 'de'), 'always les-title-de') +
-            (intro ? '<p class="les-intro">' + esc(intro) + '</p>' : (L ? '' : '<p class="muted">Lezione non disponibile.</p>')) +
+            '<div class="les-kicker">' + ico('book') + PL('GRAMMATICA', 'DEUTSCHE GRAMMATIK', 'GRAMÁTICA ESPAÑOLA') + '</div>' +
+            '<h2 class="les-title">' + esc(PL(title)) + '</h2>' + de(PH(title), 'always les-title-de') +
+            (intro ? '<p class="les-intro">' + esc(intro) + '</p>' : (L ? '' : '<p class="muted">' + PL('Lezione non disponibile.', 'Lektion nicht verfügbar.', 'Lección no disponible.') + '</p>')) +
             table +
           '</section>' +
-          (exs ? '<section class="plate les-card"><h3>Esempi <small>' + de('Beispiele') + '</small></h3>' + exs + '</section>' : '') +
-          (tip ? '<section class="plate les-card les-tip"><b>💡 Trucco</b><p>' + esc(tip) + '</p></section>' : '') +
+          (exs ? '<section class="plate les-card"><h3>' + PL('Esempi', 'Beispiele', 'Ejemplos') + ' <small>' + de(helpTxt('Esempi', 'Beispiele')) + '</small></h3>' + exs + '</section>' : '') +
+          (tip ? '<section class="plate les-card les-tip"><b>' + ico('bulb') + ' ' + PL('Trucco', 'Tipp', 'Truco') + '</b><p>' + esc(tip) + '</p></section>' : '') +
           '<div class="row-btns les-actions">' +
-            '<button class="btn btn-big btn-fire" data-act="les-practice">Esercitati! (' + les.n + ')' + de('Üben!') + '</button>' +
-            '<button class="btn btn-metal" data-act="back">Indietro' + de('Zurück') + '</button>' +
+            '<button class="btn btn-big btn-fire" data-act="les-practice">' + PL('Esercitati!', 'Üben!', '¡Practica!') + ' (' + les.n + ')' + de(helpTxt('Esercitati!', 'Üben!')) + '</button>' +
+            '<button class="btn btn-metal" data-act="back">' + lab('Indietro', 'Zurück', 'Atrás') + '</button>' +
           '</div>' +
         '</div></div>';
       return;
@@ -4094,14 +4526,15 @@
     var pct = Math.round(les.ok / les.n * 100);
     ui.scr.innerHTML = head +
       '<div class="center-box plate accent scroll">' +
-        '<div class="les-kicker">' + esc(les.drill ? 'Esercizi misti' : txt(title, 'it')) + '</div>' +
+        '<div class="les-kicker">' + esc(les.drill ? PL('Esercizi misti', 'Gemischte Übungen', 'Ejercicios mixtos') : PL(title)) + '</div>' +
         '<h2 class="h-stencil big">' + les.ok + ' / ' + les.n + '</h2>' +
-        '<p>' + (pct >= 80 ? 'Ottimo lavoro!' : pct >= 60 ? 'Bene, continua così!' : (les.drill ? 'Ripassa le parole e riprova!' : 'Ripassa la lezione e riprova!')) + de(pct >= 80 ? 'Sehr gut gemacht!' : pct >= 60 ? 'Gut, weiter so!' : (les.drill ? 'Wiederhole die Wörter und versuch es erneut!' : 'Lies die Lektion nochmal und versuch es erneut!')) + '</p>' +
+        '<p>' + (pct >= 80 ? lab('Ottimo lavoro!', 'Sehr gut gemacht!', '¡Muy buen trabajo!') : pct >= 60 ? lab('Bene, continua così!', 'Gut, weiter so!', '¡Bien, sigue así!')
+          : (les.drill ? lab('Ripassa le parole e riprova!', 'Wiederhole die Wörter und versuch es erneut!', '¡Repasa las palabras e inténtalo otra vez!') : lab('Ripassa la lezione e riprova!', 'Lies die Lektion nochmal und versuch es erneut!', '¡Repasa la lección e inténtalo otra vez!'))) + '</p>' +
         (les.earned ? '<div class="earn">+' + les.earned + ' ' + ico('gear') + '</div>' : '') +
         '<div class="row-btns">' +
-          (les.drill ? '' : '<button class="btn btn-cyan" data-act="les-again">' + ico('book') + ' Rileggi' + de('Nochmal lesen') + '</button>') +
-          '<button class="btn btn-fire" data-act="les-practice">' + ico('retry') + ' Ancora' + de('Nochmal üben') + '</button>' +
-          '<button class="btn btn-metal" data-act="back">Avanti' + de('Weiter') + '</button>' +
+          (les.drill ? '' : '<button class="btn btn-cyan" data-act="les-again">' + ico('book') + ' ' + lab('Rileggi', 'Nochmal lesen', 'Releer') + '</button>') +
+          '<button class="btn btn-fire" data-act="les-practice">' + ico('retry') + ' ' + lab('Ancora', 'Nochmal üben', 'Otra vez') + '</button>' +
+          '<button class="btn btn-metal" data-act="back">' + lab('Avanti', 'Weiter', 'Siguiente') + '</button>' +
         '</div>' +
       '</div>';
   }
@@ -4111,7 +4544,7 @@
     else { try { q = RB.italian.nextQuestion(les.drill ? {} : { grammar: les.topic }); } catch (e) { log(e); q = null; } }
     var playable = q && (q.kind === 'pairs' ? q.pairs && q.pairs.length : (q.kind === 'order' ? q.tiles && q.tiles.length : q.opts && q.opts.length));
     if (!playable) {
-      if (les.qi === 0) { RB.ui.toast('Esercizi non disponibili', 'Keine Übungen verfügbar', { kind: 'info' }); if (les.drill) { goBack(); return; } les.phase = 'learn'; renderLesson(); return; }
+      if (les.qi === 0) { RB.ui.toast('Esercizi non disponibili', 'Keine Übungen verfügbar', { kind: 'info', es: 'Ejercicios no disponibles' }); if (les.drill) { goBack(); return; } les.phase = 'learn'; renderLesson(); return; }
       finishLessonPractice(); return;
     }
     les.q = q; les.answered = false; les.phase = 'practice';
@@ -4134,12 +4567,13 @@
       var fb = q1('.qfb', card);
       var ans = answerText(q);
       if (fb) fb.innerHTML = (correct
-        ? '<div class="fb-line ok">' + ico('check') + '<b>Giusto!</b> <span class="fb-rew">+' + reward + ' ' + ico('gear') + '</span>' + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>'
-        : '<div class="fb-line ko">' + ico('cross') + '<b>Sbagliato!</b>' + (ans ? ' Giusto: <em>' + esc(ans) + '</em>' : '') + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>') + m.mean + m.expl;
+        ? '<div class="fb-line ok">' + ico('check') + '<b>' + PL('Giusto!', 'Richtig!', '¡Correcto!') + '</b> <span class="fb-rew">+' + reward + ' ' + ico('gear') + '</span>' + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>'
+        : '<div class="fb-line ko">' + ico('cross') + '<b>' + PL('Sbagliato!', 'Falsch!', '¡Incorrecto!') + '</b>' + (ans ? ' ' + PL('Giusto:', 'Richtig:', 'Correcto:') + ' <em>' + esc(ans) + '</em>' : '') + (solved && !q.meaning ? sayBtn(solved, '', lang) : '') + '</div>') + m.mean + m.expl;
       if (solved && (!correct || q.kind !== 'vocab_it_de')) speak(solved, false, { lang: lang, prio: PRIO_HIGH });
     }
     var nw = q1('.les-next-wrap');
-    if (nw) nw.innerHTML = '<button class="btn btn-big btn-cyan" data-act="les-next">' + (les.qi + 1 >= les.n ? 'Fine' : 'Avanti') + ' ' + ico('play') + de(les.qi + 1 >= les.n ? 'Fertig' : 'Weiter') + '</button>';
+    var nl = les.qi + 1 >= les.n ? { it: 'Fine', de: 'Fertig', es: 'Fin' } : { it: 'Avanti', de: 'Weiter', es: 'Siguiente' };
+    if (nw) nw.innerHTML = '<button class="btn btn-big btn-cyan" data-act="les-next">' + PL(nl) + ' ' + ico('play') + de(PH(nl)) + '</button>';
     var sc = q1('.les-scroll'); if (sc && nw) sc.scrollTop = sc.scrollHeight;
     var chip = q1('.scrap-chip b'); if (chip) setScrapEl(chip, scrapBal());
   }
@@ -4147,59 +4581,75 @@
 
   // =================================================================== settings
   function settingsDiffRow() {
-    var cur = diffId(), cp = diffProfile(cur), es = learn() === 'es';
+    var cur = diffId(), cp = diffProfile(cur);
     var segs = diffIds().map(function (id) {
       var p = diffProfile(id);
-      return '<button class="' + (cur === id ? 'on ' : '') + 'd-' + esc(id) + '" data-act="diffset" data-val="' + esc(id) + '" style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(diffName(p, 'it')) + '">' +
-        esc(p.icon || '') + ' ' + esc(diffShort(p)) + '</button>';
+      return '<button class="' + (cur === id ? 'on ' : '') + 'd-' + esc(id) + '" data-act="diffset" data-val="' + esc(id) + '" style="--dc:' + esc(p.color || '#43f3ff') + '" title="' + esc(PL(p.name)) + '">' +
+        diffIco(id, p) + ' ' + esc(diffShort(p)) + '</button>';
     }).join('');
-    var d = cp.desc || {};
-    return '<div class="set-row col set-diff"><span class="set-lbl"><b>Difficoltà</b><span class="de always">Schwierigkeit' + (es ? ' · Dificultad' : '') + '</span></span>' +
+    var dn = P(cp.name), dd = P(cp.desc || {});
+    return '<div class="set-row col set-diff"><span class="set-lbl">' + pairHTML({ it: 'Difficoltà', de: 'Schwierigkeit', es: 'Dificultad' }, 'b', 'always') + '</span>' +
       '<div class="seg seg-diff">' + segs + '</div>' +
-      '<small class="muted diff-now"><b style="color:' + esc(cp.color || '#43f3ff') + '">' + esc(diffName(cp, 'it')) + '</b> · ' + esc(d.it || '') +
-        ' · ' + ico('gear') + diffMulTxt(cp.reward) + '<span class="de always">' + esc(diffName(cp, 'de')) + ' · ' + esc(d.de || '') + (es && d.es ? ' · ' + esc(d.es) : '') + '</span></small></div>';
+      '<small class="muted diff-now"><b style="color:' + esc(cp.color || '#43f3ff') + '">' + esc(dn.main) + '</b> · ' + esc(dd.main) +
+        ' · ' + ico('gear') + diffMulTxt(cp.reward) + '<span class="de always">' + esc(dn.help) + ' · ' + esc(dd.help) + '</span></small></div>';
+  }
+  function soundtrackRow() {
+    var L = RB.audio && RB.audio.SOUNDTRACKS;
+    if (!L || !L.length) return '';
+    var cur = S().soundtrack || L[0].id, t = P('Colonna sonora', 'Soundtrack', 'Banda sonora');
+    return '<div class="set-row col set-strk"><span class="set-lbl"><b>' + esc(t.main) + '</b>' + de(t.help) + '</span><div class="strk-list" role="radiogroup">' + L.map(function (x) {
+      var n = P(x.name || { it: x.id }), d = P(x.desc || { it: '' }), on = x.id === cur;
+      return '<div class="strk' + (on ? ' on' : '') + '"><button class="strk-pick" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-act="strk" data-val="' + esc(x.id) + '">' +
+        '<b>' + esc(n.main) + '</b><small>' + esc(d.main) + '</small>' + de(d.help) + '</button>' +
+        (typeof RB.audio.preview === 'function' ? '<button class="btn btn-metal strk-play" data-act="strk-play" data-val="' + esc(x.id) + '" aria-label="' + esc(PL('Ascolta', 'Anhören', 'Escuchar') + ': ' + n.main) + '">' + ico('play') + '</button>' : '') + '</div>';
+    }).join('') + '</div></div>';
   }
   function showSettings() {
     var s = S();
-    var tog = function (k, icon, it, deTxt) {
-      return '<div class="set-row"><span class="set-ico">' + ico(icon) + '</span><span class="set-lbl"><b>' + esc(it) + '</b>' + de(deTxt) + '</span>' +
+    var tog = function (k, icon, it, deTxt, esTxt) {
+      return '<div class="set-row"><span class="set-ico">' + ico(icon) + '</span><span class="set-lbl">' + pairHTML({ it: it, de: deTxt, es: esTxt }) + '</span>' +
         '<button class="toggle' + (s[k] ? ' on' : '') + '" data-act="stog" data-key="' + k + '" aria-pressed="' + (s[k] ? 'true' : 'false') + '"><i></i></button></div>';
     };
+    // small notes: the Italian screen shows them without a help line
+    var note = function (it, deTxt, esTxt) { return learn() === 'it' ? esc(it) : lab(it, deTxt, esTxt); };
     var gm = s.german || 'show';
     var seg = function (v, it) { return '<button class="' + (gm === v ? 'on' : '') + '" data-act="german" data-val="' + v + '">' + esc(it) + '</button>'; };
-    ui.scr.innerHTML = topBar('Impostazioni', 'Einstellungen') +
+    var xn = P('Per portare i progressi su un altro dispositivo o sito', 'Um den Spielstand auf ein anderes Gerät oder eine andere Adresse mitzunehmen', 'Para llevar el progreso a otro dispositivo o a otra dirección');
+    ui.scr.innerHTML = topBar(PL('Impostazioni', 'Einstellungen', 'Ajustes'), helpTxt('Impostazioni', 'Einstellungen')) +
       '<div class="set-body scroll">' +
         '<section class="plate accent set-card">' +
-          tog('sound', 'speaker', 'Effetti sonori', 'Soundeffekte') +
-          tog('music', 'music', 'Musica', 'Musik') +
-          tog('tts', 'voice', 'Lettura automatica', (learn() === 'de' ? 'Deutsch' : (learn() === 'es' ? 'Spanisch' : 'Italienisch')) + ' automatisch vorlesen (🔊 geht immer)') +
-          tog('haptics', 'bolt', 'Vibrazione', 'Vibration') +
-          tog('hype', 'flame', 'Clip TIKI', 'Kurzer Song-Clip bei krassen Tricks') +
-          '<div class="set-row col"><span class="set-lbl"><b>Lingua da imparare</b><span class="de always">Lernsprache</span></span>' +
-            '<div class="seg seg-learn"><button class="' + (learn() === 'it' ? 'on' : '') + '" data-act="learnset" data-val="it">🇮🇹 Italiano</button>' +
-            '<button class="' + (learn() === 'de' ? 'on' : '') + '" data-act="learnset" data-val="de">🇩🇪 Tedesco</button>' +
-            '<button class="' + (learn() === 'es' ? 'on' : '') + '" data-act="learnset" data-val="es">🇪🇸 Español</button></div>' +
-            '<small class="muted">Italiano / Español = per chi parla tedesco · Tedesco = per chi parla italiano (progressi separati)</small></div>' +
+          tog('sound', 'speaker', 'Effetti sonori', 'Soundeffekte', 'Efectos de sonido') +
+          tog('music', 'music', 'Musica', 'Musik', 'Música') + soundtrackRow() +
+          tog('tts', 'voice', learn() === 'de' ? 'Lettura automatica (l\'altoparlante funziona sempre)' : 'Lettura automatica',
+            learn() === 'de' ? 'Deutsch automatisch vorlesen' : (learn() === 'es' ? 'Spanisch' : 'Italienisch') + ' automatisch vorlesen (der Lautsprecher geht immer)', 'Lectura automática') +
+          tog('haptics', 'bolt', 'Vibrazione', 'Vibration', 'Vibración') +
+          tog('hype', 'flame', learn() === 'de' ? 'Breve clip musicale nelle acrobazie più pazze' : 'Clip TIKI', learn() === 'de' ? 'TIKI-Clip' : 'Kurzer Song-Clip bei krassen Tricks', 'Clip TIKI') +
+          '<div class="set-row col"><span class="set-lbl">' + pairHTML({ it: 'Lingua da imparare', de: 'Lernsprache', es: 'Idioma que aprendes' }, 'b', 'always') + '</span>' +
+            '<div class="seg seg-learn"><button class="' + (learn() === 'it' ? 'on' : '') + '" data-act="learnset" data-val="it">' + ico('flagIt', 'flg') + ' ' + PL('Italiano', 'Italienisch', 'Italiano') + '</button>' +
+            '<button class="' + (learn() === 'de' ? 'on' : '') + '" data-act="learnset" data-val="de">' + ico('flagDe', 'flg') + ' ' + PL('Tedesco', 'Deutsch', 'Alemán') + '</button>' +
+            '<button class="' + (learn() === 'es' ? 'on' : '') + '" data-act="learnset" data-val="es">' + ico('flagEs', 'flg') + ' ' + PL('Español', 'Spanisch', 'Español') + '</button></div>' +
+            '<small class="muted">' + note('Italiano / Español = per chi parla tedesco · Tedesco = per chi parla italiano (progressi separati)', 'Italienisch / Spanisch = für Deutschsprachige · Deutsch = für Italienischsprachige (getrennter Fortschritt)', 'Italiano / Español = para quien habla alemán · Alemán = para quien habla italiano (progresos separados)') + '</small></div>' +
           settingsDiffRow() +
-          '<div class="set-row col"><span class="set-lbl"><b>' + (learn() === 'de' ? 'Traduzione italiana (aiuto)' : 'Traduzione tedesca') + '</b><span class="de always">' + (learn() === 'de' ? 'Italienische Hilfszeile' : 'Deutsche Übersetzung') + '</span></span>' +
-            '<div class="seg">' + seg('show', 'Mostra') + seg('tap', 'Al tocco') + seg('hide', 'Nascondi') + '</div>' +
-            '<small class="muted">Mostra = sempre visibile · Al tocco = tocca per vedere · Nascondi = solo italiano</small></div>' +
+          '<div class="set-row col"><span class="set-lbl">' + (learn() === 'de' ? '<b>Italienische Hilfszeile</b><span class="de always">Traduzione italiana (aiuto)</span>' : pairHTML({ it: 'Traduzione tedesca', de: 'Deutsche Übersetzung', es: 'Traducción alemana' }, 'b', 'always')) + '</span>' +
+            '<div class="seg">' + seg('show', PL('Mostra', 'Anzeigen', 'Mostrar')) + seg('tap', PL('Al tocco', 'Antippen', 'Al tocar')) + seg('hide', PL('Nascondi', 'Ausblenden', 'Ocultar')) + '</div>' +
+            '<small class="muted">' + note('Mostra = sempre visibile · Al tocco = tocca per vedere · Nascondi = ' + (learn() === 'de' ? 'solo tedesco' : 'solo italiano'), 'Anzeigen = immer sichtbar · Antippen = erst nach Tippen · Ausblenden = nur ' + (learn() === 'de' ? 'Deutsch' : 'Spanisch'), 'Mostrar = siempre visible · Al tocar = toca para ver · Ocultar = solo español') + '</small></div>' +
         '</section>' +
-        (RB.story ? '<section class="plate set-card"><div class="set-row col"><span class="set-lbl"><b>La storia</b><span class="de always">Geschichte</span></span>' +
-          '<button class="btn btn-metal" data-act="story">' + ico('book') + ' Rivedi i filmati' + de('Zwischensequenzen nochmal ansehen') + '</button></div></section>' : '') +
+        (RB.story ? '<section class="plate set-card"><div class="set-row col"><span class="set-lbl">' + pairHTML({ it: 'La storia', de: learn() === 'de' ? 'Die Geschichte' : 'Geschichte', es: 'La historia' }, 'b', 'always') + '</span>' +
+          '<button class="btn btn-metal" data-act="story">' + ico('book') + ' ' + lab('Rivedi i filmati', learn() === 'de' ? 'Filme nochmal ansehen' : 'Zwischensequenzen nochmal ansehen', 'Volver a ver los vídeos') + '</button>' +
+          (cinemaOpen() ? '<button class="btn btn-metal" data-act="cinema">' + ico('popcorn') + ' ' + esc(PL('Al cinema', 'Im Kino', 'En el cine')) + de(PH('Al cinema', 'Im Kino', 'En el cine')) + '</button>' : '') + '</div></section>' : '') +
         '<section class="plate set-card">' +
-          '<div class="set-row col"><span class="set-lbl"><b>Progressi</b><span class="de always">Spielstand</span></span>' +
-            '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' tappe · ' + ico('star') + totalStars() + ' stelle · ' + ico('gear') + scrapSpan(scrapBal()) + ' rottami</div>' +
-            (function () { var mc = memeCount(); return '<div class="muted small meme-stats">🤲 67 trovati: <b>' + mc.found + '/' + mc.total + '</b> (' + mc.n + '×)' + (mc.sahur ? ' · Sahur sconfitto ×' + mc.sahur : '') + '</div>'; })() +
+          '<div class="set-row col"><span class="set-lbl">' + pairHTML({ it: 'Progressi', de: 'Spielstand', es: 'Progreso' }, 'b', 'always') + '</span>' +
+            '<div class="muted small">' + ico('flag') + doneCount() + '/' + levelList().length + ' ' + PL('tappe', 'Etappen', 'etapas') + ' · ' + ico('star') + totalStars() + ' ' + PL('stelle', 'Sterne', 'estrellas') + ' · ' + ico('gear') + scrapSpan(scrapBal()) + ' ' + PL('rottami', 'Schrott', 'de chatarra') + '</div>' +
+            (function () { var mc = memeCount(); return '<div class="muted small meme-stats">' + ico('hand') + ' ' + PL('67 trovati', '67 gefunden', '67 encontrados') + ': <b>' + mc.found + '/' + mc.total + '</b> (' + mc.n + '×)' + (mc.sahur ? ' · ' + PL('Sahur sconfitto', 'Sahur besiegt', 'Sahur vencido') + ' ×' + mc.sahur : '') + '</div>'; })() +
             '<div class="save-xfer">' +
-              '<button class="btn btn-cyan" data-act="save-export">' + ico('flag') + ' Esporta salvataggio' + de('Spielstand sichern') + '</button>' +
-              '<button class="btn btn-metal" data-act="save-import">' + ico('play') + ' Importa salvataggio' + de('Spielstand laden') + '</button>' +
+              '<button class="btn btn-cyan" data-act="save-export">' + ico('flag') + ' ' + lab('Esporta salvataggio', 'Spielstand sichern', 'Exportar partida') + '</button>' +
+              '<button class="btn btn-metal" data-act="save-import">' + ico('play') + ' ' + lab('Importa salvataggio', 'Spielstand laden', 'Importar partida') + '</button>' +
               '<input type="file" class="save-file" accept=".json,.txt,application/json,text/plain" hidden>' +
             '</div>' +
-            '<small class="muted">Per portare i progressi su un altro dispositivo o sito · Um den Spielstand auf ein anderes Gerät oder eine andere Adresse mitzunehmen</small>' +
-            '<button class="btn btn-danger" data-act="reset">' + ico('cross') + ' Cancella progressi' + de('Fortschritt löschen') + '</button></div>' +
+            '<small class="muted">' + esc(xn.main + ' · ' + xn.help) + '</small>' +
+            '<button class="btn btn-danger" data-act="reset">' + ico('cross') + ' ' + lab('Cancella progressi', 'Fortschritt löschen', 'Borrar progreso') + '</button></div>' +
         '</section>' +
-        '<p class="credits">Ruggine &amp; Benzina · un gioco per imparare l\'italiano in sella, tra le pietre dorate di Malta.</p>' +
+        '<p class="credits">Ruggine &amp; Benzina · ' + PL('un gioco per imparare l\'italiano in sella, tra le pietre dorate di Malta.', 'ein Spiel, um im Sattel Deutsch zu lernen, zwischen den goldenen Steinen von Malta.', 'un juego para aprender español en la bici, entre las piedras doradas de Malta.') + '</p>' +
       '</div>';
   }
 
@@ -4208,20 +4658,153 @@
     results: showResults, vocab: showVocab, lesson: showLesson, settings: showSettings
   };
 
+  // =================================================================== radio
+  // A radio line is never cut: it comes in whole sentences, one part after the other, in step with the voice. The box shows who speaks.
+  // If something more urgent takes the place (a word, a boss, a question), the line goes on afterwards.
+  function sentences(t) { return String(t || '').replace(/([.!?…][»"”“).]*)\s+(?![¿¡]?[a-zà-ÿ])/g, '$1\u0001').replace(/\b(St|z|Sta|Sto)\.\u0001/g, '$1. ').split('\u0001'); }
+  function groupBy(list, k) {           // k groups of about the same length, whole sentences only
+    var tot = list.join(' ').length, out = [], i, acc = 0, g = 0;
+    for (i = 0; i < k; i++) out.push([]);
+    for (i = 0; i < list.length; i++) {
+      out[g].push(list[i]); acc += list[i].length + 1;
+      if (g < k - 1 && (list.length - i - 1 <= k - 1 - g || acc >= tot * (g + 1) / k - list[i].length * 0.35)) g++;
+    }
+    return out.map(function (a) { return a.join(' '); });
+  }
+  function radioParts(main, help) {
+    var M = 62, m = sentences(main), h = sentences(help), out = [], i, cur;
+    if (!help) h = m.map(function () { return ''; });
+    if (m.length === h.length) {
+      for (i = m.length - 1; i >= 0; i--) {                          // a very long sentence is divided at its colon, when both languages have one
+        var a = m[i].split(/:\s+/), b = h[i].split(/:\s+/);
+        if (Math.max(m[i].length, h[i].length) > M + 14 && a.length === 2 && b.length === 2) { m.splice(i, 1, a[0] + ':', a[1]); h.splice(i, 1, b[0] + ':', b[1]); }
+      }
+      for (i = 0; i < m.length; i++) {
+        k = cur && (Math.min(cur.m.length, cur.h.length) < 20 || Math.min(m[i].length, h[i].length) < 12) ? 22 : 0;                // "Qui Ġużè." or "Bravo!" alone is no part
+        if (cur && (cur.m + ' ' + m[i]).length <= M + k && (cur.h + ' ' + h[i]).length <= M + 10 + k) { cur.m += ' ' + m[i]; cur.h += (cur.h ? ' ' : '') + h[i]; }
+        else out.push(cur = { m: m[i], h: h[i] });
+      }
+      return out;
+    }
+    var k = Math.min(m.length, h.length, Math.max(1, Math.ceil(Math.max(main.length, help.length) / M)));
+    m = groupBy(m, k); h = groupBy(h, k);
+    return m.map(function (x, n) { return { m: x, h: h[n] }; });
+  }
+  var VOICES = { nonna: { it: 'NONNA CARMELA', de: 'NONNA CARMELA', es: 'NONNA CARMELA' }, guze: { it: 'ĠUŻÈ', de: 'ĠUŻÈ', es: 'ĠUŻÈ' }, tutti: { it: 'TUTTA MALTA', de: 'GANZ MALTA', es: 'TODA MALTA' } };
+  var radio = { cur: null, next: null, faces: {} };
+  function radioWho(it, who) {
+    if (VOICES[who]) return who;
+    if (/^(…?Qui |…?Pronto\? Qui )?Ġużè/.test(it)) return 'guze';
+    if (/^Nonna: /.test(it)) return 'nonna';
+    var s = RB.game && RB.game.session, w = s && s.def && s.def.world;
+    return ui.screen === 'play' && w >= 2 ? 'guze' : 'nonna';                // from world 2 on Ġużè sits at the radio
+  }
+  function radioFace(who) {                                                  // the small painted head, drawn once and kept (the painted parts may load late: twice more)
+    var f = radio.faces[who], c, g, a;
+    if (who === 'tutti' || !RB.face || !RB.face.make || typeof document === 'undefined') return '';
+    if (!f) f = radio.faces[who] = { n: 0, url: '' };
+    if (f.n < 3 && !(f.url && ui.screen === 'play')) {                       // never painted anew during a ride: it costs a whole picture
+      f.n++;
+      try {
+        c = document.createElement('canvas'); c.width = c.height = 112; g = c.getContext('2d');
+        a = f.a || (f.a = RB.face.make(who)); a.set('happy', { k: 0.5, hard: 1 }); a.step(0.02);
+        if (g && c.toDataURL && a.draw(g, 54, 62, 37, { turn: 0.4, still: true }) !== false) f.url = c.toDataURL('image/png');
+      } catch (e) { f.n = 9; }
+    }
+    return f.url && f.url.length > 200 ? '<img class="t-face" alt="" src="' + f.url + '">' : '';
+  }
+  function radioWarm() {                                                     // both heads while the level loads, one after the other; the first radio call would stop the ride otherwise
+    ['nonna', 'guze'].forEach(function (who, i) { var f = radio.faces[who]; if (!f || !f.url) setTimeout(function () { radioFace(who); }, 40 + i * 90); });
+  }
+  function radioBody(L) {
+    var p = L.parts[L.i], dots = '', n;
+    if (L.parts.length > 1) for (n = 0; n < L.parts.length; n++) dots += '<i' + (n <= L.i ? ' class="on"' : '') + '></i>';
+    return emo('<span class="t-radioico">' + (radioFace(L.who) || ico('radio')) + '<i class="wave"></i></span><div class="t-txt"><small>' + esc(PL(VOICES[L.who])) + ' · RADIO' +
+      (dots ? '<span class="t-parts">' + dots + '</span>' : '') + '</small><b>' + esc(p.m) + '</b>' + de(p.h) + '</div>');
+  }
+  function radioReset() { radio.cur = radio.next = radio.wait = null; cancelTag('radio'); }
+  function radioLine(it, deTxt, esTxt, opts) {
+    var tp = P(it, deTxt, esTxt), bare = /^(?:Nonna|Ġużè): [«„“"](.*)[»“”"]$/, a = bare.exec(tp.main), b = bare.exec(tp.help);
+    if (a && b) { tp.main = a[1]; tp.help = b[1]; }                         // the name already stands above the text
+    var L = { who: radioWho(String(it || ''), opts.who), parts: radioParts(tp.main, tp.help), i: 0, lang: tp.mainLang, born: ui.clock, screen: ui.screen,
+      say: !!opts.speak && (learn() !== 'es' || tp.mainLang === 'es'), dur: opts.duration || 0, el: null };
+    if (radio.cur && ui.screen === 'play' && radio.cur.screen === 'play') { radio.next = L; return null; }
+    if (radio.cur && radio.cur.el) dismissToast(radio.cur.el, true);
+    radio.cur = L; radio.next = null;
+    radioTick();
+    return L.el;
+  }
+  function placeSignInView(L) {              // at the start one first reads where one is
+    var s = RB.game && RB.game.session, v = null, o, i, a, W, H;
+    if (L.i || L.el || ui.clock - L.born > 7 || ui.screen !== 'play' || inBoss() || !s || !s.sim || !(s.time < 14)) return false;
+    try { v = RB.render.getView(); } catch (e) { v = null; }
+    if (!v || !(v.x1 > v.x0) || !ui.scr) return false;
+    W = ui.scr.clientWidth; H = ui.scr.clientHeight; if (H > W) return false;                   // upright the box hangs above the signs
+    o = s.sim.objects || (s.level && s.level.objects) || [];
+    for (i = 0; i < o.length; i++) { a = o[i]; if (a.type === 'sign' && a.x + 1 > v.x0 && a.x - 2.4 < v.x1) return true; }
+    return false;
+  }
+  function radioBlocked() {
+    if (ui.screen !== 'play') return false;
+    return holdUntil('radio') > ui.clock || !!(quiz && quiz.el) || !!(ui.ovLayer && ui.ovLayer.firstChild) || !!ui.toastLayer.querySelector('.toast:not(.out):not(.t-radio)');
+  }
+  function radioShow(L) {
+    var el = L.el, p = L.parts[L.i], read = 1.4 + p.m.length * 0.055;
+    if (!el) {
+      el = L.el = document.createElement('div'); el.className = 'toast t-radio';
+      el.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.de') && S().german === 'tap') return;  // reveal handled by root
+        var q = L.parts[Math.min(L.i, L.parts.length - 1)]; speak(q.m, true, { lang: L.lang }); el.classList.add('pulse');
+      });
+      ui.toastLayer.insertBefore(el, ui.toastLayer.firstChild);
+      var all = ui.toastLayer.querySelectorAll('.toast:not(.out)');
+      for (var i = ui.screen === 'play' ? 1 : TOAST_MAX; i < all.length; i++) dismissToast(all[i], true);
+    }
+    el.innerHTML = radioBody(L);
+    el.classList.toggle('long', p.m.length > 56 || p.h.length > 62);          // sideways: a wider box, so it stays above the buttons
+    L.t0 = ui.clock; L.ended = false; L.spoke = false;
+    L.min = clamp(inBoss() ? 1 + p.m.length * 0.045 : read, 2.2, 6.5);
+    if (L.dur && L.parts.length === 1) L.min = L.dur;
+    // automatic read-out has the lowest priority: it never cuts a quiz / listening utterance
+    var part = L.i;
+    if (L.say && S().tts !== false) L.spoke = speak(p.m, false, { lang: L.lang, prio: PRIO_LOW, onend: function () { if (L.i === part) L.ended = true; }, onfail: function () { if (L.i === part) L.spoke = false; } });
+  }
+  function radioTick() {
+    var L = radio.cur, t, out;
+    cancelTag('radio');
+    if (!L) return;
+    t = ui.clock - L.t0; out = L.el && (!L.el.parentNode || L.el.classList.contains('out'));
+    if (L.screen !== ui.screen || (!L.el && ui.clock - L.born > 25)) { if (L.el && !out) dismissToast(L.el); L.i = 99; }
+    else if (out) { if (t > L.min * 0.6) L.i++; L.el = null; }                                       // something else took the place: the same part again, or the next one
+    else if (L.el && t >= L.min && (!L.spoke || L.ended || t > L.min + 3 || !(RB.italian.isSpeaking && RB.italian.isSpeaking()))) {
+      L.i++;
+      if (L.i >= L.parts.length) { dismissToast(L.el); L.el = null; } else radioShow(L);
+    }
+    if (radio.wait && L.i >= L.parts.length) { t = radio.wait; radio.wait = null; if (ui.clock - t[3] < 10 && !radioBlocked()) toast(t[0], t[1], t[2]); }
+    if (L.i >= L.parts.length) { L = radio.cur = radio.next; radio.next = null; if (!L) return; }
+    if (!L.el && !radioBlocked() && !placeSignInView(L)) radioShow(L);
+    later(0.15, radioTick, 'radio');
+  }
+
   // =================================================================== toasts
   var TOAST_MAX = 3;
   var heldToast = null;     // a ride toast that arrived while the boss intro card was up (newest wins)
+  function holdUntil(kind) { return ui.screen === 'play' && hud ? Math.max(num(hud.bossCardUntil), num(hud.gateUntil), kind === 'taunt' || kind === 'crate' ? 0 : num(hud.stunUntil)) : 0; }
   function toast(it, deTxt, opts) {
     if (!HAS_DOM) return;
     if (!ui.inited) init();
     opts = opts || {};
     var kind = opts.kind || 'info';
     // in a ride the boss intro card owns the screen: hold the line and show it when the card is gone
-    if (ui.screen === 'play' && hud && hud.bossCardUntil > ui.clock && kind !== 'crate') {
+    // the same while Francesco's article signs are up: a box must never lie on an answer
+    if (kind === 'radio') return radioLine(it, deTxt, opts.es, opts);
+    if (ui.screen === 'play' && /^(sign|info|stew|mech)$/.test(kind) && radio.cur && radio.cur.el && !radio.cur.el.classList.contains('out')) { radio.wait = [it, deTxt, opts, ui.clock]; return null; }
+    var holdTo = holdUntil(kind);
+    if (holdTo > ui.clock && (kind !== 'crate' || num(hud.gateUntil) > ui.clock)) {
       var first = !heldToast;
       heldToast = { it: it, de: deTxt, opts: opts };
       if (first) {
-        later(Math.max(0.1, hud.bossCardUntil - ui.clock + 0.15), function () {
+        later(Math.max(0.1, holdTo - ui.clock + 0.15), function () {
           var h = heldToast; heldToast = null;
           if (h && ui.screen === 'play') toast(h.it, h.de, h.opts);
         }, 'heldtoast');
@@ -4240,20 +4823,19 @@
     it = tp.main; deTxt = tp.help;
     var body;
     if (kind === 'crate') {
-      body = '<span class="t-cube"><span class="cube-face">Aa</span></span><div class="t-txt"><small>PAROLA NUOVA!</small><b class="t-word">' + esc(it) + '</b>' + de(deTxt) + '</div><span class="t-say">🔊</span>';
+      body = '<span class="t-cube"><span class="cube-face">Aa</span></span><div class="t-txt"><small>' + PL('PAROLA NUOVA!', 'NEUES WORT!', '¡PALABRA NUEVA!') + '</small><b class="t-word">' + esc(it) + '</b>' + de(deTxt) + '</div><span class="t-say">' + ico('speaker') + '</span>';
     } else if (kind === 'sign') {
       body = '<div class="sign-plate"><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
-    } else if (kind === 'radio') {
-      body = '<span class="t-radioico">' + ico('radio') + '<i class="wave"></i></span><div class="t-txt"><small>NONNA CARMELA · RADIO</small><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
     } else if (kind === 'taunt') {
-      body = '<span class="t-tauntico">' + ico('skull') + '</span><div class="t-txt"><small>' + esc(opts.who || 'I CORSARI') + '</small><b>«' + esc(it) + '»</b>' + de(deTxt) + '</div><span class="t-say">🔊</span>';
+      body = '<span class="t-tauntico">' + ico('skull') + '</span><div class="t-txt"><small>' + esc(opts.who || PL('I CORSARI', 'DIE KORSAREN', 'LOS CORSARIOS')) + '</small><b>«' + esc(it) + '»</b>' + de(deTxt) + '</div><span class="t-say">' + ico('speaker') + '</span>';
     } else if (kind === 'stew') {
-      body = '<span class="t-stewico">' + ico('pot') + '</span><div class="t-txt"><small>LA CUCINA DI NONNA</small><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
+      body = '<span class="t-stewico">' + ico('pot') + '</span><div class="t-txt"><small>' + PL('LA CUCINA DI NONNA', 'NONNAS KÜCHE', 'LA COCINA DE NONNA') + '</small><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
     } else if (kind === 'mech') {
-      body = '<span class="t-mechico">' + ico('wrench') + '</span><div class="t-txt"><small>ĠUŻÈ · MECCANICO</small><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
+      body = '<span class="t-mechico">' + ico('wrench') + '</span><div class="t-txt"><small>ĠUŻÈ · ' + PL('MECCANICO', 'MECHANIKER', 'MECÁNICO') + '</small><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
     } else {
       body = '<span class="t-info-ico">' + ico('bolt') + '</span><div class="t-txt"><b>' + esc(it) + '</b>' + de(deTxt) + '</div>';
     }
+    if (kind !== 'crate') body = emo(body);          // vocabulary keeps its own signs
     el.innerHTML = body;
     el.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('.de') && S().german === 'tap') return;  // reveal handled by root
@@ -4266,8 +4848,9 @@
     var all = layer.querySelectorAll('.toast:not(.out)');
     // during a ride only one toast is shown (the newest replaces the old one): the view stays clear
     for (var i = (ui.screen === 'play' ? 1 : TOAST_MAX); i < all.length; i++) dismissToast(all[i], true);
-    var dur = (kind === 'radio' || kind === 'mech') ? clamp(1.8 + String(it || '').length * 0.055, 3.5, 7) : (kind === 'info' ? 2.8 : 3.5);
+    var dur = kind === 'mech' ? clamp(1.8 + String(it || '').length * 0.055, 3.5, 7) : (kind === 'info' ? 2.8 : 3.5);
     if (opts.duration) dur = opts.duration;
+    if (kind !== 'crate' && inBoss()) dur = Math.min(dur, clamp(1.4 + String(it || '').length * 0.03, 2.4, 3.8));   // a boss fight needs a clear view
     later(dur, function () { dismissToast(el); });
     // automatic read-out has the lowest priority: it never cuts a quiz / listening utterance
     if (opts.speak && autoSpeak && S().tts !== false) speak(speakText, false, { lang: speakLang, prio: PRIO_LOW });
@@ -4290,14 +4873,17 @@
     if (!ui.inited) init();
     if (typeof opts === 'string') opts = { title: opts, it: text, buttons: buttons };
     opts = opts || {};
+    // {it,de,es} objects (title, button label) and texts with an es line follow the learn language; finished strings stay as they are
+    var mt = opts.es ? P(opts.it, opts.de, opts.es) : { main: opts.it, help: opts.de };
+    var title = opts.title && typeof opts.title === 'object' ? PL(opts.title) : opts.title;
     var back = document.createElement('div');
     back.className = 'modal-back';
     back.innerHTML = '<div class="modal plate accent scroll" role="dialog" aria-modal="true">' +
       '<div class="hazard thin"></div>' +
-      (opts.title ? '<h2 class="h-stencil">' + esc(opts.title) + '</h2>' : '') +
-      (opts.it ? '<p class="modal-it">' + esc(opts.it) + '</p>' : '') +
+      (title ? '<h2 class="h-stencil">' + esc(title) + '</h2>' : '') +
+      (mt.main ? '<p class="modal-it">' + esc(mt.main) + '</p>' : '') +
       (opts.html || '') +
-      (opts.de ? de(opts.de, 'modal-de') : '') +
+      (mt.help ? de(mt.help, 'modal-de') : '') +
       '<div class="modal-btns"></div></div>';
     var wrap = back.querySelector('.modal-btns');
     var closed = false;
@@ -4310,7 +4896,7 @@
     btns.forEach(function (b) {
       var bt = document.createElement('button');
       bt.className = 'btn ' + (b.cls || '');
-      bt.innerHTML = esc(b.label || 'OK') + (b.de ? de(b.de) : '');
+      bt.innerHTML = b.label && typeof b.label === 'object' ? lab(b.label) : esc(b.label || 'OK') + (b.de ? de(b.de) : '');
       bt.addEventListener('click', function (ev) {
         ev.stopPropagation();
         sfx('click');
@@ -4337,9 +4923,9 @@
     if (!box || !box.parentNode) {
       box = document.createElement('div');
       box.className = 'fatal-box';
-      box.innerHTML = '<div class="fatal-card"><div class="hazard thin"></div><h2>Guasto al motore!</h2><p class="fatal-de">Ein Fehler ist aufgetreten.</p>' +
+      box.innerHTML = '<div class="fatal-card"><div class="hazard thin"></div><h2>' + PL('Guasto al motore!', 'Motorschaden!', '¡Avería en el motor!') + '</h2><p class="fatal-de">' + helpTxt('Si è verificato un errore.', 'Ein Fehler ist aufgetreten.') + '</p>' +
         '<pre class="fatal-msg"></pre><div class="fatal-count"></div>' +
-        '<div class="fatal-btns"><button class="btn btn-metal" data-f="close">Continua</button><button class="btn btn-fire" data-f="reload">Ricarica</button></div></div>';
+        '<div class="fatal-btns"><button class="btn btn-metal" data-f="close">' + PL('Continua', 'Weiter', 'Continuar') + '</button><button class="btn btn-fire" data-f="reload">' + PL('Ricarica', 'Neu laden', 'Recargar') + '</button></div></div>';
       box.addEventListener('click', function (e) {
         var b = e.target && e.target.closest ? e.target.closest('[data-f]') : null;
         if (!b) return;
@@ -4372,7 +4958,7 @@
   // Quiz / lesson cards: 1-9 press the n-th option / tile / pair. Flashcards: Space flips, 1 / 2 answer.
   // M mutes (sound + music) anywhere. Key hints (.kh) appear only after the first key press.
   var KB = { on: false, el: null, hintT: 0 };
-  var KH = { gas: '→', brake: '←', boost: '␣', fire: 'F', dodge: 'Q', fury: 'R', eat: 'E', pause: 'P', resume: 'Esc', retry: 'R' };
+  var KH = { gas: '→', brake: '←', boost: '␣', fire: 'F', fury: 'R', eat: 'E', pause: 'P', resume: 'Esc', retry: 'R' };
   // hints are a data-kh attribute drawn by ::after, so they never change a control's text or layout on touch
   var KB_CSS = '.rb-kbd [data-kh]::after{content:attr(data-kh);display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;' +
     'padding:0 .3em;margin-left:.35em;border-radius:.35em;background:rgba(10,8,6,.78);border:1px solid rgba(255,255,255,.45);color:#fff;' +
@@ -4457,7 +5043,7 @@
     persist();
     var pills = document.querySelectorAll('[data-act="ptog"]');
     for (var i = 0; i < pills.length; i++) { var k = pills[i].getAttribute('data-key'); if (k === 'sound' || k === 'music') pills[i].classList.toggle('on', on); }
-    toast(on ? 'Audio acceso' : 'Audio spento', on ? 'Ton an' : 'Ton aus', { kind: 'info' });
+    toast(on ? 'Audio acceso' : 'Audio spento', on ? 'Ton an' : 'Ton aus', { kind: 'info', es: on ? 'Sonido activado' : 'Sonido desactivado' });
   }
   // number keys: the n-th answer of the question card (options, word tiles, pairs) or of the flashcard
   function kbDigit(n, scope) {
@@ -4479,6 +5065,7 @@
     if (!KB.on) { KB.on = true; kbStyle(); if (document.documentElement) document.documentElement.classList.add('rb-kbd'); kbTick(1); }
     if (RB.input) RB.input.keyboard = true;
     if (!ui.inited) return;
+    if (ui.extOpen) return;                 // library and quest log have their own keys
     try { if (RB.story && RB.story.playing && RB.story.playing()) return; } catch (err) { /* ignore */ }
     var t = e.target, tag = t && t.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -4565,12 +5152,14 @@
   if (HAS_DOM && root.addEventListener) root.addEventListener('keydown', kbKey, true);
 
   RB.ui = {
+    radioWarm: radioWarm,
     init: init,
     show: show,
     update: update,
     showQuiz: showQuiz,
     showCrash: showCrash,
     toast: toast,
+    freeZone: freeZone,
     modal: modal,
     fatal: fatal,
     hideQuiz: hideQuiz,

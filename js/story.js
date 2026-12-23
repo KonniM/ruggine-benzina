@@ -86,71 +86,104 @@
   var LORE = {
     title: { it: 'La storia', de: 'Die Geschichte', es: 'La historia' },
     intro: {
-      it: 'Una notte d\'agosto il cavo sotto il mare si è rotto: Malta e Gozo sono rimaste al buio. Le navi della benzina non sono più arrivate. La benzina è diventata oro e la ruggine moneta. Dalle discariche e dai porti sono nati i Corsari della Ruggine, guidati dal Gran Corsaro, l\'ex capitano del traghetto di Gozo. Lui tiene l\'ultimo deposito di benzina e il Giunto, il pezzo che può riparare il cavo. Tu hai una bici verde, un motore fatto in casa e un freno solo.',
-      de: 'In einer Augustnacht ist das Kabel unter dem Meer gerissen: Malta und Gozo blieben im Dunkeln. Die Tankschiffe kamen nicht mehr. Benzin wurde zu Gold und Rost zu Geld. Aus Schrottplätzen und Häfen entstanden die Rost-Korsaren, angeführt vom Großen Korsaren, dem ehemaligen Kapitän der Gozo-Fähre. Er besitzt das letzte Benzinlager und das Verbindungsstück, das Teil, mit dem man das Kabel reparieren kann. Du hast ein grünes Fahrrad, einen selbstgebauten Motor und nur eine Bremse.',
-      es: 'Una noche de agosto, el cable bajo el mar se rompió: Malta y Gozo se quedaron a oscuras. Los barcos de gasolina ya no llegaron. La gasolina se convirtió en oro y el óxido en moneda. De los desguaces y los puertos nacieron los Corsarios del Óxido, guiados por el Gran Corsario, el antiguo capitán del ferry de Gozo. Él tiene el último depósito de gasolina y el Empalme, la pieza que puede arreglar el cable. Tú tienes una bici verde, un motor casero y un solo freno.'
+      it: 'Una notte d\'agosto il cavo sotto il mare si è rotto: Malta e Gozo sono rimaste al buio. Le navi della benzina non sono più arrivate. La benzina è diventata oro e la ruggine moneta. Dalle discariche e dai porti sono nati i Corsari della Ruggine, guidati dal Gran Corsaro. Nessuno ha mai visto la sua faccia. Lui tiene l\'ultimo deposito di benzina e il Giunto, il pezzo che può riparare il cavo. Tu hai una bici verde, un motore fatto in casa e un freno solo.',
+      de: 'In einer Augustnacht ist das Kabel unter dem Meer gerissen: Malta und Gozo blieben im Dunkeln. Die Tankschiffe kamen nicht mehr. Benzin wurde zu Gold und Rost zu Geld. Aus Schrottplätzen und Häfen entstanden die Rost-Korsaren, angeführt vom Großen Korsaren. Niemand hat je sein Gesicht gesehen. Er besitzt das letzte Benzinlager und das Verbindungsstück, das Teil, mit dem man das Kabel reparieren kann. Du hast ein grünes Fahrrad, einen selbstgebauten Motor und nur eine Bremse.',
+      es: 'Una noche de agosto, el cable bajo el mar se rompió: Malta y Gozo se quedaron a oscuras. Los barcos de gasolina ya no llegaron. La gasolina se convirtió en oro y el óxido en moneda. De los desguaces y los puertos nacieron los corsarios del Óxido, guiados por el Gran Corsario. Nadie ha visto nunca su cara. Él tiene el último depósito de gasolina y el Empalme, la pieza que puede arreglar el cable. Tú tienes una bici verde, un motor casero y un solo freno.'
     }
   };
   var WHO = {
     nonna: { it: 'NONNA CARMELA', de: 'NONNA CARMELA', es: 'NONNA CARMELA', col: '#ffd27a' },
     guze: { it: 'ĠUŻÈ', de: 'ĠUŻÈ', es: 'ĠUŻÈ', col: '#7df9ff' },
+    rider: { it: 'TU', de: 'DU', es: 'TÚ', col: '#8fe0a0' },
+    mila: { it: 'MILA', de: 'MILA', es: 'MILA', col: '#f2c230' },
+    gan: { it: 'ĠAN', de: 'ĠAN', es: 'ĠAN', col: '#e0b48a' },
+    corsaro: { it: 'CORSARO', de: 'KORSAR', es: 'CORSARIO', col: '#ff7a4a' },
+    pescatore: { it: 'PESCATORE', de: 'FISCHER', es: 'PESCADOR', col: '#6fd0ff' },
+    pescivendola: { it: 'PESCIVENDOLA', de: 'FISCHHÄNDLERIN', es: 'PESCADERA', col: '#8fe3ff' },
+    gabbiere: { it: 'GABBIERE', de: 'AUSGUCK', es: 'VIGÍA', col: '#8fd8ff' },
+    madre: { it: 'MADRE', de: 'MUTTER', es: 'MADRE', col: '#ffb08a' },
+    bambina: { it: 'BAMBINA', de: 'MÄDCHEN', es: 'NIÑA', col: '#ffd98a' },
+    aaron: { it: 'AARON', de: 'AARON', es: 'AARON', col: '#e8dc4a' },
+    francesco: { it: 'FRANCESCO', de: 'FRANCESCO', es: 'FRANCESCO', col: '#7fd0a0' },
+    cameriere: { it: 'BARISTA', de: 'BARISTA', es: 'CAMARERO', col: '#d8b48a' },
     boss: { col: '#ff6a4a' }
   };
-  var BOSS_ES = {
-    boss_pescatore: { name: 'El Pescador Loco', title: 'Capitán del luzzu con ruedas', start: '¡Para, pececito! ¡Entra en mi red!' },
-    boss_rottame: { name: 'El Rey de la Chatarra', title: 'Señor de Ta\' Qali', start: '¡Inclínate ante el Rey de la Chatarra!' },
-    boss_cavaliere: { name: 'El Caballero Negro', title: 'Último de los caballeros corsarios', start: '¡En guardia! ¡Bájate de la bici y lucha!' },
-    boss_tempesta: { name: 'La Bruja de la Tormenta', title: 'Reina del viento de arena', start: '¿Sientes el viento? ¡Vuelve atrás mientras puedas!' },
-    boss_gigante: { name: 'El Gigante de Ġgantija', title: 'Guardián de los templos', start: '¡Hombrecito, no despiertes a las piedras!' },
-    boss_corsaro: { name: 'El Gran Corsario', title: 'Rey de los Corsarios del Óxido', start: '¡Bienvenido al infierno! ¡Dame todo lo que tienes!' },
-    boss_treno: { name: 'El Tren Fantasma', title: 'Locomotora del ferrocarril perdido', start: '¡Chuuu-chuuu! ¡Billete, por favor! ¿No tienes? ¡Entonces eres mi carbón!' },
-    boss_elefante: { name: 'El Elefante de Hierro de Għar Dalam', title: 'Guardián de los huesos antiguos', start: 'Mis huesos tienen cien mil años. ¡Los tuyos no!' },
-    boss_regina: { name: 'La Reina del Óxido', title: 'Señora del Óxido Madre', start: 'Bienvenido a mi casa. Todo lo que es de hierro, tarde o temprano, es mío.' },
-    boss_gabbiere: { name: 'El Vigía del Arca', title: 'Vigía de las Islas Voladoras', start: '¡Te veo, ciclista! ¡Desde aquí arriba lo veo todo!' },
-    boss_gladiatori: { name: 'Fe, Esperanza y Caridad', title: 'Los tres biplanos fantasma de 1940', start: 'El óxido nos tiene prisioneros… No podemos parar. ¡Perdónanos!' },
-    boss_ammiraglio: { name: 'El Almirante del Arca', title: 'Señor del Cielo de Óxido', start: 'Malta es mía, trozo a trozo. ¡Y tú serás el último trozo!' }
-  };
+  // only a fallback when enemies.js is missing: js/enemies.js is the one source of names, titles and start lines
   var BOSS_FB = {
-    boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer' }, title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern' }, start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!' } },
-    boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig' }, title: { it: 'Signore di Ta\' Qali', de: 'Herr von Ta\' Qali' }, start: { it: 'Inchinati davanti al Re dei Rottami!', de: 'Verneige dich vor dem Schrottkönig!' } },
-    boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter' }, title: { it: 'Ultimo dei cavalieri corsari', de: 'Letzter der Korsaren-Ritter' }, start: { it: 'In guardia! Scendi dalla bici e combatti!', de: 'En garde! Steig vom Rad und kämpfe!' } },
-    boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe' }, title: { it: 'Regina del vento di sabbia', de: 'Königin des Sandwinds' }, start: { it: 'Senti il vento? Torna indietro, finché puoi!', de: 'Spürst du den Wind? Kehr um, solange du kannst!' } },
-    boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija' }, title: { it: 'Guardiano dei templi', de: 'Wächter der Tempel' }, start: { it: 'Piccolo uomo, non svegliare le pietre!', de: 'Kleiner Mensch, weck die Steine nicht auf!' } },
-    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar' }, title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren' }, start: { it: 'Benvenuto all\'inferno! Dammi tutto quello che hai!', de: 'Willkommen in der Hölle! Gib mir alles, was du hast!' } },
-    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug' }, title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn' }, start: { it: 'Biglietto, prego!', de: 'Fahrkarte, bitte!' } },
-    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam' }, title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen' }, start: { it: 'Le mie ossa hanno centomila anni. Le tue no!', de: 'Meine Knochen sind hunderttausend Jahre alt. Deine nicht!' } },
-    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Königin des Rosts' }, title: { it: 'Signora della Ruggine Madre', de: 'Herrin der Rostmutter' }, start: { it: 'Tutto il ferro torna a me.', de: 'Alles Eisen kehrt zu mir zurück.' } },
-    boss_gabbiere: { name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche' }, title: { it: 'Vedetta delle Isole Volanti', de: 'Späher der schwebenden Inseln' }, start: { it: 'Ti vedo, ciclista! Da quassù vedo tutto!', de: 'Ich sehe dich, Radler! Von hier oben sehe ich alles!' } },
-    boss_gladiatori: { name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe' }, title: { it: 'I tre biplani fantasma del 1940', de: 'Die drei Geister-Doppeldecker von 1940' }, start: { it: 'La ruggine ci tiene prigionieri… Non possiamo fermarci. Perdonaci!', de: 'Der Rost hält uns gefangen … Wir können nicht aufhören. Verzeih uns!' } },
-    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche' }, title: { it: 'Padrone del Cielo di Ruggine', de: 'Herr des Rosthimmels' }, start: { it: 'Malta è mia, pezzo per pezzo. E tu sarai l\'ultimo pezzo!', de: 'Malta gehört mir, Stück für Stück. Und du wirst das letzte Stück!' } }
+    boss_pescatore: { name: { it: 'Il Pescatore Pazzo', de: 'Der verrückte Fischer', es: 'El Pescador Loco' }, title: { it: 'Capitano del luzzu a ruote', de: 'Kapitän des Luzzu auf Rädern', es: 'Capitán del luzzu con ruedas' },
+      start: { it: 'Fermati, pesciolino! Entra nella mia rete!', de: 'Bleib stehen, Fischlein! Komm in mein Netz!', es: '¡Quieto, pececito! ¡Entra en mi red!' } },
+    boss_rottame: { name: { it: 'Il Re dei Rottami', de: 'Der Schrottkönig', es: 'El Rey de la Chatarra' }, title: { it: 'Signore di Ta\' Qali', de: 'Herr von Ta\' Qali', es: 'Señor de Ta\' Qali' },
+      start: { it: 'Inchinati davanti al Re dei Rottami!', de: 'Verneige dich vor dem Schrottkönig!', es: '¡Inclínate ante el Rey de la Chatarra!' } },
+    boss_cavaliere: { name: { it: 'Il Cavaliere Nero', de: 'Der Schwarze Ritter', es: 'El Caballero Negro' }, title: { it: 'Ultimo dei cavalieri corsari', de: 'Letzter der Korsaren-Ritter', es: 'Último de los caballeros corsarios' },
+      start: { it: 'In guardia! Prego, dopo di Lei… anzi, dopo la mia lancia!', de: 'En garde! Bitte, nach Ihnen … oder nein, nach meiner Lanze!', es: '¡En guardia! Por favor, después de usted… ¡o no, después de mi lanza!' } },
+    boss_tempesta: { name: { it: 'La Strega della Tempesta', de: 'Die Sturmhexe', es: 'La Bruja de la Tormenta' }, title: { it: 'Regina del vento di sabbia', de: 'Königin des Sandwinds', es: 'Reina del viento de arena' },
+      start: { it: 'Previsioni di oggi: tempesta! E nessuno mi ascolta mai!', de: 'Die Vorhersage für heute: Sturm! Und nie hört mir jemand zu!', es: 'El tiempo para hoy: ¡tormenta! ¡Y nadie me escucha nunca!' } },
+    boss_gigante: { name: { it: 'Il Gigante di Ġgantija', de: 'Der Riese von Ġgantija', es: 'El Gigante de Ġgantija' }, title: { it: 'Guardiano dei templi', de: 'Wächter der Tempel', es: 'Guardián de los templos' },
+      start: { it: 'Piccolo uomo, non svegliare le pietre!', de: 'Kleiner Mensch, weck die Steine nicht auf!', es: '¡Hombrecillo, no despiertes a las piedras!' } },
+    boss_corsaro: { name: { it: 'Il Gran Corsaro', de: 'Der Große Korsar', es: 'El Gran Corsario' }, title: { it: 'Re dei Corsari della Ruggine', de: 'König der Rost-Korsaren', es: 'Rey de los corsarios del Óxido' },
+      start: { it: 'Avviso ai passeggeri: stasera non si parte. Adesso aspettate voi!', de: 'Achtung, Passagiere: Heute Abend fährt nichts. Jetzt wartet ihr mal!', es: 'Aviso a los pasajeros: esta noche no sale nadie. ¡Ahora esperáis vosotros!' } },
+    boss_treno: { name: { it: 'Il Treno Fantasma', de: 'Der Geisterzug', es: 'El Tren Fantasma' }, title: { it: 'Locomotiva della ferrovia perduta', de: 'Lokomotive der verlorenen Eisenbahn', es: 'Locomotora del ferrocarril perdido' },
+      start: { it: 'Tuuu-tuuu! Biglietto, prego! Non ce l\'hai? Allora sei il mio carbone!', de: 'Tuuu-tuuu! Fahrkarte, bitte! Du hast keine? Dann bist du meine Kohle!', es: '¡Chuuu-chuuu! ¡Billete, por favor! ¿No tienes? ¡Pues serás mi carbón!' } },
+    boss_elefante: { name: { it: 'L\'Elefante di Ferro di Għar Dalam', de: 'Der Eiserne Elefant von Għar Dalam', es: 'El Elefante de Hierro de Għar Dalam' }, title: { it: 'Guardiano delle ossa antiche', de: 'Wächter der uralten Knochen', es: 'Guardián de los huesos antiguos' },
+      start: { it: 'Centomila anni di sonno… e tu suoni il campanello?!', de: 'Hunderttausend Jahre Schlaf … und du klingelst?!', es: 'Cien mil años durmiendo… ¡¿y tú tocas el timbre?!' } },
+    boss_regina: { name: { it: 'La Regina della Ruggine', de: 'Die Rostkönigin', es: 'La Reina del Óxido' }, title: { it: 'Signora di tutta la ruggine', de: 'Herrin über allen Rost', es: 'Señora de todo el óxido' },
+      start: { it: 'Taci! Dove nessuno parla, niente fa male.', de: 'Schweig! Wo niemand spricht, tut nichts weh.', es: '¡Calla! Donde nadie habla, nada duele.' } },
+    boss_gabbiere: { name: { it: 'Il Gabbiere dell\'Arca', de: 'Der Ausguck der Arche', es: 'El Vigía del Arca' }, title: { it: 'Vedetta delle Isole Volanti', de: 'Späher der schwebenden Inseln', es: 'Vigía de las Islas Voladoras' },
+      start: { it: 'Dalla mia coffa vedo tutto il cielo. E vedo anche te!', de: 'Von meinem Ausguck sehe ich den ganzen Himmel. Und ich sehe auch dich!', es: '¡Desde mi cofa veo todo el cielo. Y también te veo a ti!' } },
+    boss_gladiatori: { name: { it: 'Fede, Speranza e Carità', de: 'Glaube, Hoffnung und Liebe', es: 'Fe, Esperanza y Caridad' }, title: { it: 'I tre biplani fantasma del 1940', de: 'Die drei Geister-Doppeldecker von 1940', es: 'Los tres biplanos fantasma de 1940' },
+      start: { it: 'Un tempo difendevamo quest\'isola. Ora la ruggine ci comanda… perdonaci!', de: 'Einst haben wir diese Insel verteidigt. Jetzt befiehlt uns der Rost … verzeih uns!', es: 'Antes defendíamos esta isla. Ahora el óxido nos manda… ¡perdónanos!' } },
+    boss_ammiraglio: { name: { it: 'L\'Ammiraglio dell\'Arca', de: 'Der Admiral der Arche', es: 'El Almirante del Arca' }, title: { it: 'Padrone del Cielo di Ruggine', de: 'Herr des Rosthimmels', es: 'Señor del Cielo de Óxido' },
+      start: { it: 'Benvenuto a bordo della mia Arca. Malta ora è mia… pezzo per pezzo!', de: 'Willkommen an Bord meiner Arche. Malta gehört jetzt mir … Stück für Stück!', es: 'Bienvenido a bordo de mi Arca. Malta ahora es mía… ¡pedazo a pedazo!' } },
+    boss_basilisco: { name: { it: 'Il Basilisco d\'Assedio', de: 'Der Belagerungs-Basilisk', es: 'El Basilisco de Asedio' }, title: { it: 'Il drago di ruggine a molla', de: 'Der Rostdrache zum Aufziehen', es: 'El dragón de óxido de cuerda' },
+      start: { it: 'Tic, tac, ROAR! L\'Orologiaio mi ha caricato: ora carico io te!', de: 'Tick, tack, ROAR! Der Uhrmacher hat mich aufgezogen: Jetzt ziehe ich dich ab!', es: '¡Tic, tac, ROAR! El Relojero me ha dado cuerda: ¡ahora voy a por ti!' } },
+    boss_nonna3000: { name: { it: 'Nonna 3000', de: 'Nonna 3000', es: 'Nonna 3000' }, title: { it: 'La cuoca del futuro', de: 'Die Köchin der Zukunft', es: 'La cocinera del futuro' },
+      start: { it: 'Sei troppo magro! Apri la bocca: stufato in polvere, 3000 calorie!', de: 'Du bist zu dünn! Mund auf: Pulver-Eintopf, 3000 Kalorien!', es: '¡Estás demasiado delgado! Abre la boca: ¡estofado en polvo, 3000 calorías!' } },
+    boss_orologiaio: { name: { it: 'L\'Orologiaio del Diavolo', de: 'Der Uhrmacher des Teufels', es: 'El Relojero del Diablo' }, title: { it: 'Padrone di tutte le ore', de: 'Herr aller Stunden', es: 'Señor de todas las horas' },
+      start: { it: 'Sei in ritardo di quattrocento anni. Ma io ho tutto il tempo del mondo!', de: 'Du kommst vierhundert Jahre zu spät. Aber ich habe alle Zeit der Welt!', es: 'Llegas con cuatrocientos años de retraso. ¡Pero yo tengo todo el tiempo del mundo!' } },
+    boss_aaron: { name: { it: 'Aaron, l\'istruttore di guida', de: 'Aaron, der Fahrlehrer', es: 'Aaron, el instructor de autoescuela' }, title: { it: 'Boccia tutti dal 1987', de: 'Lässt seit 1987 alle durchfallen', es: 'Suspende a todos desde 1987' },
+      start: { it: 'Specchietto! Freccia! Angolo cieco! Bocciato!', de: 'Spiegel! Blinker! Schulterblick! Durchgefallen!', es: '¡Espejo! ¡Intermitente! ¡Ángulo muerto! ¡Suspendido!' } }
   };
-  // name / title / opening taunt of a boss as {it,de,es} (enemies.js wins, Spanish comes from here)
+  // name / title / opening taunt of a boss as {it,de,es} (enemies.js wins)
+  // Francesco teaches whatever language is being learned right now
+  var FRANCESCO = {
+    it: { it: 'Francesco, il prof d\'italiano', de: 'Francesco, der Italienischlehrer', es: 'Francesco, el profesor de italiano' },
+    de: { it: 'Francesco, il prof di tedesco', de: 'Francesco, der Deutschlehrer', es: 'Francesco, el profesor de alemán' },
+    es: { it: 'Francesco, il prof di spagnolo', de: 'Francesco, der Spanischlehrer', es: 'Francesco, el profesor de español' }
+  };
+  BOSS_FB.boss_francesco = { name: FRANCESCO.it, title: { it: 'Signore della penna rossa', de: 'Herr des Rotstifts', es: 'Señor del bolígrafo rojo' },
+    start: { it: 'Silenzio in aula! Oggi interrogo!', de: 'Ruhe im Klassenzimmer! Heute frage ich ab!', es: '¡Silencio en clase! ¡Hoy pregunto yo!' } };
   function bossText(type) {
-    var fb = BOSS_FB[type] || BOSS_FB.boss_corsaro, es = BOSS_ES[type] || BOSS_ES.boss_corsaro, info = null;
+    var fb = BOSS_FB[type] || BOSS_FB.boss_corsaro, info = null;
     try { if (RB.enemies && typeof RB.enemies.info === 'function') info = RB.enemies.info(type); } catch (e) { info = null; }
     var name = (info && info.name) || fb.name, title = (info && info.title) || fb.title;
-    var start = (info && info.taunt && info.taunt.start) || fb.start;
+    var tn = info && info.taunt, start = (tn && (tn.start || (tn.it ? tn : null))) || fb.start;      // info() gives the start line itself
+    if (type === 'boss_francesco') { var lr = RB.save && RB.save.settings && RB.save.settings.learn; name = FRANCESCO[lr] || FRANCESCO.it; }
     return {
-      name: { it: name.it, de: name.de, es: es.name },
-      title: { it: title.it, de: title.de, es: es.title },
-      start: { it: start.it, de: start.de, es: es.start }
+      name: { it: name.it, de: name.de, es: name.es || name.it },
+      title: { it: title.it, de: title.de, es: title.es || title.it },
+      start: { it: start.it, de: start.de, es: start.es || start.it }
     };
   }
   var BOSS_LEVEL = { boss_pescatore: 'st_pauls_bay', boss_rottame: 'ta_qali', boss_cavaliere: 'birgu', boss_tempesta: 'hal_far', boss_gigante: 'ggantija', boss_corsaro: 'grand_harbour',
     boss_treno: 'galleria_mdina', boss_elefante: 'ghar_dalam_fondo', boss_regina: 'ruggine_madre',
-    boss_gabbiere: 'nido_gabbiere', boss_gladiatori: 'cielo_1940', boss_ammiraglio: 'cuore_arca' };
+    boss_gabbiere: 'nido_gabbiere', boss_gladiatori: 'cielo_1940', boss_ammiraglio: 'cuore_arca',
+    boss_basilisco: 'torre_assedio', boss_nonna3000: 'cucina_3000', boss_orologiaio: 'cuore_tempo', boss_aaron: 'scuola_guida', boss_francesco: 'aula_francesco' };
   var BOSS_ORDER = ['boss_pescatore', 'boss_rottame', 'boss_cavaliere', 'boss_tempesta', 'boss_gigante', 'boss_corsaro', 'boss_treno', 'boss_elefante', 'boss_regina',
-    'boss_gabbiere', 'boss_gladiatori', 'boss_ammiraglio'];
-  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1 };
+    'boss_gabbiere', 'boss_gladiatori', 'boss_ammiraglio', 'boss_basilisco', 'boss_nonna3000', 'boss_orologiaio'];
+  var BOSS_BIG = { boss_rottame: 1, boss_tempesta: 1, boss_corsaro: 1, boss_treno: 1, boss_regina: 1, boss_gladiatori: 1, boss_ammiraglio: 1, boss_nonna3000: 1, boss_orologiaio: 1 };
   var VICTORY = { it: 'VITTORIA!', de: 'SIEG!', es: '¡VICTORIA!' };
   function L3(it, de, es) { return { it: it, de: de, es: es }; }
 
   // =================================================================== SCENES
   // shot: {d (s), paint, p (painter params), who, line {it,de,es}, card {k,t,s}, cam [x0,y0,z0,x1,y1,z1],
-  //        flash 0..1, shake 0..1, sfx}
+  //        flash 0..1, shake 0..1, sfx, cue (RB.audio.cue name), cine (shot data for RB.cine; paint is the fallback without cine.js),
+  //        at: [{t (s), sfx, cue, flash, shake, hit, rise, score}] things that happen inside the shot}. line '' = a shot without words.
+  //        score: 'mood' = music from this shot on, hit: 'kind' = one accent exactly on the cut into this shot,
+  //        rise: 2|4|8 = a riser of that many seconds that ends on that hit (RB.audio.score, all optional)
   var SCENES = {};
   var ORDER = [];
-  function scene(id, kind, title, shots) { SCENES[id] = { id: id, kind: kind, title: title, shots: shots }; ORDER.push(id); }
+  var EXT = {};      // scenes registered by other files: id → {after, group, world, boss, trigger}
+  function scene(id, kind, title, shots) { SCENES[id] = { id: id, kind: kind, title: title, shots: shots }; if (ORDER.indexOf(id) < 0) ORDER.push(id); }
 
   scene('prologue', 'prologue', L3('Prologo: il Grande Blackout', 'Prolog: Der große Blackout', 'Prólogo: el Gran Apagón'), [
     { d: 3.4, paint: 'night_city', p: { off: true }, who: 'nonna', cam: [0, 0, 1.06, -30, 0, 1.0],
@@ -159,14 +192,14 @@
     { d: 3.2, paint: 'cable', who: 'nonna', cam: [-20, 0, 1.0, 20, 0, 1.12], shake: 0.6, sfx: 'explode',
       line: L3('Il cavo sotto il mare, che portava la luce dalla Sicilia, si è rotto.', 'Das Kabel unter dem Meer, das den Strom aus Sizilien brachte, ist gerissen.', 'El cable bajo el mar, que traía la luz desde Sicilia, se rompió.') },
     { d: 3.4, paint: 'tankers', who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.08],
-      line: L3('Poi le navi della benzina non sono più arrivate. La benzina è diventata oro.', 'Dann kamen keine Tankschiffe mehr. Benzin wurde zu Gold.', 'Luego los barcos de gasolina ya no llegaron. La gasolina se convirtió en oro.') },
+      line: L3('Poi le navi della benzina non sono più arrivate. La benzina è diventata oro.', 'Dann kamen keine Tankschiffe mehr. Benzin wurde zu Gold.', 'Luego dejaron de llegar los barcos de gasolina. La gasolina se convirtió en oro.') },
     { d: 3.4, paint: 'convoy', who: 'nonna', cam: [-60, 0, 1.05, 60, 0, 1.05], shake: 0.25,
-      line: L3('E la ruggine è diventata moneta. Così sono nati i Corsari della Ruggine.', 'Und Rost wurde zur Währung. So entstanden die Rost-Korsaren.', 'Y el óxido se convirtió en moneda. Así nacieron los Corsarios del Óxido.'),
-      card: { t: L3('I CORSARI DELLA RUGGINE', 'DIE ROST-KORSAREN', 'LOS CORSARIOS DEL ÓXIDO'), s: L3('Corsari Rossi · Ciurma del Sale · Banda della Ruggine · Pirati del Gozo', 'Rote Korsaren · Salz-Crew · Rost-Bande · Gozo-Piraten', 'Corsarios Rojos · Tripulación de la Sal · Banda del Óxido · Piratas de Gozo') } },
+      line: L3('E la ruggine è diventata moneta. Così sono nati i Corsari della Ruggine.', 'Und Rost wurde zur Währung. So entstanden die Rost-Korsaren.', 'Y el óxido se convirtió en moneda. Así nacieron los corsarios del Óxido.'),
+      card: { t: L3('I CORSARI DELLA RUGGINE', 'DIE ROST-KORSAREN', 'LOS CORSARIOS DEL ÓXIDO'), s: L3('Corsari Rossi · Ciurma del Sale · Banda della Ruggine · Pirati di Gozo', 'Rote Korsaren · Salz-Crew · Rost-Bande · Gozo-Piraten', 'Corsarios Rojos · Tripulación de la Sal · Banda del Óxido · Piratas de Gozo') } },
     { d: 3.0, paint: 'flags', who: 'nonna', cam: [0, 10, 1.0, 0, -10, 1.1],
       line: L3('Marinai senza nave, bande delle discariche: quattro bande e un solo capo.', 'Seeleute ohne Schiff, Banden vom Schrottplatz: vier Banden und ein einziger Boss.', 'Marineros sin barco, bandas de los desguaces: cuatro bandas y un solo jefe.') },
     { d: 3.8, paint: 'boss', p: { type: 'boss_corsaro', mode: 'pose', noHero: true }, who: 'nonna', cam: [40, 20, 1.12, 0, 0, 1.0], shake: 0.35, flash: 0.5, sfx: 'explode',
-      line: L3('Il Gran Corsaro. Era il capitano del traghetto di Gozo. Ora tiene l\'ultimo deposito di benzina.', 'Der Große Korsar. Er war Kapitän der Gozo-Fähre. Jetzt besitzt er das letzte Benzinlager.', 'El Gran Corsario. Era el capitán del ferry de Gozo. Ahora tiene el último depósito de gasolina.'),
+      line: L3('Il Gran Corsaro. Nessuno ha mai visto la sua faccia. Ha l\'ultimo deposito di benzina.', 'Der Große Korsar. Niemand hat je sein Gesicht gesehen. Er hat das letzte Benzinlager.', 'El Gran Corsario. Nadie ha visto nunca su cara. Tiene el último depósito de gasolina.'),
       card: { t: L3('IL GRAN CORSARO', 'DER GROSSE KORSAR', 'EL GRAN CORSARIO'), s: L3('Ogni goccia ha un prezzo.', 'Jeder Tropfen hat seinen Preis.', 'Cada gota tiene su precio.') } },
     { d: 3.6, paint: 'workshop', p: { giunto: true }, who: 'guze', cam: [0, 0, 1.0, 20, -10, 1.1], sfx: 'radio',
       line: L3('Qui Ġużè, da Żebbuġ. Il cavo si può riparare! Manca un pezzo: il Giunto. Ce l\'ha il Corsaro.', 'Hier Ġużè, aus Żebbuġ. Das Kabel lässt sich reparieren! Es fehlt ein Teil: das Verbindungsstück. Der Korsar hat es.', 'Aquí Ġużè, desde Żebbuġ. ¡El cable se puede arreglar! Falta una pieza: el Empalme. La tiene el Corsario.') },
@@ -178,37 +211,51 @@
   ]);
 
   scene('ch1', 'chapter', L3('Capitolo I: Malta del Nord', 'Kapitel I: Maltas Norden', 'Capítulo I: El norte de Malta'), [
-    { d: 3.6, paint: 'map', p: { ch: 0 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo uno. Il nord di Malta: mare, scogliere e strade piene di pirati.', 'Kapitel eins. Maltas Norden: Meer, Klippen und Straßen voller Piraten.', 'Capítulo uno. El norte de Malta: mar, acantilados y carreteras llenas de piratas.'),
+    { d: 3.6, paint: 'map', p: { ch: 0 }, who: 'guze', cam: [0, 0, 1, 0, 0, 1.06], sfx: 'radio',
+      line: L3('Ciao, qui è Ġużè! Riesci a sentirmi bene mentre pedali?', 'Hallo, hier ist Ġużè! Kannst du mich auf deinem Fahrrad gut hören?', '¡Hola, aquí Ġużè! ¿Me oyes bien mientras pedaleas?'),
       card: { k: L3('CAPITOLO I', 'KAPITEL I', 'CAPÍTULO I'), t: L3('MALTA DEL NORD', 'MALTAS NORDEN', 'EL NORTE DE MALTA') } },
-    { d: 3.6, paint: 'duo', p: { a: 'boss_pescatore', b: 'boss_rottame', sky: ['#2a1f3a', '#d9773a'] }, cam: [-20, 0, 1.04, 20, 0, 1.04],
-      line: L3('Qui comandano due uomini del Corsaro: il Pescatore Pazzo e il Re dei Rottami.', 'Hier herrschen zwei Männer des Korsaren: der verrückte Fischer und der Schrottkönig.', 'Aquí mandan dos hombres del Corsario: el Pescador Loco y el Rey de la Chatarra.') },
-    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Io ti parlo alla radio. Tu raccogli il jackfruit, io cucino lo stuffat.', 'Ich spreche mit dir über Funk. Du sammelst Jackfruit, ich koche den Eintopf.', 'Yo te hablo por la radio. Tú recoges la yaca, yo cocino el estofado.') },
-    { d: 3.2, paint: 'hero', p: { ride: true, sky: 'dawn' }, who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.0],
-      line: L3('Si parte da Sliema. Il lungomare è tranquillo… per ora.', 'Es geht los in Sliema. Die Promenade ist ruhig … noch.', 'Se empieza en Sliema. El paseo marítimo está tranquilo… por ahora.') }
+    { d: 3.6, paint: 'duo', p: { a: 'boss_pescatore', b: 'boss_rottame', sky: ['#2a1f3a', '#d9773a'] }, who: 'rider', cam: [-20, 0, 1.04, 20, 0, 1.04],
+      line: L3('Sì, benissimo! Sai quando torneranno a funzionare i telefoni? Devo assolutamente chiamare mia sorella.', 'Ja, sehr gut sogar! Weißt du, wann die Telefone wieder funktionieren? Ich muss dringend meine Schwester anrufen.', '¡Sí, perfectamente! ¿Sabes cuándo volverán a funcionar los teléfonos? Tengo que llamar a mi hermana sin falta.') },
+    { d: 3.4, paint: 'nonna', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Solo quando avremo riparato il cavo in mare. Però mi serve ancora il pezzo mancante, quel Giunto per il cavo, e ce l\'ha il Gran Corsaro.', 'Erst wenn das Kabel im Meer repariert ist. Dafür brauche ich aber noch das fehlende Teil, dieses Verbindungsstück fürs Kabel, und das hat der Große Korsar.', 'Cuando hayamos arreglado el cable del mar. Pero todavía necesito la pieza que falta, ese Empalme para el cable, y la tiene el Gran Corsario.') },
+    { d: 3.2, paint: 'hero', p: { ride: true, sky: 'dawn' }, who: 'rider', cam: [0, 0, 1, 0, 0, 1],
+      line: L3('Allora vado a prenderlo io! Sai dove posso trovarlo?', 'Dann hole ich es mir! Weißt du, wo ich ihn finde?', '¡Entonces voy yo a buscarla! ¿Sabes dónde puedo encontrarlo?') },
+    { d: 3.2, paint: 'hero', p: { ride: true, sky: 'dawn' }, who: 'guze', cam: [0, 0, 1, 0, 0, 1], sfx: 'radio',
+      line: L3('Purtroppo no. Si nasconde bene, e i suoi uomini girano per tutta l\'isola. Quindi stai attento!', 'Leider nicht. Er versteckt sich gut, und seine Leute sind überall auf der Insel unterwegs. Pass also gut auf!', 'Por desgracia, no. Se esconde bien, y sus hombres andan por toda la isla. ¡Así que ten cuidado!') },
+    { d: 3.2, paint: 'hero', p: { ride: true, sky: 'dawn' }, who: 'guze', cam: [0, 0, 1, 0, 0, 1], sfx: 'radio',
+      line: L3('Intanto passa da Nonna Carmela, a Sliema. Qui conosce tutti, e poi cucina benissimo!', 'Fahr am besten zuerst zu Nonna Carmela nach Sliema. Sie kennt hier jeden, und kochen kann sie auch!', 'Lo mejor es que vayas primero a casa de Nonna Carmela, en Sliema. Conoce a todo el mundo, ¡y además cocina de maravilla!') },
+    { d: 3.2, paint: 'hero', p: { ride: true, sky: 'dawn' }, who: 'rider', cam: [0, 0, 1, 0, 0, 1],
+      line: L3('Ottima idea, non mangio da ieri! A dopo, Ġużè!', 'Das klingt gut, ich habe nämlich seit gestern nichts gegessen. Bis später, Ġużè!', '¡Qué buena idea, no como desde ayer! ¡Hasta luego, Ġużè!') }
   ]);
   scene('ch2', 'chapter', L3('Capitolo II: Il Sud Bruciato', 'Kapitel II: Der verbrannte Süden', 'Capítulo II: El Sur Quemado'), [
-    { d: 3.6, paint: 'map', p: { ch: 1 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo due. Il Re dei Rottami ha parlato: il Giunto è andato a sud.', 'Kapitel zwei. Der Schrottkönig hat geredet: Das Verbindungsstück ist im Süden.', 'Capítulo dos. El Rey de la Chatarra habló: el Empalme se fue al sur.'),
+    { d: 3.6, paint: 'map', p: { ch: 1 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('Ġużè, il Gran Corsaro abita a Gozo! Qual è la strada più veloce per arrivarci?', 'Ġużè, der Große Korsar wohnt auf Gozo! Wie komme ich da am schnellsten hin?', '¡Ġużè, el Gran Corsario vive en Gozo! ¿Cuál es el camino más rápido para llegar?'),
       card: { k: L3('CAPITOLO II', 'KAPITEL II', 'CAPÍTULO II'), t: L3('IL SUD BRUCIATO', 'DER VERBRANNTE SÜDEN', 'EL SUR QUEMADO') } },
-    { d: 3.0, paint: 'south', cam: [-40, 0, 1.05, 40, 0, 1.05],
-      line: L3('Il sud brucia. Poca ombra, poca acqua, tanto vento.', 'Der Süden brennt. Wenig Schatten, wenig Wasser, viel Wind.', 'El sur arde. Poca sombra, poca agua, mucho viento.') },
-    { d: 3.8, paint: 'duo', p: { a: 'boss_cavaliere', b: 'boss_tempesta', sky: ['#14101f', '#7a3a2a'] }, cam: [20, 0, 1.04, -20, 0, 1.04], flash: 0.3,
-      line: L3('Il Cavaliere Nero guarda le porte di Birgu. La Strega della Tempesta vola su Ħal Far.', 'Der Schwarze Ritter bewacht die Tore von Birgu. Die Sturmhexe fliegt über Ħal Far.', 'El Caballero Negro vigila las puertas de Birgu. La Bruja de la Tormenta vuela sobre Ħal Far.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
-      line: L3('Il sole del sud cuoce le batterie. Torna da me per le riparazioni!', 'Die Südsonne kocht die Akkus. Komm zu mir zum Reparieren!', 'El sol del sur cuece las baterías. ¡Vuelve a verme para las reparaciones!') }
+    { d: 3.0, paint: 'south', who: 'guze', cam: [-40, 0, 1.05, 40, 0, 1.05], sfx: 'radio',
+      line: L3('Di solito si va verso nord, ma lì i Corsari hanno bloccato la strada. Devi fare il giro da sud.', 'Normalerweise fährt man nach Norden, aber dort haben die Korsaren die Straße gesperrt. Du musst außen herum, durch den Süden.', 'Normalmente se va hacia el norte, pero allí los corsarios han cortado la carretera. Tienes que dar la vuelta por el sur.') },
+    { d: 3.8, paint: 'duo', p: { a: 'boss_cavaliere', b: 'boss_tempesta', sky: ['#14101f', '#7a3a2a'] }, who: 'rider', cam: [20, 0, 1.04, -20, 0, 1.04],
+      line: L3('Mamma mia, qui fa caldo come in un forno!', 'Puh, hier ist es ja heiß wie in einem Backofen!', '¡Uf, aquí hace tanto calor como en un horno!') },
+    { d: 3.4, paint: 'workshop', who: 'nonna', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Bevi tanto, tesoro, e fai attenzione! A Birgu il Cavaliere Nero sorveglia la porta della città, e a Ħal Far vive la Strega della Tempesta.', 'Trink genug, Schatz, und pass gut auf dich auf! In Birgu bewacht der Schwarze Ritter das Stadttor, und in Ħal Far wohnt die Sturmhexe.', '¡Bebe mucho, cariño, y ten cuidado! En Birgu el Caballero Negro vigila la puerta de la ciudad, y en Ħal Far vive la Bruja de la Tormenta.') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, -10, -6, 1.08],
+      line: L3('Grazie, farò attenzione! Da dove comincio?', 'Danke, ich passe auf! Wo soll ich denn anfangen?', '¡Gracias, tendré cuidado! ¿Por dónde empiezo?') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Da Rabat, è proprio sulla strada. Se si rompe qualcosa, passa da me in officina.', 'In Rabat, das liegt direkt auf dem Weg. Wenn unterwegs etwas kaputtgeht, kommst du einfach bei mir in der Werkstatt vorbei.', 'Por Rabat, te pilla de camino. Si se te rompe algo, pásate por mi taller.') }
   ]);
   scene('ch3', 'chapter', L3('Capitolo III: Gozo e il Grande Assedio', 'Kapitel III: Gozo und die Große Belagerung', 'Capítulo III: Gozo y el Gran Asedio'), [
-    { d: 3.8, paint: 'ferry', cam: [0, 0, 1.0, 30, 0, 1.06],
-      line: L3('Capitolo tre. La Strega ha visto la flotta: il Corsaro prepara il Grande Assedio.', 'Kapitel drei. Die Hexe hat die Flotte gesehen: Der Korsar plant die Große Belagerung.', 'Capítulo tres. La Bruja vio la flota: el Corsario prepara el Gran Asedio.'),
+    { d: 3.8, paint: 'ferry', who: 'rider', cam: [0, 0, 1, 30, 0, 1.06],
+      line: L3('Finalmente la tempesta è passata, e il mare è calmissimo. Adesso posso andare a Gozo?', 'Der Sturm ist endlich vorbei, und das Meer ist ganz ruhig. Kann ich jetzt nach Gozo?', 'Por fin ha pasado la tormenta y el mar está muy tranquilo. ¿Ya puedo ir a Gozo?'),
       card: { k: L3('CAPITOLO III', 'KAPITEL III', 'CAPÍTULO III'), t: L3('GOZO E IL GRANDE ASSEDIO', 'GOZO UND DIE GROSSE BELAGERUNG', 'GOZO Y EL GRAN ASEDIO') } },
-    { d: 3.4, paint: 'convoy', p: { night: true }, cam: [60, 0, 1.05, -60, 0, 1.05], shake: 0.3,
-      line: L3('Raduna le bande a Gozo. Vuole prendere Valletta e tutta Malta.', 'Er sammelt die Banden auf Gozo. Er will Valletta und ganz Malta einnehmen.', 'Reúne a las bandas en Gozo. Quiere tomar La Valeta y toda Malta.') },
-    { d: 3.2, paint: 'boss', p: { type: 'boss_gigante', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0],
-      line: L3('Il Gigante di Ġgantija custodisce la strada dei templi.', 'Der Riese von Ġgantija bewacht den Weg der Tempel.', 'El Gigante de Ġgantija vigila el camino de los templos.') },
-    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Prendi il traghetto, tesoro. E porta lo stuffat: a Gozo fa freddo la sera.', 'Nimm die Fähre, Schatz. Und nimm den Eintopf mit: Auf Gozo wird es abends kalt.', 'Toma el ferry, cariño. Y lleva el estofado: en Gozo hace frío por la noche.') }
+    { d: 3.4, paint: 'convoy', p: { night: true }, who: 'guze', cam: [60, 0, 1.05, -60, 0, 1.05], sfx: 'radio',
+      line: L3('Sì, stasera riparte anche il traghetto! Sbrigati e vieni a Ċirkewwa.', 'Ja, heute Abend fährt sogar wieder eine Fähre! Beeil dich und komm nach Ċirkewwa.', 'Sí, ¡esta noche hasta vuelve a salir el ferry! Date prisa y ven a Ċirkewwa.') },
+    { d: 3.2, paint: 'boss', p: { type: 'boss_gigante', mode: 'pose', sil: true, noHero: true }, who: 'rider', cam: [0, 20, 1.1, 0, 0, 1],
+      line: L3('Benissimo, sono già in strada! Ma cosa sono quei fuochi laggiù?', 'Super, ich bin schon unterwegs! Was sind denn das für Feuer da drüben?', '¡Genial, ya voy de camino! ¿Y qué son esos fuegos de allí?') },
+    { d: 3.4, paint: 'nonna', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Sono i Corsari, si stanno riunendo tutti a Gozo. Fai attenzione anche al gigante che sorveglia i templi!', 'Das sind die Korsaren, die treffen sich gerade alle auf Gozo. Nimm dich auch vor dem Riesen in Acht, der die Tempel bewacht!', 'Son los corsarios, se están reuniendo todos en Gozo. ¡Ten cuidado también con el gigante que vigila los templos!') },
+    { d: 3.4, paint: 'nonna', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('C\'è pure un gigante? Va bene, vorrà dire che gli passerò davanti di corsa!', 'Einen Riesen gibt es da auch noch? Na gut, dann fahre ich eben ganz schnell an ihm vorbei!', '¿También hay un gigante? ¡Pues nada, pasaré a su lado a toda velocidad!') },
+    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Copriti bene, tesoro, la sera a Gozo fa freschino. Da mangiare ti ho già messo qualcosa nella borsa.', 'Zieh dich warm an, Schatz, auf Gozo wird es abends ganz schön kühl. Etwas zu essen habe ich dir schon eingepackt.', 'Abrígate bien, cariño, que en Gozo refresca por la noche. Ya te he puesto algo de comer en la bolsa.') }
   ]);
 
   // boss entrances (before the fight) and defeats
@@ -221,7 +268,7 @@
       ],
       defeat: [
         L3('La rete si strappa. Il luzzu si ferma nella sabbia.', 'Das Netz reißt. Der Luzzu bleibt im Sand stecken.', 'La red se rompe. El luzzu se queda en la arena.'),
-        L3('Volevo solo tornare in mare… Il Re dei Rottami sa dov\'è il Giunto.', 'Ich wollte nur zurück aufs Meer … Der Schrottkönig weiß, wo das Verbindungsstück ist.', 'Solo quería volver al mar… El Rey de la Chatarra sabe dónde está el Empalme.'),
+        L3('Volevo solo tornare in mare… Senti, i Corsari passano da Mosta stanotte a mezzanotte.', 'Ich wollte doch nur zurück aufs Meer … Hör zu, die Korsaren fahren heute um Mitternacht durch Mosta.', 'Yo solo quería volver al mar… Oye, los corsarios pasan por Mosta esta noche a medianoche.'),
         { who: 'nonna', l: L3('Bravo, tesoro! Stasera stuffat doppio.', 'Bravo, Schatz! Heute Abend gibt es doppelt Eintopf.', '¡Bravo, cariño! Esta noche, estofado doble.') }
       ]
     },
@@ -229,23 +276,23 @@
       intro: [
         L3('Ta\' Qali. Il vecchio aeroporto è la discarica più grande di Malta.', 'Ta\' Qali. Der alte Flugplatz ist der größte Schrottplatz Maltas.', 'Ta\' Qali. El viejo aeropuerto es el mayor desguace de Malta.'),
         L3('Qui regna il Re dei Rottami. Pesa ogni bullone: è lui che fa la moneta di ruggine.', 'Hier herrscht der Schrottkönig. Er wiegt jede Schraube: Er macht das Rostgeld.', 'Aquí reina el Rey de la Chatarra. Pesa cada tornillo: él hace la moneda de óxido.'),
-        L3('La sua gru ha una palla d\'acciaio. E lui sa dov\'è il Giunto.', 'Sein Kran hat eine Stahlkugel. Und er weiß, wo das Verbindungsstück ist.', 'Su grúa tiene una bola de acero. Y él sabe dónde está el Empalme.')
+        L3('La sua gru ha una palla d\'acciaio. E lui sa dov\'è il pezzo mancante.', 'Sein Kran hat eine Stahlkugel. Und er weiß, wo das fehlende Teil ist.', 'Su grúa tiene una bola de acero. Y él sabe dónde está la pieza que falta.')
       ],
       defeat: [
         L3('La gru cade. Piove una montagna di bulloni.', 'Der Kran stürzt. Ein Berg Schrauben regnet herab.', 'La grúa cae. Llueve una montaña de tornillos.'),
-        L3('Va bene, va bene! Il Giunto non è qui. Il Corsaro l\'ha portato a sud!', 'Schon gut, schon gut! Das Verbindungsstück ist nicht hier. Der Korsar hat es in den Süden gebracht!', '¡Vale, vale! El Empalme no está aquí. ¡El Corsario se lo llevó al sur!'),
-        { who: 'guze', l: L3('Grande! Il nord è libero. Ora il sud: porta acqua e pazienza.', 'Super! Der Norden ist frei. Jetzt der Süden: Nimm Wasser und Geduld mit.', '¡Genial! El norte está libre. Ahora el sur: lleva agua y paciencia.') }
+        L3('Va bene, va bene! Il pezzo mancante ce l\'ha il Gran Corsaro, e lui abita a Gozo!', 'Schon gut, schon gut! Das fehlende Teil hat der Große Korsar, und der wohnt auf Gozo!', '¡Vale, vale! La pieza que falta la tiene el Gran Corsario, ¡y él vive en Gozo!'),
+        { who: 'guze', l: L3('Grande, campione! Adesso sappiamo finalmente dove si nasconde.', 'Super gemacht, Champion! Jetzt wissen wir endlich, wo er steckt.', '¡Genial, campeón! Por fin sabemos dónde se esconde.') }
       ]
     },
     boss_cavaliere: {
       intro: [
         L3('Birgu. Prima del blackout lui faceva il cavaliere per i turisti.', 'Birgu. Vor dem Blackout spielte er den Ritter für Touristen.', 'Birgu. Antes del apagón hacía de caballero para los turistas.'),
-        L3('Poi ha messo un\'armatura vera. E non l\'ha più tolta.', 'Dann hat er eine echte Rüstung angezogen. Und nie mehr ausgezogen.', 'Luego se puso una armadura de verdad. Y nunca se la quitó.'),
+        L3('Poi si è messo un\'armatura vera. E non se l\'è più tolta.', 'Dann hat er eine echte Rüstung angezogen. Und nie mehr ausgezogen.', 'Luego se puso una armadura de verdad. Y nunca se la quitó.'),
         L3('Combatte con onore: uno contro uno, lancia contro ruota.', 'Er kämpft mit Ehre: einer gegen einen, Lanze gegen Rad.', 'Lucha con honor: uno contra uno, lanza contra rueda.')
       ],
       defeat: [
         L3('Il Cavaliere Nero cade in ginocchio. La lancia è spezzata.', 'Der Schwarze Ritter fällt auf die Knie. Die Lanze ist zerbrochen.', 'El Caballero Negro cae de rodillas. La lanza está rota.'),
-        L3('Hai vinto con onore. Il Giunto è passato di qui, verso Ħal Far.', 'Du hast ehrenhaft gewonnen. Das Verbindungsstück kam hier vorbei, Richtung Ħal Far.', 'Has ganado con honor. El Empalme pasó por aquí, hacia Ħal Far.'),
+        L3('Hai vinto con onore. I Corsari costruiscono le loro navi a Marsa, li trovi lì.', 'Du hast ehrenhaft gewonnen. Die Korsaren bauen ihre Schiffe in Marsa, dort findest du sie.', 'Has ganado con honor. Los corsarios construyen sus barcos en Marsa, allí los encontrarás.'),
         { who: 'nonna', l: L3('Un cavaliere gentile! Gli porto una pentola di stuffat.', 'Ein höflicher Ritter! Ich bringe ihm einen Topf Eintopf.', '¡Un caballero amable! Le llevo una olla de estofado.') }
       ]
     },
@@ -263,26 +310,26 @@
     },
     boss_gigante: {
       intro: [
-        L3('Ġgantija. La leggenda dice che una gigante ha costruito questi templi.', 'Ġgantija. Die Legende sagt, eine Riesin hat diese Tempel gebaut.', 'Ġgantija. La leyenda dice que una giganta construyó estos templos.'),
+        L3('Ġgantija. La leggenda dice che una gigantessa ha costruito questi templi.', 'Ġgantija. Die Legende sagt, eine Riesin hat diese Tempel gebaut.', 'Ġgantija. La leyenda dice que una giganta construyó estos templos.'),
         L3('Lui è il cavatore più grande di Gozo. Il Corsaro gli ha detto una bugia:', 'Er ist der größte Steinbrecher von Gozo. Der Korsar hat ihn belogen:', 'Él es el cantero más grande de Gozo. El Corsario le dijo una mentira:'),
-        L3('«Il ciclista vuole rubare le tue pietre.» Ora è arrabbiato. E ha una pietra rotonda.', '„Der Radfahrer will deine Steine stehlen.“ Jetzt ist er wütend. Und er hat einen runden Stein.', '«El ciclista quiere robar tus piedras.» Ahora está furioso. Y tiene una piedra redonda.')
+        L3('«Il ciclista vuole rubare le tue pietre». Ora è arrabbiato. E ha una pietra rotonda.', '„Der Radfahrer will deine Steine stehlen.“ Jetzt ist er wütend. Und er hat einen runden Stein.', '«El ciclista quiere robar tus piedras». Ahora está furioso. Y tiene una piedra redonda.')
       ],
       defeat: [
         L3('La pietra rotonda si ferma. Il Gigante si siede, stanco.', 'Der runde Stein bleibt stehen. Der Riese setzt sich, müde.', 'La piedra redonda se para. El Gigante se sienta, cansado.'),
-        L3('Mi hanno mentito. Le pietre sono di tutti. Vai al Grand Harbour, piccolo uomo.', 'Man hat mich belogen. Die Steine gehören allen. Fahr zum Grand Harbour, kleiner Mensch.', 'Me mintieron. Las piedras son de todos. Ve al Grand Harbour, hombrecito.'),
-        { who: 'nonna', l: L3('Ultima battaglia, tesoro. Mangia bene e torna a casa.', 'Letzte Schlacht, Schatz. Iss gut und komm nach Hause.', 'Última batalla, cariño. Come bien y vuelve a casa.') }
+        L3('Mi hanno mentito. Le pietre sono di tutti. A Marsalforn i Corsari hanno un magazzino sul mare, forse lì trovi il pezzo mancante.', 'Man hat mich belogen. Die Steine gehören allen. In Marsalforn haben die Korsaren ein Lager am Meer, vielleicht findest du dort das fehlende Teil.', 'Me mintieron. Las piedras son de todos. En Marsalforn los corsarios tienen un almacén junto al mar, quizá encuentres allí la pieza que falta.'),
+        { who: 'nonna', l: L3('Bravissimo, tesoro! Già che vai a Marsalforn, portami un po\' di sale.', 'Gut gemacht, Schatz! Bring mir aus Marsalforn doch ein bisschen Salz mit.', '¡Muy bien, cariño! Ya que vas a Marsalforn, tráeme un poco de sal.') }
       ]
     },
     boss_corsaro: {
       intro: [
         L3('Il Grand Harbour. Navi affondate, fuoco e l\'ultimo deposito di benzina.', 'Der Grand Harbour. Versunkene Schiffe, Feuer und das letzte Benzinlager.', 'El Grand Harbour. Barcos hundidos, fuego y el último depósito de gasolina.'),
         L3('Il traghetto di Gozo è diventato un mostro su ruote. Il capitano è ancora lui.', 'Die Gozo-Fähre ist ein Monster auf Rädern geworden. Der Kapitän ist immer noch er.', 'El ferry de Gozo se convirtió en un monstruo con ruedas. El capitán sigue siendo él.'),
-        L3('Il Giunto è là, nel camion più grande. Adesso o mai più!', 'Das Verbindungsstück ist dort, im größten Laster. Jetzt oder nie!', 'El Empalme está allí, en el camión más grande. ¡Ahora o nunca!')
+        L3('Il pezzo mancante è là, nel camion più grande. Adesso o mai più!', 'Das fehlende Teil ist dort, im größten Laster. Jetzt oder nie!', 'La pieza que falta está allí, en el camión más grande. ¡Ahora o nunca!')
       ],
       defeat: [
         L3('Il camion più grande esplode. Il fuoco illumina tutto il porto.', 'Der größte Laster explodiert. Das Feuer erhellt den ganzen Hafen.', 'El camión más grande explota. El fuego ilumina todo el puerto.'),
         L3('Impossibile… battuto da una bici con un freno solo…', 'Unmöglich … besiegt von einem Fahrrad mit nur einer Bremse …', 'Imposible… vencido por una bici con un solo freno…'),
-        L3('Tra le fiamme brilla qualcosa. È il Giunto!', 'In den Flammen glänzt etwas. Es ist das Verbindungsstück!', 'Entre las llamas brilla algo. ¡Es el Empalme!')
+        L3('Tra le fiamme brilla qualcosa. È il pezzo mancante!', 'In den Flammen glänzt etwas. Es ist das fehlende Teil!', 'Entre las llamas brilla algo. ¡Es la pieza que falta!')
       ]
     },
     boss_treno: {
@@ -299,9 +346,9 @@
     },
     boss_elefante: {
       intro: [
-        L3('Il fondo di Għar Dalam. Qui sono finite le ossa rubate dal museo.', 'Der Grund von Għar Dalam. Hier sind die aus dem Museum gestohlenen Knochen gelandet.', 'El fondo de Għar Dalam. Aquí acabaron los huesos robados del museo.'),
-        L3('La ruggine le ha legate col ferro: un elefante nano… diventato gigante.', 'Der Rost hat sie mit Eisen verbunden: ein Zwergelefant … der zum Riesen wurde.', 'El óxido los ha unido con hierro: un elefante enano… que se ha vuelto gigante.'),
-        L3('Pesta, carica con le zanne e fa piovere ossa. Ma è vecchio, e si stanca.', 'Er stampft, greift mit den Stoßzähnen an und lässt Knochen regnen. Aber er ist alt und wird müde.', 'Pisa, embiste con los colmillos y hace llover huesos. Pero es viejo, y se cansa.')
+        L3('L\'elefante è sveglio. Trema, e la collina trema con lui.', 'Der Elefant ist wach. Er zittert, und der Hügel zittert mit ihm.', 'El elefante está despierto. Tiembla, y la colina tiembla con él.'),
+        L3('È un elefante nano. La ruggine ha legato le sue ossa col ferro, e ora è un gigante.', 'Er ist ein Zwergelefant. Der Rost hat seine Knochen mit Eisen verbunden, und jetzt ist er ein Riese.', 'Es un elefante enano. El óxido ha unido sus huesos con hierro, y ahora es un gigante.'),
+        L3('Pesta, carica con le zanne e fa piovere ossa. Non è cattivo: ha paura.', 'Er stampft, greift mit den Stoßzähnen an und lässt Knochen regnen. Er ist nicht böse: Er hat Angst.', 'Pisa, embiste con los colmillos y hace llover huesos. No es malo: tiene miedo.')
       ],
       defeat: [
         L3('L\'elefante si siede. Il ferro si stacca, le ossa restano.', 'Der Elefant setzt sich. Das Eisen fällt ab, die Knochen bleiben.', 'El elefante se sienta. El hierro se suelta, los huesos se quedan.'),
@@ -311,9 +358,9 @@
     },
     boss_regina: {
       intro: [
-        L3('Il fondo dell\'Ipogeo. Qui la roccia finisce e comincia un lago rosso.', 'Der Grund des Hypogäums. Hier endet der Fels und ein roter See beginnt.', 'El fondo del hipogeo. Aquí termina la roca y empieza un lago rojo.'),
-        L3('È la Ruggine Madre. Da qui la ruggine sale nei motori, nelle strade, nelle persone.', 'Das ist die Rostmutter. Von hier steigt der Rost in die Motoren, in die Straßen, in die Menschen.', 'Es el Óxido Madre. Desde aquí el óxido sube a los motores, a las calles, a las personas.'),
-        L3('Sopra il lago vola la sua Regina: canta con l\'eco, sparge spore, chiama i pipistrelli.', 'Über dem See fliegt seine Königin: Sie singt mit dem Echo, verstreut Sporen, ruft die Fledermäuse.', 'Sobre el lago vuela su Reina: canta con el eco, esparce esporas, llama a los murciélagos.')
+        L3('Il lago rosso si alza in piedi.', 'Der rote See steht auf.', 'El lago rojo se pone en pie.'),
+        L3('Tutta la ruggine nasce qui. Da qui sale nei motori, nelle strade, nelle persone.', 'Hier entsteht der ganze Rost. Von hier steigt er in die Motoren, in die Straßen, in die Menschen.', 'Todo el óxido nace aquí. Desde aquí sube a los motores, a las calles, a las personas.'),
+        L3('La Regina canta con l\'eco, sparge spore, chiama i pipistrelli. Solo una parola sincera le fa paura.', 'Die Königin singt mit dem Echo, verstreut Sporen, ruft die Fledermäuse. Nur ein ehrliches Wort macht ihr Angst.', 'La Reina canta con el eco, esparce esporas, llama a los murciélagos. Solo le da miedo una palabra sincera.')
       ],
       defeat: [
         L3('La corona si spezza. La Regina cade nel lago rosso.', 'Die Krone zerbricht. Die Königin fällt in den roten See.', 'La corona se rompe. La Reina cae en el lago rojo.'),
@@ -350,12 +397,49 @@
       intro: [
         L3('Il Cuore dell\'Arca: un reattore di ruggine che batte come un tamburo.', 'Das Herz der Arche: ein Rostreaktor, der schlägt wie eine Trommel.', 'El Corazón del Arca: un reactor de óxido que late como un tambor.'),
         L3('Davanti al Cuore cammina una torre di comando con le gambe. Dentro c\'è l\'Ammiraglio.', 'Vor dem Herzen läuft ein Kommandoturm auf Beinen. Darin steht der Admiral.', 'Delante del Corazón camina una torre de mando con patas. Dentro está el Almirante.'),
-        L3('È lui il vero padrone dei Corsari. È lui che ruba Malta, pezzo per pezzo.', 'Er ist der wahre Herr der Korsaren. Er stiehlt Malta, Stück für Stück.', 'Él es el verdadero amo de los Corsarios. Él roba Malta, trozo a trozo.')
+        L3('Ruba Malta, pezzo per pezzo. E più isole ha, più è solo.', 'Er stiehlt Malta, Stück für Stück. Und je mehr Inseln er hat, desto einsamer ist er.', 'Roba Malta, trozo a trozo. Y cuantas más islas tiene, más solo está.')
       ],
       defeat: [
         L3('La torre crolla sul ponte. Il Cuore dell\'Arca batte piano… sempre più piano.', 'Der Turm stürzt aufs Deck. Das Herz der Arche schlägt leise … immer leiser.', 'La torre cae sobre la cubierta. El Corazón del Arca late despacio… cada vez más despacio.'),
         L3('Impossibile… Il mio cielo… Volevo solo un\'isola tutta per me.', 'Unmöglich … Mein Himmel … Ich wollte nur eine Insel ganz für mich.', 'Imposible… Mi cielo… Solo quería una isla solo para mí.'),
         { who: 'guze', l: L3('Ce l\'hai fatta! Adesso tieniti forte: l\'Arca comincia a scendere!', 'Du hast es geschafft! Jetzt halt dich fest: Die Arche beginnt zu sinken!', '¡Lo has conseguido! Ahora agárrate fuerte: ¡el Arca empieza a bajar!') }
+      ]
+    },
+    // ---- world 4: Malta nel Tempo (both sides of the siege are wind-up toys)
+    boss_basilisco: {
+      intro: [
+        L3('La torre d\'assedio. Qui il giorno ricomincia sempre, da più di quattrocento anni.', 'Der Belagerungsturm. Hier beginnt der Tag immer wieder von vorn, seit über vierhundert Jahren.', 'La torre de asedio. Aquí el día vuelve a empezar siempre, desde hace más de cuatrocientos años.'),
+        L3('Qualcuno ha dato la carica a un cannone. Ora ha i denti.', 'Jemand hat eine Kanone aufgezogen. Jetzt hat sie Zähne.', 'Alguien le ha dado cuerda a un cañón. Ahora tiene dientes.'),
+        L3('Guarda la chiave sulla schiena: finché gira, lui non dorme.', 'Schau auf den Schlüssel am Rücken: Solange er sich dreht, schläft er nicht.', 'Mira la llave en su espalda: mientras gira, él no duerme.')
+      ],
+      defeat: [
+        L3('La chiave fa un ultimo giro. Poi, silenzio.', 'Der Schlüssel dreht sich ein letztes Mal. Dann: Stille.', 'La llave da una última vuelta. Después, silencio.'),
+        L3('Clac… clac… Finalmente… è domani?', 'Klack … klack … Ist endlich … morgen?', 'Clac… clac… Por fin… ¿es mañana?'),
+        { who: 'guze', l: L3('Tutti i soldatini si sono fermati. E adesso giocano a carte, insieme!', 'Alle Spielzeugsoldaten sind stehen geblieben. Und jetzt spielen sie zusammen Karten!', 'Todos los soldaditos se han parado. ¡Y ahora juegan a las cartas, juntos!') }
+      ]
+    },
+    boss_nonna3000: {
+      intro: [
+        L3('La Cucina Centrale. Trecento piani, e nemmeno una cipolla.', 'Die Zentralküche. Dreihundert Stockwerke, und keine einzige Zwiebel.', 'La Cocina Central. Trescientos pisos, y ni una sola cebolla.'),
+        L3('Una macchina ha copiato la Nonna: gli occhiali, il grembiule, la voce.', 'Eine Maschine hat Nonna kopiert: die Brille, die Schürze, die Stimme.', 'Una máquina ha copiado a la Nonna: las gafas, el delantal, la voz.'),
+        L3('Ma una cosa non l\'ha copiata: lei non ha mai assaggiato niente.', 'Aber eines hat sie nicht kopiert: Sie hat noch nie etwas probiert.', 'Pero una cosa no la ha copiado: nunca ha probado nada.')
+      ],
+      defeat: [
+        L3('Un cucchiaio di stufato vero. Per la prima volta la macchina assaggia.', 'Ein Löffel echter Eintopf. Zum ersten Mal probiert die Maschine etwas.', 'Una cucharada de estofado de verdad. Por primera vez la máquina prueba algo.'),
+        L3('Errore… errore… È… BUONO! Posso avere la ricetta?', 'Fehler … Fehler … Das ist … LECKER! Kann ich das Rezept haben?', 'Error… error… Está… ¡BUENO! ¿Me das la receta?'),
+        { who: 'nonna', l: L3('La ricetta? Mai. Ma può venire a lavare i piatti.', 'Das Rezept? Niemals. Aber sie darf zum Abwaschen kommen.', '¿La receta? Nunca. Pero puede venir a fregar los platos.') }
+      ]
+    },
+    boss_orologiaio: {
+      intro: [
+        L3('Il cuore del tempo. Qui ogni secondo del mondo è una ruota.', 'Das Herz der Zeit. Hier ist jede Sekunde der Welt ein Zahnrad.', 'El corazón del tiempo. Aquí cada segundo del mundo es una rueda.'),
+        L3('Da bambino è arrivato al porto con un\'ora di ritardo, e la nave di sua madre non c\'era più.', 'Als Junge kam er eine Stunde zu spät zum Hafen, und das Schiff seiner Mutter war weg.', 'De niño llegó al puerto una hora tarde, y el barco de su madre ya no estaba.'),
+        L3('Da allora fa girare il tempo all\'indietro, perché vuole riavere quell\'ora.', 'Seitdem dreht er die Zeit zurück, weil er diese Stunde wiederhaben will.', 'Desde entonces hace girar el tiempo hacia atrás, porque quiere recuperar esa hora.')
+      ],
+      defeat: [
+        L3('Le lancette si spezzano, e il tempo ricomincia a scorrere.', 'Die Zeiger zerbrechen, und die Zeit läuft wieder.', 'Las agujas se rompen y el tiempo vuelve a correr.'),
+        L3('È tornata davvero… Ma io ero già andato via. Grazie, ciclista.', 'Sie ist wirklich zurückgekommen … Ich war nur schon weg. Danke, Radler.', 'Volvió de verdad… Pero yo ya me había ido. Gracias, ciclista.'),
+        { who: 'nonna', l: L3('Tesoro, la mia cucina fa di nuovo tic tac. Torna a casa!', 'Schatz, meine Küche macht wieder tick tack. Komm nach Hause!', 'Cariño, mi cocina vuelve a hacer tictac. ¡Vuelve a casa!') }
       ]
     }
 
@@ -378,44 +462,46 @@
   });
 
   scene('cafe_intro', 'cafe', L3('Il segreto di Gżira', 'Das Geheimnis von Gżira', 'El secreto de Gżira'), [
-    { d: 3.4, paint: 'cafe_ext', p: { dusk: true }, who: 'nonna', cam: [0, 20, 1.0, 0, 0, 1.08], sfx: 'radio',
-      line: L3('Ti racconto un segreto. A Gżira, al numero 6, c\'è un caffè.', 'Ich verrate dir ein Geheimnis. In Gżira, Hausnummer 6, gibt es ein Café.', 'Te cuento un secreto. En Gżira, en el número 6, hay un café.'),
+    { d: 3.4, paint: 'cafe_ext', p: { dusk: true }, who: 'nonna', cam: [0, 20, 1, 0, 0, 1.08], sfx: 'radio',
+      line: L3('Ti svelo una cosa: a Gżira, al numero 6, c\'è un bar che fa un caffè buonissimo.', 'Ich verrate dir etwas: In Gżira, Hausnummer 6, gibt es ein richtig gutes Café.', 'Te cuento una cosa: en Gżira, en el número 6, hay una cafetería buenísima.'),
       card: { t: 'NATIVOS COFFEE', s: L3('Gżira · Triq il-Gżira 6', 'Gżira · Triq il-Gżira 6', 'Gżira · Triq il-Gżira 6') } },
-    { d: 3.4, paint: 'cafe_ext', p: { dusk: true, pirates: true }, who: 'nonna', cam: [-60, 10, 1.15, -20, 10, 1.15],
-      line: L3('Si chiama Nativos. Lì le armi restano fuori dalla porta.', 'Es heißt Nativos. Dort bleiben die Waffen vor der Tür.', 'Se llama Nativos. Allí las armas se quedan fuera de la puerta.') },
-    { d: 3.4, paint: 'cafe_int', p: { music: true, pirates: true }, who: 'nonna', cam: [0, 0, 1.0, 30, 0, 1.08],
-      line: L3('Una volta i Corsari sono venuti per una tassa sul caffè…', 'Einmal kamen die Korsaren wegen einer Kaffeesteuer …', 'Una vez los Corsarios vinieron a cobrar un impuesto sobre el café…') },
-    { d: 3.6, paint: 'cortado', who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.1],
-      line: L3('…e sono rimasti a bere un cortado. Da allora, lì si parla e basta.', '… und sind auf einen Cortado geblieben. Seitdem wird dort nur geredet.', '…y se quedaron a tomar un cortado. Desde entonces, allí solo se habla.') }
+    { d: 3.4, paint: 'cafe_ext', p: { dusk: true, pirates: true }, who: 'nonna', cam: [-60, 10, 1.15, -20, 10, 1.15], sfx: 'radio',
+      line: L3('Si chiama Nativos, e lì le armi sono vietate: bisogna lasciarle fuori dalla porta.', 'Es heißt Nativos, und Waffen sind dort verboten. Die muss jeder vor der Tür lassen.', 'Se llama Nativos, y allí las armas están prohibidas: hay que dejarlas en la puerta.') },
+    { d: 3.4, paint: 'cafe_int', p: { music: true, pirates: true }, who: 'nonna', cam: [0, 0, 1, 30, 0, 1.08], sfx: 'radio',
+      line: L3('Una volta i Corsari sono venuti a chiedere soldi, ma poi il posto gli è piaciuto tantissimo.', 'Einmal wollten die Korsaren dort Geld eintreiben, aber dann hat es ihnen richtig gut gefallen.', 'Una vez los corsarios fueron a pedir dinero, pero luego el sitio les encantó.') },
+    { d: 3.6, paint: 'cortado', who: 'nonna', cam: [0, 0, 1, 0, 0, 1.1], sfx: 'radio',
+      line: L3('Così si sono fermati a bere un cortado, e da allora lo lasciano in pace.', 'Deshalb sind sie einfach auf einen Cortado geblieben, und seitdem lassen sie das Café in Ruhe.', 'Por eso se quedaron a tomar un cortado, y desde entonces lo dejan en paz.') }
   ]);
   scene('cafe_arrive', 'cafe', L3('Benvenuto al Nativos', 'Willkommen im Nativos', 'Bienvenido a Nativos'), [
-    { d: 3.4, paint: 'cafe_ext', p: { bike: true }, cam: [0, 30, 1.12, 0, 0, 1.0],
-      line: L3('Eccolo: l\'insegna verde, la porta di vetro, il numero 6.', 'Da ist es: das grüne Schild, die Glastür, die Nummer 6.', 'Ahí está: el letrero verde, la puerta de cristal, el número 6.') },
-    { d: 3.8, paint: 'cafe_int', p: {}, cam: [-60, -20, 1.12, 40, 0, 1.0],
-      line: L3('Dentro: piante che scendono dal soffitto, una lampada di rattan, profumo di caffè.', 'Drinnen: Pflanzen, die von der Decke hängen, eine Rattanlampe, Kaffeeduft.', 'Dentro: plantas que cuelgan del techo, una lámpara de ratán, olor a café.') },
-    { d: 3.4, paint: 'cortado', cam: [0, 0, 1.0, 0, -10, 1.12],
-      line: L3('Un cortado: metà espresso, metà latte caldo. Piccolo e perfetto.', 'Ein Cortado: halb Espresso, halb warme Milch. Klein und perfekt.', 'Un cortado: mitad espresso, mitad leche caliente. Pequeño y perfecto.') },
-    { d: 3.8, paint: 'cafe_int', p: { music: true }, who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.05],
-      line: L3('Qui puoi riposare, imparare parole nuove e ascoltare musica. Torna quando vuoi!', 'Hier kannst du ausruhen, neue Wörter lernen und Musik hören. Komm wieder, wann du willst!', 'Aquí puedes descansar, aprender palabras nuevas y escuchar música. ¡Vuelve cuando quieras!'),
+    { d: 3.4, paint: 'cafe_ext', p: { bike: true }, who: 'rider', cam: [0, 30, 1.12, 0, 0, 1],
+      line: L3('Ah, eccolo: l\'insegna verde e il numero 6!', 'Ah, hier ist es, das grüne Schild und die Nummer 6!', 'Ah, aquí está: ¡el letrero verde y el número 6!') },
+    { d: 3.8, paint: 'cafe_int', p: {  }, who: 'rider', cam: [-60, -20, 1.12, 40, 0, 1],
+      line: L3('Che bello qui dentro, con tutte queste piante! C\'è profumo di caffè fresco.', 'Ist das schön hier drin, mit den ganzen Pflanzen! Es riecht nach frischem Kaffee.', '¡Qué bonito es esto, con tantas plantas! Huele a café recién hecho.') },
+    { d: 3.4, paint: 'cortado', who: 'rider', cam: [0, 0, 1, 0, -10, 1.12],
+      line: L3('Un cortado, per favore! È metà espresso e metà latte caldo, vero?', 'Einen Cortado, bitte! Das ist halb Espresso und halb warme Milch, oder?', '¡Un cortado, por favor! Es mitad espresso y mitad leche caliente, ¿verdad?') },
+    { d: 3.8, paint: 'cafe_int', p: { music: true }, who: 'nonna', cam: [0, 0, 1, 0, 0, 1.05], sfx: 'radio',
+      line: L3('Esatto! Qui puoi riposarti, ascoltare musica e imparare parole nuove, tutte le volte che vuoi.', 'Genau! Hier kannst du dich ausruhen, Musik hören und neue Wörter lernen, so oft du willst.', '¡Exacto! Aquí puedes descansar, escuchar música y aprender palabras nuevas siempre que quieras.'),
       card: { t: 'NATIVOS COFFEE', s: 'Where soul, earth & origin meet within speciality coffee.' } }
   ]);
 
   scene('ending', 'ending', L3('Finale: la luce torna', 'Finale: Das Licht kehrt zurück', 'Final: vuelve la luz'), [
-    { d: 3.6, paint: 'cable_fix', who: 'guze', cam: [0, 0, 1.0, 0, 0, 1.1], sfx: 'radio',
-      line: L3('Ecco il Giunto. Lo colleghiamo al cavo… tre, due, uno…', 'Hier ist das Verbindungsstück. Wir schließen es ans Kabel an … drei, zwei, eins …', 'Aquí está el Empalme. Lo conectamos al cable… tres, dos, uno…') },
-    { d: 3.4, paint: 'night_city', p: { on: true }, flash: 0.9, shake: 0.3, sfx: 'finish', cam: [30, 0, 1.0, -30, 0, 1.06],
-      line: L3('Una luce. Poi due. Poi tutta Malta.', 'Ein Licht. Dann zwei. Dann ganz Malta.', 'Una luz. Luego dos. Luego toda Malta.'),
+    { d: 3.6, paint: 'cable_fix', who: 'guze', cam: [0, 0, 1, 0, 0, 1.1], sfx: 'radio',
+      line: L3('Allora, adesso monto il pezzo mancante nel cavo. Incrociate le dita!', 'So, jetzt setze ich das fehlende Teil ins Kabel ein. Drückt mir die Daumen!', 'Bueno, ahora coloco la pieza que falta en el cable. ¡Cruzad los dedos!') },
+    { d: 3.4, paint: 'night_city', p: { on: true }, who: 'rider', cam: [30, 0, 1, -30, 0, 1.06],
+      line: L3('Ġużè, funziona! Si stanno riaccendendo le luci in tutta Malta!', 'Ġużè, es funktioniert! In ganz Malta gehen die Lichter wieder an!', '¡Ġużè, funciona! ¡Se están encendiendo otra vez las luces en toda Malta!'),
       card: { t: L3('LA LUCE TORNA', 'DAS LICHT KEHRT ZURÜCK', 'VUELVE LA LUZ') } },
-    { d: 3.6, paint: 'depot', cam: [0, 0, 1.0, 20, 0, 1.06],
-      line: L3('Il deposito è aperto. La benzina è di tutti, e presto non servirà più.', 'Das Lager ist offen. Das Benzin gehört allen, und bald braucht man es nicht mehr.', 'El depósito está abierto. La gasolina es de todos, y pronto ya no hará falta.') },
-    { d: 3.6, paint: 'sea_dawn', cam: [-30, 0, 1.0, 30, 0, 1.04],
-      line: L3('Molti Corsari tornano a casa. Il Pescatore torna in mare, con una barca vera.', 'Viele Korsaren kehren heim. Der Fischer fährt wieder aufs Meer, mit einem echten Boot.', 'Muchos Corsarios vuelven a casa. El Pescador vuelve al mar, con un barco de verdad.') },
-    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, cam: [0, 20, 1.08, 0, 0, 1.0],
-      line: L3('E a Gżira, al Nativos, la gente si siede, beve un caffè e parla.', 'Und in Gżira, im Nativos, setzen sich die Leute, trinken einen Kaffee und reden.', 'Y en Gżira, en Nativos, la gente se sienta, toma un café y habla.') },
-    { d: 3.6, paint: 'brake', p: { fixed: true }, who: 'guze', cam: [0, 0, 1.0, 0, 0, 1.08], flash: 0.4,
-      line: L3('Un regalo per te: una leva del freno destro. Nuova! Adesso puoi anche fermarti.', 'Ein Geschenk für dich: ein rechter Bremshebel. Neu! Jetzt kannst du auch anhalten.', 'Un regalo para ti: una maneta de freno derecha. ¡Nueva! Ahora también puedes pararte.') },
-    { d: 4.4, paint: 'fireworks', who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.05],
-      line: L3('Grazie, tesoro. Adesso vieni a mangiare: lo stuffat è pronto!', 'Danke, Schatz. Jetzt komm essen: Der Eintopf ist fertig!', 'Gracias, cariño. Ahora ven a comer: ¡el estofado está listo!'),
+    { d: 3.6, paint: 'depot', who: 'guze', cam: [0, 0, 1, 20, 0, 1.06], sfx: 'radio',
+      line: L3('La benzina del deposito adesso è per tutti, quindi nessuno deve più fare il corsaro.', 'Das Benzin aus dem Lager ist jetzt für alle da, deshalb muss niemand mehr Korsar sein.', 'La gasolina del depósito ahora es para todos, así que ya nadie tiene que ser corsario.') },
+    { d: 3.6, paint: 'sea_dawn', who: 'rider', cam: [-30, 0, 1, 30, 0, 1.04],
+      line: L3('Guarda, il Pescatore è tornato in mare con la sua barca!', 'Schau mal, der Fischer fährt sogar wieder mit seinem Boot aufs Meer!', '¡Mira, el Pescador ha vuelto al mar con su barca!') },
+    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, who: 'nonna', cam: [0, 20, 1.08, 0, 0, 1], sfx: 'radio',
+      line: L3('Sai che ho invitato il Gran Corsaro a prendere un caffè? In fondo è simpatico, se qualcuno lo ascolta.', 'Den Großen Korsaren habe ich übrigens zum Kaffee eingeladen. Er ist eigentlich ganz nett, wenn man ihm mal zuhört.', 'Por cierto, he invitado al Gran Corsario a tomar un café. En el fondo es majo, si alguien lo escucha.') },
+    { d: 3.6, paint: 'brake', p: { fixed: true }, who: 'guze', cam: [0, 0, 1, 0, 0, 1.08], sfx: 'radio',
+      line: L3('Ho ancora una cosa per te: una leva nuova, così finalmente puoi usare tutti e due i freni.', 'Ich habe noch etwas für dich: einen neuen Bremshebel. Jetzt kannst du endlich beide Bremsen benutzen.', 'Tengo otra cosa para ti: una palanca de freno nueva, para que por fin puedas usar los dos frenos.') },
+    { d: 4.4, paint: 'fireworks', who: 'rider', cam: [0, 0, 1, 0, -10, 1.05],
+      line: L3('Grazie, Ġużè! Allora adesso posso finalmente chiamare Mila.', 'Danke, Ġużè! Dann kann ich ja jetzt endlich Mila anrufen.', '¡Gracias, Ġużè! Entonces ya puedo llamar por fin a Mila.') },
+    { d: 4.4, paint: 'fireworks', who: 'nonna', cam: [0, 0, 1, 0, -10, 1.05], sfx: 'radio',
+      line: L3('Prima si mangia, tesoro! Tua sorella sarà contenta di sentirti anche tra un\'ora.', 'Erst wird gegessen, mein Schatz! Deine Schwester freut sich bestimmt auch noch in einer Stunde.', '¡Primero se come, cariño! Tu hermana también se alegrará de oírte dentro de una hora.'),
       card: { t: L3('FINE', 'ENDE', 'FIN'), s: L3('Grazie per aver giocato!', 'Danke fürs Spielen!', '¡Gracias por jugar!'), big: true } }
   ]);
 
@@ -424,66 +510,82 @@
   // After the ending: the quay of the Grand Harbour cracks and the bike falls into the tunnels under Malta.
   // The rust did not come from the Corsari: it rises from the Ruggine Madre below the Hypogeum of Ħal Saflieni.
   scene('crollo', 'chapter', L3('Il Crollo', 'Der Einsturz', 'El derrumbe'), [
-    { d: 3.4, paint: 'collapse', p: { phase: 'crack' }, cam: [0, 0, 1.0, 10, 0, 1.06], shake: 0.3, sfx: 'explode',
-      line: L3('La festa è finita. Sul molo del Grand Harbour qualcosa scricchiola.', 'Das Fest ist vorbei. Auf der Mole des Grand Harbour knirscht etwas.', 'La fiesta ha terminado. En el muelle del Grand Harbour algo cruje.') },
-    { d: 3.2, paint: 'collapse', p: { phase: 'split' }, cam: [0, 0, 1.06, 0, 10, 1.14], shake: 0.9, flash: 0.5, sfx: 'explode',
-      line: L3('Il molo si spacca. Sotto c\'è una luce rossa che respira.', 'Die Mole bricht auf. Darunter atmet ein rotes Licht.', 'El muelle se parte. Debajo hay una luz roja que respira.') },
-    { d: 3.4, paint: 'collapse', p: { phase: 'fall' }, cam: [0, -20, 1.0, 0, 30, 1.1], shake: 0.5,
-      line: L3('La bici cade, cade, cade… dentro le gallerie sotto l\'isola.', 'Das Rad fällt, fällt, fällt … in die Tunnel unter der Insel.', 'La bici cae, cae, cae… dentro de los túneles bajo la isla.') },
-    { d: 3.6, paint: 'under', p: { kind: 'rail', bike: true, land: true }, who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Qui Ġużè! Ti sento! Sei sotto Valletta, nelle vecchie gallerie della guerra.', 'Hier Ġużè! Ich höre dich! Du bist unter Valletta, in den alten Kriegstunneln.', '¡Aquí Ġużè! ¡Te oigo! Estás debajo de La Valeta, en los viejos túneles de la guerra.') },
-    { d: 3.6, paint: 'under', p: { kind: 'rail', veins: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.08],
-      line: L3('Guarda la ruggine sui muri: brilla. Non viene dai Corsari. Viene dal basso.', 'Schau dir den Rost an den Wänden an: Er leuchtet. Er kommt nicht von den Korsaren. Er kommt von unten.', 'Mira el óxido de las paredes: brilla. No viene de los Corsarios. Viene de abajo.') },
-    { d: 3.8, paint: 'under', p: { kind: 'lake', far: true }, who: 'nonna', cam: [0, 0, 1.0, 0, 0, 1.1], flash: 0.3,
-      line: L3('Tesoro, la nonna di mia nonna lo diceva: sotto Malta dorme la Ruggine Madre.', 'Schatz, die Großmutter meiner Großmutter hat es gesagt: Unter Malta schläft die Rostmutter.', 'Cariño, la abuela de mi abuela lo decía: bajo Malta duerme el Óxido Madre.'),
+    { d: 3.4, paint: 'collapse', p: { phase: 'crack' }, who: 'rider', cam: [0, 0, 1, 10, 0, 1.06],
+      line: L3('Bene, adesso chiamo finalmente Mila. Aspetta, cos\'è questo rumore?', 'So, jetzt rufe ich endlich Mila an. Moment mal, was knackt denn da so?', 'Bueno, por fin voy a llamar a Mila. Espera, ¿qué es ese ruido?') },
+    { d: 3.2, paint: 'collapse', p: { phase: 'split' }, who: 'rider', cam: [0, 0, 1.06, 0, 10, 1.14],
+      line: L3('Ġużè, si sta aprendo la strada! Là sotto è tutto rosso!', 'Ġużè, der Boden bricht auf! Da unten leuchtet alles rot!', '¡Ġużè, se está abriendo el suelo! ¡Ahí abajo está todo rojo!') },
+    { d: 3.4, paint: 'collapse', p: { phase: 'fall' }, who: 'rider', cam: [0, -20, 1, 0, 30, 1.1],
+      line: L3('Aiuto, sto cadendo!', 'Hilfe, ich falle!', '¡Socorro, me caigo!') },
+    { d: 3.6, paint: 'under', p: { kind: 'rail', bike: true, land: true }, who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Pronto, mi senti? Ti sei fatto male? Sei finito nelle vecchie gallerie sotto Valletta!', 'Hallo, hörst du mich? Ist dir etwas passiert? Du bist in den alten Tunneln unter Valletta gelandet!', 'Hola, ¿me oyes? ¿Te has hecho daño? ¡Has caído en los viejos túneles de debajo de La Valeta!') },
+    { d: 3.6, paint: 'under', p: { kind: 'rail', veins: true }, who: 'rider', cam: [-20, 0, 1.04, 20, 0, 1.08],
+      line: L3('Sto bene, tranquillo. Qua sotto è tutto enorme!', 'Mir geht es gut, keine Sorge. Hier unten ist es riesengroß!', 'Estoy bien, tranquilo. ¡Esto de aquí abajo es enorme!') },
+    { d: 3.8, paint: 'under', p: { kind: 'lake', far: true }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.1],
+      line: L3('I muri sono pieni di ruggine. Brilla, e continua a crescere!', 'An den Wänden ist überall Rost. Er leuchtet und wächst immer weiter!', 'Las paredes están llenas de óxido. ¡Brilla y no para de crecer!') },
+    { d: 3.8, paint: 'under', p: { kind: 'lake', far: true }, who: 'nonna', cam: [0, 0, 1, 0, 0, 1.1], sfx: 'radio',
+      line: L3('Ruggine che cresce? Allora il nostro cavo è in pericolo, tesoro! Scopri da dove viene, prima che la luce si spenga di nuovo.', 'Rost, der wächst? Dann ist unser Kabel in Gefahr, Schatz! Finde bitte heraus, wo er herkommt, bevor das Licht wieder ausgeht.', '¿Óxido que crece? ¡Entonces nuestro cable está en peligro, cariño! Averigua de dónde viene, antes de que se vaya otra vez la luz.'),
       card: { k: L3('MONDO 2', 'WELT 2', 'MUNDO 2'), t: L3('MALTA DI SOTTO', 'MALTA VON UNTEN', 'MALTA SUBTERRÁNEA'), s: L3('Accendi il faro.', 'Schalte den Scheinwerfer ein.', 'Enciende el faro.'), big: true } }
   ]);
   scene('ch4', 'chapter', L3('Capitolo IV: Le Gallerie della Guerra', 'Kapitel IV: Die Kriegstunnel', 'Capítulo IV: Los túneles de la guerra'), [
-    { d: 3.6, paint: 'map', p: { ch: 3 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo quattro. Sotto Valletta, Floriana e Mosta ci sono chilometri di gallerie.', 'Kapitel vier. Unter Valletta, Floriana und Mosta liegen kilometerlange Tunnel.', 'Capítulo cuatro. Bajo La Valeta, Floriana y Mosta hay kilómetros de túneles.'),
+    { d: 3.6, paint: 'map', p: { ch: 3 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('Ġużè, come faccio a uscire di qui? È pieno di gallerie!', 'Ġużè, wie komme ich hier wieder raus? Das sind ja endlos viele Tunnel!', 'Ġużè, ¿cómo salgo de aquí? ¡Hay túneles por todas partes!'),
       card: { k: L3('CAPITOLO IV', 'KAPITEL IV', 'CAPÍTULO IV'), t: L3('LE GALLERIE DELLA GUERRA', 'DIE KRIEGSTUNNEL', 'LOS TÚNELES DE LA GUERRA') } },
-    { d: 3.6, paint: 'under', p: { kind: 'rail', lamps: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
-      line: L3('Durante la guerra la gente viveva qui sotto. Oggi ci vivono talpe e pipistrelli di ferro.', 'Im Krieg lebten die Leute hier unten. Heute leben hier eiserne Maulwürfe und Fledermäuse.', 'Durante la guerra la gente vivía aquí abajo. Hoy viven topos y murciélagos de hierro.') },
-    { d: 3.6, paint: 'boss', p: { type: 'boss_treno', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0],
-      line: L3('E nel tunnel della vecchia ferrovia fischia un treno che non esiste più.', 'Und im Tunnel der alten Eisenbahn pfeift ein Zug, den es nicht mehr gibt.', 'Y en el túnel del viejo ferrocarril silba un tren que ya no existe.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
-      line: L3('Ho rinforzato la radio. Finché senti la mia voce, non sei solo.', 'Ich habe das Funkgerät verstärkt. Solange du meine Stimme hörst, bist du nicht allein.', 'He reforzado la radio. Mientras oigas mi voz, no estás solo.') }
+    { d: 3.6, paint: 'under', p: { kind: 'rail', lamps: true }, who: 'guze', cam: [-30, 0, 1.04, 30, 0, 1.04], sfx: 'radio',
+      line: L3('Sono ancora quelle della guerra. Intanto vai dritto, ti dico io dove passare.', 'Die sind noch aus dem Krieg. Fahr erst mal geradeaus, ich sage dir, wo es langgeht.', 'Son todavía de la guerra. De momento sigue recto, yo te digo por dónde ir.') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_treno', mode: 'pose', sil: true, noHero: true }, who: 'nonna', cam: [0, 20, 1.1, 0, 0, 1], sfx: 'radio',
+      line: L3('Quando mia madre era piccola, qui sotto dormivano famiglie intere, perché sopra cadevano le bombe.', 'Als meine Mutter klein war, haben hier unten ganze Familien geschlafen, weil oben die Bomben fielen.', 'Cuando mi madre era pequeña, aquí abajo dormían familias enteras, porque arriba caían las bombas.') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, -10, -6, 1.08],
+      line: L3('Ma laggiù ha appena fischiato un treno? Pensavo che non ne passassero più!', 'Hat da hinten gerade ein Zug gepfiffen? Ich dachte, hier fährt keiner mehr!', '¿Acaba de pitar un tren ahí al fondo? ¡Pensaba que por aquí ya no pasaba ninguno!') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Infatti non ne passano più dal 1931! È meglio se stai lontano dai binari.', 'Eigentlich schon seit 1931 nicht mehr! Halt dich lieber von den Gleisen fern.', '¡Y no pasa ninguno desde 1931! Mejor no te acerques a las vías.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Prima vai a Lascaris, lì c\'è un vecchio telefono. Con quello puoi chiamare Mila.', 'Fahr zuerst nach Lascaris, dort steht ein altes Telefon. Damit kannst du Mila anrufen.', 'Ve primero a Lascaris, allí hay un teléfono viejo. Con él puedes llamar a Mila.') }
   ]);
   scene('ch5', 'chapter', L3('Capitolo V: Le Grotte Antiche', 'Kapitel V: Die uralten Höhlen', 'Capítulo V: Las cuevas antiguas'), [
-    { d: 3.6, paint: 'map', p: { ch: 4 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo cinque. Il treno ha parlato: la ruggine scende verso il sud, nelle grotte.', 'Kapitel fünf. Der Zug hat geredet: Der Rost zieht nach Süden, in die Höhlen.', 'Capítulo cinco. El tren ha hablado: el óxido baja hacia el sur, a las cuevas.'),
+    { d: 3.6, paint: 'map', p: { ch: 4 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('Il treno ha detto che la ruggine viene dalle grotte del sud.', 'Der Zug hat gesagt, dass der Rost aus den Höhlen im Süden kommt.', 'El tren ha dicho que el óxido viene de las cuevas del sur.'),
       card: { k: L3('CAPITOLO V', 'KAPITEL V', 'CAPÍTULO V'), t: L3('LE GROTTE ANTICHE', 'DIE URALTEN HÖHLEN', 'LAS CUEVAS ANTIGUAS') } },
-    { d: 3.6, paint: 'under', p: { kind: 'cave', bones: true }, cam: [-20, 0, 1.04, 20, 0, 1.08],
-      line: L3('A Għar Dalam ci sono ossa di elefanti nani e ippopotami. Più vecchie di qualsiasi tempio.', 'In Għar Dalam liegen Knochen von Zwergelefanten und Flusspferden. Älter als jeder Tempel.', 'En Għar Dalam hay huesos de elefantes enanos e hipopótamos. Más viejos que cualquier templo.') },
-    { d: 3.6, paint: 'under', p: { kind: 'sea' }, cam: [20, 0, 1.0, -20, 0, 1.06],
-      line: L3('Sotto la Grotta Azzurra il mare entra nella roccia e accende i cristalli.', 'Unter der Blauen Grotte dringt das Meer in den Fels und lässt die Kristalle leuchten.', 'Bajo la Gruta Azul el mar entra en la roca y enciende los cristales.') },
-    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Nelle grotte fa freddo. Ti ho messo una sciarpa nella borsa. Usala!', 'In den Höhlen ist es kalt. Ich habe dir einen Schal in die Tasche gesteckt. Benutz ihn!', 'En las cuevas hace frío. Te he puesto una bufanda en la bolsa. ¡Úsala!') }
+    { d: 3.6, paint: 'under', p: { kind: 'cave', bones: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.08], sfx: 'radio',
+      line: L3('Allora sbrigati! Tra tre giorni la ruggine avrà rotto il cavo, e resteremo di nuovo senza corrente.', 'Dann beeil dich! In drei Tagen ist das Kabel durchgerostet, und dann haben wir wieder keinen Strom.', '¡Entonces date prisa! Dentro de tres días el óxido habrá roto el cable y nos quedaremos otra vez sin luz.') },
+    { d: 3.6, paint: 'under', p: { kind: 'sea' }, who: 'guze', cam: [20, 0, 1, -20, 0, 1.06], sfx: 'radio',
+      line: L3('Comincia dalla grotta di Għar Dalam. Lì c\'è un piccolo museo, puoi chiedere informazioni.', 'Fang am besten in der Höhle von Għar Dalam an. Dort gibt es ein kleines Museum, da kannst du nachfragen.', 'Empieza por la cueva de Għar Dalam. Allí hay un pequeño museo donde puedes preguntar.') },
+    { d: 3.4, paint: 'nonna', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('Un museo dentro una grotta? Questo lo voglio proprio vedere!', 'Ein Museum in einer Höhle? Na, das will ich sehen!', '¿Un museo dentro de una cueva? ¡Eso lo quiero ver!') },
+    { d: 3.4, paint: 'nonna', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Poi prosegui per la Grotta Azzurra. Lì l\'acqua è di un blu incredibile, devi vederla!', 'Danach fährst du durch die Blaue Grotte weiter. Dort leuchtet das Wasser ganz blau, das musst du sehen!', 'Después sigue por la Gruta Azul. Allí el agua es de un azul increíble, ¡tienes que verla!') },
+    { d: 3.4, paint: 'nonna', who: 'nonna', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Nelle grotte fa freddo, tesoro, quindi mettiti la sciarpa: è nella tua borsa.', 'In den Höhlen ist es kalt, Schatz, also zieh bitte den Schal an, den ich dir eingepackt habe.', 'En las cuevas hace frío, cariño, así que ponte la bufanda que te he metido en la bolsa.') }
   ]);
   scene('ch6', 'chapter', L3('Capitolo VI: L\'Ipogeo', 'Kapitel VI: Das Hypogäum', 'Capítulo VI: El hipogeo'), [
-    { d: 3.6, paint: 'map', p: { ch: 5 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo sei. Sotto Paola c\'è un tempio scavato nella roccia cinquemila anni fa.', 'Kapitel sechs. Unter Paola liegt ein Tempel, der vor fünftausend Jahren in den Fels gehauen wurde.', 'Capítulo seis. Bajo Paola hay un templo excavado en la roca hace cinco mil años.'),
+    { d: 3.6, paint: 'map', p: { ch: 5 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('L\'elefante dice che la ruggine viene da un tempio sotto Paola. Lo conoscete?', 'Der Elefant sagt, der Rost kommt aus einem Tempel unter Paola. Kennt ihr den?', 'El elefante dice que el óxido viene de un templo debajo de Paola. ¿Lo conocéis?'),
       card: { k: L3('CAPITOLO VI', 'KAPITEL VI', 'CAPÍTULO VI'), t: L3('L\'IPOGEO', 'DAS HYPOGÄUM', 'EL HIPOGEO') } },
-    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true }, cam: [-20, 0, 1.04, 20, 0, 1.08],
-      line: L3('Spirali rosse sul soffitto. Una stanza dove la voce rimbomba come un tamburo.', 'Rote Spiralen an der Decke. Ein Raum, in dem die Stimme dröhnt wie eine Trommel.', 'Espirales rojas en el techo. Una sala donde la voz retumba como un tambor.') },
-    { d: 3.8, paint: 'boss', p: { type: 'boss_regina', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0], shake: 0.3,
-      line: L3('E nel punto più profondo aspetta la Regina della Ruggine.', 'Und an der tiefsten Stelle wartet die Königin des Rosts.', 'Y en el punto más profundo espera la Reina del Óxido.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Un ultimo sforzo. Io e Nonna non ci muoviamo dalla radio.', 'Eine letzte Anstrengung. Nonna und ich gehen nicht vom Funkgerät weg.', 'Un último esfuerzo. Nonna y yo no nos movemos de la radio.') }
+    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.08], sfx: 'radio',
+      line: L3('Certo, è l\'Ipogeo! L\'hanno scavato nella roccia cinquemila anni fa.', 'Na klar, das ist das Hypogäum! Das haben Menschen vor fünftausend Jahren tief in den Felsen gegraben.', '¡Claro, es el Hipogeo! Lo excavaron en la roca hace cinco mil años.') },
+    { d: 3.8, paint: 'boss', p: { type: 'boss_regina', mode: 'pose', sil: true, noHero: true }, who: 'rider', cam: [0, 20, 1.1, 0, 0, 1],
+      line: L3('Così in profondità? Laggiù sarà buio pesto!', 'So tief unter der Erde? Da ist es bestimmt stockdunkel!', '¿Tan hondo bajo tierra? ¡Allí abajo estará oscurísimo!') },
+    { d: 3.4, paint: 'workshop', who: 'nonna', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Allora lì vive di sicuro anche la Regina della Ruggine, quella di cui parlava la Strega. Fai attenzione, tesoro!', 'Dann wohnt dort bestimmt auch die Rostkönigin, von der die Sturmhexe erzählt hat. Pass gut auf dich auf, Schatz!', 'Entonces seguro que allí vive también la Reina del Óxido, de la que hablaba la Bruja. ¡Ten mucho cuidado, cariño!') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('Allora devo scendere da lei, se no il cavo tra poco si rompe.', 'Dann muss ich also zu ihr hinunter, sonst ist das Kabel bald kaputt.', 'Entonces tengo que bajar a verla; si no, el cable se romperá pronto.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Sì, ma non oggi! Vai a Tarxien e riposati, domani mattina scendi.', 'Ja, aber nicht mehr heute! Fahr nach Tarxien und ruh dich aus, morgen früh gehst du dann hinunter.', '¡Sí, pero hoy ya no! Ve a Tarxien y descansa, mañana por la mañana bajas.') }
   ]);
   scene('finale2', 'ending', L3('Finale: Malta respira', 'Finale: Malta atmet', 'Final: Malta respira'), [
-    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true }, cam: [0, 0, 1.06, 0, 0, 1.0], flash: 0.8, shake: 0.4, sfx: 'finish',
-      line: L3('La Regina cade nel lago. Il rosso si spegne, piano piano, come una brace.', 'Die Königin fällt in den See. Das Rot erlischt, ganz langsam, wie Glut.', 'La Reina cae en el lago. El rojo se apaga, poco a poco, como una brasa.') },
-    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true, dust: true }, cam: [0, 10, 1.0, 0, -10, 1.06],
-      line: L3('La Ruggine Madre torna polvere. E la polvere, finalmente, dorme.', 'Die Rostmutter wird wieder Staub. Und der Staub schläft endlich.', 'El Óxido Madre vuelve a ser polvo. Y el polvo, por fin, duerme.') },
-    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true, bike: true, calm: true }, who: 'guze', cam: [-20, 0, 1.04, 20, 0, 1.0], sfx: 'radio',
-      line: L3('Le spirali dell\'Ipogeo sono di nuovo solo ocra. Bellissime. E ferme.', 'Die Spiralen des Hypogäums sind wieder nur Ocker. Wunderschön. Und still.', 'Las espirales del hipogeo vuelven a ser solo ocre. Preciosas. Y quietas.') },
-    { d: 3.6, paint: 'sea_dawn', cam: [-30, 0, 1.0, 30, 0, 1.04],
-      line: L3('Sopra, le bici smettono di arrugginire. Il treno della ferrovia dorme nel suo museo.', 'Oben hören die Fahrräder auf zu rosten. Der Zug der Eisenbahn schläft in seinem Museum.', 'Arriba, las bicis dejan de oxidarse. El tren del ferrocarril duerme en su museo.') },
-    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, cam: [0, 20, 1.08, 0, 0, 1.0],
-      line: L3('Al Nativos tutti vogliono sapere com\'è Malta di sotto. Tu ordini un cortado e racconti.', 'Im Nativos wollen alle wissen, wie Malta von unten ist. Du bestellst einen Cortado und erzählst.', 'En Nativos todos quieren saber cómo es Malta subterránea. Tú pides un cortado y lo cuentas.') },
-    { d: 4.4, paint: 'fireworks', who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.05],
-      line: L3('Sopra e sotto, Malta è salva. Adesso basta gallerie: vieni a cena!', 'Oben und unten ist Malta gerettet. Jetzt Schluss mit Tunneln: Komm zum Abendessen!', 'Arriba y abajo, Malta está a salvo. Ya basta de túneles: ¡ven a cenar!'),
+    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true }, who: 'rider', cam: [0, 0, 1.06, 0, 0, 1],
+      line: L3('Ġużè, la Regina sta sprofondando nel lago!', 'Ġużè, die Königin versinkt im See!', '¡Ġużè, la Reina se está hundiendo en el lago!') },
+    { d: 3.6, paint: 'under', p: { kind: 'lake', heal: true, dust: true }, who: 'guze', cam: [0, 10, 1, 0, -10, 1.06], sfx: 'radio',
+      line: L3('Quassù ce ne siamo accorti: la luce non trema più!', 'Wir merken es hier oben schon, denn das Licht flackert nicht mehr!', '¡Aquí arriba ya lo notamos: la luz ha dejado de parpadear!') },
+    { d: 3.6, paint: 'under', p: { kind: 'hypo', spirals: true, bike: true, calm: true }, who: 'rider', cam: [-20, 0, 1.04, 20, 0, 1],
+      line: L3('E la ruggine non cresce più. Adesso è soltanto polvere.', 'Der Rost wächst auch nicht mehr. Das ist jetzt alles nur noch Staub.', 'El óxido tampoco crece ya. Ahora es solo polvo.') },
+    { d: 3.6, paint: 'sea_dawn', who: 'guze', cam: [-30, 0, 1, 30, 0, 1.04], sfx: 'radio',
+      line: L3('Fantastico, allora il cavo è salvo! Torna su, qui sta sorgendo il sole.', 'Fantastisch, dann ist das Kabel gerettet! Komm schnell wieder hoch, hier geht gerade die Sonne auf.', '¡Fantástico, entonces el cable está a salvo! Sube, que aquí está saliendo el sol.') },
+    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, who: 'rider', cam: [0, 20, 1.08, 0, 0, 1],
+      line: L3('Che bello, finalmente la luce del giorno!', 'Ist das schön, endlich wieder Tageslicht!', '¡Qué bien, por fin la luz del día!') },
+    { d: 4.4, paint: 'fireworks', who: 'rider', cam: [0, 0, 1, 0, -10, 1.05],
+      line: L3('Al Nativos tutti vogliono sapere com\'era là sotto. Sto raccontando da due ore!', 'Im Nativos wollen alle wissen, wie es da unten war. Ich erzähle schon seit zwei Stunden!', 'En el Nativos todos quieren saber cómo era aquello. ¡Llevo dos horas contándolo!') },
+    { d: 4.4, paint: 'fireworks', who: 'nonna', cam: [0, 0, 1, 0, -10, 1.05], sfx: 'radio',
+      line: L3('Allora fai una pausa, tesoro. È pronto in tavola, e c\'è il tuo stuffat preferito!', 'Dann mach mal eine Pause, mein Schatz. Das Essen ist fertig, und es gibt deinen Lieblingseintopf!', 'Pues haz una pausa, cariño. La comida está lista, ¡y he hecho tu estofado favorito!'),
       card: { t: L3('FINE · MONDO 2', 'ENDE · WELT 2', 'FIN · MUNDO 2'), s: L3('Grazie per aver guidato al buio!', 'Danke, dass du im Dunkeln gefahren bist!', '¡Gracias por conducir a oscuras!'), big: true } }
   ]);
 
@@ -491,76 +593,90 @@
   // The Ruggine Madre's core erupts and throws the rider up through the island, above the clouds: L'Arca della Ruggine,
   // a flying rust fortress, has been lifting chunks of Malta into the sky. The Corsairs' real masters live up there.
   scene('eruzione', 'chapter', L3('L\'Eruzione', 'Der Ausbruch', 'La erupción'), [
-    { d: 3.2, paint: 'eruption', p: { phase: 'core' }, cam: [0, 10, 1.0, 0, 0, 1.08], shake: 0.4, sfx: 'explode',
-      line: L3('Silenzio. Poi, in fondo al lago, il cuore della Ruggine Madre fa un ultimo battito.', 'Stille. Dann schlägt das Herz der Rostmutter am Grund des Sees ein letztes Mal.', 'Silencio. Luego, en el fondo del lago, el corazón del Óxido Madre da un último latido.') },
-    { d: 3.0, paint: 'eruption', p: { phase: 'split' }, cam: [0, 0, 1.08, 0, -20, 1.0], shake: 1.0, flash: 0.6, sfx: 'explode',
-      line: L3('BUM! Una colonna di fuoco rosso sale dritta attraverso l\'isola.', 'BUMM! Eine Säule aus rotem Feuer schießt quer durch die Insel nach oben.', '¡BUM! Una columna de fuego rojo sube recta a través de la isla.') },
-    { d: 3.2, paint: 'eruption', p: { phase: 'launch' }, cam: [0, 20, 1.12, 0, -10, 1.0], shake: 0.6,
-      line: L3('E la bici vola con lei: su, su, su… oltre le case, oltre le nuvole!', 'Und das Rad fliegt mit: hoch, hoch, hoch … über die Häuser, über die Wolken!', 'Y la bici vuela con ella: arriba, arriba, arriba… ¡más allá de las casas, más allá de las nubes!') },
-    { d: 3.4, paint: 'sky', p: { kind: 'isole', fly: true, isles: 3 }, cam: [-30, 0, 1.04, 30, 0, 1.0],
-      line: L3('Sopra le nuvole c\'è silenzio. E pezzi di Malta che galleggiano nel cielo.', 'Über den Wolken ist es still. Und Stücke von Malta schweben am Himmel.', 'Sobre las nubes hay silencio. Y trozos de Malta que flotan en el cielo.') },
-    { d: 3.8, paint: 'sky', p: { kind: 'arca', arca: 1, reveal: true, chains: true, isles: 2 }, cam: [0, 40, 1.2, 0, 0, 1.0], shake: 0.3, flash: 0.2, sfx: 'horn',
-      line: L3('Poi un\'ombra copre il sole. Una fortezza di ruggine, grande come una città, vola sopra l\'isola.', 'Dann verdeckt ein Schatten die Sonne. Eine Rostfestung, groß wie eine Stadt, fliegt über der Insel.', 'Luego una sombra tapa el sol. Una fortaleza de óxido, grande como una ciudad, vuela sobre la isla.') },
-    { d: 3.6, paint: 'sky', p: { kind: 'arca', arca: 0.75, chains: true, lift: true, isles: 3 }, cam: [30, 0, 1.0, -30, 10, 1.06],
-      line: L3('Con le catene tira su pezzi di Malta: un bastione, una chiesa, un porto intero.', 'Mit Ketten zieht sie Stücke von Malta hoch: eine Bastion, eine Kirche, einen ganzen Hafen.', 'Con cadenas sube trozos de Malta: un bastión, una iglesia, un puerto entero.') },
-    { d: 3.6, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
-      line: L3('Adesso è tutto chiaro! I Corsari non erano i capi. I veri padroni vivono lassù, sull\'Arca della Ruggine.', 'Jetzt ist alles klar! Die Korsaren waren nicht die Chefs. Die wahren Herren leben da oben, auf der Rost-Arche.', '¡Ahora está todo claro! Los Corsarios no eran los jefes. Los verdaderos amos viven allí arriba, en el Arca del Óxido.') },
-    { d: 4.0, paint: 'sky', p: { kind: 'isole', arca: 0.35, fly: true, isles: 3, chains: true }, who: 'nonna', cam: [0, 0, 1.0, 0, -10, 1.06], sfx: 'radio',
-      line: L3('Tesoro, ti ho messo lo stuffat nella borsa. Lassù fa freddo!', 'Schatz, ich habe dir Eintopf in die Tasche gesteckt. Da oben ist es kalt!', 'Cariño, te he puesto estofado en la bolsa. ¡Allí arriba hace frío!'),
+    { d: 3.2, paint: 'eruption', p: { phase: 'core' }, who: 'rider', cam: [0, 10, 1, 0, 0, 1.08],
+      line: L3('Lo sentite anche voi? Nel lago batte ancora qualcosa, sembra quasi un cuore.', 'Hört ihr das auch? Unten im See schlägt noch etwas, fast wie ein Herz.', '¿Lo oís vosotros también? En el lago todavía late algo, casi como un corazón.') },
+    { d: 3.0, paint: 'eruption', p: { phase: 'split' }, who: 'rider', cam: [0, 0, 1.08, 0, -20, 1],
+      line: L3('Attenzione, esplode tutto!', 'Achtung, es explodiert!', '¡Cuidado, va a explotar!') },
+    { d: 3.2, paint: 'eruption', p: { phase: 'launch' }, who: 'rider', cam: [0, 20, 1.12, 0, -10, 1],
+      line: L3('Aiuto, sto volando! Sono già sopra le nuvole!', 'Hilfe, ich fliege! Ich bin schon über den Wolken!', '¡Socorro, estoy volando! ¡Ya estoy por encima de las nubes!') },
+    { d: 3.4, paint: 'sky', p: { kind: 'isole', fly: true, isles: 3 }, who: 'rider', cam: [-30, 0, 1.04, 30, 0, 1],
+      line: L3('Ġużè, non ci crederai mai: quassù galleggiano pezzi interi di Malta!', 'Ġużè, das glaubst du mir nie: Hier oben schweben ganze Stücke von Malta!', 'Ġużè, no te lo vas a creer: ¡aquí arriba flotan trozos enteros de Malta!') },
+    { d: 3.8, paint: 'sky', p: { kind: 'arca', arca: 1, reveal: true, chains: true, isles: 2 }, who: 'guze', cam: [0, 40, 1.2, 0, 0, 1], sfx: 'radio',
+      line: L3('Vedi anche una nave enorme? Dev\'essere l\'Arca, ne parlavano sempre i Corsari.', 'Siehst du auch ein riesiges Schiff? Das muss die Arche sein, von der die Korsaren immer erzählt haben.', '¿Ves también un barco enorme? Tiene que ser el Arca, los corsarios siempre hablaban de ella.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'arca', arca: 0.75, chains: true, lift: true, isles: 3 }, who: 'rider', cam: [30, 0, 1, -30, 10, 1.06],
+      line: L3('Sì, e sta tirando su l\'isola con le catene!', 'Ja, und sie zieht die Insel mit Ketten nach oben!', '¡Sí, y está subiendo la isla con cadenas!') },
+    { d: 3.6, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('È l\'Ammiraglio! L\'Arca è sua, e adesso vuole tenersi Malta tutta per sé.', 'Das ist der Admiral! Ihm gehört die Arche, und jetzt will er Malta ganz für sich allein haben.', '¡Es el Almirante! El Arca es suya, y ahora quiere quedarse con Malta para él solo.') },
+    { d: 4.0, paint: 'sky', p: { kind: 'isole', arca: 0.35, fly: true, isles: 3, chains: true }, who: 'nonna', cam: [0, 0, 1, 0, -10, 1.06], sfx: 'radio',
+      line: L3('Allora riportaci giù l\'isola, tesoro. Qualcosa da mangiare ce l\'hai nella borsa.', 'Dann hol uns die Insel bitte wieder herunter, Schatz. Etwas zu essen hast du ja in der Tasche.', 'Pues bájanos la isla otra vez, cariño. Algo de comer llevas en la bolsa.'),
       card: { k: L3('MONDO 3', 'WELT 3', 'MUNDO 3'), t: L3('MALTA NEL CIELO', 'MALTA IM HIMMEL', 'MALTA EN EL CIELO'), s: L3('Non guardare giù.', 'Schau nicht nach unten.', 'No mires abajo.'), big: true } }
   ]);
   scene('ch7', 'chapter', L3('Capitolo VII: Le Isole Volanti', 'Kapitel VII: Die schwebenden Inseln', 'Capítulo VII: Las Islas Voladoras'), [
-    { d: 3.6, paint: 'map', p: { ch: 6 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo sette. Valletta, Mdina e le pietre della Finestra Azzurra galleggiano tra le nuvole.', 'Kapitel sieben. Valletta, Mdina und die Steine des Azure Window schweben zwischen den Wolken.', 'Capítulo siete. La Valeta, Mdina y las piedras de la Ventana Azul flotan entre las nubes.'),
+    { d: 3.6, paint: 'map', p: { ch: 6 }, who: 'guze', cam: [0, 0, 1, 0, 0, 1.06], sfx: 'radio',
+      line: L3('Dove sei adesso? Sulla mia cartina non ti trovo.', 'Wo bist du gerade? Ich finde dich nicht auf meiner Karte.', '¿Dónde estás ahora? No te encuentro en mi mapa.'),
       card: { k: L3('CAPITOLO VII', 'KAPITEL VII', 'CAPÍTULO VII'), t: L3('LE ISOLE VOLANTI', 'DIE SCHWEBENDEN INSELN', 'LAS ISLAS VOLADORAS') } },
-    { d: 3.6, paint: 'sky', p: { kind: 'isole', arca: 0.2, chains: true, isles: 2, arch: true, gy: 600, bike: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
-      line: L3('La Finestra Azzurra è crollata nel 2017. Adesso le sue pietre volano, unite da ponti di catene.', 'Das Azure Window ist 2017 eingestürzt. Jetzt fliegen seine Steine, verbunden durch Kettenbrücken.', 'La Ventana Azul se derrumbó en 2017. Ahora sus piedras vuelan, unidas por puentes de cadenas.') },
-    { d: 3.4, paint: 'boss', p: { type: 'boss_gabbiere', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0],
-      line: L3('Sull\'isola più alta cammina il Gabbiere. Il suo cannocchiale non dorme mai.', 'Auf der höchsten Insel läuft der Ausguck herum. Sein Fernrohr schläft nie.', 'En la isla más alta camina el Vigía. Su catalejo nunca duerme.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
-      line: L3('Quassù il vento soffia forte e i salti sono lunghi. Non frenare sui ponti di catene!', 'Hier oben bläst der Wind stark und die Sprünge sind lang. Bremse nicht auf den Kettenbrücken!', 'Aquí arriba el viento sopla fuerte y los saltos son largos. ¡No frenes en los puentes de cadenas!') }
+    { d: 3.6, paint: 'sky', p: { kind: 'isole', arca: 0.2, chains: true, isles: 2, arch: true, gy: 600, bike: true }, who: 'rider', cam: [-30, 0, 1.04, 30, 0, 1.04],
+      line: L3('Ci credo, sono sopra le nuvole! Valletta e Mdina galleggiano qui su delle piccole isole.', 'Kein Wunder, ich bin über den Wolken! Valletta und Mdina schweben hier auf kleinen Inseln.', '¡Normal, estoy por encima de las nubes! La Valeta y Mdina flotan aquí en islas pequeñas.') },
+    { d: 3.4, paint: 'boss', p: { type: 'boss_gabbiere', mode: 'pose', sil: true, noHero: true }, who: 'guze', cam: [0, 20, 1.1, 0, 0, 1], sfx: 'radio',
+      line: L3('Ma riesci a passare da un\'isola all\'altra?', 'Kommst du denn irgendwie von einer Insel zur nächsten?', '¿Y puedes pasar de una isla a otra?') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, -10, -6, 1.08],
+      line: L3('Sì, ci sono dei ponti di catene. Però lassù c\'è uno con un cannocchiale che mi osserva!', 'Ja, über Brücken aus Ketten. Aber da oben steht einer mit einem Fernrohr und beobachtet mich!', 'Sí, hay puentes de cadenas. ¡Pero allí arriba hay uno con un catalejo que me está mirando!') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('Sarà il Gabbiere dell\'Ammiraglio. Fai attenzione, e non frenare mai sui ponti!', 'Das ist bestimmt der Ausguck vom Admiral. Pass auf, und brems bloß nicht auf den Brücken!', 'Será el Vigía del Almirante. ¡Ten cuidado y no frenes nunca en los puentes!') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, -10, -6, 1.08],
+      line: L3('Guarda, panni stesi! Allora quassù ci vive ancora qualcuno.', 'Da vorne hängt ja Wäsche! Dann wohnen hier oben also noch Leute.', '¡Mira, ropa tendida! Entonces aquí arriba todavía vive gente.') }
   ]);
   scene('ch8', 'chapter', L3('Capitolo VIII: La Tempesta', 'Kapitel VIII: Der Sturm', 'Capítulo VIII: La Tormenta'), [
-    { d: 3.6, paint: 'map', p: { ch: 7 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo otto. Tra le isole e l\'Arca c\'è un muro di nuvole nere.', 'Kapitel acht. Zwischen den Inseln und der Arche steht eine Wand aus schwarzen Wolken.', 'Capítulo ocho. Entre las islas y el Arca hay un muro de nubes negras.'),
+    { d: 3.6, paint: 'map', p: { ch: 7 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('Il Gabbiere mi lascia passare! Adesso posso andare verso l\'Arca?', 'Der Ausguck lässt mich durch! Kann ich jetzt zur Arche fahren?', '¡El Vigía me deja pasar! ¿Ya puedo ir hacia el Arca?'),
       card: { k: L3('CAPITOLO VIII', 'KAPITEL VIII', 'CAPÍTULO VIII'), t: L3('LA TEMPESTA', 'DER STURM', 'LA TORMENTA') } },
-    { d: 3.6, paint: 'sky', p: { kind: 'storm', arca: 0.55, isles: 2 }, cam: [30, 0, 1.0, -30, 0, 1.06], flash: 0.3, sfx: 'explode',
-      line: L3('Fulmini, pioggia e vento. L\'Arca si nasconde dentro la tempesta.', 'Blitze, Regen und Wind. Die Arche versteckt sich im Sturm.', 'Rayos, lluvia y viento. El Arca se esconde dentro de la tormenta.') },
-    { d: 3.4, paint: 'boss', p: { type: 'boss_gladiatori', mode: 'pose', sil: true, noHero: true }, cam: [0, -20, 1.1, 0, -10, 1.0],
-      line: L3('Nel temporale si sentono tre motori antichi. Tre ali che volano insieme.', 'Im Gewitter hört man drei alte Motoren. Drei Flügel, die zusammen fliegen.', 'En la tormenta se oyen tres motores antiguos. Tres alas que vuelan juntas.') },
-    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Quei tre biplani… mio nonno mi raccontava di loro. Trattali con rispetto, tesoro.', 'Diese drei Doppeldecker … mein Großvater hat mir von ihnen erzählt. Behandle sie mit Respekt, Schatz.', 'Esos tres biplanos… mi abuelo me hablaba de ellos. Trátalos con respeto, cariño.') }
+    { d: 3.6, paint: 'sky', p: { kind: 'storm', arca: 0.55, isles: 2 }, who: 'guze', cam: [30, 0, 1, -30, 0, 1.06], sfx: 'radio',
+      line: L3('Aspetta! Con questo cielo così limpido, da lassù ti vedono subito.', 'Warte noch! Von da oben sehen sie dich sofort, wenn der Himmel so klar ist.', '¡Espera! Con el cielo tan despejado, desde ahí arriba te ven enseguida.') },
+    { d: 3.4, paint: 'boss', p: { type: 'boss_gladiatori', mode: 'pose', sil: true, noHero: true }, who: 'nonna', cam: [0, -20, 1.1, 0, -10, 1], sfx: 'radio',
+      line: L3('A sud sta arrivando un grosso temporale, tesoro. In mezzo alle nuvole non ti vedrà nessuno!', 'Im Süden zieht gerade ein großes Gewitter auf, Schatz. Zwischen den Wolken sieht dich bestimmt niemand!', 'Por el sur se acerca una gran tormenta, cariño. ¡Entre las nubes seguro que no te ve nadie!') },
+    { d: 3.6, paint: 'nonna', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('In mezzo a un temporale? Va bene, vorrà dire che mi bagnerò!', 'Mitten durch ein Gewitter? Na gut, dann werde ich eben nass!', '¿Por en medio de una tormenta? Bueno, ¡pues me mojaré!') },
+    { d: 3.6, paint: 'nonna', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('Ġużè, ma cosa sono quei tre aerei lassù?', 'Ġużè, was sind denn das für drei Flugzeuge da oben?', 'Ġużè, ¿qué son esos tres aviones de ahí arriba?') },
+    { d: 3.6, paint: 'nonna', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('In guerra difendevano Malta. Adesso devono fare la guardia all\'Arca, quindi stai lontano!', 'Die haben im Krieg Malta beschützt. Jetzt müssen sie die Arche bewachen, also komm ihnen nicht zu nah!', 'En la guerra defendían Malta. Ahora tienen que vigilar el Arca, ¡así que no te acerques mucho!') },
+    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Mettiti la giacca, tesoro, mi raccomando! Se no domani hai il raffreddore.', 'Zieh dir bitte eine Jacke an, Schatz! Sonst bist du morgen erkältet.', '¡Ponte una chaqueta, cariño, por favor! Si no, mañana estarás resfriado.') }
   ]);
   scene('ch9', 'chapter', L3('Capitolo IX: L\'Arca della Ruggine', 'Kapitel IX: Die Rost-Arche', 'Capítulo IX: El Arca del Óxido'), [
-    { d: 3.6, paint: 'map', p: { ch: 8 }, cam: [0, 0, 1.0, 0, 0, 1.06],
-      line: L3('Capitolo nove. La tempesta si apre. Davanti a te c\'è l\'Arca della Ruggine.', 'Kapitel neun. Der Sturm reißt auf. Vor dir liegt die Rost-Arche.', 'Capítulo nueve. La tormenta se abre. Delante de ti está el Arca del Óxido.'),
+    { d: 3.6, paint: 'map', p: { ch: 8 }, who: 'rider', cam: [0, 0, 1, 0, 0, 1.06],
+      line: L3('I tre aerei mi hanno lasciato passare, e le nuvole non ci sono più!', 'Die drei Flugzeuge haben mich durchgelassen, und die Wolken sind weg!', '¡Los tres aviones me han dejado pasar, y ya no hay nubes!'),
       card: { k: L3('CAPITOLO IX', 'KAPITEL IX', 'CAPÍTULO IX'), t: L3('L\'ARCA DELLA RUGGINE', 'DIE ROST-ARCHE', 'EL ARCA DEL ÓXIDO') } },
-    { d: 3.6, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, bike: true }, cam: [-30, 0, 1.04, 30, 0, 1.04],
-      line: L3('Ponte di volo, torrette, motori, hangar. E in fondo batte il Cuore dell\'Arca.', 'Flugdeck, Geschütztürme, Maschinenraum, Hangars. Und ganz hinten schlägt das Herz der Arche.', 'Cubierta de vuelo, torretas, motores, hangares. Y al fondo late el Corazón del Arca.') },
-    { d: 3.6, paint: 'boss', p: { type: 'boss_ammiraglio', mode: 'pose', sil: true, noHero: true }, cam: [0, 20, 1.1, 0, 0, 1.0], shake: 0.3,
-      line: L3('L\'Ammiraglio ti aspetta sulla sua torre. Ha rubato il cielo a tutti.', 'Der Admiral wartet auf seinem Turm. Er hat allen den Himmel gestohlen.', 'El Almirante te espera en su torre. Les ha robado el cielo a todos.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, 10, -6, 1.08], sfx: 'radio',
-      line: L3('Ultima missione. Se il Cuore si ferma, l\'Arca scende e Malta torna a casa.', 'Letzte Mission. Wenn das Herz stehen bleibt, sinkt die Arche und Malta kommt nach Hause.', 'Última misión. Si el Corazón se para, el Arca baja y Malta vuelve a casa.') }
+    { d: 3.6, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, bike: true }, who: 'guze', cam: [-30, 0, 1.04, 30, 0, 1.04], sfx: 'radio',
+      line: L3('Benissimo! Riesci già a vedere l\'Arca?', 'Sehr gut! Kannst du die Arche schon sehen?', '¡Muy bien! ¿Ya puedes ver el Arca?') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_ammiraglio', mode: 'pose', sil: true, noHero: true }, who: 'rider', cam: [0, 20, 1.1, 0, 0, 1],
+      line: L3('Sì, è grande come una città! Ma come faccio a fermarla?', 'Ja, sie ist so groß wie eine ganze Stadt! Wie soll ich die denn aufhalten?', '¡Sí, es tan grande como una ciudad! ¿Y cómo la paro?') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Nel centro c\'è un motore enorme. Se lo spegni, Malta torna giù.', 'Ganz innen ist ein riesiger Motor. Wenn du den ausschaltest, kommt Malta wieder herunter.', 'En el centro hay un motor enorme. Si lo apagas, Malta vuelve a bajar.') },
+    { d: 3.4, paint: 'workshop', who: 'rider', cam: [0, 0, 1, 10, -6, 1.08],
+      line: L3('Lassù c\'è un uomo in divisa. È l\'Ammiraglio?', 'Da oben steht ein Mann in Uniform. Ist das der Admiral?', 'Ahí arriba hay un hombre de uniforme. ¿Es el Almirante?') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Sì, è lui! Prima sali sul ponte e parlaci, magari ti ascolta.', 'Ja, das ist er! Geh erst mal an Deck und rede mit ihm, vielleicht hört er ja auf dich.', '¡Sí, es él! Primero sube a cubierta y habla con él, a lo mejor te escucha.') }
   ]);
   // the ending of the whole game
   scene('finale3', 'ending', L3('Finale: Malta torna a casa', 'Finale: Malta kommt nach Hause', 'Final: Malta vuelve a casa'), [
-    { d: 3.4, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, heart: true }, cam: [0, 0, 1.08, 0, 0, 1.0], flash: 0.9, shake: 0.5, sfx: 'finish',
-      line: L3('Il Cuore dell\'Arca fa un ultimo battito. Poi si spegne, come una vecchia lampadina.', 'Das Herz der Arche schlägt ein letztes Mal. Dann erlischt es wie eine alte Glühbirne.', 'El Corazón del Arca late una última vez. Luego se apaga, como una bombilla vieja.') },
-    { d: 3.6, paint: 'sky', p: { kind: 'dawn', arca: 0.6, isles: 3, descend: true, snap: true, fly: true }, cam: [0, -20, 1.0, 0, 20, 1.05],
-      line: L3('Le catene si aprono. I pezzi di Malta scendono piano piano, come foglie.', 'Die Ketten öffnen sich. Die Stücke von Malta sinken ganz langsam, wie Blätter.', 'Las cadenas se abren. Los trozos de Malta bajan poco a poco, como hojas.') },
-    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, isles: 2, land: true }, cam: [-20, 0, 1.06, 20, 0, 1.0],
-      line: L3('I bastioni tornano a Valletta. Mdina torna sulla sua collina. Ogni pietra al suo posto.', 'Die Bastionen kehren nach Valletta zurück. Mdina kehrt auf ihren Hügel zurück. Jeder Stein an seinem Platz.', 'Los bastiones vuelven a La Valeta. Mdina vuelve a su colina. Cada piedra en su sitio.') },
-    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, settle: true }, cam: [30, 0, 1.0, 0, 0, 1.08],
-      line: L3('L\'Arca scende nel mare, piano, senza rumore. Domani sarà un\'isola nuova, piena di gabbiani.', 'Die Arche sinkt ins Meer, langsam, ohne Lärm. Morgen ist sie eine neue Insel voller Möwen.', 'El Arca baja al mar, despacio, sin ruido. Mañana será una isla nueva, llena de gaviotas.') },
-    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1.0, -10, -6, 1.08], sfx: 'radio',
-      line: L3('Che viaggio! La bici è un disastro, ma la aggiustiamo. Come sempre.', 'Was für eine Reise! Das Rad ist ein Wrack, aber wir reparieren es. Wie immer.', '¡Qué viaje! La bici está hecha un desastre, pero la arreglamos. Como siempre.') },
-    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, cam: [0, 20, 1.08, 0, 0, 1.0],
-      line: L3('Al Nativos il cortado lo offre la casa. Tutta Gżira vuole sentire la storia.', 'Im Nativos geht der Cortado aufs Haus. Ganz Gżira will die Geschichte hören.', 'En Nativos el cortado lo paga la casa. Todo Gżira quiere oír la historia.') },
-    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1.0, 10, -6, 1.08],
-      line: L3('Sopra, sotto e perfino in cielo… Adesso siediti. Lo stuffat è pronto da un\'ora!', 'Oben, unten und sogar im Himmel … Jetzt setz dich. Der Eintopf ist seit einer Stunde fertig!', 'Arriba, abajo y hasta en el cielo… Ahora siéntate. ¡El estofado está listo desde hace una hora!') },
-    { d: 4.6, paint: 'fireworks', cam: [0, 0, 1.0, 0, -10, 1.05], sfx: 'finish',
-      line: L3('Quella sera tutta Malta guarda il cielo. E per la prima volta da tanto tempo, il cielo è solo cielo.', 'An diesem Abend schaut ganz Malta in den Himmel. Und zum ersten Mal seit Langem ist der Himmel einfach nur Himmel.', 'Esa noche toda Malta mira al cielo. Y por primera vez en mucho tiempo, el cielo es solo cielo.'),
-      card: { k: L3('MONDO 3 · FINALE', 'WELT 3 · FINALE', 'MUNDO 3 · FINAL'), t: L3('FINE', 'ENDE', 'FIN'), s: L3('Grazie per aver giocato! Malta è salva: sopra, sotto e in cielo.', 'Danke fürs Spielen! Malta ist gerettet: oben, unten und im Himmel.', '¡Gracias por jugar! Malta está a salvo: arriba, abajo y en el cielo.'), big: true } }
+    { d: 3.4, paint: 'sky', p: { kind: 'arca', gy: 590, deck: true, core: true, heart: true }, who: 'rider', cam: [0, 0, 1.08, 0, 0, 1],
+      line: L3('Il motore è spento! Tenetevi forte, adesso si scende!', 'Der Motor ist aus! Haltet euch fest, jetzt geht es nach unten!', '¡El motor está apagado! ¡Agarraos fuerte, que bajamos!') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', arca: 0.6, isles: 3, descend: true, snap: true, fly: true }, who: 'guze', cam: [0, -20, 1, 0, 20, 1.05], sfx: 'radio',
+      line: L3('Ce l\'hai fatta! Scendiamo pianissimo, quasi non si sente.', 'Du hast es geschafft! Wir sinken ganz langsam, man merkt es fast gar nicht.', '¡Lo has conseguido! Bajamos muy despacio, casi ni se nota.') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, isles: 2, land: true }, who: 'nonna', cam: [-20, 0, 1.06, 20, 0, 1], sfx: 'radio',
+      line: L3('Guarda, tesoro, Valletta e Mdina sono tornate proprio al loro posto!', 'Schau mal, Schatz, Valletta und Mdina stehen wieder genau da, wo sie hingehören!', '¡Mira, cariño, La Valeta y Mdina están otra vez justo en su sitio!') },
+    { d: 3.6, paint: 'sky', p: { kind: 'dawn', sea: true, settle: true }, who: 'rider', cam: [30, 0, 1, 0, 0, 1.08],
+      line: L3('L\'Arca è caduta in mare. Con quella non volerà più nessuno.', 'Die Arche ist ins Meer gefallen. Mit der fliegt niemand mehr.', 'El Arca ha caído al mar. Con ese barco ya no volará nadie.') },
+    { d: 3.4, paint: 'workshop', who: 'guze', cam: [0, 0, 1, -10, -6, 1.08], sfx: 'radio',
+      line: L3('La tua bici è messa proprio male! Dai, domani la ripariamo insieme.', 'Dein Rad sieht ja schlimm aus! Komm, das reparieren wir morgen zusammen.', '¡Tu bici está hecha polvo! Venga, mañana la arreglamos juntos.') },
+    { d: 3.6, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, who: 'rider', cam: [0, 20, 1.08, 0, 0, 1],
+      line: L3('Sapete che cos\'altro succede domani? Arriva la nave di Mila!', 'Wisst ihr, was morgen noch passiert? Milas Schiff kommt an!', '¿Sabéis qué más pasa mañana? ¡Llega el barco de Mila!') },
+    { d: 3.6, paint: 'nonna', who: 'nonna', cam: [0, 0, 1, 10, -6, 1.08], sfx: 'radio',
+      line: L3('Certo che lo so, ho già cucinato anche per lei! Adesso però mangia qualcosa tu.', 'Natürlich weiß ich das, ich habe schon für sie mitgekocht! Jetzt iss aber erst mal selbst etwas.', '¡Claro que lo sé, ya he cocinado también para ella! Pero ahora come algo tú.') },
+    { d: 4.6, paint: 'fireworks', who: 'rider', cam: [0, 0, 1, 0, -10, 1.05],
+      line: L3('Che bello, finalmente il cielo è di nuovo libero!', 'Ist das schön, endlich ist der Himmel wieder frei!', '¡Qué bonito, por fin el cielo vuelve a estar libre!'),
+      card: { k: L3('MONDO 3 · FINALE', 'WELT 3 · FINALE', 'MUNDO 3 · FINAL'), t: L3('IL CIELO È LIBERO', 'DER HIMMEL IST FREI', 'EL CIELO ES LIBRE'), s: L3('Malta è salva: sopra, sotto e in cielo.', 'Malta ist gerettet: oben, unten und im Himmel.', 'Malta está a salvo: arriba, abajo y en el cielo.'), big: true } }
   ]);
 
   // v14 Phase A: the Ultra nemesis intro (first 'sahurSpawn' {ultra:true} of a ride) and the punishment cutscene
@@ -591,11 +707,16 @@
   var W3_SCENES = { eruzione: 1, ch7: 1, ch8: 1, ch9: 1, boss_gabbiere_intro: 1, boss_gabbiere_defeat: 1, boss_gladiatori_intro: 1, boss_gladiatori_defeat: 1,
     boss_ammiraglio_intro: 1, boss_ammiraglio_defeat: 1, finale3: 1 };
   function w3On() { var w = RB.levels && RB.levels.world3; return !!(w && w.length > 0); }
-  function sceneOpen(id) { return !!SCENES[id] && (!W3_SCENES[id] || w3On()); }
+  // world-4 scenes: the same, until RB.levels.world4 exists
+  var W4_SCENES = { frattura: 1, ch10: 1, ch11: 1, ch12: 1, boss_basilisco_intro: 1, boss_basilisco_defeat: 1, boss_nonna3000_intro: 1, boss_nonna3000_defeat: 1,
+    boss_orologiaio_intro: 1, boss_orologiaio_defeat: 1, finale4: 1 };
+  function w4On() { var w = RB.levels && RB.levels.world4; return !!(w && w.length > 0); }
+  function worldOn(id) { var x = EXT[id], w = W4_SCENES[id] || (x && x.world === 4) ? 4 : (W3_SCENES[id] || (x && x.world === 3) ? 3 : 1); return w === 4 ? w4On() : (w === 3 ? w3On() : true); }
+  function sceneOpen(id) { return !!SCENES[id] && worldOn(id); }
 
-  var CH_FIRST = {};               // first level id of every chapter → chapter scene (world 1: ch1–3, world 2: ch4–6, world 3: ch7–9)
+  var CH_FIRST = {};               // first level id of every chapter → chapter scene (world 1: ch1–3, world 2: ch4–6, world 3: ch7–9, world 4: ch10–12)
   function chapterFirsts() {
-    var lv = RB.levels || {}, sets = [lv.chapters, lv.chapters2, lv.chapters3];
+    var lv = RB.levels || {}, sets = [lv.chapters, lv.chapters2, lv.chapters3, lv.chapters4];
     CH_FIRST = {};
     for (var w = 0; w < sets.length; w++) {
       var chs = sets[w] || [];
@@ -1973,6 +2094,104 @@
     c.restore();
   };
 
+  // ---- world 4 bosses (wind-up giants)
+  function bigKey(c, x, y, s, a, col) {
+    var k = Math.cos(a); if (Math.abs(k) < 0.08) k = 0.08;
+    c.save(); c.translate(x, y); block(c, -0.22 * s, 0, 0.44 * s, 2.0 * s, shade(col, -0.35)); c.scale(k, 1);
+    [-1, 1].forEach(function (q) { c.strokeStyle = shade(col, -0.35); c.lineWidth = 0.62 * s; c.beginPath(); c.arc(q * 1.15 * s, -0.7 * s, 0.85 * s, 0, TAU); c.stroke(); c.strokeStyle = col; c.lineWidth = 0.44 * s; c.beginPath(); c.arc(q * 1.15 * s, -0.7 * s, 0.85 * s, 0, TAU); c.stroke(); c.strokeStyle = shade(col, 0.45); c.lineWidth = 0.08 * s; c.beginPath(); c.arc(q * 1.15 * s, -0.7 * s, 0.98 * s, PI * 1.1, PI * 1.7); c.stroke(); });
+    block(c, -0.4 * s, -1.2 * s, 0.8 * s, 1.3 * s, col); c.restore();
+  }
+  function cog(c, x, y, r, n, a, col) {
+    c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath();
+    for (var i = 0; i < n; i++) { var p = i / n * TAU, q = TAU / n; c.lineTo(Math.cos(p) * r, Math.sin(p) * r); c.lineTo(Math.cos(p + q * 0.2) * r * 1.18, Math.sin(p + q * 0.2) * r * 1.18); c.lineTo(Math.cos(p + q * 0.5) * r * 1.18, Math.sin(p + q * 0.5) * r * 1.18); c.lineTo(Math.cos(p + q * 0.7) * r, Math.sin(p + q * 0.7) * r); }
+    c.closePath(); c.fill(); c.strokeStyle = shade(col, 0.3); c.lineWidth = r * 0.07; c.beginPath(); c.arc(0, 0, r * 0.82, 0, TAU); c.stroke(); disc(c, 0, 0, r * 0.62, shade(col, -0.45));
+    for (i = 0; i < 5; i++) line(c, 0, 0, Math.cos(i / 5 * TAU) * r * 0.8, Math.sin(i / 5 * TAU) * r * 0.8, col, r * 0.18); disc(c, 0, 0, r * 0.24, shade(col, 0.25)); disc(c, 0, 0, r * 0.1, shade(col, -0.5)); c.restore();
+  }
+  // Il Basilisco d'Assedio: a siege cannon that became a dragon: bronze barrel for a neck, riveted scales, a tail of shells, a huge key in its back
+  BOSS_DRAW.boss_basilisco = function (c, x, y, s, t, down) {
+    var br = '#9a6a34', dk = '#5a3a20', rs = '#8a4424', i, a;
+    c.save(); c.translate(x, y); if (down) c.rotate(0.05);
+    // tail of cannon rings, a spike ball at the end
+    for (i = 9; i >= 0; i--) { var tx = (4.6 + i * 0.82) * s, ty = (-3.4 + (down ? i * 0.28 : -i * 0.12 - Math.sin(t * 1.8 - i * 0.45) * 0.1 * i)) * s, tr = (1.25 - i * 0.09) * s; disc(c, tx, ty, tr, i % 2 ? dk : br); disc(c, tx - tr * 0.2, ty - tr * 0.3, tr * 0.55, shade(i % 2 ? dk : br, 0.18)); poly(c, [tx - tr * 0.4, ty - tr * 0.8, tx + tr * 0.4, ty - tr * 0.8, tx + tr * 0.2, ty - tr * 1.7], rs); if (i === 9) for (a = 0; a < 8; a++) poly(c, [tx + Math.cos(a * PI / 4) * tr, ty + Math.sin(a * PI / 4) * tr, tx + Math.cos(a * PI / 4 + 0.5) * tr, ty + Math.sin(a * PI / 4 + 0.5) * tr, tx + Math.cos(a * PI / 4 + 0.25) * tr * 2.4, ty + Math.sin(a * PI / 4 + 0.25) * tr * 2.4], '#c8b89a'); }
+    // the key
+    bigKey(c, 1.9 * s, -8.4 * s, s * 1.25, down ? 0.5 : t * 1.7, '#d8a83c');
+    // gun carriage and body
+    c.fillStyle = grad(c, -6.4 * s, -1.2 * s, [[0, shade(br, 0.22)], [0.5, br], [1, shade(dk, -0.3)]]); c.beginPath(); c.moveTo(-3.4 * s, -1.6 * s); c.bezierCurveTo(-4.2 * s, -4.4 * s, -2.4 * s, -6.6 * s, 1.0 * s, -6.7 * s); c.bezierCurveTo(4.4 * s, -6.6 * s, 5.8 * s, -4.4 * s, 5.4 * s, -1.8 * s); c.closePath(); c.fill();
+    for (var r = 0; r < 4; r++) for (i = 0; i < 8 - r; i++) { var sx = (-2.7 + i * 1.0 + r * 0.5) * s, sy = (-2.6 - r * 0.98) * s; c.fillStyle = (i + r) % 3 ? shade(rs, -0.12 + 0.06 * r) : shade(br, 0.05); c.beginPath(); c.arc(sx, sy, 0.62 * s, 0, PI); c.lineTo(sx, sy - 0.5 * s); c.fill(); disc(c, sx, sy + 0.2 * s, 0.09 * s, '#e0b060'); }
+    for (i = 0; i < 6; i++) poly(c, [(-1.8 + i * 1.15) * s, (-6.35 - Math.sin(i / 5 * PI) * 0.35) * s, (-0.9 + i * 1.15) * s, (-6.35 - Math.sin(i / 5 * PI) * 0.35) * s, (-0.9 + i * 1.15) * s, (-7.8 - Math.sin(i / 5 * PI) * 0.7) * s], i % 2 ? rs : dk);
+    block(c, -4.4 * s, -2.1 * s, 10.2 * s, 0.75 * s, '#4a2c18');
+    [-3.1, 0.2, 3.6].forEach(function (k, n) { var R0 = (n === 1 ? 1.75 : 1.5) * s; wheel(c, k * s, -R0, R0, down ? 0.4 : -t * 1.2, '#2a1a10', '#8a5a30'); for (var j = 0; j < 8; j++) disc(c, k * s + Math.cos(j * PI / 4 - (down ? 0 : t * 1.2)) * R0 * 0.9, -R0 + Math.sin(j * PI / 4 - (down ? 0 : t * 1.2)) * R0 * 0.9, 0.12 * s, '#c89a5a'); });
+    // furnace window with embers and turning cogs
+    glow(c, 2.6 * s, -4.0 * s, 2.4 * s, '#ff7a2a', down ? 0.15 : 0.5); disc(c, 2.6 * s, -4.0 * s, 1.15 * s, '#1a0c08'); cog(c, 2.35 * s, -4.1 * s, 0.6 * s, 10, down ? 0 : t * 2, down ? '#6a4a2a' : '#ffb04a'); cog(c, 3.15 * s, -3.6 * s, 0.38 * s, 8, down ? 0 : -t * 3, down ? '#5a3a20' : '#e07a2a'); c.strokeStyle = shade(br, 0.3); c.lineWidth = 0.2 * s; c.beginPath(); c.arc(2.6 * s, -4.0 * s, 1.2 * s, 0, TAU); c.stroke();
+    // neck = barrel, head with jaws
+    c.save(); c.translate(-2.4 * s, -5.0 * s); c.rotate(down ? -0.42 : 0.2 + Math.sin(t * 1.3) * 0.05);
+    c.fillStyle = grad(c, -1.3 * s, 1.3 * s, [[0, shade(br, 0.35)], [0.45, br], [1, shade(dk, -0.35)]]); c.beginPath(); c.moveTo(0.8 * s, -1.35 * s); c.lineTo(-5.0 * s, -0.95 * s); c.lineTo(-5.0 * s, 0.95 * s); c.lineTo(0.8 * s, 1.35 * s); c.fill();
+    for (i = 0; i < 5; i++) block(c, (-4.7 + i * 1.2) * s, (-1.18 - i * 0.05) * s, 0.34 * s, (2.36 + i * 0.1) * s, i % 2 ? '#c08a44' : dk);
+    for (i = 0; i < 5; i++) poly(c, [(-3.9 + i * 1.05) * s, -1.1 * s, (-3.2 + i * 1.05) * s, -1.1 * s, (-3.1 + i * 1.05) * s, -2.1 * s], rs);
+    var jaw = down ? 0.12 : 0.22 + 0.16 * Math.max(0, Math.sin(t * 2.4)); c.translate(-5.0 * s, 0);
+    glow(c, -0.8 * s, 0.1 * s, 2.6 * s, '#ff6a20', down ? 0 : 0.6); disc(c, -0.1 * s, 0.1 * s, 0.85 * s, '#160806'); if (!down) disc(c, -0.1 * s, 0.1 * s, 0.5 * s, '#ff9a3a');
+    c.save(); c.rotate(jaw); poly(c, [0.6 * s, -0.7 * s, -1.6 * s, -1.0 * s, -3.0 * s, -0.55 * s, -3.0 * s, -0.2 * s, 0.4 * s, -0.1 * s], br); poly(c, [0.6 * s, -0.7 * s, -1.6 * s, -1.0 * s, -1.1 * s, -1.9 * s, 0.9 * s, -1.3 * s], shade(br, 0.16)); for (i = 0; i < 6; i++) poly(c, [(-2.9 + i * 0.5) * s, -0.24 * s, (-2.5 + i * 0.5) * s, -0.22 * s, (-2.7 + i * 0.5) * s, 0.32 * s], '#e8dcc0');
+    poly(c, [0.2 * s, -1.5 * s, 1.2 * s, -1.2 * s, 2.2 * s, -2.9 * s], '#c8b89a'); poly(c, [-0.6 * s, -1.75 * s, 0.2 * s, -1.5 * s, 0.9 * s, -3.0 * s], '#d8ccb0'); disc(c, -0.9 * s, -1.15 * s, 0.36 * s, '#160806'); disc(c, -0.95 * s, -1.15 * s, 0.24 * s, down ? '#5a3a2a' : '#ffd23a'); if (!down) { rect(c, -1.0 * s, -1.36 * s, 0.1 * s, 0.42 * s, '#160806'); glow(c, -0.95 * s, -1.15 * s, 1.1 * s, '#ffb02a', 0.7); } c.restore();
+    c.save(); c.rotate(-jaw * 0.9); poly(c, [0.6 * s, 0.9 * s, -2.6 * s, 0.75 * s, -2.7 * s, 0.4 * s, 0.4 * s, 0.25 * s], dk); for (i = 0; i < 5; i++) poly(c, [(-2.5 + i * 0.5) * s, 0.46 * s, (-2.1 + i * 0.5) * s, 0.42 * s, (-2.3 + i * 0.5) * s, -0.02 * s], '#e8dcc0'); c.restore();
+    c.restore();
+    if (!down) for (i = 0; i < 4; i++) { var u = (t * 0.6 + i / 4) % 1; disc(c, (4.2 + u * 1.4) * s, (-6.4 - u * 3.2) * s, (0.25 + u * 0.7) * s, 'rgba(80,64,52,' + (0.45 * (1 - u)).toFixed(3) + ')'); }
+    c.restore();
+  };
+  // Nonna 3000: a kitchen tower with glasses. Stainless steel, a pressure-cooker belly, a satellite bun, four arms full of cutlery
+  BOSS_DRAW.boss_nonna3000 = function (c, x, y, s, t, down) {
+    var st = '#a8b8bc', dk = '#4a5c64', wh = '#e4eef0', pk = '#ff4a84', cy = down ? '#ffb04a' : '#4af0e0', i, bob = down ? 0 : Math.sin(t * 1.6) * 0.14 * s;
+    c.save(); c.translate(x, y); if (down) c.rotate(-0.04);
+    glow(c, 0, -0.6 * s, 5 * s, cy, 0.3);
+    // hover skirt = the lower half of a giant dress of steel
+    c.fillStyle = grad(c, -6 * s, 0, [[0, shade('#6a4a8a', 0.12)], [0.6, '#4a3266'], [1, '#1c1230']]); c.beginPath(); c.moveTo(-2.6 * s, -6.0 * s); c.bezierCurveTo(-3.4 * s, -3.4 * s, -4.4 * s, -1.4 * s, -4.7 * s, -0.7 * s); c.lineTo(4.7 * s, -0.7 * s); c.bezierCurveTo(4.4 * s, -1.4 * s, 3.4 * s, -3.4 * s, 2.6 * s, -6.0 * s); c.fill();
+    for (i = 0; i < 9; i++) { rect(c, (-4.4 + i * 1.02) * s, -0.75 * s, 0.7 * s, 0.22 * s, i % 2 ? cy : pk); } for (i = 0; i < 7; i++) line(c, (-2.2 + i * 0.73) * s, -5.8 * s, (-3.9 + i * 1.3) * s, -0.9 * s, 'rgba(255,255,255,0.08)', 0.08 * s);
+    c.translate(0, bob);
+    // back arms: whisk and plate stack
+    line(c, 2.6 * s, -9.4 * s, 5.2 * s, -11.2 * s, dk, 0.6 * s); line(c, 5.2 * s, -11.2 * s, 5.6 * s, -13.6 * s, st, 0.45 * s); for (i = -2; i <= 2; i++) { c.strokeStyle = wh; c.lineWidth = 0.1 * s; c.beginPath(); c.ellipse(5.65 * s, -14.9 * s, Math.abs(i * 0.36 * Math.cos(down ? 0 : t * 9)) * s + 0.03 * s, 1.4 * s, 0, 0, TAU); c.stroke(); }
+    // torso with apron, the glass oven in the belly
+    c.fillStyle = (function () { var g = c.createLinearGradient(-3 * s, 0, 3 * s, 0); g.addColorStop(0, shade(st, 0.35)); g.addColorStop(0.35, st); g.addColorStop(1, dk); return g; })(); c.beginPath(); c.moveTo(-3.0 * s, -5.6 * s); c.bezierCurveTo(-3.8 * s, -8.0 * s, -3.0 * s, -10.6 * s, -1.6 * s, -10.8 * s); c.lineTo(1.6 * s, -10.8 * s); c.bezierCurveTo(3.0 * s, -10.6 * s, 3.8 * s, -8.0 * s, 3.0 * s, -5.6 * s); c.closePath(); c.fill();
+    poly(c, [-2.1 * s, -9.9 * s, 2.1 * s, -9.9 * s, 2.9 * s, -3.0 * s, -2.9 * s, -3.0 * s], wh); poly(c, [-2.1 * s, -9.9 * s, -0.6 * s, -9.9 * s, -1.0 * s, -3.0 * s, -2.9 * s, -3.0 * s], '#ffffff'); for (i = 0; i < 6; i++) disc(c, (-2.4 + i * 0.96) * s, -3.0 * s, 0.5 * s, wh);
+    glow(c, 0, -7.0 * s, 3.0 * s, down ? '#ff9a3a' : '#7affc8', 0.55); disc(c, 0, -7.0 * s, 1.75 * s, dk); disc(c, 0, -7.0 * s, 1.5 * s, '#0c1c20'); c.save(); c.beginPath(); c.arc(0, -7.0 * s, 1.42 * s, 0, TAU); c.clip(); rect(c, -2 * s, (-6.7 + Math.sin(t * 2) * 0.08) * s, 4 * s, 2 * s, down ? '#c8702a' : '#5ae8b0'); for (i = 0; i < 7; i++) { var u = (t * 0.7 + hash(i)) % 1; disc(c, (hash(i * 3) - 0.5) * 2.4 * s, (-5.7 - u * 1.6) * s, 0.16 * s, down ? '#ffd27a' : '#c8ffe8'); } c.restore(); c.strokeStyle = wh; c.lineWidth = 0.16 * s; c.beginPath(); c.arc(0, -7.0 * s, 1.62 * s, 0, TAU); c.stroke();
+    for (i = 0; i < 4; i++) disc(c, (-1.2 + i * 0.8) * s, -9.2 * s, 0.2 * s, [pk, cy, '#ffd23a', wh][i]);
+    // head: a rounded steel pot, screens for glasses, a bun with an antenna
+    block(c, -0.8 * s, -11.5 * s, 1.6 * s, 0.9 * s, dk); disc(c, 0.5 * s, -16.4 * s, 1.5 * s, shade(st, -0.12)); disc(c, 0.2 * s, -16.8 * s, 1.0 * s, shade(st, 0.3)); line(c, 0.6 * s, -17.8 * s, 0.9 * s, -19.4 * s, dk, 0.14 * s); disc(c, 0.9 * s, -19.5 * s, 0.24 * s, pk); glow(c, 0.9 * s, -19.5 * s, 1.3 * s, pk, 0.4 + 0.4 * Math.sin(t * 6));
+    c.fillStyle = (function () { var g = c.createLinearGradient(-2.4 * s, 0, 2.4 * s, 0); g.addColorStop(0, wh); g.addColorStop(0.4, st); g.addColorStop(1, dk); return g; })(); c.beginPath(); c.moveTo(-2.2 * s, -11.4 * s); c.bezierCurveTo(-2.7 * s, -13.6 * s, -2.4 * s, -16.2 * s, 0, -16.3 * s); c.bezierCurveTo(2.4 * s, -16.2 * s, 2.7 * s, -13.6 * s, 2.2 * s, -11.4 * s); c.closePath(); c.fill(); rect(c, -2.3 * s, -11.8 * s, 4.6 * s, 0.4 * s, dk);
+    [-1.35, 0.75].forEach(function (gx, n) { disc(c, gx * s, -13.9 * s, 1.02 * s, '#141c20'); disc(c, gx * s, -13.9 * s, 0.84 * s, down ? '#ffd890' : cy); if (down) { c.strokeStyle = '#7a3a1a'; c.lineWidth = 0.18 * s; c.beginPath(); c.arc(gx * s, -13.6 * s, 0.42 * s, PI * 1.1, PI * 1.9); c.stroke(); } else { disc(c, (gx - 0.18 + Math.sin(t * 0.9) * 0.15) * s, -13.85 * s, 0.32 * s, '#0a2a2a'); rect(c, (gx - 0.84) * s, (-14.7 + ((t * 0.8 + n * 0.3) % 1) * 1.6) * s, 1.68 * s, 0.06 * s, 'rgba(255,255,255,0.6)'); } }); rect(c, -0.5 * s, -14.0 * s, 0.5 * s, 0.2 * s, '#141c20');
+    for (i = 0; i < 9; i++) rect(c, (-1.5 + i * 0.3) * s, (-12.45 - (down ? 0.12 : Math.abs(Math.sin(t * 9 + i * 0.9)) * 0.3)) * s, 0.2 * s, (down ? 0.24 : Math.abs(Math.sin(t * 9 + i * 0.9)) * 0.6 + 0.08) * s, down ? '#ff9a3a' : pk);
+    // front arms: the ladle and the powder cannon
+    var la = down ? 0.5 : Math.sin(t * 1.4) * 0.25; c.save(); c.translate(-2.8 * s, -9.8 * s); c.rotate(la); disc(c, 0, 0, 0.7 * s, dk); line(c, 0, 0, -2.8 * s, 0.6 * s, st, 0.62 * s); disc(c, -2.8 * s, 0.6 * s, 0.5 * s, dk); line(c, -2.8 * s, 0.6 * s, -4.6 * s, -2.6 * s, wh, 0.28 * s); c.fillStyle = st; c.beginPath(); c.arc(-4.9 * s, -3.0 * s, 1.0 * s, 0, PI); c.fill(); if (down) { disc(c, -4.9 * s, -3.0 * s, 0.7 * s, '#c8702a'); } c.restore();
+    if (!down) { c.save(); c.translate(-2.2 * s, -8.2 * s); c.rotate(0.12 + Math.sin(t * 1.1) * 0.06); block(c, -4.2 * s, -0.7 * s, 4.2 * s, 1.4 * s, dk, cy); block(c, -4.9 * s, -0.95 * s, 0.8 * s, 1.9 * s, pk); c.restore(); for (i = 0; i < 8; i++) { u = (t * 0.8 + i / 8) % 1; disc(c, (-7.2 - u * 3.4) * s, (-8.4 + Math.sin(i * 2 + t) * 0.5 * u * 2) * s, (0.2 + u * 0.8) * s, 'rgba(210,255,236,' + (0.5 * (1 - u)).toFixed(3) + ')'); } }
+    c.restore();
+  };
+  // L'Orologiaio del Diavolo: a thin man who has grown into a cathedral clock. The hands are his blades, the pendulum his heart
+  BOSS_DRAW.boss_orologiaio = function (c, x, y, s, t, down) {
+    var br = '#b08a48', dk = '#4a3420', ink = '#120a10', rd = '#ff3420', i, a, cx = 1.0 * s, cy = -9.6 * s, R0 = 6.4 * s;
+    c.save(); c.translate(x, y); if (down) c.rotate(0.07);
+    // the arch and columns he is built into
+    [-1, 1].forEach(function (k) { var px = cx + k * 6.9 * s; block(c, px - 0.75 * s, -11.0 * s, 1.5 * s, 11.0 * s, dk); block(c, px - 1.05 * s, -1.1 * s, 2.1 * s, 1.1 * s, shade(dk, 0.1)); block(c, px - 1.05 * s, -11.6 * s, 2.1 * s, 0.8 * s, br); poly(c, [px - 0.8 * s, -11.6 * s, px + 0.8 * s, -11.6 * s, px, -15.4 * s], dk); for (i = 0; i < 4; i++) rect(c, px - 0.45 * s + i * 0.28 * s, -10.6 * s, 0.07 * s, 9.2 * s, 'rgba(0,0,0,0.35)'); });
+    cog(c, cx - 5.2 * s, -2.6 * s, 1.9 * s, 14, down ? 0.2 : t * 0.7, '#7a5a30'); cog(c, cx + 5.0 * s, -3.0 * s, 2.3 * s, 16, down ? 0.1 : -t * 0.58, '#6a4c2a'); cog(c, cx + 2.6 * s, -1.4 * s, 1.2 * s, 11, down ? 0 : t * 1.1, br); cog(c, cx - 2.4 * s, -1.3 * s, 1.3 * s, 12, down ? 0 : -t, '#8a683a');
+    // pendulum
+    c.save(); c.translate(cx, cy + 2.0 * s); c.rotate(down ? 0.05 : Math.sin(t * 2.2) * 0.32); line(c, 0, 0, 0, 6.3 * s, br, 0.18 * s); glow(c, 0, 6.5 * s, 2.6 * s, down ? '#ffd890' : rd, 0.55); disc(c, 0, 6.5 * s, 1.0 * s, br); disc(c, 0, 6.5 * s, 0.62 * s, down ? '#ffe6b0' : rd); c.restore();
+    // the face
+    disc(c, cx, cy, R0 * 1.06, ink); c.fillStyle = (function () { var g = c.createLinearGradient(cx - R0, cy - R0, cx + R0, cy + R0); g.addColorStop(0, shade(br, 0.4)); g.addColorStop(0.5, br); g.addColorStop(1, dk); return g; })(); c.beginPath(); c.arc(cx, cy, R0, 0, TAU); c.fill();
+    c.fillStyle = (function () { var g = c.createRadialGradient(cx - R0 * 0.3, cy - R0 * 0.3, R0 * 0.05, cx, cy, R0 * 0.9); g.addColorStop(0, '#fff0cc'); g.addColorStop(0.6, '#dcb878'); g.addColorStop(1, '#5a3c22'); return g; })(); c.beginPath(); c.arc(cx, cy, R0 * 0.88, 0, TAU); c.fill();
+    for (i = 0; i < 60; i++) { a = i / 60 * TAU; var k0 = i % 5 ? 0.8 : 0.7; line(c, cx + Math.sin(a) * R0 * 0.85, cy - Math.cos(a) * R0 * 0.85, cx + Math.sin(a) * R0 * k0, cy - Math.cos(a) * R0 * k0, ink, R0 * (i % 5 ? 0.008 : 0.034)); }
+    c.fillStyle = ink; c.beginPath(); c.arc(cx, cy, R0 * 0.44, 0, TAU); c.fill(); cog(c, cx, cy, R0 * 0.34, 18, down ? 0 : -t * 0.4, '#7a5a30');
+    if (down) { c.strokeStyle = ink; c.lineWidth = 0.14 * s; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + 1.4 * s, cy - 2.0 * s); c.lineTo(cx + 1.9 * s, cy - 3.6 * s); c.lineTo(cx + 3.6 * s, cy - 5.0 * s); c.moveTo(cx + 1.4 * s, cy - 2.0 * s); c.lineTo(cx + 4.4 * s, cy - 1.6 * s); c.moveTo(cx, cy); c.lineTo(cx - 2.6 * s, cy + 2.4 * s); c.lineTo(cx - 3.0 * s, cy + 4.6 * s); c.stroke(); }
+    // the man: a narrow coat rising out of the dial, a long pale mask with a clock for one eye, a crown of springs
+    var hb = down ? 0.6 * s : Math.sin(t * 1.2) * 0.12 * s; c.save(); c.translate(cx - 0.2 * s, cy + hb);
+    poly(c, [-1.5 * s, 1.6 * s, 1.5 * s, 1.6 * s, 0.9 * s, -4.4 * s, -0.9 * s, -4.4 * s], ink); poly(c, [-1.5 * s, 1.6 * s, -0.7 * s, 1.6 * s, -0.5 * s, -4.4 * s, -0.9 * s, -4.4 * s], '#4a1a1c'); for (i = 0; i < 5; i++) disc(c, 0, (-3.4 + i * 0.95) * s, 0.15 * s, '#e0b45a'); poly(c, [-0.9 * s, -4.4 * s, -2.0 * s, -5.6 * s, -0.2 * s, -4.7 * s], '#7a1c1a'); poly(c, [0.9 * s, -4.4 * s, 2.0 * s, -5.6 * s, 0.2 * s, -4.7 * s], '#5a1214');
+    c.save(); c.translate(0, -5.6 * s); c.rotate(down ? 0.35 : Math.sin(t * 0.8) * 0.05); c.fillStyle = '#e8dcc4'; c.beginPath(); c.moveTo(-0.95 * s, -1.6 * s); c.quadraticCurveTo(-1.1 * s, 0.2 * s, -0.25 * s, 1.5 * s); c.lineTo(0.25 * s, 1.5 * s); c.quadraticCurveTo(1.1 * s, 0.2 * s, 0.95 * s, -1.6 * s); c.closePath(); c.fill(); poly(c, [0.2 * s, -1.6 * s, 0.95 * s, -1.6 * s, 0.9 * s, 0 * s, 0.25 * s, 1.5 * s], '#a89878');
+    disc(c, -0.42 * s, -0.5 * s, 0.34 * s, ink); if (!down) { glow(c, -0.42 * s, -0.5 * s, 1.2 * s, rd, 0.9); disc(c, -0.42 * s, -0.5 * s, 0.15 * s, rd); } disc(c, 0.42 * s, -0.5 * s, 0.44 * s, br); disc(c, 0.42 * s, -0.5 * s, 0.34 * s, '#fff4d8'); line(c, 0.42 * s, -0.5 * s, 0.42 * s + Math.sin(t * 3) * 0.26 * s, -0.5 * s - Math.cos(t * 3) * 0.26 * s, ink, 0.07 * s); line(c, -0.4 * s, 0.6 * s, 0.4 * s, (down ? 0.66 : 0.5) * s, '#5a2a22', 0.09 * s); poly(c, [-0.1 * s, -0.3 * s, 0.12 * s, -0.3 * s, -0.02 * s, 0.32 * s], '#c8b898');
+    block(c, -1.15 * s, -2.0 * s, 2.3 * s, 0.5 * s, br); for (i = 0; i < 5; i++) { var hx = (-0.9 + i * 0.45) * s, hh = (0.9 + (i === 2 ? 0.8 : i % 2 ? 0.4 : 0)) * s; c.strokeStyle = '#e0b45a'; c.lineWidth = 0.12 * s; c.beginPath(); for (var j = 0; j <= 6; j++) c.lineTo(hx + (j % 2 ? 0.14 : -0.14) * s, -2.0 * s - hh * j / 6); c.stroke(); disc(c, hx, -2.0 * s - hh, 0.13 * s, rd); }
+    c.restore(); c.restore();
+    // the blades: hour and minute hand, held at the hub by thin arms
+    var am = down ? 2.7 : -0.9 + Math.sin(t * 0.7) * 0.5, ah = down ? 3.5 : -2.2 + Math.sin(t * 0.5 + 1) * 0.3;
+    [[am, 8.6, 0.42], [ah, 6.2, 0.6]].forEach(function (h) { c.save(); c.translate(cx, cy + 0.6 * s); c.rotate(h[0]); var L = h[1] * s * (down ? 0.6 : 1), w = h[2] * s; poly(c, [-w * 0.4, 1.0 * s, w * 0.4, 1.0 * s, w, -L * 0.62, 0, -L, -w, -L * 0.62], '#2a2026'); poly(c, [-w * 0.4, 1.0 * s, 0, 1.0 * s, 0, -L, -w, -L * 0.62], '#d8d0c8'); c.strokeStyle = br; c.lineWidth = 0.18 * s; c.beginPath(); c.arc(0, -L * 0.45, w * 0.8, 0, TAU); c.stroke(); c.restore(); });
+    disc(c, cx, cy + 0.6 * s, 0.6 * s, br); disc(c, cx, cy + 0.6 * s, 0.3 * s, ink);
+    c.restore();
+  };
+
   // silhouette of any drawing (dark fill + coloured rim), via a reusable offscreen canvas
   var silCv = null;
   function silhouette(c, fn, fill, rim) {
@@ -2318,6 +2537,7 @@
 
   // =================================================================== CUTSCENE ENGINE
   var story = {
+    allUnlocked: false,
     enabled: HAS_DOM,
     cur: null,          // {id, sc, i, t, shotT, onEnd, replay, typed, lineObj, shakeK}
     queue: [],
@@ -2343,6 +2563,7 @@
     el.addEventListener('click', function (e) { stop(e); if (!locked()) advance(); });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(function (t) { el.addEventListener(t, stop); });
     root.addEventListener('keydown', onKey, true);
+    document.addEventListener && document.addEventListener('visibilitychange', function () { var A = scoreApi(); if (story.cur && A && A.pause) { try { A.pause(!!document.hidden); } catch (e) { log(e); } } });
     return dom;
   }
   // v14: the punishment scene cannot be skipped or fast-forwarded by the player (only a replay of it can)
@@ -2359,9 +2580,35 @@
     if (e.stopPropagation) e.stopPropagation();
     if (e.preventDefault) e.preventDefault();
   }
-  function shotDur(sh) {
+  function shotDur(sh) {        // reading time for learners: the line stays long enough at A2 speed
     var ln = lineOf(sh), len = ln ? T(ln).main.length : 0;
-    return Math.max(sh.d || 3, 1.2 + len / 24);
+    return Math.max(sh.d || 3, len ? 1.5 + len / 21 : 0);
+  }
+  // one ending for everybody: the table. The other versions stay in the code and play only when they are asked for by name (old saves that have seen them)
+  function endingNow(want) { return /^(table|ship|keeper|hidden)$/.test(want || '') ? want : 'table'; }
+  function endingFresh() { return 'table'; }
+  var ENDINGS = [
+    { id: 'table', t: L3('Un posto a tavola', 'Ein Platz am Tisch', 'Un sitio en la mesa'), hint: L3('Ġan mangia con tutti gli altri.', 'Ġan isst mit allen anderen.', 'Ġan come con todos los demás.') },
+    { id: 'ship', t: L3('A casa con la nave', 'Mit dem Schiff nach Hause', 'A casa en barco'), hint: L3('Ġan parte con sua madre.', 'Ġan fährt mit seiner Mutter.', 'Ġan se va con su madre.') },
+    { id: 'keeper', t: L3('La porta aperta', 'Die offene Tür', 'La puerta abierta'), hint: L3('Ġan resta ancora nella sua torre.', 'Ġan bleibt noch in seinem Turm.', 'Ġan se queda un tiempo en su torre.') },
+    { id: 'hidden', t: L3('Madre e figlio', 'Mutter und Sohn', 'Madre e hijo'), hint: L3('Ġan mangia insieme a sua madre.', 'Ġan isst zusammen mit seiner Mutter.', 'Ġan come junto a su madre.') }
+  ];
+  function endings() { var f = RB.save && RB.save.story && RB.save.story.flags || {}; return ENDINGS.map(function (q) { return { id: q.id, title: q.t, hint: q.hint, open: !!(f['end_' + q.id] || story.allUnlocked) }; }); }
+  function endingCards() {       // only for saves that have seen more than one ending: each of those can be played again
+    var f = RB.save && RB.save.story && RB.save.story.flags || {}, had = ENDINGS.filter(function (q) { return f['end_' + q.id]; }); if (had.length < 2) return '';
+    return '<div class="st-ends">' + had.map(function (q) { return '<button class="st-end st-end-' + q.id + '" data-st="play" data-id="finale4" data-end="' + q.id + '">' + pairHTML(q.t, 'b') + pairHTML(q.hint, 'i') + '</button>'; }).join('') + '</div>';
+  }
+  function endingSeen(e) { try { var L = RB.storyLevels; if (L && L.setFlag) L.setFlag('end_' + e, true); } catch (x) { log(x); } }
+  function live(id, ending) {           // a scene whose pictures depend on the player's choices (sc.pick) gets them now
+    var sc = SCENES[id], o, k, list; if (!sc || typeof sc.pick !== 'function') return sc;
+    try { list = sc.pick(endingNow(ending)); } catch (e) { log(e); } if (!list || !list.length) return sc;
+    o = {}; for (k in sc) o[k] = sc[k]; o.shots = list; return o;
+  }
+  function sceneDur(id) { var sc = live(id); return sc ? sc.shots.reduce(function (a, q) { return a + shotDur(q); }, 0) : 0; }
+  // the name above the line: on the shot itself (label: { it, de, es, col }), in the scene (cast: { id: { it, de, es, col } }) or from the table WHO
+  function whoOf(sh, id) {
+    if (sh.who === 'boss') return { name: bossText(id.replace(/_(intro|defeat)$/, '')).name, col: WHO.boss.col };
+    var c = sh.label || (sh.who && (((SCENES[id] || {}).cast || {})[sh.who] || WHO[sh.who])); return c ? { name: c.name || c, col: c.col || '#f2d9a8' } : null;
   }
   function lineOf(sh) {
     if (!sh || !sh.line) return null;
@@ -2382,14 +2629,16 @@
     return true;
   }
   function canPlay() { return HAS_DOM && story.enabled && !!ensureDOM() && !!(dom && dom.ctx); }
+  var SKIP = L3('Salta', 'Überspringen', 'Saltar');      // set at every start: the learned language can change
   function start(id, onEnd, opts) {
     opts = opts || {};
     if (story.cur) { story.queue.push([id, onEnd, opts]); return; }
-    var sc = SCENES[id];
+    var wanted = opts.ending || (id === 'finale4' && !opts.replay ? endingFresh() : null), sc = live(id, wanted);
     if (!sc || !canPlay()) { if (onEnd) onEnd(); return; }
-    if (!opts.replay) markSeen(id);
+    if (!opts.replay) { markSeen(id); if (id === 'finale4') endingSeen(endingNow(wanted)); }
     story.cur = { id: id, sc: sc, i: -1, t: 0, onEnd: onEnd, replay: !!opts.replay, bars: 0, endT: -1 };
     try { RB.input && RB.input.clear && RB.input.clear(); } catch (e) { }
+    dom.skip.textContent = M(SKIP) + ' ▸';
     dom.el.classList.add('on');
     dom.el.classList.toggle('help-off', !helpShown());
     dom.el.classList.toggle('noskip', !!sc.noSkip && !opts.replay);
@@ -2397,22 +2646,70 @@
     beatKey = '';
     dom.dots.innerHTML = sc.shots.map(function () { return '<i></i>'; }).join('');
     parts = [];
+    if (RB.soundStory) RB.soundStory.sceneStart(id, sc);      // place, props, boss signs, silences: js/sound-story.js
     nextShot();
   }
-  function nextShot() {
+  // ---- score: the whole scene is planned against the audio clock when it starts. In the plan t is always the picture cut
+  // (risers begin early by themselves). Slow frames: sync() pulls the plan along; a tap: planned again from the new shot
+  var MOOD = { chapter: 'wonder', boss: 'dread', ending: 'triumph', cafe: 'home', punish: 'comic', side: 'home', prologue: 'mystery' };
+  function moodOf(sc) { return /_defeat$/.test(sc.id) ? 'grief' : (MOOD[sc.kind] || 'mystery'); }
+  function scoreApi() { var a = RB.audio && RB.audio.score; return a && typeof a.plan === 'function' ? a : null; }
+  // the large moment of a recorded piece falls on the picture: a mood starts so far in (off, seconds) that its climax
+  // meets the first 'title' / 'choirshout' that comes before the next mood
+  function aim(list) {
+    var A = scoreApi(), m = null, runs = null; if (!A || typeof A.big !== 'function') return;
+    list.forEach(function (q) {
+      if (q.mood) { if (q.mood !== runs) m = q; runs = q.mood; return; }      // the same mood again just goes on (audio.js), it does not start anew
+      if (!m || (q.hit !== 'title' && q.hit !== 'choirshout')) return;
+      var b = A.big(m.mood); if (b > 0) m.off = Math.max(0, b - (q.t - m.t)); m = null;
+    });
+  }
+  function scoreList(sc) {
+    var out = [], t = 0;
+    var add = function (at, q, first) {
+      var hit = q.hit || (q.card && q.card.big ? 'title' : null), mood = q.score || (first ? sc.score || moodOf(sc) : null);
+      if (mood) out.push({ t: at, mood: mood, fade: q.score === 'silence' ? 0.3 : undefined });
+      if (hit) { var r = q.rise || 0; while (r > 2 && at < r * 0.6) r /= 2; if (r >= 2) out.push({ t: at, hit: 'riser' + r }); out.push({ t: at, hit: hit }); }
+    };
+    out.cuts = [];
+    sc.shots.forEach(function (q, i) { out.cuts[i] = t; add(t, q, i === 0); (q.at || []).forEach(function (a) { add(t + a.t, a); }); t += shotDur(q); });
+    out.sort(function (a, b) { return a.t - b.t; });
+    aim(out);
+    out.total = t;
+    return out;
+  }
+  function planScore(cur, over, tapped, at) {
+    var A = scoreApi(); if (!A) return;
+    try {
+      if (!cur.score) {
+        var l = cur.score = scoreList(cur.sc), first = l.filter(function (q) { return q.mood; })[0];
+        if (A.start) A.start(first.mood, { dur: l.total, fade: 0.8, off: first.off });
+        A.plan(l.filter(function (q) { return q !== first; }));
+      } else if (tapped) {
+        var from = at != null ? at : cur.score.cuts[cur.i], was = null; cur.score.forEach(function (q) { if (q.mood && q.t < from) was = q.mood; });
+        if (was && A.to) A.to(was, 0.4);
+        A.plan(cur.score.filter(function (q) { return q.t >= from; }), { from: from });
+      } else if (A.sync) A.sync(cur.score.cuts[cur.i] + (over || 0));
+    } catch (e) { log(e); }
+  }
+  function stopScore() { var A = scoreApi(); if (A && A.stop) { try { A.stop(0.4); } catch (e) { log(e); } } }
+  function nextShot(over, tapped) {
     var cur = story.cur; if (!cur) return;
     cur.i++;
     if (cur.i >= cur.sc.shots.length) { finish(); return; }
     var sh = cur.sc.shots[cur.i];
-    cur.t = 0; cur.dur = shotDur(sh); cur.typed = 0; cur.shake = sh.shake || 0;
+    cur.t = over > 0 ? Math.min(over, 0.1) : 0; cur.dur = shotDur(sh); cur.typed = 0; cur.shake = sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact ? 0 : -9;
     parts = [];
     if (sh.flash) flashA = Math.max(flashA, sh.flash);
     if (sh.sfx) sfx(sh.sfx);
+    if (sh.cue && RB.cine && !scoreApi()) RB.cine.cue(sh.cue);
+    planScore(cur, over, tapped);
+    if (RB.soundStory) RB.soundStory.shot(sh, { dur: cur.dur, t: cur.t, set: sh.set || cur.sc.set, time: sh.time || cur.sc.time, last: cur.i === cur.sc.shots.length - 1 });
     var ln = lineOf(sh), tp = T(ln);
     cur.text = tp.main; cur.help = tp.help;
-    dom.main.textContent = ''; dom.help.textContent = tp.help || ''; dom.help.classList.remove('vis');
-    var who = sh.who === 'boss' ? { name: bossText(cur.id.replace(/_(intro|defeat)$/, '')).name, col: WHO.boss.col }
-      : (sh.who && WHO[sh.who] ? { name: WHO[sh.who], col: WHO[sh.who].col } : null);
+    dom.main.textContent = cur.text; dom.help.textContent = tp.help || ''; dom.help.classList.remove('vis');
+    dom.sub.classList.remove('in'); void dom.sub.offsetWidth; dom.sub.classList.add('in');
+    var who = whoOf(sh, cur.id);
     if (who) { dom.who.textContent = M(who.name); dom.who.style.color = who.col; dom.who.style.display = ''; } else { dom.who.textContent = ''; dom.who.style.display = 'none'; }
     dom.sub.classList.toggle('empty', !cur.text);
     // title card
@@ -2426,6 +2723,8 @@
       dom.cardS.textContent = sTxt ? (typeof sTxt === 'string' ? sTxt : M(sTxt)) : '';
       void dom.card.offsetWidth;
       dom.card.className = 'st-card show' + (cd.big ? ' big' : '') + (cd.boss ? ' boss' : '') + (cd.cls ? ' ' + cd.cls : '');
+      dom.cardT.style.fontSize = '';          // one line only: shrink a long title until it fits
+      try { var room = (root.innerWidth || 800) * 0.92, wide = dom.cardT.scrollWidth; if (wide > room && root.getComputedStyle) dom.cardT.style.fontSize = (parseFloat(root.getComputedStyle(dom.cardT).fontSize) * room / wide).toFixed(1) + 'px'; } catch (e) { }
     }
     var dots = dom.dots.children;
     for (var k = 0; k < dots.length; k++) dots[k].className = k < cur.i ? 'done' : (k === cur.i ? 'on' : '');
@@ -2433,9 +2732,9 @@
   }
   function advance() {
     var cur = story.cur; if (!cur) return;
-    if (cur.typed < cur.text.length) { cur.typed = cur.text.length; dom.main.textContent = cur.text; dom.help.classList.add('vis'); return; }
+    if (cur.typed < cur.text.length) { cur.typed = cur.text.length; dom.help.classList.add('vis'); return; }      // the first tap only shows the whole subtitle
     stopSpeech();
-    nextShot();
+    nextShot(0, true);
   }
   function skipAll() {
     var cur = story.cur; if (!cur) return;
@@ -2445,13 +2744,20 @@
   function finish() {
     var cur = story.cur; if (!cur) return;
     story.cur = null;
-    parts = [];
+    if (RB.soundStory) RB.soundStory.sceneEnd(cur.id, { skipped: cur.i < cur.sc.shots.length });
+    var said = cur.sc.shots.some(function (q, i) { return q.line && q.line.boss && (i < cur.i || (i === cur.i && cur.typed >= cur.text.length)); });
+    try { if (RB.bus) RB.bus.emit('storyEnd', { id: cur.id, skipped: cur.i < cur.sc.shots.length, said: said }); } catch (e) { log(e); }      // said: the boss's start line was fully shown (enemies.js does not repeat it)
+    parts = []; flashA = 0;
+    if (RB.cine) { try { RB.cine.free(); } catch (e) { } }
+    if (RB.storySide && RB.storySide.free) { try { RB.storySide.free(); } catch (e) { } }
     if (dom) { dom.el.classList.remove('on'); dom.el.classList.remove('noskip'); dom.el.classList.remove('punish'); dom.card.className = 'st-card'; }
     if (cur.id === 'punished') punishRep = null;
     try { RB.input && RB.input.clear && RB.input.clear(); } catch (e) { }
     var cb = cur.onEnd;
     if (cb) { try { cb(); } catch (e) { log(e); } }
     if (!story.cur && story.queue.length) { var q = story.queue.shift(); start(q[0], q[1], q[2]); }
+    // the callback may already have started the film of the next level: then the music is its own and stays on
+    if (!story.cur && !(RB.storyLevels && RB.storyLevels.playing && RB.storyLevels.playing())) stopScore();
   }
 
   // ---- canvas sizing: logical stage is W × 720 (W ≥ 960); portrait shows a centred band
@@ -2467,35 +2773,122 @@
   }
   function renderShot(dt) {
     var cur = story.cur, c = dom.ctx, cv = dom.cv;
-    var v = fit(cv), sh = cur.sc.shots[cur.i];
-    if (!sh) return;
+    var v = fit(cv);
+    if (cur.sc.shots[cur.i]) paintShot(c, cv, cur, { W: v.W, base: v.dpr * v.k, oy: v.oy * v.dpr }, dt);
+  }
+  // v: {W, base: px per logical unit, oy: px}. cur.film: no fades at the ends, no bars (the cinema has its own), cur.silent: no sounds
+  function paintShot(c, cv, cur, v, dt) {
+    var sh = cur.sc.shots[cur.i], film = !!cur.film;
     var u = clamp(cur.t / cur.dur, 0, 1);
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
-    var cam = sh.cam || [0, 0, 1, 0, 0, 1], e = ease(u);
+    var cine = RB.cine, useCine = !!(cine && sh.cine), rm = !!(cine && cine.reduced());
+    var cam = sh.cam || [0, 0, 1, 0, 0, 1], e = ease(rm ? 0.5 : u);
     var cx = lerp(cam[0], cam[3], e), cy = lerp(cam[1], cam[4], e), z = lerp(cam[2], cam[5], e);
-    var shk = cur.shake * Math.max(0, 1 - cur.t * 1.2) * 14;
-    var sx = (Math.random() - 0.5) * shk, sy = (Math.random() - 0.5) * shk;
-    var base = v.dpr * v.k;
-    c.setTransform(base, 0, 0, base, 0, v.oy * v.dpr);
+    // things that happen inside the shot (the quiet before the hit, then the hit)
+    var ats = sh.at || [];
+    while (cur.atN < ats.length && cur.t >= ats[cur.atN].t) {
+      var ev = ats[cur.atN++];
+      if (ev.sfx && !cur.silent) sfx(ev.sfx);
+      if (ev.cue && !cur.silent && cine && !scoreApi()) cine.cue(ev.cue);
+      if (ev.flash) flashA = Math.max(flashA, ev.flash);
+      if (ev.shake) { cur.shake = ev.shake; cur.shT = cur.t; }
+      if (ev.impact) cur.impT = cur.t;
+    }
+    var shk = rm ? 0 : cur.shake * Math.max(0, 1 - (cur.t - cur.shT) * 1.3) * 15;
+    var sx = Math.sin(cur.t * 71) * shk * 0.6, sy = Math.sin(cur.t * 93 + 1) * shk * 0.6;
+    var base = v.base, S = { W: v.W, t: u, time: cur.t, dt: dt, p: sh.p || {} };
+    c.setTransform(base, 0, 0, base, 0, v.oy);
     c.save();
     c.beginPath(); c.rect(0, 0, v.W, H); c.clip();
-    c.translate(v.W / 2 + sx, H / 2 + sy); c.scale(z, z); c.translate(-v.W / 2 - cx, -H / 2 - cy);
     nowT = cur.t + cur.i * 7.3;
-    var painter = PAINT[sh.paint] || PAINT.night_city;
-    try { painter(c, { W: v.W, t: u, time: cur.t, dt: dt, p: sh.p || {} }); } catch (err) { log(err); }
-    stepParts(dt); drawParts(c);
+    if (useCine) {
+      c.translate(sx, sy);
+      try { S.dur = cur.dur; S.film = !!cur.film; S.who = sh.line && cur.t > 0.3 && cur.t < cur.dur - 0.9 ? sh.who : null; cine.draw(c, S, sh.cine, base, sh.move || sh.angle || sh.focus || sh.joint ? sh : null); } catch (err) { log(err); }
+    } else {
+      c.translate(v.W / 2 + sx, H / 2 + sy); c.scale(z, z); c.translate(-v.W / 2 - cx, -H / 2 - cy);
+      var painter = PAINT[sh.paint] || PAINT.night_city;
+      try { painter(c, S); } catch (err) { log(err); }
+      stepParts(dt); drawParts(c);
+    }
     c.restore();
-    // grading: vignette, fade in/out of the shot, flash
-    var vg = c.createRadialGradient(v.W / 2, H / 2, H * 0.35, v.W / 2, H / 2, v.W * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
-    c.fillStyle = vg; c.fillRect(0, 0, v.W, H);
-    var fade = Math.max(clamp(1 - cur.t / 0.3, 0, 1), cur.i === cur.sc.shots.length - 1 ? clamp((cur.t - (cur.dur - 0.35)) / 0.35, 0, 1) : 0);
+    // cuts are hard; only the first and the last shot of a scene fade (sh.fade: seconds of a soft start inside a scene)
+    var last = cur.i === cur.sc.shots.length - 1, fin = cur.i === 0 ? (film ? 0 : 0.9) : (sh.fade || (cine ? 0 : 0.3)), fo = last ? (film ? 0 : 0.7) : (sh.fadeOut || 0);
+    var fade = Math.max(fin ? clamp(1 - cur.t / fin, 0, 1) : 0, fo ? clamp((cur.t - (cur.dur - fo)) / fo, 0, 1) : 0);
     if (fade > 0) { c.fillStyle = 'rgba(0,0,0,' + fade.toFixed(3) + ')'; c.fillRect(0, 0, v.W, H); }
-    if (flashA > 0.01) { c.fillStyle = 'rgba(255,248,230,' + clamp(flashA, 0, 1).toFixed(3) + ')'; c.fillRect(0, 0, v.W, H); flashA *= Math.pow(0.02, dt); }
-    // letterbox bars (slide in on the first shot)
-    var bars = (cur.i === 0 ? easeOut(cur.t / 0.5) : 1) * 64;
-    c.fillStyle = '#000'; c.fillRect(0, 0, v.W, bars); c.fillRect(0, H - bars, v.W, bars);
+    if (flashA > 0.01) { c.fillStyle = 'rgba(255,248,230,' + (clamp(flashA, 0, 1) * (rm ? 0.35 : 1)).toFixed(3) + ')'; c.fillRect(0, 0, v.W, H); flashA *= Math.pow(0.02, dt); }
+    if (cine && cine.impact && !rm) cine.impact(c, v.W, cur.t - cur.impT, sh.cine);      // two drawn frames of pure contrast on the big hits
+    // the lens: vignette, grain and 2.39:1 bars that ease in at the start and out at the end
+    var bars = Math.min(cur.i === 0 ? clamp(cur.t / 1.1, 0, 1) : 1, last ? clamp((cur.dur - cur.t) / 0.6, 0, 1) : 1);
+    if (film) bars = 0;
+    if (cine) cine.lens(c, S, { bars: bars, noBars: film, maxBar: v.oy > 0 ? 64 : 96, vig: useCine ? 0.6 : 0.5 });
+    else {
+      var vg = c.createRadialGradient(v.W / 2, H / 2, H * 0.35, v.W / 2, H / 2, v.W * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+      c.fillStyle = vg; c.fillRect(0, 0, v.W, H);
+      c.fillStyle = '#000'; c.fillRect(0, 0, v.W, bars * 64); c.fillRect(0, H - bars * 64, v.W, bars * 64);
+    }
+    // get the next shot's layers ready, one per frame, so that the cut does not stutter
+    var nx = cur.sc.shots[cur.i + 1];
+    if (cine && nx && nx.cine && cur.t > 0.5) { try { cine.prepare(nx.cine, v.W, base); } catch (err) { log(err); } }
+  }
+
+  // =================================================================== the cinema: a scene drawn into a foreign canvas, without overlay
+  // film(id, {canvas, onLine, onCard, silent, keepScore}) → {id, dur, t, ended, step(dt), seek(t), pause(on), stop()}. The picture is always 1280×720 logical units.
+  // After the last shot the last picture stays until stop(): step() keeps drawing it. Nothing is saved, nothing is marked as seen.
+  var filmCur = null;
+  function film(id, o) {
+    o = o || {}; var cv = o.canvas, c = cv && cv.getContext ? cv.getContext('2d') : null, sc = live(id, o.ending);
+    if (!sc || !c || !HAS_DOM) return null;
+    var cur = { id: id, sc: sc, i: -1, t: 0, film: true, silent: !!o.silent, replay: true }, cuts = [], dur = 0, keep = null, paused = false, dead = false;
+    sc.shots.forEach(function (q, i) { cuts[i] = dur; dur += shotDur(q); });
+    var tell = function (f, a) { if (typeof f === 'function') { try { f(a); } catch (e) { log(e); } } };
+    var draw = function (dt) { try { paintShot(c, cv, cur, { W: 1280, base: cv.width / 1280, oy: (cv.height - cv.width * 0.5625) / 2 }, dt); } catch (e) { log(e); } };
+    var enter = function (i, t, seek) {
+      var sh = sc.shots[i], ln = lineOf(sh), late = seek && t > 0.4; if (cur.said) tell(o.onLine, null);
+      cur.i = i; cur.t = t; cur.dur = shotDur(sh); cur.shake = late ? 0 : sh.shake || 0; cur.shT = 0; cur.atN = 0; cur.impT = sh.impact && !late ? 0 : -9; parts = []; if (seek) flashA = 0;
+      if (seek) while (sh.at && cur.atN < sh.at.length && sh.at[cur.atN].t <= t) cur.atN++;
+      if (sh.flash && !late) flashA = Math.max(flashA, sh.flash);
+      if (!cur.silent) { if (sh.sfx && !late) sfx(sh.sfx); planScore(cur, t, seek, cuts[i] + t); if (RB.soundStory) { if (seek) RB.soundStory.sceneStart(id, sc); RB.soundStory.shot(sh, { dur: cur.dur, t: t, set: sh.set || sc.set, time: sh.time || sc.time, last: i === sc.shots.length - 1 }); } }
+      cur.said = !!(ln && T(ln).main); if (cur.said) tell(o.onLine, { who: whoOf(sh, id), text: ln });
+      if (sh.card) { var cd = sh.card, bt = cd.boss ? bossText(cd.boss) : null; tell(o.onCard, { k: cd.k, t: bt ? bt.name : cd.t, s: bt ? bt.title : cd.s, big: !!cd.big, boss: !!cd.boss }); }
+    };
+    var hold = function () {      // the last picture, kept as it is: the layers are free for the next scene
+      if (keep) return; draw(0);
+      try { keep = document.createElement('canvas'); keep.width = cv.width; keep.height = cv.height; keep.getContext('2d').drawImage(cv, 0, 0); } catch (e) { keep = null; }
+    };
+    var ses = {
+      id: id, dur: dur, t: 0, ended: false,
+      step: function (dt) {
+        if (dead) return ses; dt = paused ? 0 : clamp(+dt || 0, 0, 0.1);
+        if (ses.ended) { if (keep) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(keep, 0, 0, cv.width, cv.height); } return ses; }
+        filmCur = cur; cur.t += dt;
+        while (cur.t >= cur.dur) {
+          if (cur.i >= sc.shots.length - 1) { cur.t = cur.dur - 0.001; ses.t = dur; ses.ended = true; hold(); if (cur.said) tell(o.onLine, null); cur.said = false; return ses; }
+          enter(cur.i + 1, cur.t - cur.dur, false);
+        }
+        ses.t = cuts[cur.i] + cur.t; draw(dt); return ses;
+      },
+      seek: function (t) {
+        if (dead) return ses; t = clamp(+t || 0, 0, Math.max(0, dur - 0.05)); var i = cuts.length - 1; while (i > 0 && cuts[i] > t) i--;
+        ses.ended = false; keep = null; if (!cur.silent) stopSpeech(); enter(i, t - cuts[i], true); return ses.step(0);
+      },
+      pause: function (on) { paused = !!on; var A = scoreApi(); if (!cur.silent && A && A.pause) { try { A.pause(paused); } catch (e) { log(e); } } if (!cur.silent && RB.soundStory) RB.soundStory.pause(paused); return ses; },
+      stop: function () {
+        if (dead) return; dead = true; keep = null; if (cur.said) tell(o.onLine, null);
+        if (filmCur === cur) { filmCur = null; parts = []; flashA = 0; if (!o.keepScore && RB.cine) { try { RB.cine.free(); } catch (e) { } } }
+        if (!cur.silent && RB.soundStory) RB.soundStory.sceneEnd(id, { skipped: !ses.ended });
+        if (!cur.silent && !o.keepScore) stopScore();
+      }
+    };
+    parts = []; flashA = 0; if (!cur.silent && RB.soundStory) RB.soundStory.sceneStart(id, sc); enter(0, 0, false); filmCur = cur;
+    return ses;
+  }
+  // builds one layer of the first picture of a scene per call → true when all are there. Only does something while the running film is in its last shot
+  function filmPrepare(id, canvas) {
+    var sc = live(id), sh = sc && sc.shots[0]; if (!sh || !sh.cine || !RB.cine || !canvas) return true;
+    if (filmCur && filmCur.i < filmCur.sc.shots.length - 1) return false;
+    try { return RB.cine.prepare(sh.cine, 1280, canvas.width / 1280) !== false; } catch (e) { log(e); return true; }
   }
 
   // =================================================================== main-loop hook
@@ -2513,15 +2906,10 @@
     if (story.cur && dom && dom.ctx) {
       var cur = story.cur;
       cur.t += dt;
-      // typewriter
-      if (cur.typed < cur.text.length) {
-        var cps = Math.max(32, cur.text.length / Math.max(0.6, cur.dur * 0.55));
-        cur.typed = Math.min(cur.text.length, cur.typed + cps * dt);
-        dom.main.textContent = cur.text.slice(0, Math.floor(cur.typed));
-        if (cur.typed > cur.text.length * 0.4) dom.help.classList.add('vis');
-      }
+      // subtitles fade in as a whole; the help line follows a moment later
+      if (cur.typed < cur.text.length && cur.t > 0.9) { cur.typed = cur.text.length; dom.help.classList.add('vis'); }
       try { renderShot(dt); } catch (e) { log(e); }
-      if (story.cur === cur && cur.t >= cur.dur) nextShot();
+      if (story.cur === cur && cur.t >= cur.dur) nextShot(cur.t - cur.dur);
     }
     if (story.cafeOpen) cafeFrame(dt);
   }
@@ -2548,7 +2936,14 @@
     if (def.id === 'grand_harbour' && !isSeen('crollo')) ids.push('crollo');       // v12: the quay caves in → world 2
     if (def.id === 'ruggine_madre' && !isSeen('finale2')) ids.push('finale2');
     if (def.id === 'ruggine_madre' && sceneOpen('eruzione') && !isSeen('eruzione')) ids.push('eruzione');   // v13: blasted up into the sky → world 3 (inert until world 3 ships)
-    if (def.id === 'cuore_arca' && sceneOpen('finale3') && !isSeen('finale3')) ids.push('finale3');         // v13: the end of the whole game
+    if (def.id === 'cuore_arca' && sceneOpen('finale3') && !isSeen('finale3')) ids.push('finale3');         // v13: the end of world 3
+    if (def.id === 'cuore_arca' && sceneOpen('frattura') && !isSeen('frattura')) ids.push('frattura');      // … and all clocks stop → world 4
+    if (def.id === 'cuore_tempo' && sceneOpen('finale4') && (!isSeen('finale4') || endings().some(function (q) { return q.id === endingFresh() && !q.open; }))) ids.push('finale4');
+    if (!ids.length) for (var sid in EXT) {      // one side story per finished ride
+      var x = EXT[sid];
+      if (x.trigger || !x.after || isSeen(sid) || !sceneOpen(sid) || (x.boss && /_(intro|defeat)$/.test(sid))) continue;
+      if (x.after === def.id || BOSS_LEVEL[x.after] === def.id) { ids.push(sid); break; }
+    }
     if (!ids.length) return false;
     return playChain(ids, cb);
   }
@@ -2664,6 +3059,8 @@
     have: L3('Cortado in corpo: pronto per la prossima corsa', 'Cortado getrunken: bereit für die nächste Fahrt', 'Cortado tomado: listo para la próxima carrera'),
     lesson: L3('Lezione: il caffè', 'Lektion: Kaffee', 'Lección: el café'),
     lessonSub: L3('12 parole del bar, con un piccolo quiz', '12 Café-Wörter mit einem kleinen Quiz', '12 palabras de cafetería, con un pequeño quiz'),
+    play: L3('Gioca e vinci', 'Spielen & gewinnen', 'Juega y gana'),
+    playSub: L3('Piccoli giochi al tavolo: in palio ci sono rottami', 'Kleine Spiele am Tisch: Zu gewinnen gibt es Schrott', 'Pequeños juegos en la mesa: se gana chatarra'),
     music: L3('Serata di musica dal vivo', 'Livemusik-Abend', 'Noche de música en directo'),
     musicOff: L3('Torna al giorno', 'Zurück zum Tag', 'Volver al día'),
     story: L3('Storia', 'Geschichte', 'Historia'),
@@ -2715,8 +3112,12 @@
     if (!cafeVisited()) { if (RB.game && RB.game.go) RB.game.go('briefing', { levelId: 'gzira' }); return true; }
     return openCafe();
   }
-  function openCafe() {
+  function openCafe(met) {
     if (!HAS_DOM || !cafeEl()) return false;
+    if (met !== true && !story.cur && canPlay()) for (var id in EXT) {      // a one-time scene at the café door
+      var x = EXT[id], lv = RB.save && RB.save.levels && RB.save.levels[x.after];
+      if (x.trigger === 'cafe' && !isSeen(id) && sceneOpen(id) && (!x.after || (lv && lv.done))) { start(id, function () { openCafe(true); }); return true; }
+    }
     cafeSave();
     story.cafeOpen = true; cafe.panel = 'main'; cafe.quiz = null; cafe.t = 0;
     cafe.el.classList.add('on');
@@ -2729,7 +3130,7 @@
   function closeCafe() {
     story.cafeOpen = false;
     if (cafe.el) cafe.el.classList.remove('on');
-    stopSpeech();
+    stopSpeech(); if (RB.cafeArt && RB.cafeArt.release) RB.cafeArt.release();
     if (RB.game && RB.game.screen === 'map' && RB.ui && RB.ui.show) { try { RB.game.go('map'); } catch (e) { } }
   }
   function btn(act, label, sub, cls, extra) {
@@ -2748,6 +3149,7 @@
       h += c.buff === 'cortado' ? '<div class="cf-have">☕ ' + pairHTML(CAFE_TXT.have, 'b') + '</div>'
         : btn('order', CAFE_TXT.order, CAFE_TXT.orderSub, 'btn-green', (RB.save.scrap || 0) < CORTADO_PRICE ? ' data-poor="1"' : '').replace('</button>', '<em class="cf-price">⚙ ' + CORTADO_PRICE + '</em></button>');
       h += btn('lesson', CAFE_TXT.lesson, CAFE_TXT.lessonSub, 'btn-cyan');
+      if (RB.casino && typeof RB.casino.open === 'function') h += btn('play', CAFE_TXT.play, CAFE_TXT.playSub, 'btn-cyan');
       h += btn('music', cafe.music ? CAFE_TXT.musicOff : CAFE_TXT.music, null, 'btn-metal');
       h += '<div class="cf-row2">' + btn('story', CAFE_TXT.story, null, 'btn-metal btn-sm') + btn('ride', CAFE_TXT.ride, null, 'btn-metal btn-sm') + '</div>';
       h += btn('close', CAFE_TXT.leave, null, 'btn-fire');
@@ -2827,6 +3229,7 @@
       else quizOpts();
       renderCafePanel(); return;
     }
+    if (act === 'play') { try { if (RB.casino && RB.casino.open) RB.casino.open(); } catch (e) { log(e); } return; }
     if (act === 'music') { cafe.music = !cafe.music; renderCafePanel(); return; }
     if (act === 'story') { openReplay(); return; }
     if (act === 'ride') { closeCafe(); if (RB.game && RB.game.go) RB.game.go('briefing', { levelId: 'gzira' }); return; }
@@ -2836,6 +3239,11 @@
     cafe.t += dt;
     var v = fit(cafe.cv), c = cafe.ctx;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a120c'; c.fillRect(0, 0, cafe.cv.width, cafe.cv.height);
+    c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);       // the painted room (cafe-art.js); without it the drawing below
+    if (RB.cafeArt && RB.cafeArt.draw(c, v.cw, v.ch, cafe.t, { live: cafe.music, cup: cafe.cup > 0, calm: !!(RB.paint && RB.paint.reduced && RB.paint.reduced()) })) {
+      var tall = v.ch > v.cw, fl = cafe.music && RB.cafeArt.spot ? RB.cafeArt.spot(tall ? 'cup' : 'floor') : null; if (fl && tall) fl = { x: fl.x - 34 * fl.s, y: fl.y + 4 * fl.s, s: fl.s * 0.62 }; if (fl) { c.save(); c.translate(fl.x, fl.y); c.scale(fl.s, fl.s); try { tungCameo(c, 0, 0, cafe.t); } catch (e) { log(e); } c.restore(); }
+      return;
+    }
     var base = v.dpr * v.k;
     c.setTransform(base, 0, 0, base, 0, v.oy * v.dpr);
     nowT = cafe.t;
@@ -2868,11 +3276,27 @@
     { t: L3('Capitolo VII · Le Isole Volanti', 'Kapitel VII · Die schwebenden Inseln', 'Capítulo VII · Las Islas Voladoras'), ids: ['ch7', 'boss_gabbiere_intro', 'boss_gabbiere_defeat'], w3: true },
     { t: L3('Capitolo VIII · La Tempesta', 'Kapitel VIII · Der Sturm', 'Capítulo VIII · La Tormenta'), ids: ['ch8', 'boss_gladiatori_intro', 'boss_gladiatori_defeat'], w3: true },
     { t: L3('Capitolo IX · L\'Arca della Ruggine', 'Kapitel IX · Die Rost-Arche', 'Capítulo IX · El Arca del Óxido'), ids: ['ch9', 'boss_ammiraglio_intro', 'boss_ammiraglio_defeat', 'finale3'], w3: true },
+    { t: L3('Mondo 4 · Malta nel Tempo', 'Welt 4 · Malta in der Zeit', 'Mundo 4 · Malta en el Tiempo'), ids: ['frattura'], w4: true },
+    { t: L3('Capitolo X · Il Grande Assedio', 'Kapitel X · Die Große Belagerung', 'Capítulo X · El Gran Asedio'), ids: ['ch10', 'boss_basilisco_intro', 'boss_basilisco_defeat'], w4: true },
+    { t: L3('Capitolo XI · Malta 3000', 'Kapitel XI · Malta 3000', 'Capítulo XI · Malta 3000'), ids: ['ch11', 'boss_nonna3000_intro', 'boss_nonna3000_defeat'], w4: true },
+    { t: L3('Capitolo XII · L\'Orologio del Diavolo', 'Kapitel XII · Die Uhr des Teufels', 'Capítulo XII · El Reloj del Diablo'), ids: ['ch12', 'boss_orologiaio_intro', 'boss_orologiaio_defeat', 'finale4'], w4: true },
     { t: L3('Extra · Tung Tung Sahur', 'Extra · Tung Tung Sahur', 'Extra · Tung Tung Sahur'), ids: ['sahur_ultra', 'punished'], seenOnly: true }
   ];
   function seenOk(id) { return isSeen(id) || !!story.allUnlocked; }
-  function visibleGroups() { var on = w3On(); return GROUPS.filter(function (g) { return !g.w3 || on; }); }
-  function visibleOrder() { var on = w3On(); return ORDER.filter(function (id) { return !W3_SCENES[id] || on; }); }
+  function visibleGroups() { var on = w3On(), on4 = w4On(); return GROUPS.filter(function (g) { return (!g.w3 || on) && (!g.w4 || on4); }); }
+  function visibleOrder() { return ORDER.filter(worldOn); }
+  // scenes from other files (story-side.js): opts {after: level id or boss id, group: {it,de,es}, world: 1..4, boss, trigger: 'cafe'}
+  function register(id, kind, title, shots, opts) {
+    if (!id || !shots || !shots.length) return false;
+    opts = opts || {};
+    EXT[id] = opts;
+    scene(id, kind || 'side', title, shots);
+    var gt = opts.group || L3('Storie di Malta', 'Geschichten aus Malta', 'Historias de Malta'), g = GROUPS.filter(function (q) { return q.t.it === gt.it; })[0];
+    if (!g) { g = { t: gt, ids: [], w3: opts.world === 3, w4: opts.world === 4 }; GROUPS.splice(GROUPS.length - 1, 0, g); }
+    if (g.ids.indexOf(id) < 0) g.ids.push(id);
+    return true;
+  }
+  function registerPainter(name, fn) { if (name && typeof fn === 'function') PAINT[name] = fn; }
   function openReplay() {
     if (!HAS_DOM || !document.body) return false;
     if (!replayEl) {
@@ -2885,7 +3309,7 @@
         if (!a) { if (e.target === replayEl) closeReplay(); return; }
         var act = a.getAttribute('data-st');
         if (act === 'close') closeReplay();
-        else if (act === 'play') { var id = a.getAttribute('data-id'); if (sceneOpen(id) && seenOk(id)) start(id, null, { replay: true }); }
+        else if (act === 'play') { var id = a.getAttribute('data-id'); if (sceneOpen(id) && seenOk(id)) start(id, null, { replay: true, ending: a.getAttribute('data-end') || undefined }); }
         else if (act === 'lore') speakMain(LORE.intro, true);
       });
       ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(function (t) { replayEl.addEventListener(t, function (e) { if (e.stopPropagation) e.stopPropagation(); }); });
@@ -2903,7 +3327,7 @@
       return '<div class="st-grp"><h3>' + esc(M(g.t)) + '</h3>' + ids.map(function (id) {
         var sc = SCENES[id], ok = seenOk(id); if (ok) seenN++;
         return '<button class="st-row' + (ok ? '' : ' locked') + '" data-st="play" data-id="' + id + '"' + (ok ? '' : ' disabled') + '><span class="st-ico">' + (ok ? '▶' : '🔒') + '</span><span class="st-rt">' +
-          (ok ? pairHTML(sc.title, 'b') : '<b>? ? ?</b>') + '</span></button>';
+          (ok ? pairHTML(sc.title, 'b') : '<b>? ? ?</b>') + '</span></button>' + (id === 'finale4' && ok ? endingCards() : '');
       }).join('') + '</div>';
     }).join('');
     var lp = T(LORE.intro);
@@ -2917,9 +3341,578 @@
   function closeReplay() { replayOpen = false; if (replayEl) replayEl.classList.remove('on'); }
 
   // =================================================================== public API
+  // =================================================================== STAGING (needs cine.js; without it every scene keeps its old pictures)
+  // World 4: the scenes themselves. Each shot has an old-style painter as fallback.
+  scene('frattura', 'chapter', L3('La Frattura', 'Der Riss', 'La Fractura'), [
+    { d: 4.6, paint: 'sky', p: { kind: 'dawn', sea: true, settle: true }, who: 'rider',
+      line: L3('Non riesco a dormire, perché domattina arriva la nave di Mila. Ma cosa le dico?', 'Ich kann nicht schlafen, weil Milas Schiff morgen früh ankommt. Was soll ich ihr bloß sagen?', 'No puedo dormir, porque mañana por la mañana llega el barco de Mila. ¿Qué le voy a decir?') },
+    { d: 3.6, paint: 'under', p: { kind: 'lake' }, who: 'rider',
+      line: L3('Ġużè, ma perché questa chiesa ha due orologi?', 'Ġużè, warum hat diese Kirche eigentlich zwei Uhren?', 'Ġużè, ¿por qué tiene dos relojes esta iglesia?') },
+    { d: 5.0, paint: 'night_city', p: { on: true }, who: 'guze', sfx: 'radio',
+      line: L3('Solo uno va bene. L\'altro segna apposta l\'ora sbagliata, per confondere il diavolo.', 'Nur eine geht richtig. Die andere zeigt absichtlich die falsche Zeit, um den Teufel zu verwirren.', 'Solo uno va bien. El otro marca mal la hora a propósito, para confundir al diablo.') },
+    { d: 2.4, paint: 'night_city', p: { on: false }, who: 'rider',
+      line: L3('Che strano, adesso quello giusto si è fermato, e quello sbagliato va all\'indietro!', 'Komisch, jetzt ist die richtige stehen geblieben, und die falsche läuft rückwärts!', '¡Qué raro, ahora el bueno se ha parado y el otro va hacia atrás!') },
+    { d: 3.0, paint: 'night_city', p: { off: true }, who: 'nonna', sfx: 'radio',
+      line: L3('Tesoro, si è fermato anche il mio orologio in cucina, e fuori, sul mare, all\'improvviso c\'è un gran silenzio!', 'Schatz, meine Küchenuhr ist auch stehen geblieben, und draußen auf dem Meer ist es auf einmal ganz still!', 'Cariño, ¡mi reloj de cocina también se ha parado, y fuera, en el mar, de repente hay un silencio total!') },
+    { d: 3.2, paint: 'nonna', who: 'rider',
+      line: L3('Ġużè, si sta aprendo la strada! Sotto girano degli ingranaggi enormi!', 'Ġużè, die Straße geht auf! Darunter drehen sich lauter Zahnräder!', '¡Ġużè, se está abriendo la calle! ¡Debajo giran unos engranajes enormes!') },
+    { d: 3.6, paint: 'sky', p: { kind: 'storm', isles: 2 }, who: 'rider',
+      line: L3('Oh no, sto cadendo di nuovo!', 'Oh nein, ich falle schon wieder!', '¡Ay, no, me caigo otra vez!') },
+    { d: 3.2, paint: 'sky', p: { kind: 'isole', fly: true, isles: 3 }, who: 'rider',
+      line: L3('Ahi! Da dove è spuntato questo muro enorme?', 'Aua! Wo kommt denn auf einmal diese riesige Mauer her?', '¡Ay! ¿De dónde ha salido de repente esta muralla enorme?'),
+      card: { k: L3('MONDO 4', 'WELT 4', 'MUNDO 4'), t: L3('MALTA NEL TEMPO', 'MALTA IN DER ZEIT', 'MALTA EN EL TIEMPO'), big: true } }
+  ]);
+  scene('ch10', 'chapter', L3('Capitolo X: Il Grande Assedio', 'Kapitel X: Die Große Belagerung', 'Capítulo X: El Gran Asedio'), [
+    { d: 5.4, paint: 'boss', p: { type: 'boss_cavaliere', mode: 'bg' }, who: 'guze', sfx: 'radio',
+      line: L3('Ti sento malissimo! Ma dove sei?', 'Ich höre dich kaum noch! Wo bist du denn?', '¡Te oigo fatal! ¿Dónde estás?'),
+      card: { k: L3('CAPITOLO X', 'KAPITEL X', 'CAPÍTULO X'), t: L3('IL GRANDE ASSEDIO', 'DIE GROSSE BELAGERUNG', 'EL GRAN ASEDIO'), big: true } },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_basilisco', mode: 'bg' }, who: 'rider',
+      line: L3('Non ne ho idea! Qui è pieno di soldati che marciano con delle vecchie armature.', 'Keine Ahnung! Hier marschieren lauter Soldaten in alten Rüstungen herum.', '¡Ni idea! Esto está lleno de soldados que marchan con armaduras antiguas.') },
+    { d: 1.8, paint: 'boss', p: { type: 'boss_basilisco', mode: 'bg' }, who: 'rider',
+      line: L3('A ogni passo fanno uno strano rumore di latta.', 'Bei jedem Schritt klappern sie ganz komisch.', 'A cada paso hacen un ruido rarísimo.') },
+    { d: 3.8, paint: 'convoy', who: 'guze', sfx: 'radio',
+      line: L3('Vecchie armature? Magari stanno facendo una festa!', 'Alte Rüstungen? Vielleicht feiern die da gerade ein Fest!', '¿Armaduras antiguas? ¡A lo mejor están celebrando una fiesta!') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_basilisco', mode: 'pose', sil: true, noHero: true }, who: 'rider',
+      line: L3('Non credo proprio. In mare ci sono tantissime vecchie navi da guerra!', 'Das glaube ich nicht. Auf dem Meer liegen ganz viele alte Kriegsschiffe!', 'No lo creo. ¡En el mar hay muchísimos barcos de guerra antiguos!') },
+    { d: 3.6, paint: 'workshop', who: 'rider',
+      line: L3('Laggiù, vicino alla torre, c\'è un cannone con i denti. Non mi sembra molto simpatico!', 'Da hinten am Turm steht eine Kanone mit Zähnen. Die sieht nicht gerade freundlich aus!', 'Allí, junto a la torre, hay un cañón con dientes. ¡No tiene pinta de ser muy simpático!') },
+    { d: 3.6, paint: 'workshop', who: 'guze', sfx: 'radio',
+      line: L3('Allora stai lontano da quel coso! Passa per la porta della città e chiedi a qualcuno dove sei.', 'Dann bleib lieber weg davon! Fahr durch das Stadttor und frag jemanden, wo du bist.', '¡Entonces no te acerques! Entra por la puerta de la ciudad y pregúntale a alguien dónde estás.') }
+  ]);
+  scene('ch11', 'chapter', L3('Capitolo XI: Malta 3000', 'Kapitel XI: Malta 3000', 'Capítulo XI: Malta 3000'), [
+    { d: 5.4, paint: 'night_city', p: { on: true }, who: 'rider',
+      line: L3('Dietro il cannone c\'era una porta, e adesso sono di nuovo da un\'altra parte!', 'Hinter der Kanone war eine Tür, und jetzt bin ich schon wieder ganz woanders!', 'Detrás del cañón había una puerta, ¡y ahora estoy otra vez en otro sitio!'),
+      card: { k: L3('CAPITOLO XI', 'KAPITEL XI', 'CAPÍTULO XI'), t: 'MALTA 3000', big: true } },
+    { d: 3.8, paint: 'cafe_int', who: 'guze', sfx: 'radio',
+      line: L3('Di nuovo? Com\'è lì?', 'Schon wieder? Wie sieht es denn da aus?', '¿Otra vez? ¿Cómo es aquello?') },
+    { d: 1.8, paint: 'hero', p: { ride: true }, who: 'rider',
+      line: L3('Ci sono grattacieli enormi dappertutto, e le macchine volano!', 'Überall stehen riesige Hochhäuser, und die Autos fliegen einfach durch die Luft!', 'Hay rascacielos enormes por todas partes, ¡y los coches vuelan!') },
+    { d: 4.0, paint: 'boss', p: { type: 'boss_nonna3000', mode: 'pose', sil: true, noHero: true }, who: 'rider',
+      line: L3('Uno strano cameriere mi ha appena portato uno stufato in polvere. Non sa di niente!', 'Ein komischer Kellner hat mir gerade Eintopf als Pulver gebracht. Der schmeckt nach gar nichts!', 'Un camarero muy raro me acaba de traer un guiso en polvo. ¡No sabe a nada!') },
+    { d: 3.4, paint: 'nonna', who: 'rider',
+      line: L3('Laggiù c\'è un robot gigantesco che è identico a Nonna!', 'Da hinten steht eine riesige Maschine, die sieht genauso aus wie Nonna!', '¡Allí al fondo hay una máquina gigante que es igualita a Nonna!') },
+    { d: 3.4, paint: 'nonna', who: 'nonna', sfx: 'radio',
+      line: L3('Come, scusa? Un robot con i miei occhiali? Scopri subito chi l\'ha costruito!', 'Wie bitte? Eine Maschine mit meiner Brille? Finde sofort heraus, wer die gebaut hat!', '¿Perdona? ¿Una máquina con mis gafas? ¡Averigua ahora mismo quién la ha construido!') }
+  ]);
+  scene('ch12', 'chapter', L3('Capitolo XII: L\'Orologio del Diavolo', 'Kapitel XII: Die Uhr des Teufels', 'Capítulo XII: El Reloj del Diablo'), [
+    { d: 5.6, paint: 'under', p: { kind: 'hypo' }, who: 'rider',
+      line: L3('Adesso ho capito: è l\'Orologiaio che ha costruito i soldati e i robot, ed è stato lui a fermare il tempo.', 'Jetzt verstehe ich es: Der Uhrmacher hat die Soldaten und die Roboter gebaut, und er hat auch die Zeit angehalten.', 'Ahora lo entiendo: fue el Relojero quien construyó los soldados y los robots, y también quien paró el tiempo.'),
+      card: { k: L3('CAPITOLO XII', 'KAPITEL XII', 'CAPÍTULO XII'), t: L3('L\'OROLOGIO DEL DIAVOLO', 'DIE UHR DES TEUFELS', 'EL RELOJ DEL DIABLO'), big: true } },
+    { d: 3.8, paint: 'under', p: { kind: 'hypo' }, who: 'rider',
+      line: L3('Da bambino è arrivato al porto con un\'ora di ritardo, e la nave di sua madre era già partita.', 'Als Kind ist er eine Stunde zu spät zum Hafen gekommen, und da war das Schiff seiner Mutter schon weg.', 'De niño llegó al puerto una hora tarde, y el barco de su madre ya se había ido.') },
+    { d: 2.8, paint: 'under', p: { kind: 'hypo' }, who: 'guze', sfx: 'radio',
+      line: L3('Poverino! Ecco perché ferma il tempo. Però così la nave di Mila non arriverà mai.', 'Der Arme! Deshalb hält er also die Zeit an. Aber so kommt Milas Schiff nie bei uns an.', '¡Pobre! Por eso para el tiempo. Pero así el barco de Mila no llegará nunca.') },
+    { d: 3.6, paint: 'boss', p: { type: 'boss_orologiaio', mode: 'pose', sil: true, noHero: true }, who: 'rider',
+      line: L3('Appunto, per questo devo parlargli. I soldati di latta e i robot vogliono aiutarmi.', 'Genau, deshalb muss ich mit ihm reden. Die Blechsoldaten und die Roboter wollen mir dabei helfen.', 'Exacto, por eso tengo que hablar con él. Los soldados de hojalata y los robots quieren ayudarme.') },
+    { d: 3.8, paint: 'nonna', who: 'nonna', sfx: 'radio',
+      line: L3('Prima però torna a casa, tesoro! Ti tengo in caldo lo stufato.', 'Komm aber erst mal nach Hause, Schatz! Ich halte dir den Eintopf warm.', '¡Pero primero vuelve a casa, cariño! Te guardo el guiso caliente.') }
+  ]);
+  scene('finale4', 'ending', L3('Finale: Malta nel Tempo', 'Finale: Malta in der Zeit', 'Final: Malta en el Tiempo'), [
+    { d: 3.6, paint: 'under', p: { kind: 'hypo', calm: true }, who: 'nonna', sfx: 'radio',
+      line: L3('Sentite? Gli orologi fanno di nuovo tic tac! Venite tutti a tavola!', 'Hört ihr das? Die Uhren ticken wieder! Kommt alle zu Tisch!', '¿Lo oís? ¡Los relojes vuelven a hacer tictac! ¡Todos a la mesa!') },
+    { d: 2.8, paint: 'night_city', p: { on: true }, who: 'rider',
+      line: L3('Guardate, al porto sta arrivando la nave di Mila!', 'Schaut mal zum Hafen, da kommt Milas Schiff!', '¡Mirad, al puerto está llegando el barco de Mila!') },
+    { d: 4.4, paint: 'sea_dawn', who: 'rider',
+      line: L3('Mila, mi dispiace tanto per il nostro litigio.', 'Mila, es tut mir so leid, dass wir uns gestritten haben.', 'Mila, siento mucho que nos peleáramos.') },
+    { d: 3.6, paint: 'cafe_int', who: 'mila',
+      line: L3('Anche a me! Sono così felice di essere qui con te.', 'Mir auch! Ich bin so froh, dass ich jetzt bei dir bin.', '¡Yo también! Me alegro tanto de estar aquí contigo.') },
+    { d: 3.4, paint: 'brake', p: { fixed: true }, who: 'nonna', sfx: 'radio',
+      line: L3('Accomodatevi, ce n\'è per tutti, anche per chi fino a ieri litigava con noi!', 'Setzt euch, hier ist genug für alle da, auch für die, mit denen wir uns gestern noch gestritten haben!', 'Sentaos, que hay para todo el mundo, ¡también para los que ayer aún se peleaban con nosotros!') },
+    { d: 4.4, paint: 'cafe_ext', p: { evening: true, people: true, bike: true }, who: 'nonna', sfx: 'radio',
+      line: L3('Vieni anche tu, Ġan! Ti ho tenuto in caldo un piatto.', 'Komm du auch, Ġan! Ich habe dir einen Teller warm gehalten.', '¡Ven tú también, Ġan! Te he guardado un plato caliente.') },
+    { d: 3.2, paint: 'nonna', who: 'gan',
+      line: L3('Grazie! È bello quando qualcuno ti aspetta.', 'Danke! Es ist schön, wenn jemand auf einen wartet.', '¡Gracias! Es bonito que alguien te espere.') },
+    { d: 3.4, paint: 'fireworks', who: 'rider',
+      line: L3('Oggi non vado più da nessuna parte. Resto qui con voi.', 'Heute fahre ich nirgendwo mehr hin. Ich bleibe hier bei euch.', 'Hoy ya no voy a ninguna parte. Me quedo aquí con vosotros.') },
+    { d: 3.6, paint: 'night_city', p: { on: true }, who: 'guze', sfx: 'radio',
+      line: L3('Guardate, è mezzanotte e un minuto. Gli orologi funzionano di nuovo!', 'Schaut mal, es ist eine Minute nach Mitternacht. Die Uhren laufen wieder!', 'Mirad, son las doce y un minuto. ¡Los relojes vuelven a funcionar!'),
+      card: { k: L3('MONDO 4 · FINALE', 'WELT 4 · FINALE', 'MUNDO 4 · FINAL'), t: L3('FINE', 'ENDE', 'FIN'), big: true } }
+  ]);
+
+  // at most 60 % of the shots move: the least needed movements in the middle of a scene become quiet pictures
+  function calm(list) {
+    var order = ['push', 'pan', 'crab', 'tiltup', 'track', 'pull', 'tiltdown', 'crane'], n = list.filter(function (q) { return q.move; }).length, max = Math.floor(list.length * 0.6), i, k;
+    for (k = 0; k < order.length && n > max; k++) for (i = list.length - 2; i > 0 && n > max; i--) if (list[i].move === order[k]) { list[i].move = null; if (list[i].cine && !list[i].cine.cam) list[i].cine.cam = [0, 0, 1, 0, 0, 1.025]; n--; }
+  }
+  // new pictures for a scene. {from: n} keeps text, speaker and card of old shot n; without it the shot has no words
+  function stage(id, list) {
+    var sc = SCENES[id]; if (!RB.cine || !sc) return;
+    var old = sc.shots, prev = old[0];
+    sc.shots = list.map(function (q) {
+      var o = q.from != null ? old[q.from] : null, out = {}, k;
+      if (o) { for (k in o) out[k] = o[k]; delete out.shake; delete out.flash; delete out.cue; prev = o; } else { out.line = ''; out.paint = prev.paint; out.p = prev.p; }
+      for (k in q) if (k !== 'from') out[k] = q[k];
+      return out;
+    });
+    calm(sc.shots);
+  }
+  if (RB.cine) (function () {
+    function mixin(a, b) { for (var k in b || {}) a[k] = b[k]; return a; }
+    var hero = function (x, y, s, o) { return [0.9, 'rider', mixin({ x: x, y: y, s: s }, o)]; };
+    var boss = function (d, type, x, y, s, o) { return [d, 'boss', mixin({ type: type, x: x, y: y, s: s }, o)]; };
+    var VIO = '#a864ff';
+
+    // ---- bosses: colossus in the haze → closer → the detail → the eye → quiet → the whole monster from below
+    var BC = {
+      boss_pescatore: { pal: 'dawn', light: { x: 0.24, y: 440, r: 40 }, bg: [[0.12, 'cliff', { side: 1, w: 0.42, y: 540, top: 210 }], [0.3, 'sea', { y: 520, glit: 1 }]], gr: [0.7, 'dunes', { y: 606, h: 34, n: 4 }], u: [-3.6, -3.1], ds: 150, r: [0.6, 668, 74], fx: { dust: 24, wind: 40 }, mood: 'dread' },
+      boss_rottame: { pal: 'red', light: { x: 0.22, y: 420, r: 34 }, bg: [[0.1, 'scrap', { y: 540, h: 330, seed: 4 }], [0.35, 'smoke', { x: 0.82, y: 540, n: 14, h: 460, w: 70 }]], gr: [0.7, 'scrap', { y: 650, h: 90, n: 6 }], u: [-4.4, -6.3], ds: 135, r: [0.62, 668, 54], fx: { embers: 26, dust: 20 }, mood: 'dread' },
+      boss_cavaliere: { pal: 'night', light: { x: 0.2, y: 190, r: 30 }, stars: 0.8, bg: [[0.12, 'bastion', { x: 0.36, w: 0.8, top: 170, y: 600, gard: 1 }], [0.3, 'fire', { x: 0.46, y: 380, s: 26 }], [0.3, 'fire', { x: 0.88, y: 380, s: 26 }]], gr: [0.7, 'floor', { y: 600, slabs: 1, sheen: 1 }], u: [0.35, -5.9], ds: 200, r: [0.62, 690, 88], fx: { dust: 20, embers: 12 }, mood: 'dread' },
+      boss_tempesta: { pal: 'storm', light: { x: 0.3, y: 330, r: 0 }, bg: [[0.1, 'stormclouds', { y: 210, s: 210 }], [0.25, 'lightning', { x: 0.24, per: 2.1 }], [0.3, 'dunes', { y: 570, h: 50 }]], gr: [0.7, 'dunes', { y: 616, h: 34 }], u: [-0.1, -6.7], ds: 210, r: [0.6, 880, 82], fx: { sand: 40, wind: 260 }, mood: 'dread' },
+      boss_gigante: { pal: 'dusk', light: { x: 0.24, y: 420, r: 44 }, bg: [[0.12, 'megaliths', { x: 0.42, y: 580, s: 1.25, door: 0.72 }]], gr: [0.7, 'dunes', { y: 612, h: 44 }], u: [0.4, -8.4], ds: 170, r: [0.68, 740, 74], fx: { dust: 30, wind: 30 }, mood: 'dread' },
+      boss_corsaro: { pal: 'red', light: { x: 0.2, y: 430, r: 50 }, bg: [[0.1, 'cranes', { x: 0.42, y: 540, s: 1.5 }], [0.2, 'sea', { y: 520, glit: 1 }], [0.4, 'smoke', { x: 0.88, y: 520, n: 16, h: 480, w: 90 }]], gr: [0.7, 'floor', { y: 604, sheen: 1 }], u: [1.2, -12.1], ds: 120, r: [0.62, 690, 47], fx: { embers: 34, dust: 20 }, mood: 'dread' },
+      boss_treno: { pal: 'war', light: { x: 0.22, y: 340, r: 0 }, bg: [[0.12, 'tunnel', { x: 0.24, y: 340 }]], gr: [0.7, 'floor', { y: 612, rubble: 1 }], u: [-6.4, -3.5], ds: 150, r: [0.62, 664, 66], fx: { dust: 22, embers: 18 }, mood: 'dread' },
+      boss_elefante: { pal: 'bone', light: { x: 0.24, y: 200, r: 0 }, bg: [[0.12, 'ribs', { x: 0.62, y: 590, s: 1.35 }], [0.3, 'cave', { y: 120, st: 130 }]], gr: [0.7, 'floor', { y: 606, rubble: 1 }], u: [-2.6, -4.9], ds: 190, r: [0.62, 690, 96], fx: { dust: 30, shafts: { n: 4, a: 0.2, spread: 0.6 } }, mood: 'dread' },
+      boss_regina: { pal: 'lake', light: { x: 0.6, y: 420, r: 0 }, bg: [[0.12, 'cave', { y: 170, veins: 1, st: 160 }], [0.3, 'sea', { y: 560, glit: 1 }]], gr: [0.7, 'floor', { y: 624, rubble: 1 }], u: [0, -9.1], ds: 190, r: [0.6, 1010, 92], fx: { embers: 40, dust: 14 }, mood: 'dread' },
+      boss_gabbiere: { pal: 'cloud', light: { x: 0.22, y: 250, r: 40 }, bg: [[0.1, 'isles', { list: [[0.3, 330, 0.7], [0.9, 250, 0.9]] }], [0.25, 'clouds', { y: 590, s: 110 }], [0.3, 'birds', { x: 0.2, y: 250, n: 9 }]], gr: [0.7, 'floor', { y: 610 }], u: [-2.6, -18.3], ds: 130, r: [0.62, 836, 36], fx: { dust: 12, wind: 90 }, mood: 'dread' },
+      boss_gladiatori: { pal: 'storm', light: { x: 0.28, y: 300, r: 0 }, bg: [[0.1, 'stormclouds', { y: 260, s: 230 }], [0.3, 'lightning', { x: 0.8, per: 1.9 }], [0.3, 'clouds', { y: 620, s: 110 }]], gr: [0.7, 'floor', { y: 616 }], u: [-5.2, -8.1], ds: 150, r: [0.6, 980, 66], fx: { rain: 90, wind: 200 }, mood: 'dread' },
+      boss_ammiraglio: { pal: 'ash', light: { x: 0.76, y: 360, r: 0 }, bg: [[0.12, 'hangar', {}]], gr: [0.7, 'floor', { y: 610, slabs: 1, sheen: 1 }], u: [-2.8, -15.0], ds: 150, r: [0.6, 826, 46], fx: { embers: 36, dust: 14, shafts: { n: 3, a: 0.14, spread: 0.7 } }, mood: 'dread' },
+      boss_basilisco: { pal: 'siege', light: { x: 0.24, y: 400, r: 48 }, bg: [[0.1, 'bastion', { x: 0.44, w: 0.7, top: 230, y: 600, gard: 1 }], [0.3, 'army', { x: 0.02, y: 590, s: 7, n: 16 }]], gr: [0.7, 'dunes', { y: 612, h: 40 }], u: [-7.3, -7.2], ds: 130, r: [0.66, 676, 60], fx: { dust: 34, wind: 50, embers: 10 }, mood: 'march' },
+      boss_nonna3000: { pal: 'future', light: { x: 0.26, y: 300, r: 0 }, bg: [[0.12, 'kitchen3000', {}]], wide: [[0.1, 'towers', { y: 640, n: 10 }], [0.25, 'traffic', { y: 300 }]], gr: [0.7, 'floor', { y: 612, sheen: 1 }], u: [-0.3, -13.5], ds: 130, r: [0.64, 810, 42], fx: { flour: 40, dust: 10 }, mood: 'comic' },
+      boss_orologiaio: { pal: 'clock', light: { x: 0.24, y: 330, r: 0 }, bg: [[0.1, 'gears', { list: [[0.12, 200, 190, 24, 1], [0.92, 560, 240, 28, -1], [0.3, 560, 130, 18, -1]], v: 0.18 }]], gr: [0.7, 'floor', { y: 616, slabs: 1, sheen: 1 }], u: [0.75, -15.2], ds: 160, r: [0.6, 830, 43], fx: { embers: 26, dust: 24, shafts: { n: 5, a: 0.16, spread: 0.9 } }, mood: 'time' }
+    };
+    var EMBS = { boss_pescatore: 'eye', boss_rottame: 'pan', boss_cavaliere: ['visor', 288, 43], boss_tempesta: ['shell', 288, 90], boss_gigante: 'stone', boss_corsaro: 'button', boss_basilisco: 'muzzle', boss_nonna3000: ['lens', 288, 90], boss_treno: 'lamp', boss_elefante: 'beast', boss_regina: ['crown', 288, 108], boss_gabbiere: 'spy', boss_gladiatori: 'prop', boss_ammiraglio: 'watch' };
+    // the order of the pictures in each intro: name + number of the line it carries. After the last one: the monster with its name, then the detail
+    var ORDERS = {
+      boss_pescatore: 'rise0 jump fs1 hip2 cu', boss_rottame: 'bike0 jump pov1 cu ots2', boss_cavaliere: 'bike0 hip1 eye cu2', boss_tempesta: 'bike0 cu pov1 cu! eye2', boss_gigante: 'shadow0 cu ots1 jump2', boss_corsaro: 'bike0 detail1 cu hip2',
+      boss_treno: 'bike0 jump pov1 cu eye2', boss_elefante: 'bike0 detail1 cu hip2', boss_regina: 'ews0 cu pov1 jump cu2', boss_gabbiere: 'bike0 ots1 detail pov2 cu', boss_gladiatori: 'planes0 cu ews1 eye2', boss_ammiraglio: 'bike0 detail1 jump hip2 cu!',
+      boss_basilisco: 'bike0 jump ots1 cu detail2', boss_nonna3000: 'scan0 detail1 cu pov2 cu!'
+    };
+    BOSS_ORDER.forEach(function (type) {
+      var B = BC[type]; if (!B) return;
+      var sp = function (o) { return mixin({ pal: B.pal, light: B.light, stars: B.stars, fx: B.fx }, o); }, r = B.r, big = BOSS_BIG[type];
+      if (type === 'boss_orologiaio') return;
+      var dark = B.bg.map(function (l) { return [l[0], l[1], mixin({ dim: 0.35 }, l[2])]; }), tl = { x: 0.76, y: 260, r: 0 }, rideS = 17;
+      var far = function (o) { return boss(0.34, type, r[0] + 0.06, r[1] - 10, r[2] * 0.92, mixin({ ink: 0.62, speed: 0.5 }, o)); }, mist = [0.42, 'haze', { y: 590, h: 110, a: 0.6 }];
+      var STEP = {      // the pictures an intro is made of; f = the line it carries (null: none)
+        bike: function (f) { return { from: f, d: 3.8, size: 'ws', angle: 'low', cine: sp({ layers: (B.wide || B.bg).concat([far({ ink: 0.75 }), mist, B.gr, hero(0.2, 614, rideS, {})]), cam: [0, 0, 1, 0, 0, 1] }) }; },
+        rise: function (f) { return { from: f, d: 4.2, size: 'ews', angle: 'low', cine: sp({ layers: B.bg.concat([boss(0.34, type, 0.7, 650, r[2] * 0.34, { ink: 0.7, vy: -12, speed: 0.5 }), [0.5, 'haze', { y: 560, h: 150, a: 0.8 }], B.gr]), cam: [0, 0, 1, 0, 0, 1.02] }) }; },
+        shadow: function (f) { return { from: f, d: 4.2, size: 'ews', angle: 'aerial', cine: sp({ layers: B.bg.concat([B.gr, [0.72, 'shade', { x: 0.6, y: 432, r: 150 }], hero(0.2, 624, 2.8, { v: 8 })]), cam: [0, 0, 1, 0, 0, 1] }) }; },
+        planes: function (f) { return { from: f, d: 4.0, size: 'ews', angle: 'low', cine: sp({ light: { x: 0.24, y: 330, r: 40 }, layers: B.bg.slice(0, 1).concat([[0.2, 'fn', { draw: function (c, K) { var k = RB.cine.k; [[0, 0, 1], [-74, 30, 0.8], [-60, -36, 0.7]].forEach(function (q, i) { var x = K.W * 0.6 + q[0] + K.time * 16, y = 252 + q[1] + Math.sin(K.time * 1.3 + i) * 5, s = 26 * q[2]; k.poly(c, [x - s * 1.5, y, x + s, y - s * 0.24, x + s * 1.4, y, x + s, y + s * 0.2, x - s * 1.5, y + s * 0.12], '#3a2a20'); k.poly(c, [x - s * 0.1, y, x + s * 0.5, y - s * 0.1, x - s * 0.5, y + s * 1.3, x - s * 0.9, y + s * 1.2], '#c8a050'); k.poly(c, [x + s * 0.1, y - s * 0.1, x + s * 0.5, y - s * 0.16, x, y - s, x - s * 0.3, y - s * 0.9], '#8a6a34'); k.poly(c, [x - s * 1.5, y, x - s * 1.1, y - s * 0.02, x - s * 1.7, y - s * 0.6], '#c8a050'); }); } }], [0.3, 'clouds', { y: 620, s: 110 }], B.gr, hero(0.2, 610, 2.8, {})]), cam: [0, 0, 1, 0, 0, 1.02] }) }; },
+        scan: function (f) { return { from: f, d: 4.2, size: 'ews', angle: 'low', sfx: 'scan', cine: sp({ layers: (B.wide || B.bg).concat([boss(0.34, type, r[0] + 0.06, r[1] - 10, r[2] * 0.92, { ink: 0.62, speed: 0.5, from: 1.1, fadeIn: 0.9 }), mist, B.gr, hero(0.18, 604, 2.8, {}), [1, 'fade', { a0: 0.82, a1: 0, at: 0.9, d: 1.2 }], [1, 'scanline', { x: 0.6, y: 288, col: '#7df9ff' }]]), cam: [0, 0, 1, 0, 0, 1] }) }; },
+        ews: function (f) { return { from: f, d: 4.2, size: 'ews', move: 'crane', cine: sp({ layers: (B.wide || B.bg).concat([far({}), mist, B.gr, hero(0.18, 604, 2.8, { v: 9, dust: 1 })]) }) }; },
+        jump: function (f) { return { from: f, d: f == null ? 1.5 : 3.2, size: 'ecu', angle: 'ground', frame: 'insert', hit: 'heartbeat', cine: sp({ layers: [B.bg[0], B.gr, [0.9, 'jump', { y: 520, per: 0.62 }]], cam: [0, 0, 1, 0, 0, 1.03] }) }; },
+        cu: function (f, ex) { return { from: f, d: f == null ? 1.6 : 3.2, size: 'cu', focus: 'shallow', fd: 1, cine: sp({ light: tl, layers: dark.concat([[1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: ex, look: 1, gog: ex[ex.length - 1] === 'angry' ? 1 : null, 'do': ex[ex.length - 1] === 'worry' ? 'brake' : null }]]), cam: [0, 0, 1, 0, 0, 1.03] }) }; },
+        pov: function (f) { return { from: f, d: 3.4, size: 'fs', frame: 'pov', move: 'hand', angle: 'low', cine: sp({ layers: B.bg.concat([boss(0.6, type, 0.58, r[1] - 30, r[2] * 0.7, { s1: r[2] * 0.8, ink: 0.42, enter: 1.4 }), [0.66, 'haze', { y: 600, h: 80, a: 0.45 }], B.gr]) }) }; },
+        fs: function (f) { return { from: f, d: 3.6, size: 'fs', move: 'tiltup', angle: 'low', cine: sp({ layers: B.bg.concat([boss(0.6, type, 0.62, r[1] - 30, r[2] * 0.72, { ink: 0.5, enter: 1.6 }), [0.66, 'haze', { y: 600, h: 80, a: 0.45 }], B.gr, [1, 'fg', { k: 'rock', side: -1 }]]) }) }; },
+        hip: function (f) { return { from: f, d: 3.4, size: 'cowboy', frame: 'hip', cine: sp({ layers: B.bg.concat([boss(0.5, type, 0.68, r[1] - 40, r[2] * 0.62, { ink: 0.45 }), B.gr, [1, 'hip', { x: 0.17 }]]), cam: [0, 0, 1, 8, 0, 1.02] }) }; },
+        ots: function (f) { return { from: f, d: 3.4, size: 'mcu', frame: 'ots', move: 'push', cine: sp({ layers: B.bg.concat([boss(0.5, type, 0.68, r[1] - 34, r[2] * 0.66, { ink: 0.4 }), B.gr, [1, 'shoulder', { x: 0.17 }]]) }) }; },
+        detail: function (f) { return { from: f, d: f == null ? 1.5 : 3.2, size: 'ecu', frame: 'insert', hit: 'metal', cine: sp({ layers: dark.concat([boss(1, type, 0.56, 350, B.ds, { u: B.u, ink: 0.12, haze: 0 })]), cam: [0, 0, 1, -10, 0, 1.03] }) }; },
+        eye: function (f) { return { from: f, d: f == null ? 1.6 : 3.2, size: 'ecu', frame: 'insert', move: 'push', cine: { pal: B.pal, light: B.light, layers: [[1, 'insert', { k: 'eye', reflect: type }]], fx: { dust: 14 } } }; }
+      }, nCu = 0, FEEL = [['shock', 0.7, 'worry'], ['swallow', 0.7, 'firm'], ['scared', 0.8, 'firm']];
+      var list = ORDERS[type].split(' ').map(function (q) { var n = /^([a-z]+)(\d?)(!?)$/.exec(q); return mixin(STEP[n[1]](n[2] === '' ? null : +n[2], n[3] ? ['worry', 0.6, 'angry'] : FEEL[(nCu += n[1] === 'cu' ? 1 : 0) % 3]), { sfx: null }); });
+      var em = EMBS[type], join = function (hurt, d, more) { em = typeof em === 'string' ? [em, 324, 108] : em; return mixin({ d: d, size: 'cu', frame: 'insert', angle: hurt ? null : 'low', cine: sp({ layers: dark.concat([em ? [1, 'emblem', { k: em[0], x: 0.62, y: em[1], r: em[2], hurt: hurt }] : boss(1, type, 0.62, 324, B.ds, { u: B.u, ink: 0.1, haze: 0, down: hurt })]), cam: [0, 0, 1, 0, 0, 1] }) }, more); };
+      list[0].score = B.mood; var lastQ = list[list.length - 1], end2 = Math.max(lastQ.d, lastQ.from != null ? shotDur({ d: 1, line: SCENES[type + '_intro'].shots[lastQ.from].line }) : 0);
+      lastQ.at = [{ t: Math.max(0.3, end2 - 0.8), hit: 'smash', rise: big ? 8 : 4 }];
+      list.push({ from: 3, d: 4.4, size: 'fs', angle: type === 'boss_cavaliere' || type === 'boss_nonna3000' ? null : 'low', move: type === 'boss_nonna3000' ? 'zoom' : (type === 'boss_treno' ? 'dollyzoom' : 'tiltup'), at0: 0.5, amt: 0.7, score: big ? 'dread' : B.mood, hit: big ? 'braam' : 'boom', flash: 0.5, shake: 0.7, impact: 1, cine: sp({ layers: B.bg.concat([boss(0.95, type, r[0], r[1], r[2], { s1: r[2] * 1.05, ink: 0.06, haze: 0 }), [0.97, 'haze', { y: 640, h: 90, a: 0.4 }]]) }) });
+      list.push(join(false, 1.2, { hit: 'metal' }));
+      stage(type + '_intro', list);
+      if (type === 'boss_rottame') return;
+
+      var voice = SCENES[type + '_defeat'].shots[2].who, DARK = { pal: B.pal, light: B.light };
+      var END = {       // the last picture of a defeat leads into the next scene
+        boss_pescatore: { size: 'ws', cine: { pal: 'night', light: { x: 0.8, y: 200, r: 24 }, stars: 0.8, layers: [[0.3, 'sea', { y: 520, glit: 1 }], boss(0.5, type, 0.8, 640, 26, { down: true, ink: 0.6 }), [0.7, 'dunes', { y: 622, h: 16 }], hero(0.4, 616, 18, { v: 12, dust: 1 })], cam: [0, 0, 1, 0, 0, 1] } },
+        boss_cavaliere: { size: 'ecu', frame: 'insert', cine: mixin({ layers: [[1, 'emblem', { k: 'keyhole', x: 0.6, y: 360, r: 43 }]], cam: [0, 0, 1, 0, 0, 1] }, DARK) },
+        boss_tempesta: { size: 'ms', cine: { pal: 'night', light: { x: 0.7, y: 360, r: 0 }, stars: 0.7, layers: [[0.3, 'sea', { y: 440, glit: 1 }], [0.4, 'lantern', { x: 0.7, y: 360, r: 21, sea: 446 }], [0.9, 'people', { y: 760, s: 330, ink: 0.4, list: [{ x: 0.22, coat: '#8a6a48', scarf: '#c0392b', helm: 1, cast: 'hero', ex: 'tender' }] }]], cam: [0, 0, 1, 0, 0, 1] } },
+        boss_gigante: { size: 'ws', cine: sp({ layers: B.bg.concat([boss(0.5, type, 0.3, 700, 40, { down: true, ink: 0.4, still: true }), B.gr, hero(0.86, 616, 18, { v: 20, dust: 1 })]), cam: [0, 0, 1, 0, 0, 1] }) },
+        boss_corsaro: { size: 'cu', frame: 'insert', angle: 'high', score: 'wonder', cine: { pal: 'gold', light: { x: 0.24, y: 240, r: 0 }, layers: [[0.3, 'sea', { y: 520, glit: 1 }], [1, 'insert', { k: 'giunto', x: 0.5, y: 360, s: 0.8 }]], fx: { dust: 24 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_treno: { size: 'ews', angle: 'high', cine: { pal: 'war', light: { x: 0.5, y: 200, r: 0 }, layers: [[0.1, 'tunnel', { x: 0.56, y: 300 }], [0.7, 'floor', { y: 470, rubble: 1 }], [0.8, 'fn', { draw: function (c, K) { var k = RB.cine.k, i, W = K.W; [-1, 1].forEach(function (q) { k.poly(c, [W * 0.5 + q * 9, 476, W * 0.5 + q * 12, 476, W * 0.5 + q * 250, 760, W * 0.5 + q * 226, 760], '#8a9088'); k.poly(c, [W * 0.5 + q * 9, 476, W * 0.5 + q * 10, 476, W * 0.5 + q * 236, 760, W * 0.5 + q * 226, 760], '#e8f4e0'); }); for (i = 0; i < 11; i++) { var y = 478 + i * i * 2.5, w = 14 + (y - 476) * 1.15; k.rect(c, W * 0.5 - w, y, w * 2, 2 + i * 0.9, 'rgba(24,18,16,0.7)'); } } }]], fx: { dust: 30 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_elefante: { size: 'cu', angle: 'high', d: 3.2, line: L3('L\'elefante guarda a nord. Verso Paola.', 'Der Elefant schaut nach Norden. Nach Paola.', 'El elefante mira al norte. Hacia Paola.'), cine: { pal: 'bone', light: { x: 0.2, y: 160, r: 0 }, layers: [[0.2, 'cave', { y: 90, st: 60 }], boss(0.8, type, 0.415, 569, 78, { down: true, ink: 0.55, flip: 1 }), [1, 'glow', { x: 0.66, y: 324, r: 70, col: '#ff3a20', a: 0.9 }], [1, 'glow', { x: 0.66, y: 324, r: 18, col: '#ffd0b0', a: 1 }]], fx: { dust: 30 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_regina: { size: 'ews', angle: 'high', cine: { pal: 'lake', light: { x: 0.5, y: 430, r: 0 }, layers: [[0.2, 'cave', { y: 60, st: 60 }], [0.5, 'redlake', { x: 0.5, y: 432, r: 200, crack: 1 }]], fx: { embers: 40 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_gabbiere: { size: 'cu', cine: { pal: 'dusk', light: { x: 0.7, y: 490, r: 0 }, layers: [boss(0.5, type, 0.34, 1010, 74, { down: true, ink: 0.42 }), [0.88, 'glow', { x: 0.7, y: 490, r: 330, col: '#ff9a3a', a: 0.75 }], [0.9, 'glow', { x: 0.7, y: 490, r: 120, col: '#ffc04a', a: 1, pulse: 6 }], [0.9, 'glow', { x: 0.7, y: 490, r: 26, col: '#fffbe8', a: 1 }]], fx: { dust: 12 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_gladiatori: { size: 'ews', angle: 'low', cine: { pal: 'gold', light: { x: 0.24, y: 420, r: 50 }, layers: [[0.3, 'birds', { x: 0.2, y: 460, n: 6 }], [0.4, 'fn', { draw: function (c, K) { var k = RB.cine.k; [-1, 0, 1].forEach(function (i) { var x = K.W * 0.5 + i * 46 + K.time * 6, y = 216 + (i ? 12 : -22); k.poly(c, [x - 24, y + 2, x + 18, y - 4, x + 26, y, x + 18, y + 4], '#3a2a20'); k.poly(c, [x - 4, y, x + 8, y - 1, x - 12, y + 20, x - 19, y + 18], '#c8a050'); k.poly(c, [x, y - 1, x + 8, y - 2, x - 6, y - 15, x - 11, y - 13], '#8a6a34'); }); } }], [0.5, 'clouds', { y: 650, s: 110 }]], cam: [0, 0, 1, 0, 0, 1] } },
+        boss_ammiraglio: { size: 'ws', angle: 'low', cine: { pal: 'ash', light: { x: 0.5, y: 288, r: 0 }, layers: [[0.2, 'hangar', {}], [0.4, 'glow', { x: 0.5, y: 288, r: 520, col: '#ff5a30', a: 0.6, pulse: 3 }], [0.6, 'core', { x: 0.5, y: 288, r: 108, at: 99 }]], fx: { embers: 20 }, cam: [0, 0, 1, 0, 0, 1] } },
+        boss_basilisco: { size: 'ws', hit: 'windgust', cine: sp({ layers: B.bg.concat([B.gr, [0.8, 'whitedoor', { x: 0.5, y: 360, h: 432, at: 0.4 }]]), cam: [0, 0, 1, 0, 0, 1] }) },
+        boss_nonna3000: { size: 'cu', frame: 'insert', angle: 'top', score: 'home', cine: { pal: 'home', light: { x: 0.3, y: 200, r: 0 }, layers: [[0.3, 'room', { table: 1, shelf: 1 }], [1, 'insert', { k: 'pottop' }]], cam: [0, 0, 1, 0, 0, 1] } }
+      }[type];
+      stage(type + '_defeat', [
+        join(true, 1.4, { score: 'silence', hit: 'metal' }),
+        { from: 0, d: 3.2, size: 'fs', angle: 'high', hit: big ? 'braam' : 'boom', flash: 0.7, shake: 0.9, impact: 1, cine: sp({ layers: B.bg.concat([boss(0.8, type, r[0], r[1] - 20, r[2] * 0.8, { down: true, ink: 0.25 }), [0.84, 'smoke', { x: r[0] + 0.05, y: 560, n: 12, h: 420, w: 70 }], B.gr]), fx: mixin({ debris: 12 }, B.fx), cam: [0, 0, 1.06, 0, 0, 1] }) },
+        { from: 1, d: 3.4, size: 'mcu', frame: 'ots', score: 'grief', cine: sp({ layers: dark.concat([boss(0.6, type, 0.66, r[1] - 20, r[2] * 0.78, { down: true, ink: 0.24 }), [1, 'shoulder', { x: 0.15 }]]), cam: [0, 0, 1, 0, 0, 1.03] }) },
+        { d: 2.0, size: 'cu', focus: 'shallow', fd: 1, cine: sp({ light: tl, layers: [B.bg[0], [0.5, 'haze', { y: 560, h: 120, a: 0.6 }], [1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: big ? ['tired', 0.7, 'swallow', 1.3, 'tender'] : ['firm', 0.7, 'smile'], tilt: 0.06 }]], cam: [0, 0, 1, 0, 0, 1.03] }) },
+        { from: 2, d: 4.2, size: 'ews', move: 'pull', score: voice ? 'home' : 'wonder', hit: 'title', cine: sp({ layers: (B.wide || B.bg).concat([boss(0.4, type, 0.7, r[1] - 40, r[2] * 0.6, { down: true, ink: 0.5, still: true }), [0.5, 'haze', { y: 590, h: 100, a: 0.6 }], B.gr, hero(0.3, 604, 3, { v: 12, dust: 1 })]) }) }
+      ].concat(END ? [mixin({ d: 1.6 }, END)] : []));
+    });
+
+    // ---- the old scenes, staged again. V(from, seconds, size, move, cine, extra): from = the old shot whose words it keeps, null = no words
+    var V = function (from, d, size, move, cine, ex) { var o = { d: d, size: size, cine: cine }; if (from != null) o.from = from; if (move) o.move = move; return mixin(o, ex); };
+    var ROOM = [0.3, 'room', { window: 1, shelf: 1, lamp: 1 }], SHOP = [0.3, 'room', { shelf: 1, lamp: 1, table: 1 }];
+    var nonna = function (from, d, o, ex) { return V(from, d, 'cu', 'push', { pal: 'home', light: { x: 0.2, y: 260, r: 0 }, layers: [ROOM, [1, 'bust', mixin({ who: 'nonna', x: 0.62, y: 400, s: 1, 'do': 'ladle', ex: ['tender', 1.6, 'happy'] }, o)]], fx: { dust: 12 } }, mixin({ focus: 'shallow', fd: 1, sfx: 'radio', paint: 'nonna' }, ex)); };
+    var guze = function (from, d, o, ex) { return V(from, d, 'mcu', null, { pal: 'home', light: { x: 0.82, y: 260, r: 0 }, layers: [SHOP, [1, 'bust', mixin({ who: 'guze', x: 0.4, y: 410, s: 0.9, 'do': 'mic', ex: ['firm', 1.6, 'smile'] }, o)]], cam: [0, 0, 1, 8, 0, 1.03] }, mixin({ focus: 'shallow', fd: 1, sfx: 'radio', paint: 'workshop' }, ex)); };
+    var tyre = function (d, pal, more) { return V(null, d, 'ecu', null, { pal: pal, light: { x: 0.2, y: 330, r: 0 }, layers: [[0.3, 'dunes', { y: 560, h: 40 }], [1, 'insert', { k: 'tyre' }]], fx: { sand: 40, wind: 200 }, cam: [-8, 0, 1, 8, 0, 1.02] }, mixin({ angle: 'ground', frame: 'insert' }, more)); };
+    var fest = function (from, d, ex) { return V(from, d, 'ws', 'crane', { pal: 'night', light: { x: 0.8, y: 170, r: 0 }, stars: 1, layers: [[0.1, 'fireworks', { n: 6 }], [0.25, 'town', { y: 590, s: 0.8, lights: 1, hill: 120, churches: [[0.5, 1.6]] }], [0.4, 'sea', { y: 594, glit: 1 }], [0.7, 'floor', { y: 640 }], [0.8, 'people', { y: 690, s: 104, ink: 0.7, list: [{ x: 0.2, coat: '#6a4a86', hair: '#d8d2cc', bun: 1, skirt: 1, tall: 1.6 }, { x: 0.29, coat: '#3f6a8c', hat: '#b8341f', wide: 1.25 }, { x: 0.38, coat: '#8a6a48', scarf: '#c0392b' }, { x: 0.74, coat: '#5a7a4a', arm: 0.9 }, { x: 0.81, coat: '#a86a3a', skirt: 1, tall: 1.65 }] }]].concat(ex && ex.black ? [[1, 'fade', { a0: 0, a1: 1, at: d - 1, d: 0.5 }]] : []) }, mixin({ paint: 'fireworks' }, ex)); };
+    var cafe = function (from, d, p, ex) { return V(from, d, 'ws', 'push', { pal: 'home', light: { x: 0.2, y: 300, r: 0 }, layers: [[0.5, 'cafefront', { dusk: p.dusk, evening: p.evening }], p.people ? [0.7, 'people', { y: 640, s: 118, list: [{ x: 0.16, coat: '#2f7f8c', cast: 'madre', ex: 'happy', skirt: 1, tall: 1.62 }, { x: 0.27, coat: '#5c1a16', cast: 'corsaro', ex: 'smile', flip: 1, tall: 1.85, wide: 1.15 }, { x: 0.7, coat: '#29506b', cast: 'pescatore', ex: 'happy', arm: 0.4 }] }] : [0.7, 'haze', { y: 640, h: 60, a: 0.4 }]].concat(p.bike ? [hero(0.44, 652, 24, {})] : []), fx: { dust: 26 }, lift: 0 }, mixin({ paint: 'cafe_ext' }, ex)); };
+    var STORM = function (k, hz, night) { return RB.renderWeather && RB.renderWeather.storm ? [0.05, 'storm', { k: k, horizon: hz, night: night || 0 }] : [0.08, 'sandwall', { x: -0.1, w: 0.7, h: 640, y: 600, seed: 5, n: 9 }]; };
+    var TEAL = { base: 'lake', haze: '#1c5a74', light: '#a8f4ff', stone: '#3a5a68', accent: '#ffd27a', sky: ['#02060c', '#062030', '#0c4458', '#2a94a0'] };
+
+    // somebody speaks out of the radio: the round loudspeaker, a glove at the knob. The voice runs over the thing, not over a face
+    var speaker = function (from, d, ex) { return V(from, d, 'ecu', null, { pal: 'home', light: { x: 0.2, y: 240, r: 0 }, layers: [[0.3, 'room', { shelf: 1, lamp: 1, table: 1 }], [1, 'emblem', { k: 'speaker', x: 0.4, y: 360, r: 108 }]], fx: { dust: 14 }, cam: [0, 0, 1, 0, 0, 1] }, mixin({ frame: 'insert', sfx: 'radio', paint: 'workshop' }, ex)); };
+    // the rider reacts: never into the lens, always towards the thing
+    var feel = function (d, pal, ex, o, ex2) { return V(null, d, 'cu', null, { pal: pal, light: { x: 0.78, y: 250, r: 0 }, layers: (o && o.bg || [[0.4, 'haze', { y: 430, h: 260, a: 0.7 }]]).concat([[1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: ex, 'do': o && o['do'], tilt: o && o.tilt, cry: o && o.cry }]]), fx: { dust: 24, wind: 60 }, cam: [0, 0, 1, 0, 0, 1.03] }, mixin({ focus: 'shallow', fd: 1 }, ex2)); };
+    // wide pictures for talk that runs over the ride: in front of the sun, low and fast beside the wheel, a convoy far away
+    var sunride = function (from, d, pal, o, ex) { return V(from, d, 'ews', 'pan', { pal: pal, light: { x: o.sx || 0.62, y: 440, r: o.r || 150 }, layers: [[0.3, 'dunes', { y: 590, h: 26, n: 3 }], [0.45, 'haze', { y: 590, h: 90, a: 0.5 }], [0.7, 'dunes', { y: 632, h: 26, ripple: 1 }], hero(o.x || 0.46, 610, o.s || 5, { v: 14, dust: 1 })], fx: { sand: 34, wind: 140 } }, mixin({ angle: 'low', set: 'desert' }, ex)); };
+    var race = function (from, d, pal, o, ex) { return V(from, d, 'ws', 'track', { pal: pal, light: { x: 0.8, y: 430, r: 50 }, layers: [[0.15, 'dunes', { y: 570, h: 70, n: 3 }], [0.4, 'haze', { y: 590, h: 80, a: 0.5 }], [0.7, 'dunes', { y: 604, h: 12, ripple: 1 }], hero(0.26, 598, o.s || 20, { v: 60, dust: 1 })], fx: { sand: 60, dust: 40, wind: 420 } }, mixin({ angle: 'ground' }, ex)); };
+    var convoy = function (from, d, pal, o, ex) { return V(from, d, 'ews', 'pan', { pal: pal, light: { x: 0.7, y: 440, r: 70 }, layers: [[0.3, 'dunes', { y: 580, h: 40, n: 3 }], [0.4, 'convoy', { y: 584, s: 12 }], [0.5, 'haze', { y: 590, h: 80, a: 0.55 }], [0.75, 'dunes', { y: 612, h: 20, ripple: 1 }], hero(0.18, 604, 9, {})], fx: { sand: 30, wind: 120 } }, mixin({ size: 'ws', set: 'desert' }, ex)); };
+    // ---- world 4
+    var CLK = { h: 23.983, tick: 1, v: 1, dir: -1 };       // one minute to midnight; the false clock trembles backwards
+    var hush = [1, 'fade', { col: '#fffaf0', a0: 0, a1: 1 }];
+    stage('frattura', [
+      mixin({ from: 0, d: 4.4, size: 'ews', move: 'crane', score: 'mystery', cine: { pal: 'night', light: { x: 0.26, y: 210, r: 26 }, stars: 0.9, layers: [[0.2, 'arca', { x: 0.7, y: 400, s: 1.05, vy: 5, tilt: 0.14, ink: 0.75 }], [0.35, 'sea', { y: 520, glit: 1 }], [0.7, 'floor', { y: 632 }], hero(0.18, 634, 2.6, {})], fx: { dust: 14 } } }, { set: 'mare' }),
+      mixin({ from: 1, d: 5.0, size: 'ws', angle: 'low', move: 'tiltup', score: 'mystery', cine: { pal: 'night', light: { x: 0.2, y: 180, r: 24 }, stars: 0.9, layers: [[0.2, 'town', { y: 610, s: 0.8, lights: 1, hill: 60 }], [0.75, 'church', { x: 0.6, y: 640, s: 3.1, h1: 23.983, h2: 23.983, ck: 1.35 }], [0.95, 'fg', { k: 'palm', side: -1 }]], fx: { dust: 16 } } }, { d: 4.4, set: 'chiesa' }),
+      mixin({ from: 2, d: 2.2, size: 'ecu', score: 'silence', at: [{ t: 0.05, hit: 'tick' }, { t: 1.05, hit: 'tick' }], cine: { pal: 'night', light: { x: 0.2, y: 180, r: 0 }, layers: [[1, 'clock', { x: 0.58, y: 360, r: 300, h: 23.967, tick: 1, v: 1, stop: 1.1 }]], cam: [0, 0, 1, 0, 0, 1.03] } }, { d: 2.6, score: null, sfx: 'radio', set: 'chiesa' }),
+      mixin({ from: 3, d: 3.0, size: 'cu', score: 'time', hit: 'metal', shake: 0.3, cine: { pal: 'clock', light: { x: 0.7, y: 330, r: 0 }, layers: [[0.8, 'glow', { x: 0.42, y: 360, r: 560, col: VIO, a: 0.5, pulse: 6 }], [1, 'clock', mixin({ x: 0.42, y: 360, r: 270 }, CLK)]], fx: { embers: 14, emberCol: '#c890ff' }, cam: [0, 0, 1, 0, 0, 1.03] } }, { d: 3.4, set: 'chiesa' }),
+      V(4, 4.6, 'ews', null, { pal: 'night', light: { x: 0.24, y: 200, r: 26 }, stars: 0.9, layers: [[0.3, 'ferry', { x: 0.66, y: 536, s: 0.3, v: 0 }], [0.33, 'sea', { y: 532, glit: 1 }], [0.5, 'haze', { y: 540, h: 110, a: 0.4 }], [0.7, 'dunes', { y: 606, h: 20 }], hero(0.18, 600, 2.8, {})], fx: { dust: 10 }, cam: [-8, 0, 1, 8, 0, 1.02] }, { sfx: 'radio', score: 'silence', set: 'mare' }),
+      mixin({ from: 5, d: 3.8, size: 'ews', move: 'tiltup', score: 'dread', at: [{ t: 1.4, hit: 'smash' }, { t: 2.1, hit: 'braam', flash: 0.7, shake: 1, sfx: 'explode', impact: 1 }, { t: 2.9, score: 'time' }], cine: { pal: 'clock', light: { x: 0.6, y: 230, r: 0 }, stars: 0.6, layers: [[0.15, 'glow', { x: 0.6, y: 220, r: 620, col: '#ffb060', a: 0.6, from: 2.1, fadeIn: 0.2 }], [0.2, 'gears', { list: [[0.6, 180, 300, 30, 1], [0.92, 330, 170, 20, -1], [0.3, 90, 190, 22, -1]], v: 0.3, start: 2.1, from: 2.1, fadeIn: 0.25 }], [0.4, 'town', { y: 600, s: 0.7, hill: 80, churches: [[0.62, 1.1]] }], [0.6, 'haze', { y: 590, h: 90 }], [0.7, 'floor', { y: 616 }], hero(0.3, 610, 3, { v: 6 })], fx: { dust: 24 } } }, { set: 'orologio' }),
+      mixin({ from: 6, d: 3.2, size: 'fs', angle: 'dutch', why: 'time tips over', hit: 'windgust', cine: { pal: 'clock', light: { x: 0.56, y: 340, r: 0 }, layers: [[0.1, 'glow', { x: 0.56, y: 340, r: 640, a: 0.55 }], [0.2, 'gears', { list: [[0.2, 220, 240, 26, 1], [0.84, 480, 280, 30, -1], [0.62, 60, 150, 18, 1]], v: 1.3 }], hero(0.52, 330, 22, { rot: -0.7, vy: 34, shadow: false, spin: 3 }), [1, 'gears', { list: [[-0.02, 640, 260, 22, -1]], v: 1.8, col: '#140c12' }]], fx: { debris: 26, up: 1, dust: 30 } } }, { set: 'orologio' }),
+      mixin({ from: 7, d: 4.8, size: 'ews', angle: 'aerial', move: 'crane', score: 'wonder', hit: 'title', rise: 2, cine: { pal: 'siege', light: { x: 0.5, y: 420, r: 60 }, layers: [[0.08, 'bastion', { x: 0.3, w: 0.9, top: 330, y: 610 }], [0.25, 'dunes', { y: 580, h: 60 }], [0.35, 'haze', { y: 580, h: 90 }], [0.7, 'dunes', { y: 630, h: 60, ripple: 1 }], hero(0.135, 616, 17, { v: 8, dust: 1 })], fx: { dust: 40, wind: 60 } } }, { set: 'assedio' })
+    ]);
+    stage('ch10', [
+      mixin({ from: 0, d: 5.6, size: 'ews', angle: 'aerial', move: 'crane', score: 'wonder', hit: 'title', cine: { pal: 'siege', light: { x: 0.24, y: 380, r: 56 }, layers: [[0.1, 'fleet', { y: 540, s: 0.5, n: 8 }], [0.14, 'bastion', { x: 0.46, w: 0.8, top: 150, y: 620, gard: 1, gate: 1 }], [0.4, 'army', { x: 0.02, y: 596, s: 5, n: 34, rows: 2 }], [0.5, 'haze', { y: 600, h: 80 }], [0.7, 'dunes', { y: 636, h: 46, ripple: 1 }], hero(0.16, 616, 17, { v: 12, dust: 1 })], fx: { dust: 40, wind: 50 } } }, { set: 'assedio' }),
+      mixin({ from: 1, d: 3.8, size: 'fs', angle: 'low', move: 'crab', score: 'march', cine: { pal: 'siege', light: { x: 0.2, y: 330, r: 0 }, layers: [[0.15, 'bastion', { x: 0.5, w: 0.7, top: 190, y: 640 }], [0.45, 'army', { x: 0.05, y: 610, s: 26, n: 9, v: 26 }], [0.6, 'haze', { y: 620, h: 90, a: 0.5 }], [0.95, 'automaton', { x: 0.7, y: 730, s: 92, dir: 1 }]], fx: { dust: 34 } } }, { size: 'ws', set: 'assedio' }),
+      mixin({ from: 2, d: 1.6, size: 'ecu', frame: 'insert', hit: 'metal', cine: { pal: 'siege', light: { x: 0.2, y: 260, r: 0 }, layers: [[0.3, 'army', { x: 0.05, y: 700, s: 40, n: 6 }], [1, 'key', { x: 0.56, y: 330, s: 250, v: 1.4 }]], fx: { dust: 20 }, cam: [0, 0, 1, 0, 0, 1.03] } }, { d: 2.4, set: 'assedio' }),
+      mixin({ from: 3, d: 4.0, size: 'ews', angle: 'high', cine: { pal: 'siege', light: { x: 0.7, y: 420, r: 46 }, layers: [[0.3, 'sea', { y: 480, glit: 1 }], [0.35, 'fleet', { y: 520, s: 1.05, n: 7, v: -8 }], [0.8, 'bastion', { x: -0.1, w: 0.36, top: 360, y: 700, gard: 1 }], hero(0.13, 360, 3, {})], fx: { dust: 18 }, cam: [14, 0, 1, -14, 0, 1.02] } }, { sfx: 'radio', set: 'mare' }),
+      mixin({ from: 4, d: 1.8, size: 'cu', focus: 'shallow', fd: 1, cine: { pal: 'siege', light: { x: 0.8, y: 240, r: 0 }, layers: [[0.3, 'army', { x: 0.3, y: 640, s: 20, n: 10 }], [1, 'bust', { who: 'hero', x: 0.34, y: 400, s: 0.95, ex: ['smile', 0.7, 'worry'], turn: 0.95 }]], fx: { dust: 24 }, cam: [0, 0, 1, 0, 0, 1.03] } }, { d: 3, set: 'assedio' }),
+      mixin({ from: 5, d: 4.0, size: 'ews', angle: 'low', move: 'tiltup', score: 'dread', at: [{ t: 2.6, hit: 'warhorn' }], cine: { pal: { base: 'siege', light: '#ff9a50' }, light: { x: 0.62, y: 430, r: 70 }, layers: [boss(0.4, 'boss_basilisco', 0.66, 660, 44, { ink: 0.8, vy: -14 }), [0.5, 'haze', { y: 580, h: 110, a: 0.7 }], [0.7, 'dunes', { y: 600, h: 70 }], hero(0.18, 606, 2.8, {})], fx: { embers: 20, dust: 24 } } }, { set: 'assedio' }),
+      race(null, 1.4, 'siege', { s: 24 }, { hit: 'smash', set: 'assedio' }),
+      speaker(6, 3.8, { score: 'comic' })
+    ]);
+    stage('ch11', [
+      { d: 1.0, size: 'ws', hit: 'windgust', cine: { pal: 'future', light: { x: 0.5, y: 300, r: 0 }, layers: [[0.8, 'whitedoor', { x: 0.5, y: 360, h: 432 }]], cam: [0, 0, 1, 0, 0, 1] } },
+      mixin({ from: 0, d: 5.6, size: 'ews', move: 'crane', score: 'wonder', hit: 'title', cine: { pal: 'future', light: { x: 0.3, y: 420, r: 60 }, layers: [[0.1, 'towers', { y: 640, n: 12, s: 0.8, seed: 9 }], [0.3, 'towers', { y: 660, n: 8, s: 1.3, seed: 4 }], [0.4, 'traffic', { y: 250 }], [0.5, 'haze', { y: 580, h: 100 }], [0.7, 'floor', { y: 616, sheen: 1 }], hero(0.22, 612, 2.8, { v: 14 }), [1, 'fade', { col: '#fffaf0', a0: 1, a1: 0, d: 0.9 }]], fx: { dust: 20 } } }, { set: 'futuro' }),
+      V(1, 3.0, 'ws', 'track', { pal: 'future', light: { x: 0.8, y: 380, r: 0 }, layers: [[0.2, 'towers', { y: 640, n: 10, s: 1.2, seed: 2 }], [0.4, 'traffic', { y: 340 }], [0.7, 'floor', { y: 606, sheen: 1 }], hero(0.26, 600, 20, { v: 50 })], fx: { dust: 24, wind: 260 } }, { angle: 'ground', sfx: 'radio', set: 'futuro' }),
+      V(2, 4.4, 'ews', 'pan', { pal: 'future', light: { x: 0.5, y: 300, r: 0 }, layers: [[0.1, 'towers', { y: 700, n: 14, s: 1.1, seed: 9 }], [0.25, 'traffic', { y: 300 }], [0.35, 'towers', { y: 760, n: 7, s: 1.6, seed: 5 }], [0.4, 'traffic', { y: 460 }], [0.6, 'haze', { y: 640, h: 170, a: 0.7 }], [0.8, 'waiter', { x: 0.8, y: 690, s: 0.32 }], hero(0.24, 676, 3, { v: 6 })], fx: { dust: 14 } }, { angle: 'high', set: 'futuro' }),
+      mixin({ from: 3, d: 4.0, size: 'ms', score: 'comic', cine: { pal: 'future', light: { x: 0.2, y: 260, r: 0 }, layers: [[0.35, 'kitchen3000', { blur: 1 }], [0.95, 'waiter', { x: 0.64, y: 700, s: 1.06 }]], fx: { flour: 14 }, cam: [0, 0, 1, 0, 0, 1] } }, { set: 'futuro' }),
+      mixin({ from: 4, d: 4.4, size: 'ews', angle: 'low', move: 'tiltup', score: 'dread', at: [{ t: 1.8, hit: 'subdrop' }], cine: { pal: 'future', light: { x: 0.6, y: 380, r: 0 }, layers: [[0.1, 'towers', { y: 640, n: 12, s: 0.9 }], boss(0.3, 'boss_nonna3000', 0.62, 690, 32, { ink: 0.7 }), [0.4, 'traffic', { y: 330 }], [0.5, 'towers', { y: 700, n: 6, s: 0.8, seed: 12 }], [0.6, 'haze', { y: 590, h: 110, a: 0.7 }], [0.7, 'floor', { y: 620, sheen: 1 }], hero(0.18, 616, 2.8, {})] } }, { set: 'futuro' }),
+      nonna(5, 3.4, { ex: 'angry', s: 1 }, { score: 'comic', move: null })
+    ]);
+    stage('ch12', [
+      { d: 1.4, size: 'cu', angle: 'low', score: 'silence', at: [{ t: 0.1, hit: 'tick' }, { t: 0.8, hit: 'tick' }], cine: { pal: 'clock', light: { x: 0.3, y: 250, r: 0 }, layers: [[0.3, 'gears', { list: [[0.1, 160, 230, 26, 1]], v: 0.2, beat: 1 }], [0.9, 'clock', mixin({ x: 0.64, y: 360, r: 266 }, CLK)]], cam: [0, 0, 1, 0, 0, 1] } },
+      mixin({ from: 0, d: 5.6, size: 'ews', angle: 'low', move: 'crane', score: 'time', hit: 'title', cine: { pal: 'clock', light: { x: 0.68, y: 250, r: 0 }, layers: [[0.06, 'clock', mixin({ x: 0.68, y: 260, r: 330, glass: 1 }, CLK)], [0.3, 'gears', { list: [[0.06, 160, 230, 26, 1], [0.34, 620, 210, 24, -1], [0.98, 620, 260, 28, 1]], v: 0.2, beat: 1 }], [0.7, 'floor', { y: 626, slabs: 1, sheen: 1 }], hero(0.4, 622, 2.8, { v: 7 }), [1, 'fg', { k: 'chain', side: -1 }]], fx: { dust: 40, shafts: { n: 6, a: 0.2, spread: 1.1 } } } }, { set: 'orologio' }),
+      V(1, 4.6, 'ews', 'pull', { pal: 'dusk', light: { x: 0.6, y: 440, r: 60 }, layers: [[0.3, 'ferry', { x: 0.7, y: 520, s: 0.2, v: 9 }], [0.35, 'sea', { y: 516, glit: 1 }], [0.7, 'floor', { y: 606, slabs: 1 }], [0.8, 'people', { y: 606, s: 34, ink: 0.7, list: [{ x: 0.3, coat: '#4a3a34', tall: 1.2 }] }]], fx: { dust: 20 } }, { angle: 'high', score: 'grief', set: 'harbour' }),
+      mixin({ from: 2, d: 4.0, size: 'ews', angle: 'low', move: 'tiltup', score: 'dread', hit: 'braam', shake: 0.5, cine: { pal: 'clock', light: { x: 0.62, y: 260, r: 0 }, layers: [boss(0.4, 'boss_orologiaio', 0.62, 800, 42, { ink: 0.55 }), [0.55, 'haze', { y: 610, h: 110, a: 0.6 }], [0.7, 'floor', { y: 634, sheen: 1 }], hero(0.2, 630, 2.8, {})], fx: { embers: 24, emberCol: '#c890ff', dust: 26 } } }, { size: 'ws', sfx: 'radio', set: 'orologio' }),
+      mixin({ from: 3, d: 4.4, size: 'ws', move: 'crab', cine: { pal: 'clock', light: { x: 0.3, y: 240, r: 0 }, layers: [[0.2, 'gears', { list: [[0.84, 220, 260, 28, 1]], v: 0.1 }], [0.45, 'army', { x: 0.1, y: 600, s: 24, n: 7, v: 0, still: 1 }], [0.6, 'haze', { y: 610, h: 80 }], [0.8, 'waiter', { x: 0.8, y: 690, s: 0.7 }], hero(0.24, 640, 11, { v: 5 })], fx: { dust: 40, shafts: { n: 4, a: 0.2, spread: 0.8 } } } }, { score: 'march', set: 'orologio' }),
+      nonna(4, 4.2, { ex: 'worry', 'do': 'cup', cuff: '#6a4a86', s: 1 }, { score: 'home', move: null })
+    ]);
+
+    // the fight for the lost hour: the rider brings the proof, he does not want to see it
+    var OC = { pal: 'clock', light: { x: 0.24, y: 330, r: 0 } }, OG = [0.1, 'gears', { list: [[0.12, 200, 190, 24, 1], [0.92, 560, 240, 28, -1], [0.3, 560, 130, 18, -1]], v: 0.18 }], OF = [0.7, 'floor', { y: 616, slabs: 1, sheen: 1 }], ofx = { embers: 26, emberCol: '#c890ff', dust: 24, shafts: { n: 5, a: 0.16, spread: 0.9 } };
+    stage('boss_orologiaio_intro', [
+      { from: 0, d: 4.0, size: 'ecu', frame: 'insert', move: 'pull', score: 'silence', at: [{ t: 1.2, score: 'time' }], sfx: null, cine: mixin({ layers: [[1, 'insert', { k: 'ganeye', x: 0.5, y: 360 }]], fx: { dust: 14 } }, OC) },
+      { from: 1, d: 4.0, size: 'ews', angle: 'low', move: 'crane', sfx: null, cine: mixin({ layers: [OG, boss(0.34, 'boss_orologiaio', 0.64, 820, 40, { ink: 0.62, speed: 0.5 }), [0.42, 'haze', { y: 590, h: 110, a: 0.6 }], OF, hero(0.2, 610, 2.8, { v: 7 })], fx: ofx }, OC) },
+      { from: 2, d: 3.6, size: 'cu', hit: 'tick', sfx: null, cine: mixin({ layers: [OG, [0.9, 'clock', { x: 0.4, y: 350, r: 250, h: 13, tick: 5, v: 1, dir: -9 }]], fx: ofx, cam: [0, 0, 1, 0, 0, 1.03] }, OC) },
+      { d: 3.4, who: 'rider', size: 'ecu', frame: 'insert', score: 'silence', line: L3('Leggi che cosa c\'è scritto qui! Tua madre è tornata e ti ha aspettato.', 'Lies mal, was hier steht! Deine Mutter ist zurückgekommen und hat auf dich gewartet.', '¡Lee lo que pone aquí! Tu madre volvió y te estuvo esperando.'), cine: mixin({ layers: [[0.3, 'glow', { x: 0.5, y: 300, r: 620, a: 0.5 }], [1, 'insert', { k: 'page' }]], fx: { dust: 24 }, cam: [0, 14, 1, 0, 0, 1.02] }, OC) },
+      { d: 1.8, size: 'cu', focus: 'shallow', fd: 1, cine: mixin({ layers: [OG, [1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: ['firm', 0.7, 'tender'] }]], cam: [0, 0, 1, 0, 0, 1.03] }, { pal: 'clock', light: { x: 0.74, y: 260, r: 0 } }) },
+      { d: 3.6, who: 'boss', size: 'fs', frame: 'ots', angle: 'low', score: 'dread', shake: 0.3, line: L3('È una bugia! Nessuno mi ha mai aspettato.', 'Das ist gelogen! Auf mich hat nie jemand gewartet.', '¡Es mentira! A mí nunca me ha esperado nadie.'), cine: mixin({ layers: [OG, boss(0.5, 'boss_orologiaio', 0.66, 790, 34, { ink: 0.35 }), OF, [1, 'shoulder', { x: 0.17 }]], fx: ofx, cam: [0, 0, 1, 0, 0, 1.03] }, OC), at: [{ t: 2.8, hit: 'smash', rise: 8 }] },
+      { from: 3, d: 4.4, size: 'fs', angle: 'low', move: 'tiltup', at0: 0.5, amt: 0.7, score: 'dread', hit: 'braam', flash: 0.5, shake: 0.7, impact: 1, cine: mixin({ layers: [OG, boss(0.95, 'boss_orologiaio', 0.6, 830, 43, { s1: 45, ink: 0.06, haze: 0 }), [0.97, 'haze', { y: 640, h: 90, a: 0.4 }]], fx: ofx }, OC) },
+      { d: 1.3, size: 'cu', frame: 'insert', angle: 'low', hit: 'tick', cine: mixin({ layers: [OG, [1, 'emblem', { k: 'dial', x: 0.62, y: 324, r: 104 }]], fx: ofx, cam: [0, 0, 1, 0, 0, 1] }, OC) }
+    ]);
+    stage('boss_orologiaio_defeat', [
+      { from: 0, d: 3.2, size: 'cu', frame: 'insert', score: 'silence', hit: 'braam', flash: 0.7, shake: 0.9, impact: 1, cine: mixin({ layers: [OG, [1, 'emblem', { k: 'dial', x: 0.62, y: 324, r: 104, hurt: 1 }]], fx: { dust: 40, debris: 12 }, cam: [0, 0, 1, 0, 0, 1.03] }, OC) },
+      { d: 2.6, size: 'ws', angle: 'high', score: 'grief', cine: mixin({ layers: [[0.1, 'gears', { list: [[0.12, 200, 190, 24, 1], [0.92, 560, 240, 28, -1]], v: 0.001 }], boss(0.7, 'boss_orologiaio', 0.62, 800, 32, { down: true, ink: 0.3 }), OF, hero(0.2, 616, 10, {})], fx: { dust: 60, wind: 6 }, cam: [0, 0, 1, 0, 0, 1.03] }, OC) },
+      { from: 1, d: 4.0, size: 'ecu', cine: mixin({ layers: [[0.3, 'glow', { x: 0.5, y: 300, r: 620, a: 0.45 }], [1, 'insert', { k: 'page' }], [1, 'glow', { x: 0.46, y: 360, r: 300, col: '#ffe6b0', a: 0.5, pulse: 1 }]], fx: { dust: 40, wind: 4 }, cam: [0, 0, 1, 0, 0, 1.03] }, OC) },
+      { d: 2.2, size: 'cu', focus: 'shallow', fd: 1, cine: { pal: 'gold', light: { x: 0.74, y: 260, r: 0 }, layers: [[0.3, 'gears', { list: [[0.86, 200, 220, 26, 1]], v: 0.001 }], [1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: ['swallow', 0.9, 'tender'], cry: 0.45, cryAt: 0.9 }]], fx: { dust: 30, wind: 4 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+      { from: 2, d: 4.2, size: 'ws', score: 'wonder', hit: 'title', cine: { pal: 'gold', light: { x: 0.6, y: 300, r: 60 }, layers: [[0.1, 'gears', { list: [[0.16, 220, 210, 26, 1], [0.9, 520, 240, 28, -1]], v: 0.12 }], [0.4, 'glow', { x: 0.6, y: 320, r: 560, col: '#fff0d0', a: 0.8 }], OF, hero(0.3, 614, 9, { v: 8 })], fx: { dust: 60, wind: 6, shafts: { n: 6, a: 0.24, spread: 1 } }, cam: [0, 0, 1, 0, 0, 1.03] } },
+      { d: 2.6, size: 'ews', move: 'pull', score: 'silence', cine: { pal: 'gold', light: { x: 0.5, y: 360, r: 90 }, layers: [[0.2, 'glow', { x: 0.5, y: 360, r: 900, col: '#fff8e8', a: 1 }], OF, hero(0.5, 610, 3, {}), [1, 'fade', { col: '#fffaf0', a0: 0, a1: 1, at: 0.3, d: 1.5 }]], fx: { dust: 60, wind: 4 } } }
+    ]);
+
+    // the king falls, the way home is free: one place in the boat. The point of no return
+    stage('boss_rottame_defeat', [
+      { d: 1.4, size: 'cu', frame: 'insert', angle: 'high', score: 'silence', hit: 'metal', cine: { pal: 'red', light: { x: 0.22, y: 420, r: 0 }, layers: [[0.2, 'scrap', { y: 560, h: 160, seed: 4 }], [1, 'emblem', { k: 'pan', x: 0.62, y: 324, r: 108, hurt: 1 }]], fx: { dust: 30 }, cam: [0, 0, 1, 0, 0, 1] } },
+      { from: 0, d: 3.2, size: 'fs', angle: 'low', hit: 'braam', flash: 0.7, shake: 0.9, impact: 1, cine: { pal: 'red', light: { x: 0.22, y: 420, r: 34 }, layers: [[0.1, 'scrap', { y: 540, h: 330, seed: 4 }], boss(0.8, 'boss_rottame', 0.62, 650, 43, { down: true, ink: 0.25 }), [0.84, 'smoke', { x: 0.67, y: 560, n: 12, h: 420, w: 70 }], [0.9, 'scrap', { y: 670, h: 60, n: 6 }]], fx: { debris: 26, dust: 20 }, cam: [0, 0, 1.06, 0, 0, 1] } },
+      { from: 1, d: 3.4, size: 'cowboy', frame: 'hip', score: 'comic', cine: { pal: 'red', light: { x: 0.22, y: 420, r: 34 }, layers: [[0.1, 'scrap', { y: 540, h: 300, seed: 4 }], boss(0.6, 'boss_rottame', 0.66, 640, 38, { down: true, ink: 0.3 }), [0.7, 'scrap', { y: 660, h: 60, n: 6 }], [1, 'hip', { x: 0.17 }]], fx: { dust: 24 }, cam: [0, 0, 1, 6, 0, 1.02] } },
+      guze(2, 3.6, { ex: ['happy', 1.8, 'firm'], 'do': 'screw' }, { score: 'home', hit: 'title' }),
+      { d: 3.8, size: 'ews', angle: 'high', move: 'pan', score: 'grief', line: L3('Al porto sta per partire una barca per la Sicilia, e con l\'ultimo posto libero potresti tornare a casa.', 'Im Hafen legt gleich ein Boot nach Sizilien ab, und auf dem letzten freien Platz könntest du nach Hause fahren.', 'En el puerto está a punto de salir una barca hacia Sicilia, y en el último sitio libre podrías volver a casa.'), cine: { pal: 'dusk', light: { x: 0.74, y: 440, r: 46 }, layers: [[0.3, 'sea', { y: 500, glit: 1 }], [0.55, 'luzzi', { list: [[0.66, 560, 1.3]], v: 0 }], [0.75, 'floor', { y: 624, slabs: 1 }], hero(0.26, 620, 8, {})], fx: { dust: 14 } } },
+      { d: 3.6, who: 'bambina', size: 'mcu', frame: 'two', line: L3('Posso venire anch\'io? Il mio papà mi aspetta in Sicilia!', 'Darf ich mitfahren? Mein Papa wartet in Sizilien auf mich!', '¿Puedo ir yo? ¡Mi papá me espera en Sicilia!'), cine: { pal: 'dusk', light: { x: 0.8, y: 420, r: 40 }, layers: [[0.3, 'sea', { y: 440, glit: 1 }], [0.4, 'luzzi', { list: [[0.84, 470, 0.7]], v: 0 }], [0.9, 'people', { y: 690, s: 290, list: [{ x: 0.3, coat: '#8a6a48', scarf: '#c0392b', helm: 1, cast: 'hero', ex: ['worry', 1.8, 'tender'] }, { x: 0.5, coat: '#d8a04a', skirt: 1, tall: 1.72, wide: 0.92, k: 0.62, flip: 1, cast: 'bambina', ex: ['worry', 2, 'sad'], hair: '#5a3018', arm: 0.32 }] }]], cam: [0, 0, 1, 0, 0, 1.03] } },
+      { d: 3.6, who: 'rider', size: 'cu', focus: 'shallow', fd: 1, move: 'push', score: 'silence', line: L3('Vai tu, il tuo papà ti starà già aspettando! Io prendo la prossima barca.', 'Fahr du mit, dein Papa wartet bestimmt schon! Ich nehme das nächste Boot.', '¡Ve tú, seguro que tu papá ya te está esperando! Yo tomo la próxima barca.'), cine: { pal: 'dusk', light: { x: 0.8, y: 260, r: 0 }, layers: [[0.3, 'sea', { y: 440, glit: 1 }], [1, 'bust', { who: 'hero', x: 0.36, y: 400, s: 1, ex: ['sad', 0.9, 'swallow', 1.7, 'tender'], tilt: 0.08, look: 1 }]], fx: { dust: 12 } } },
+      { d: 3.8, size: 'ws', frame: 'ots', score: 'home', line: L3('La barca parte, e la bambina ti saluta a lungo con la mano.', 'Das Boot fährt los, und das Mädchen winkt dir noch lange zu.', 'La barca se va, y la niña te dice adiós con la mano un buen rato.'), cine: { pal: 'dusk', light: { x: 0.7, y: 470, r: 20 }, layers: [[0.3, 'sea', { y: 470, glit: 1 }], [0.4, 'luzzi', { list: [[0.62, 500, 0.45]], v: 34 }], [0.42, 'lantern', { x: 0.66, y: 470, r: 7, sea: 500 }], [1, 'shoulder', { x: 0.2 }]], cam: [0, 0, 1.03, 0, 0, 1] } },
+      { d: 2.4, size: 'ews', angle: 'top', move: 'crane', score: 'silence', hit: 'subdrop', cine: { pal: 'dusk', light: { x: 0.2, y: 100, r: 0 }, layers: [[0.5, 'tracks', { y: 446 }], [0.9, 'glow', { x: 0.42, y: 446, r: 90, col: '#ff3a20', a: 0.9 }], [0.9, 'glow', { x: 0.42, y: 446, r: 22, col: '#ffb0a0', a: 1 }]], fx: { dust: 40, wind: 20 } } }
+    ]);
+
+    // the finale. sc.pick chooses the version of the table by what the player decided
+    var HOME = { x: 0.24, y: 240, r: 0 }, GAN = { coat: '#7a6a5a', hair: '#8a8078', beard: '#b8b0a4', cast: 'gan', ex: 'tender', tall: 1.7, wide: 0.86 }, MUM = { cast: 'madre', ex: 'tender', coat: '#7a4a5a', skirt: 1, hair: '#2a1c18', bun: 1, tall: 1.62 }, CAR = { coat: '#6a4a86', hair: '#d8d2cc', hat: '#d8b060', skirt: 1, tall: 1.6, glasses: 1, cast: 'nonna', ex: 'happy' }, RID = { coat: '#8a6a48', scarf: '#c0392b', hair: '#4a3022', helm: 1, cast: 'hero', ex: 'tender' }, MIL = { cast: 'mila', ex: 'happy', coat: '#f2c230', hair: '#4a2a1a', tall: 1.68 };
+    var VERS = {
+      table: [
+        { d: 4.0, who: 'nonna', size: 'mws', line: L3('Vieni anche tu, Ġan! Ti ho tenuto in caldo un piatto.', 'Komm du auch, Ġan! Ich habe dir einen Teller warm gehalten.', '¡Ven tú también, Ġan! Te he guardado un plato caliente.'), cine: { pal: 'home', light: HOME, layers: [[0.3, 'room', { window: 0.78, shelf: 0.3, lamp: 0.5 }], [0.8, 'people', { y: 690, s: 215, list: [mixin({ x: 0.36, arm: 0.5 }, CAR), mixin({ x: 0.66, sit: 1, flip: 1 }, GAN)] }], [0.95, 'table', { y: 610 }]], fx: { dust: 20 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+        { d: 4.0, who: 'gan', size: 'mcu', move: 'push', line: L3('Grazie! È bello quando qualcuno ti aspetta.', 'Danke! Es ist schön, wenn jemand auf einen wartet.', '¡Gracias! Es bonito que alguien te espere.'), cine: { pal: 'home', light: HOME, layers: [[0.3, 'room', { window: 1, shelf: 1, lamp: 1 }], [0.9, 'people', { y: 850, s: 366, list: [mixin(mixin({}, GAN), { x: 0.6, flip: 1, ex: 'happy' })] }]], fx: { dust: 20 } } }],
+      ship: [
+        { d: 4.0, who: 'nonna', size: 'ews', line: L3('Ġan, guarda chi ti aspetta vicino alla nave. È tua madre!', 'Ġan, schau mal, wer da am Schiff auf dich wartet. Das ist deine Mutter!', 'Ġan, mira quién te espera junto al barco. ¡Es tu madre!'), cine: { pal: 'dusk', light: { x: 0.62, y: 430, r: 44 }, layers: [[0.3, 'ferry', { x: 0.74, y: 540, s: 0.55 }], [0.4, 'sea', { y: 536, glit: 1 }], [0.75, 'floor', { y: 624, slabs: 1 }], [0.8, 'people', { y: 640, s: 62, list: [mixin({ x: 0.3 }, CAR), mixin({ x: 0.42 }, GAN), mixin({ x: 0.54, flip: 1, arm: 0.6 }, MUM)] }]], fx: { dust: 20 }, cam: [-8, 0, 1, 8, 0, 1.02] } },
+        { d: 4.0, who: 'rider', size: 'ws', move: 'pull', line: L3('Buon viaggio a tutti e due, e riguardatevi!', 'Gute Reise, ihr beiden, und passt gut auf euch auf!', '¡Buen viaje a los dos, y cuidaos mucho!'), cine: { pal: 'dusk', light: { x: 0.62, y: 440, r: 50 }, layers: [[0.3, 'ferry', { x: 0.6, y: 530, s: 0.4, v: 16 }], [0.35, 'sea', { y: 526, glit: 1 }], [0.9, 'people', { y: 700, s: 200, ink: 0.6, list: [mixin({ x: 0.2, arm: 0.6 }, CAR), mixin({ x: 0.33 }, RID)] }]], fx: { dust: 20 } } }],
+      keeper: [
+        { d: 4.0, who: 'nonna', size: 'ws', line: L3('Ġan, ti lascio la cena davanti alla porta. Puoi venire da noi quando vuoi!', 'Ġan, ich stelle dir das Essen vor die Tür. Du kannst jederzeit zu uns kommen!', 'Ġan, te dejo la cena delante de la puerta. ¡Puedes venir con nosotros cuando quieras!'), cine: { pal: 'clock', light: { x: 0.62, y: 380, r: 0 }, layers: [[0.5, 'towerdoor', { x: 0.62, y: 640, open: 0.35, at: 1.6 }], [0.8, 'floor', { y: 640, slabs: 1 }], [0.9, 'people', { y: 690, s: 190, list: [mixin({ x: 0.34, arm: 0.3 }, CAR)] }]], fx: { dust: 24 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+        { d: 4.0, who: 'rider', size: 'cu', focus: 'shallow', fd: 1, line: L3('Per ora vuole stare ancora un po\' da solo. Però guarda, ha lasciato la porta aperta.', 'Er möchte noch ein bisschen allein sein. Aber schau, er hat die Tür offen gelassen.', 'De momento quiere estar solo un rato más. Pero mira, ha dejado la puerta abierta.'), cine: { pal: 'home', light: { x: 0.8, y: 300, r: 0 }, layers: [[0.4, 'towerdoor', { x: 0.86, y: 700, open: 0.35, at: -9 }], [1, 'bust', { who: 'hero', x: 0.36, y: 400, s: 1, ex: 'smile', 'do': 'cup' }]], cam: [0, 0, 1, 0, 0, 1.03] } }],
+      hidden: [
+        { d: 4.0, who: 'nonna', size: 'ws', line: L3('Sedetevi, voi due! Avrete un sacco di cose da raccontarvi.', 'Setzt euch, ihr zwei! Ihr habt euch bestimmt viel zu erzählen.', '¡Sentaos los dos! Seguro que tenéis muchas cosas que contaros.'), cine: { pal: 'home', light: HOME, layers: [[0.3, 'room', { window: 0.8, shelf: 0.3, lamp: 0.5 }], [0.8, 'people', { y: 690, s: 205, list: [mixin({ x: 0.24, arm: 0.4 }, CAR), mixin({ x: 0.48, sit: 1 }, MUM), mixin({ x: 0.7, sit: 1, flip: 1 }, GAN)] }], [0.95, 'table', { y: 612 }]], fx: { dust: 26 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+        { d: 4.0, who: 'gan', size: 'ws', frame: 'two', move: 'push', line: L3('Mamma, mi hai aspettato davvero!', 'Mama, du hast wirklich auf mich gewartet!', '¡Mamá, de verdad me has esperado!'), cine: { pal: 'gold', light: { x: 0.62, y: 330, r: 60 }, layers: [[0.3, 'whitedoor', { x: 0.62, y: 360, h: 470 }], [0.7, 'floor', { y: 620, sheen: 1 }], [0.9, 'people', { y: 680, s: 210, ink: 0.5, list: [mixin({ x: 0.55, arm: 0.35 }, MUM), mixin({ x: 0.43 }, GAN)] }]], fx: { dust: 30 } } }]
+    };
+    var FA = [
+      { d: 3.4, who: 'nonna', size: 'cu', frame: 'insert', score: 'silence', sfx: null, at: [{ t: 2.35, hit: 'metal', sfx: 'finish' }], line: L3('Sentite? Gli orologi fanno di nuovo tic tac! Venite tutti a tavola!', 'Hört ihr das? Die Uhren ticken wieder! Kommt alle zu Tisch!', '¿Lo oís? ¡Los relojes vuelven a hacer tictac! ¡Todos a la mesa!'), cine: { pal: 'home', light: HOME, layers: [[0.3, 'room', { window: 1, shelf: 1, lamp: 1 }], [1, 'insert', { k: 'ladle', at: 2.2 }], [1, 'fade', { col: '#fffaf0', a0: 1, a1: 0, at: 1.5, d: 0.7 }]], cam: [0, 0, 1, 0, 0, 1] } },
+      { d: 3.6, who: 'rider', size: 'ews', move: 'crane', score: 'finale', at: [{ t: 1.6, sfx: 'horn' }], line: L3('Guardate, al porto sta arrivando la nave di Mila!', 'Schaut mal zum Hafen, da kommt Milas Schiff!', '¡Mirad, al puerto está llegando el barco de Mila!'), cine: { pal: { base: 'dusk', haze: '#a8a4b0', hz: 0.9 }, light: { x: 0.2, y: 330, r: 0 }, layers: [[0.25, 'ferry', { x: 0.66, y: 520, s: 0.24, v: -9, flip: 1 }], [0.27, 'glow', { x: 0.655, y: 478, r: 34, col: '#ffd21a', a: 0.9 }], [0.3, 'sea', { y: 516, glit: 1 }], [0.5, 'haze', { y: 530, h: 170, a: 0.8 }], [0.7, 'lighthouse', { x: 0.2, y: 600, s: 0.9 }], [0.8, 'dunes', { y: 640, h: 40 }]], fx: { dust: 24, wind: 20 } } },
+      { d: 3.6, who: 'rider', size: 'mcu', frame: 'two', line: L3('Mila, mi dispiace tanto per il nostro litigio.', 'Mila, es tut mir so leid, dass wir uns gestritten haben.', 'Mila, siento mucho que nos peleáramos.'), cine: { pal: 'gold', light: { x: 0.5, y: 420, r: 60 }, layers: [[0.2, 'ferry', { x: 0.84, y: 520, s: 0.7 }], [0.3, 'sea', { y: 510, glit: 1 }], [0.7, 'floor', { y: 660, slabs: 1 }], [0.9, 'people', { y: 850, s: 366, list: [mixin(mixin({}, RID), { x: 0.38, ex: 'sad' }), mixin({ x: 0.58, flip: 1 }, MIL)] }]], fx: { dust: 24 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+      { d: 3.8, who: 'mila', size: 'ws', move: 'pull', line: L3('Anche a me! Sono così felice di essere qui con te.', 'Mir auch! Ich bin so froh, dass ich jetzt bei dir bin.', '¡Yo también! Me alegro tanto de estar aquí contigo.'), cine: { pal: 'gold', light: { x: 0.36, y: 420, r: 80 }, layers: [[0.2, 'ferry', { x: 0.72, y: 560, s: 0.9 }], [0.3, 'sea', { y: 552, glit: 1 }], [0.35, 'birds', { x: 0.3, y: 220, n: 9, v: 12 }], [0.7, 'floor', { y: 630, slabs: 1 }], [0.9, 'people', { y: 652, s: 104, list: [mixin(mixin({}, RID), { x: 0.3, ex: 'happy' }), mixin({ x: 0.365, flip: 1 }, MIL)] }]], fx: { dust: 24 } } },
+      { d: 4.0, who: 'nonna', size: 'ws', move: 'pull', hit: 'choirshout', line: L3('Accomodatevi, ce n\'è per tutti, anche per chi fino a ieri litigava con noi!', 'Setzt euch, hier ist genug für alle da, auch für die, mit denen wir uns gestern noch gestritten haben!', 'Sentaos, que hay para todo el mundo, ¡también para los que ayer aún se peleaban con nosotros!'), cine: { pal: 'home', light: { x: 0.5, y: 240, r: 0 }, layers: [[0.25, 'room', { window: 1, shelf: 1, lamp: 1 }], [0.5, 'people', { y: 640, s: 170, list: [{ x: 0.1, coat: '#2a5a7a', hat: '#e8d8a8', beard: '#d8d0c0', cast: 'pescatore', ex: 'happy', wide: 1.2 }, { x: 0.21, coat: '#4a2a34', hair: '#8a8078', beard: '#5a4a44', cast: 'corsaro', ex: 'smile', tall: 1.85, wide: 1.2 }, mixin({ x: 0.33, arm: 0.5 }, RID), mixin({ x: 0.44, flip: 1 }, MIL), mixin({ x: 0.55 }, CAR), { x: 0.66, coat: '#3f6a8c', hat: '#b8341f', beard: '#4a4440', cast: 'guze', ex: 'happy', wide: 1.25, flip: 1 }, { x: 0.78, coat: '#3d3560', hair: '#c8d8e0', cast: 'strega', ex: 'sly', skirt: 1, flip: 1 }, { x: 0.9, coat: '#22314f', hat: '#f4ecd8', cast: 'ammiraglio', ex: 'proud', tall: 1.8, flip: 1 }] }], [0.8, 'waiter', { x: 0.94, y: 640, s: 0.6 }], [0.9, 'table', { y: 600 }]], fx: { dust: 20 } } }
+    ], FB = [
+      { d: 3.0, who: 'rider', size: 'cu', focus: 'shallow', fd: 1, score: 'silence', line: L3('Oggi non vado più da nessuna parte. Resto qui con voi.', 'Heute fahre ich nirgendwo mehr hin. Ich bleibe hier bei euch.', 'Hoy ya no voy a ninguna parte. Me quedo aquí con vosotros.'), cine: { pal: 'gold', light: { x: 0.8, y: 260, r: 0 }, layers: [[0.3, 'room', { window: 0.8, shelf: 0.2, lamp: 0.5 }], [1, 'bust', { who: 'hero', x: 0.36, y: 390, s: 0.92, ex: 'happy', 'do': 'brake' }]], fx: { dust: 24 }, cam: [0, 0, 1, 0, 0, 1.03] } },
+      { d: 3.8, who: 'guze', size: 'ews', angle: 'low', score: 'silence', hit: 'title', rise: 2, at: [{ t: 2.6, hit: 'tick' }], card: { k: L3('MONDO 4 · FINALE', 'WELT 4 · FINALE', 'MUNDO 4 · FINAL'), t: L3('FINE', 'ENDE', 'FIN'), big: true }, line: L3('Guardate, è mezzanotte e un minuto. Gli orologi funzionano di nuovo!', 'Schaut mal, es ist eine Minute nach Mitternacht. Die Uhren laufen wieder!', 'Mirad, son las doce y un minuto. ¡Los relojes vuelven a funcionar!'), cine: { pal: 'night', light: { x: 0.2, y: 180, r: 24 }, stars: 0.9, layers: [[0.2, 'town', { y: 560, s: 0.6, lights: 1 }], [0.5, 'church', { x: 0.7, y: 590, s: 2.4, h1: 0.017, h2: 0.017, ck: 1.35 }], [0.9, 'table', { y: 570 }], [1, 'insert', { k: 'plate', x: 0.3, y: 640, s: 0.5, at: 0.8 }], [1, 'glow', { x: 0.3, y: 600, r: 420, col: '#E8923A', a: 0.4 }]], cam: [0, 0, 1, 0, 0, 1] } }
+    ];
+    var placeOf = function (q) { var l = (q.cine && q.cine.layers || []).map(function (x) { return x[1]; }); return l.indexOf('ferry') >= 0 ? 'harbour' : (l.indexOf('town') >= 0 ? 'night' : (l.indexOf('towerdoor') >= 0 ? 'orologio' : undefined)); };
+    SCENES.finale4.pick = function (e) { return FA.concat(VERS[e] || VERS.table, FB).map(function (q) { return mixin({ paint: 'cafe_int', p: {}, set: placeOf(q) }, q); }); };
+    SCENES.finale4.shots = FA.concat(VERS.table, FB).map(function (q) { return mixin({ paint: 'cafe_int', p: {}, set: placeOf(q) }, q); });
+
+    stage('prologue', [
+      V(0, 3.8, 'ews', 'crane', { pal: 'night', light: { x: 0.78, y: 170, r: 20 }, stars: 0.9, layers: [[0.2, 'town', { y: 600, s: 0.8, lights: 1, hill: 110, churches: [[0.62, 1.5]], until: 2.1 }], [0.2, 'town', { y: 600, s: 0.8, hill: 110, churches: [[0.62, 1.5]], from: 2.0, fadeIn: 0.1 }], [0.4, 'sea', { y: 604, glit: 1 }], [0.95, 'fg', { k: 'rock', side: -1 }]] }, { score: 'mystery', at: [{ t: 2.05, hit: 'subdrop', score: 'silence' }], why: 'the light goes' }),
+      V(1, 3.4, 'ecu', 'push', { pal: TEAL, light: { x: 0.4, y: -60, r: 0 }, layers: [[0.6, 'cable', { x: 0.56, y: 400, dead: 2.3 }], [0.8, 'dunes', { y: 650, h: 50 }], [0.85, 'bubbles', { n: 34 }]], fx: { dust: 34, wind: 4, shafts: { n: 4, a: 0.12, dir: 1.5, spread: 0.6 } } }, { frame: 'insert', sfx: 'explode', shake: 0.6, hit: 'smash' }),
+      V(2, 3.6, 'ws', 'crab', { pal: 'dusk', light: { x: 0.5, y: 440, r: 50 }, layers: [[0.25, 'tankers', { y: 520 }], [0.35, 'sea', { y: 520, glit: 1 }], [0.95, 'fg', { k: 'rail' }]], fx: { dust: 18 } }, { amt: 0.6 }),
+      V(3, 3.6, 'fs', 'track', { pal: 'red', light: { x: 0.24, y: 430, r: 46 }, layers: [[0.2, 'scrap', { y: 560, h: 200, seed: 3 }], [0.4, 'smoke', { x: 0.8, y: 560, n: 14, h: 420, w: 70 }], [0.7, 'dunes', { y: 610, h: 40 }], [0.75, 'convoy', { y: 640, s: 34 }]], fx: { sand: 40, wind: 200, embers: 16 } }, { angle: 'low', score: 'march' }),
+      V(4, 3.2, 'ms', null, { pal: 'red', light: { x: 0.5, y: 440, r: 60 }, layers: [[0.2, 'scrap', { y: 600, h: 120, seed: 7 }], [0.8, 'banners', { y: 660 }]], fx: { sand: 50, wind: 260 }, cam: [0, 6, 1, 0, -6, 1.02] }, { angle: 'low' }),
+      V(5, 4.2, 'fs', 'tiltup', { pal: 'red', light: { x: 0.62, y: 380, r: 70 }, layers: [[0.2, 'cranes', { x: 0.3, y: 560, s: 1.2 }], [0.3, 'smoke', { x: 0.86, y: 560, n: 16, h: 500, w: 90 }], boss(0.7, 'boss_corsaro', 0.62, 690, 44, { ink: 0.93, haze: 0.05 }), [0.8, 'haze', { y: 640, h: 90, a: 0.6 }], hero(0.12, 640, 5)], fx: { embers: 34 } }, { angle: 'low', score: 'dread', hit: 'braam', rise: 4, shake: 0.4 }),
+      guze(6, 3.6, { ex: 'happy' }, { score: 'home' }),
+      V(7, 3.8, 'ews', 'drone', { pal: 'dawn', light: { x: 0.22, y: 470, r: 44 }, layers: [[0.1, 'sandwall', { x: 0.52, w: 0.7, h: 560, y: 590 }], [0.3, 'dunes', { y: 590, h: 14, n: 3 }], [0.7, 'dunes', { y: 640, h: 30, ripple: 1 }], hero(0.24, 612, 2.8, { v: 16, dust: 1 })], fx: { sand: 30, wind: 120 } }, { score: 'wonder' }),
+      V(8, 4.2, 'cu', null, { pal: 'dawn', light: { x: 0.2, y: 330, r: 40 }, layers: [[0.2, 'dunes', { y: 580, h: 40 }], [1, 'insert', { k: 'tyre', x: 0.5, y: 360, s: 0.65, v: 2.2, spark: 0 }]], fx: { dust: 24, wind: 60 }, cam: [0, 0, 1, 0, 0, 1] }, { angle: 'ground', frame: 'insert', hit: 'title', rise: 2 })
+    ]);
+    stage('ch1', [
+      V(null, 1.8, 'ews', 'crane', { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { rose: [0.5, 360, 216] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      mixin(V(0, 5.2, 'ews', 'crane', { pal: 'dawn', light: { x: 0.3, y: 450, r: 54 }, layers: [[0.1, 'cliff', { side: 1, w: 0.5, y: 560, top: 170 }], [0.25, 'sea', { y: 540, glit: 1 }], [0.35, 'birds', { x: 0.2, y: 260, n: 9, v: 14 }], [0.7, 'dunes', { y: 626, h: 20, ripple: 1 }], hero(0.2, 612, 2.6, { v: 14, dust: 1 })], fx: { dust: 30, wind: 50 } }, { angle: 'aerial', hit: 'title' }), { set: 'coast' }),
+      race(1, 4.4, 'dawn', { s: 20 }, { set: 'coast' }),
+      V(2, 5.0, 'ews', 'tiltup', { pal: 'red', light: { x: 0.62, y: 400, r: 110 }, layers: [[0.2, 'cranes', { x: 0.26, y: 580, s: 1 }], [0.3, 'smoke', { x: 0.88, y: 580, n: 16, h: 480, w: 90 }], boss(0.4, 'boss_corsaro', 0.62, 690, 40, { ink: 0.93 }), [0.5, 'haze', { y: 600, h: 110, a: 0.6 }], [0.7, 'dunes', { y: 606, h: 18 }], hero(0.16, 600, 2.8, {})], fx: { embers: 34 } }, { angle: 'low', score: 'dread', hit: 'braam', set: 'harbour' }),
+      feel(3.0, 'dawn', 'firm', null, { from: 3, score: 'wonder', set: 'coast' }),
+      mixin(V(4, 4.0, 'ws', 'tiltup', { pal: 'dusk', light: { x: 0.5, y: 420, r: 50 }, layers: [boss(0.3, 'boss_pescatore', 0.22, 650, 34, { ink: 0.75 }), boss(0.3, 'boss_rottame', 0.78, 660, 30, { ink: 0.75 }), [0.45, 'haze', { y: 590, h: 110, a: 0.6 }], [0.7, 'dunes', { y: 628, h: 16 }], hero(0.5, 622, 3, {})], fx: { sand: 30, wind: 90 } }, { angle: 'low', score: 'dread', hit: 'subdrop' }), { set: 'desert', score: 'dread' }),
+      race(null, 1.3, 'dawn', { s: 36 }, { size: 'fs', hit: 'metal', set: 'coast' }),
+      sunride(5, 4.4, 'dusk', {}, { score: 'home' }),
+      mixin(V(6, 3.8, 'ws', 'track', { pal: 'dawn', light: { x: 0.24, y: 440, r: 44 }, layers: [[0.15, 'town', { y: 560, s: 0.8, hill: 40, churches: [[0.7, 1.2]] }], [0.25, 'sea', { y: 566, glit: 1 }], [0.7, 'floor', { y: 612, sheen: 1 }], hero(0.38, 612, 14, { v: 34, dust: 1 }), [0.95, 'haze', { y: 610, h: 90, a: 0.5, from: 2.6 }], [1, 'fg', { k: 'palm', side: -1 }]], fx: { dust: 30, wind: 90 } }, {  }), { set: 'coast' })
+    ]);
+    stage('ch2', [
+      V(null, 1.8, 'ews', 'crane', { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { pin: [0.42, 0.62, 22], line: [0.42, 0.62, 0.56, 0.74] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      mixin(V(0, 5.2, 'ews', 'drone', { pal: 'noon', light: { x: 0.14, y: 400, r: 0 }, layers: [STORM(0.8, 0.84), hero(0.74, 612, 2.4, { v: 14, dust: 1 })], fx: { sand: 30, wind: 160 } }, { hit: 'title' }), { set: 'desert' }),
+      convoy(1, 4.6, 'dusk', {}, { score: 'march' }),
+      mixin(V(2, 3.4, 'fs', null, { pal: 'noon', light: { x: 0.56, y: 330, r: 110 }, layers: [[0.3, 'dunes', { y: 560, h: 60, ripple: 1 }], [0.7, 'dunes', { y: 640, h: 40, ripple: 1 }], hero(0.42, 622, 40, { v: 14 }), [1, 'fg', { k: 'grass', side: 1 }]], fx: { sand: 40, wind: 200 }, cam: [0, 0, 1, 0, 0, 1.03] }, { angle: 'low' }), { set: 'desert' }),
+      mixin(V(3, 4.0, 'ews', 'pan', { pal: 'storm', light: { x: 0.5, y: 380, r: 0 }, layers: [[0.1, 'stormclouds', { y: 180, s: 190 }], [0.2, 'lightning', { x: 0.84, per: 2 }], boss(0.3, 'boss_cavaliere', 0.22, 640, 38, { ink: 0.8 }), boss(0.3, 'boss_tempesta', 0.76, 700, 34, { ink: 0.7 }), [0.5, 'haze', { y: 596, h: 90, a: 0.5 }], [0.7, 'dunes', { y: 630, h: 14 }], hero(0.48, 622, 3, {})], fx: { sand: 40, wind: 240 } }, { score: 'dread', hit: 'boom' }), { size: 'ws', set: 'storm' }),
+      race(null, 1.3, 'noon', { s: 36 }, { size: 'fs', hit: 'metal', set: 'desert' }),
+      sunride(4, 3.6, 'gold', { sx: 0.5, r: 170 }, { score: 'wonder' }),
+      speaker(5, 3.6, { score: 'comic' })
+    ]);
+    stage('ch3', [
+      V(null, 1.4, 'ews', null, { pal: 'night', light: { x: 0.7, y: 360, r: 0 }, stars: 0.7, layers: [[0.3, 'sea', { y: 440, glit: 1 }], [0.4, 'lantern', { x: 0.7, y: 360, r: 21, sea: 446 }]], cam: [0, 0, 1, 0, 0, 1] }, { score: 'silence' }),
+      V(0, 5.2, 'ews', 'crane', { pal: { base: 'night', haze: '#2a5868', sky: ['#04101c', '#0c2c40', '#23566a', '#d88a8a'] }, light: { x: 0.7, y: 470, r: 30 }, stars: 0.5, layers: [[0.1, 'cliff', { side: 1, w: 0.46, y: 560, top: 190 }], [0.16, 'cliff', { side: -1, w: 0.2, y: 560, top: 400 }], [0.35, 'sea', { y: 560, glit: 1 }], [0.7, 'dunes', { y: 606, h: 14 }], hero(0.34, 602, 3.2, { v: 5 })], fx: { dust: 14 } }, { angle: 'aerial', score: 'wonder', hit: 'title', set: 'coast' }),
+      V(1, 4.2, 'ws', null, { pal: 'dusk', light: { x: 0.24, y: 440, r: 46 }, layers: [[0.3, 'ferry', { x: 0.62, y: 566, s: 0.8, v: 0 }], [0.35, 'sea', { y: 562, glit: 1 }], [0.7, 'floor', { y: 606, slabs: 1 }], hero(0.2, 600, 12, {})], fx: { dust: 14 }, cam: [-10, 0, 1, 10, 0, 1.03] }, { set: 'harbour', score: 'home' }),
+      mixin(V(2, 3.8, 'ws', 'track', { pal: 'night', light: { x: 0.24, y: 190, r: 24 }, stars: 0.7, layers: [[0.15, 'megaliths', { x: 0.7, y: 570, s: 0.7 }], [0.4, 'fire', { x: 0.2, y: 588, s: 22 }], [0.4, 'fire', { x: 0.62, y: 584, s: 18 }], [0.7, 'dunes', { y: 620, h: 40 }], [0.75, 'convoy', { y: 644, s: 26 }]], fx: { embers: 24, sand: 24 } }, { score: 'march' }), { size: 'ews', set: 'temple' }),
+      mixin(V(3, 3.8, 'ews', 'tiltup', { pal: 'dusk', light: { x: 0.6, y: 430, r: 60 }, layers: [[0.15, 'megaliths', { x: 0.3, y: 590, s: 0.8 }], boss(0.3, 'boss_gigante', 0.64, 690, 48, { ink: 0.86 }), [0.45, 'haze', { y: 590, h: 110, a: 0.6 }], [0.7, 'dunes', { y: 632, h: 14 }], hero(0.24, 624, 2.8, { v: 5 })], fx: { dust: 24 } }, { angle: 'low', hit: 'subdrop' }), { set: 'temple' }),
+      race(4, 3.6, 'dusk', {}, { score: 'march', set: 'coast' }),
+      V(5, 4.0, 'ms', null, { pal: 'night', light: { x: 0.62, y: 360, r: 0 }, layers: [[1, 'litwindow', { x: 0.62, y: 360, h: 360 }]], fx: { dust: 14 }, cam: [0, 0, 1, 0, 0, 1] }, { score: 'home', sfx: 'radio' })
+    ]);
+    stage('ending', [
+      mixin(V(0, 4.2, 'ecu', 'push', { pal: TEAL, light: { x: 0.4, y: -60, r: 0 }, layers: [[0.6, 'cable', { x: 0.5, y: 360, join: 3.2 }], [0.6, 'insert', { k: 'giunto', x: 0.5, y: 360, s: 0.8 }], [0.8, 'dunes', { y: 650, h: 50 }], [0.85, 'bubbles', { n: 40 }]], fx: { dust: 34, wind: 4, shafts: { n: 5, a: 0.14, dir: 1.5, spread: 0.6 } } }, { frame: 'insert', score: 'mystery', at: [{ t: 2.4, score: 'silence' }, { t: 3.2, hit: 'smash', flash: 0.7 }] }), { set: 'mare' }),
+      V(1, 4.4, 'ews', 'crane', { pal: 'night', light: { x: 0.78, y: 170, r: 20 }, stars: 0.9, layers: [[0.2, 'town', { y: 600, s: 0.8, hill: 110, churches: [[0.62, 1.5]] }], [0.2, 'town', { y: 600, s: 0.8, lights: 1, hill: 110, churches: [[0.62, 1.5]], from: 0.5, fadeIn: 1.8 }], [0.4, 'sea', { y: 604, glit: 1 }], [0.95, 'fg', { k: 'rock', side: -1 }]] }, { angle: 'aerial', sfx: 'finish', score: 'triumph', at: [{ t: 0.9, hit: 'choirshout' }] }),
+      mixin(V(2, 3.6, 'ws', 'crab', { pal: 'dawn', light: { x: 0.3, y: 430, r: 40 }, layers: [[0.2, 'cranes', { x: 0.6, y: 580, s: 1.2 }], [0.6, 'floor', { y: 620, sheen: 1 }], [0.8, 'people', { y: 668, s: 140, list: [{ x: 0.2, coat: '#c8703f', v: 5 }, { x: 0.33, coat: '#4a7a8a', skirt: 1, v: 5 }, { x: 0.46, coat: '#7a8a4a', hat: '#e8d8a8', v: 5 }, { x: 0.6, coat: '#b8261e', arm: 0.5, flip: 1 }, { x: 0.76, coat: '#6a4a86', tall: 1.3 }] }]], fx: { dust: 24 } }), { set: 'harbour' }),
+      mixin(V(3, 3.8, 'ws', 'pan', { pal: 'dawn', light: { x: 0.5, y: 450, r: 60 }, layers: [[0.2, 'birds', { x: 0.3, y: 240, n: 10 }], [0.3, 'sea', { y: 480, glit: 1 }], [0.7, 'luzzi', {}]], fx: { dust: 14 } }, { amt: 0.7 }), { size: 'ews', set: 'mare' }),
+      cafe(4, 3.8, { evening: true, people: true, bike: true }, { score: 'home' }),
+      V(5, 3.8, 'cu', 'push', { pal: 'gold', light: { x: 0.2, y: 220, r: 0 }, layers: [[0.3, 'room', { shelf: 1, lamp: 1 }], [1, 'insert', { k: 'lever', fixed: 1 }]], fx: { dust: 24 } }, { frame: 'insert', focus: 'shallow', fd: 1 }),
+      sunride(6, 3.6, 'dusk', { sx: 0.4 }, { score: 'home', set: 'coast' }),
+      mixin(fest(7, 4.8, { score: 'triumph', hit: 'title', rise: 2, black: 1 }), { sfx: null })
+    ]);
+    stage('crollo', [
+      mixin(V(0, 3.8, 'ws', null, { pal: 'night', light: { x: 0.24, y: 180, r: 22 }, stars: 0.7, layers: [[0.15, 'town', { y: 560, s: 0.7, lights: 1, hill: 90, churches: [[0.3, 1]] }], [0.25, 'cranes', { x: 0.74, y: 590, s: 1.1 }], [0.7, 'floor', { y: 610, slabs: 1 }], hero(0.36, 606, 12, {}), [0.72, 'split', { x: 0.56, y: 612, at: 2.4, w: 46, d: 0.3 }], [1, 'fade', { a0: 1, a1: 0, at: 0.3, d: 0.7 }]], fx: { dust: 14 }, cam: [0, 0, 1, 6, 0, 1.03] }, { sfx: null, score: 'silence', at: [{ t: 2.4, hit: 'smash', sfx: 'explode', shake: 0.4 }] }), { set: 'harbour' }),
+      mixin(V(1, 3.4, 'fs', 'hand', { pal: 'under', light: { x: 0.52, y: 600, r: 0 }, layers: [[0.25, 'cranes', { x: 0.8, y: 560, s: 1.3 }], [0.7, 'floor', { y: 560, slabs: 1 }], [0.74, 'split', { x: 0.52, y: 562, at: 0, w: 560, d: 0.9 }], hero(0.52, 520, 22, { rot: -0.35, vy: 26, shadow: false })], fx: { debris: 26, up: 1, embers: 40 } }, { angle: 'dutch', why: 'the ground goes', sfx: 'explode', score: 'dread', hit: 'braam', shake: 1, flash: 0.5, impact: 1 }), { set: 'harbour' }),
+      mixin(V(2, 3.4, 'ews', 'dollyzoom', { pal: 'under', light: { x: 0.52, y: 90, r: 0 }, layers: [[0.1, 'tunnel', { x: 0.52, y: 300 }], hero(0.52, 260, 7, { rot: -0.9, vy: 60, shadow: false, spin: 3 }), [1, 'fg', { k: 'rock', side: 1 }]], fx: { debris: 34, up: 1, shafts: { n: 4, a: 0.2, dir: 1.57, spread: 0.5 } } }, { why: 'falling' }), { set: 'mine' }),
+      mixin(V(3, 4.0, 'ws', 'push', { pal: 'under', light: { x: 0.24, y: 340, r: 0 }, layers: [[0.15, 'tunnel', { x: 0.24, y: 350 }], [0.7, 'floor', { y: 616, rubble: 1 }], hero(0.6, 612, 18, { flip: 1 })], fx: { dust: 40 } }, { sfx: 'radio', score: 'mystery', angle: 'high' }), { hit: 'boom', set: 'mine' }),
+      V(4, 4.0, 'ews', 'tiltup', { pal: 'under', light: { x: 0.56, y: 120, r: 0 }, layers: [[0.1, 'cave', { y: 60, st: 90 }], [0.3, 'haze', { y: 560, h: 150, a: 0.5 }], [0.7, 'floor', { y: 606, rubble: 1 }], hero(0.3, 600, 2.6, { v: 7 })], fx: { dust: 50, shafts: { n: 4, a: 0.3, dir: 1.5, spread: 0.3 } } }, { score: 'wonder', set: 'cave' }),
+      mixin(V(5, 4.0, 'ms', null, { pal: 'under', light: { x: 0.7, y: 300, r: 0 }, layers: [[0.5, 'cave', { y: 300, veins: 1, st: 140 }], [0.75, 'floor', { y: 640, rubble: 1 }], hero(0.24, 636, 30, { v: 16 })], fx: { embers: 16, emberCol: '#ff5a3a', dust: 24 }, cam: [-12, 0, 1, 12, 0, 1.03] }, { score: 'dread' }), { set: 'cave' }),
+      mixin(V(6, 5.0, 'ews', 'crane', { pal: 'lake', light: { x: 0.6, y: 440, r: 0 }, layers: [[0.1, 'cave', { y: 190, veins: 1, st: 190 }], [0.25, 'glow', { x: 0.5, y: 470, r: 520, col: '#ff4a20', a: 0.5, pulse: 1.6 }], [0.3, 'redlake', { x: 0.5, y: 446, r: 108 }], [0.75, 'fg', { k: 'rock', side: -1 }], hero(0.24, 634, 2.8, {})], fx: { embers: 34, dust: 14 } }, { angle: 'aerial', score: 'wonder', hit: 'title', rise: 4 }), { set: 'cave' })
+    ]);
+    stage('ch4', [
+      V(null, 1.8, 'ews', 'crane', { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { ring: [0.5, 0.62, 108, -2], line: [0.5, 0.62, 0.56, 0.86] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      mixin(V(0, 5.2, 'ews', 'push', { pal: 'war', light: { x: 0.6, y: 330, r: 0 }, layers: [[0.1, 'tunnel', { x: 0.6, y: 330 }], [0.7, 'floor', { y: 620, rubble: 1 }], hero(0.5, 612, 3, { v: 8 })], fx: { dust: 44, shafts: { n: 3, a: 0.16, spread: 0.5 } } }, { score: 'wonder', hit: 'title' }), { set: 'mine' }),
+      V(1, 3.8, 'ws', 'track', { pal: 'war', light: { x: 0.86, y: 330, r: 0 }, layers: [[0.15, 'tunnel', { x: 0.86, y: 340 }], [0.7, 'floor', { y: 606, rubble: 1 }], hero(0.26, 600, 20, { v: 46, dust: 1 })], fx: { dust: 60, wind: 260 } }, { angle: 'ground', score: 'march', set: 'mine' }),
+      mixin(V(2, 4.2, 'ws', 'crab', { pal: { base: 'war', light: '#ffc070' }, light: { x: 0.4, y: 210, r: 0 }, layers: [[0.15, 'tunnel', { x: 0.8, y: 360 }], [0.5, 'people', { y: 600, s: 96, ink: 0.55, haze: 0.45, list: [{ x: 0.12, coat: '#5a5a5a', skirt: 1, sit: 1 }, { x: 0.24, coat: '#6a5a4a', tall: 1.2 }, { x: 0.3, coat: '#5a6a5a', hat: '#4a4a3a' }, { x: 0.46, coat: '#7a6a5a', skirt: 1 }, { x: 0.6, coat: '#4a5a6a', sit: 1 }] }], [0.7, 'floor', { y: 612, rubble: 1 }], hero(0.76, 640, 16, { v: 8 })], fx: { dust: 40 } }, { amt: 0.7 }), { set: 'mine', score: 'home' }),
+      V(null, 1.2, 'ecu', null, { pal: 'war', light: { x: 0.3, y: 300, r: 0 }, layers: [[0.3, 'tunnel', { x: 0.7, y: 300 }], [0.7, 'floor', { y: 480, rubble: 1 }], [0.9, 'jump', { y: 520, per: 0.5 }]], fx: { dust: 40 }, cam: [0, 0, 1, 0, 0, 1.03] }, { frame: 'insert', angle: 'ground', hit: 'heartbeat', set: 'mine' }),
+      V(3, 4.0, 'ews', null, { pal: 'war', light: { x: 0.62, y: 330, r: 0 }, layers: [[0.1, 'tunnel', { x: 0.62, y: 330 }], [0.3, 'glow', { x: 0.62, y: 330, r: 420, col: '#7affb0', a: 0.7, pulse: 2 }], [0.6, 'haze', { y: 590, h: 120, a: 0.7 }], [0.75, 'floor', { y: 606, rubble: 1 }], hero(0.22, 600, 2.8, {})], fx: { dust: 30 }, cam: [0, 0, 1, 0, 0, 1.04] }, { score: 'dread', at: [{ t: 1.0, hit: 'warhorn' }], set: 'mine' }),
+      mixin(V(4, 4.0, 'fs', null, { pal: 'war', light: { x: 0.62, y: 330, r: 0 }, layers: [[0.1, 'tunnel', { x: 0.62, y: 330 }], [0.3, 'glow', { x: 0.62, y: 330, r: 500, col: '#7affb0', a: 0.6, pulse: 2 }], boss(0.5, 'boss_treno', 0.66, 640, 40, { ink: 0.85 }), [0.6, 'haze', { y: 590, h: 120, a: 0.7 }], [0.75, 'floor', { y: 630, rubble: 1 }], [0.8, 'jump', { y: 640, per: 0.6 }]], fx: { dust: 30 } }, { angle: 'low', score: 'dread', at: [{ t: 1.2, hit: 'warhorn' }] }), { at: null, hit: 'braam', score: null, set: 'mine' }),
+      speaker(5, 3.6, { score: 'home' })
+    ]);
+    stage('ch5', [
+      V(null, 1.8, 'ews', null, { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { lead: [0.36, 0.72], line: [0.54, 0.72, 0.6, 0.86] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      sunride(0, 5.0, 'dusk', { sx: 0.6, r: 170, s: 3 }, { score: 'wonder', hit: 'title' }),
+      race(1, 4.2, 'dusk', {}, { score: 'march', set: 'desert' }),
+      mixin(V(2, 5.2, 'ews', 'tiltdown', { pal: 'bone', light: { x: 0.34, y: -40, r: 0 }, layers: [[0.1, 'cave', { y: 130, st: 200 }], [0.35, 'haze', { y: 560, h: 120, a: 0.5 }], [0.7, 'floor', { y: 626, rubble: 1 }], hero(0.34, 620, 2.8, { v: 6 })], fx: { dust: 50, wind: 6, shafts: { n: 4, a: 0.3, dir: 1.5, spread: 0.3 } } }, { score: 'wonder', hit: 'title' }), { hit: null, set: 'cave' }),
+      mixin(V(3, 4.2, 'ws', 'crab', { pal: 'bone', light: { x: 0.24, y: 200, r: 0 }, layers: [[0.2, 'ribs', { x: 0.56, y: 600, s: 1.5 }], [0.7, 'floor', { y: 620, rubble: 1 }], hero(0.24, 616, 9, { v: 18 }), [1, 'fg', { k: 'rock', side: 1 }]], fx: { dust: 40, shafts: { n: 5, a: 0.2, spread: 0.7 } } }), { set: 'cave' }),
+      mixin(V(4, 4.0, 'ews', null, { pal: TEAL, light: { x: 0.62, y: 470, r: 0 }, layers: [[0.1, 'cave', { y: 150, st: 170, arch: 1 }], [0.2, 'glow', { x: 0.62, y: 500, r: 560, col: '#5af0ff', a: 0.6, pulse: 1.1 }], [0.3, 'sea', { y: 540, glit: 1 }], [0.75, 'floor', { y: 650, rubble: 1 }], hero(0.22, 644, 4, {})], fx: { dust: 24 }, cam: [-10, 6, 1, 10, -6, 1.03] }, { score: 'wonder', hit: 'choirshout' }), { score: null, set: 'cave' }),
+      nonna(5, 3.6, { ex: 'smile' }, { score: 'home', move: null })
+    ]);
+    stage('ch6', [
+      V(null, 1.8, 'ews', null, { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { pin: [0.66, 0.45, 18] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      mixin(V(0, 5.2, 'ews', 'push', { pal: { base: 'under', light: '#ffb070', stone: '#8a4a34' }, light: { x: 0.56, y: 440, r: 0 }, layers: [[0.1, 'cave', { y: 90, st: 60 }], [0.2, 'megaliths', { x: 0.56, y: 600, s: 1.5, door: 0.56 }], [0.3, 'glow', { x: 0.56, y: 500, r: 360, col: '#ff7a3a', a: 0.6, pulse: 1.3 }], [0.7, 'floor', { y: 626 }], hero(0.4, 620, 2.8, { v: 7 })], fx: { dust: 44 } }, { score: 'wonder', hit: 'title' }), { set: 'hypogeum' }),
+      mixin(V(1, 4.2, 'ms', null, { pal: { base: 'under', light: '#ffb070', stone: '#9a5a40' }, light: { x: 0.5, y: 500, r: 0 }, layers: [[0.2, 'cave', { y: 330, st: 20 }], [0.4, 'spirals', { y: 250 }], [0.7, 'floor', { y: 650 }], hero(0.3, 646, 22, { v: 12 })], fx: { dust: 30 }, cam: [-14, 0, 1, 14, 0, 1.02] }, { angle: 'low', at: [{ t: 1.6, hit: 'heartbeat' }] }), { at: null, set: 'hypogeum' }),
+      V(2, 4.2, 'ews', 'tiltdown', { pal: { base: 'under', light: '#ffb070', stone: '#8a4a34' }, light: { x: 0.5, y: 60, r: 0 }, layers: [[0.1, 'cave', { y: 70, st: 150 }], [0.3, 'haze', { y: 540, h: 170, a: 0.55 }], [0.7, 'floor', { y: 606, rubble: 1 }], hero(0.62, 600, 2.4, { v: 6 })], fx: { dust: 50, shafts: { n: 3, a: 0.34, dir: 1.55, spread: 0.2 } } }, { score: 'mystery', set: 'hypogeum' }),
+      mixin(V(3, 4.2, 'ews', 'tiltup', { pal: 'lake', light: { x: 0.62, y: 420, r: 0 }, layers: [[0.1, 'cave', { y: 150, veins: 1, st: 170 }], boss(0.35, 'boss_regina', 0.62, 840, 52, { ink: 0.85 }), [0.4, 'sea', { y: 560, glit: 1 }], [0.75, 'floor', { y: 640, rubble: 1 }], hero(0.2, 634, 2.8, {})], fx: { embers: 36 } }, { angle: 'low', score: 'dread', hit: 'braam' }), { set: 'hypogeum' }),
+      feel(3.2, 'lake', 'firm', { bg: [[0.2, 'cave', { y: 200, st: 90 }]] }, { from: 4, set: 'hypogeum' }),
+      speaker(5, 3.6, { score: 'home' })
+    ]);
+    stage('finale2', [
+      V(null, 1.8, 'ews', null, { pal: 'lake', light: { x: 0.5, y: 430, r: 0 }, layers: [[0.2, 'cave', { y: 60, st: 60 }], [0.5, 'redlake', { x: 0.5, y: 432, r: 200, crack: 1, cool: 1.6 }]], fx: { embers: 40 }, cam: [0, 0, 1, 0, 0, 1] }, { angle: 'high', score: 'silence' }),
+      mixin(V(0, 3.8, 'fs', 'tiltdown', { pal: 'lake', light: { x: 0.6, y: 480, r: 0 }, layers: [[0.1, 'cave', { y: 150, veins: 1, st: 160 }], [0.2, 'glow', { x: 0.6, y: 520, r: 520, col: '#ff4a20', a: 0.6, until: 3.2 }], boss(0.4, 'boss_regina', 0.6, 800, 60, { down: true, ink: 0.4, vy: 40 }), [0.5, 'sea', { y: 560, glit: 1 }], [0.8, 'floor', { y: 660, rubble: 1 }]], fx: { embers: 40 } }, { sfx: 'finish', score: 'silence', hit: 'boom' }), { set: 'hypogeum' }),
+      V(1, 3.8, 'ews', 'crane', { pal: 'night', light: { x: 0.24, y: 180, r: 22 }, stars: 0.7, layers: [[0.2, 'town', { y: 600, s: 0.8, lights: 1, hill: 110, churches: [[0.36, 1.5]] }], [0.4, 'sea', { y: 604, glit: 1 }], [0.95, 'fg', { k: 'rock', side: 1 }]] }, { angle: 'aerial', sfx: 'radio', score: 'home', set: 'night' }),
+      mixin(V(2, 3.8, 'ecu', null, { pal: { base: 'bone', accent: '#ff6a3a' }, light: { x: 0.5, y: 100, r: 0 }, layers: [[0.5, 'tracks', { y: 420 }], [0.9, 'glow', { x: 0.5, y: 380, r: 320, col: '#ff4a20', a: 0.5, until: 2.8 }]], fx: { dust: 60, wind: 6, sand: 10 }, cam: [0, 0, 1.05, 0, 0, 1] }, { angle: 'top', score: 'grief' }), { score: null, set: 'hypogeum' }),
+      mixin(V(3, 4.0, 'ws', 'crab', { pal: { base: 'gold', stone: '#b8785a' }, light: { x: 0.24, y: 240, r: 0 }, layers: [[0.2, 'cave', { y: 250, st: 20 }], [0.4, 'spirals', { y: 230, col: '#b8683a' }], [0.7, 'floor', { y: 630 }], hero(0.4, 626, 14, { v: 10 })], fx: { dust: 40, shafts: { n: 4, a: 0.22, spread: 0.7 } } }, { sfx: 'radio', score: 'home' }), { set: 'hypogeum' }),
+      mixin(V(4, 4.0, 'ews', 'crane', { pal: 'dawn', light: { x: 0.4, y: 450, r: 60 }, layers: [[0.15, 'town', { y: 540, s: 0.6, hill: 100, churches: [[0.7, 1.2]] }], [0.3, 'sea', { y: 560, glit: 1 }], [0.4, 'birds', { x: 0.2, y: 250, n: 10, v: 20 }], [0.7, 'dunes', { y: 640, h: 26 }], hero(0.24, 624, 3, { v: 16, dust: 1 })], fx: { dust: 24 } }, { angle: 'aerial', score: 'triumph', hit: 'choirshout' }), { set: 'coast' }),
+      cafe(5, 4.0, { evening: true, people: true, bike: true }, { move: null }),
+      mixin(fest(6, 4.8, { hit: 'title', rise: 2, black: 1 }), { sfx: null })
+    ]);
+    stage('eruzione', [
+      mixin(V(0, 3.6, 'ecu', 'push', { pal: 'lake', light: { x: 0.5, y: 380, r: 0 }, layers: [[0.2, 'cave', { y: 60, st: 60, veins: 1 }], [0.6, 'core', { x: 0.52, y: 370, r: 160, at: 2.9 }], [0.8, 'dunes', { y: 660, h: 40 }], [1, 'fade', { a0: 1, a1: 0, at: 0.4, d: 1.2 }], [1, 'glow', { x: 0.52, y: 372, r: 26, col: '#ff5a2a', a: 1, until: 1.6 }]], fx: { dust: 40, wind: 4 } }, { frame: 'insert', sfx: null, score: 'silence', at: [{ t: 0.9, hit: 'heartbeat' }, { t: 2.1, hit: 'heartbeat' }] }), { set: 'cave' }),
+      mixin(V(1, 3.2, 'ews', null, { pal: 'red', light: { x: 0.56, y: 500, r: 0 }, layers: [[0.1, 'smoke', { x: 0.56, y: 420, n: 18, h: 520, w: 110 }], [0.2, 'town', { y: 600, s: 0.6, hill: 120, churches: [[0.3, 1]] }], [0.3, 'column', { x: 0.56, y: 590, w: 70, at: 0.1 }], [0.6, 'haze', { y: 610, h: 110, a: 0.7 }]], fx: { debris: 34, up: 1, embers: 60 }, cam: [0, 0, 1.06, 0, 0, 1] }, { sfx: 'explode', angle: 'aerial', score: 'dread', hit: 'braam', flash: 0.8, shake: 1, impact: 1 }), { set: 'city' }),
+      mixin(V(2, 3.4, 'fs', 'hand', { pal: 'cloud', light: { x: 0.3, y: 180, r: 0 }, layers: [[0.2, 'clouds', { y: 640, s: 140 }], [0.6, 'column', { x: 0.5, y: 900, w: 90 }], hero(0.5, 420, 24, { rot: -0.7, vy: -34, shadow: false, spin: 3 }), [1, 'clouds', { y: 760, s: 90 }]], fx: { debris: 24, up: 1, embers: 30 } }, { angle: 'low' }), { set: 'isole' }),
+      mixin(V(3, 4.2, 'ews', 'drone', { pal: 'cloud', light: { x: 0.24, y: 300, r: 40 }, layers: [[0.1, 'isles', { list: [[0.62, 300, 0.9, 1], [0.88, 220, 0.6], [0.4, 220, 0.4]] }], [0.35, 'clouds', { y: 600, s: 120 }], hero(0.3, 380, 3.2, { rot: 0.1, v: 14, vy: 6, shadow: false }), [0.95, 'clouds', { y: 740, s: 120, seed: 4 }]], fx: { dust: 14, wind: 40 } }, { score: 'silence', at: [{ t: 1.4, score: 'wonder' }] }), { set: 'isole' }),
+      mixin(V(4, 5.0, 'ews', 'tiltup', { pal: { base: 'cloud', haze: '#8a8078', sky: ['#1a1a28', '#4a4452', '#a8806a', '#f8c890'] }, light: { x: 0.3, y: 380, r: 60 }, layers: [[0.15, 'arca', { x: 0.66, y: 270, s: 1.15, v: -10, ink: 0.82 }], [0.35, 'clouds', { y: 600, s: 130 }], hero(0.24, 520, 2.6, { vy: 3, shadow: false }), [0.95, 'clouds', { y: 740, s: 130, seed: 7 }]], fx: { dust: 14 } }, { angle: 'low', score: 'dread', hit: 'braam', rise: 8, shake: 0.4, sfx: 'horn' }), { set: 'arca' }),
+      mixin(V(5, 4.0, 'ws', null, { pal: { base: 'cloud', haze: '#a89a8a' }, light: { x: 0.2, y: 300, r: 0 }, layers: [[0.2, 'arca', { x: 0.6, y: 170, s: 0.9, ink: 0.6 }], [0.4, 'isles', { list: [[0.3, 430, 0.7, 1], [0.66, 470, 1], [0.9, 400, 0.6]] }], [0.45, 'fg', { k: 'chain', side: 1 }], [0.8, 'clouds', { y: 680, s: 120 }]], fx: { debris: 12 }, cam: [0, 14, 1, 0, -14, 1.02] }, {  }), { set: 'arca' }),
+      V(6, 4.2, 'fs', null, { pal: 'ash', light: { x: 0.62, y: 330, r: 0 }, layers: [[0.12, 'hangar', {}], [0.3, 'glow', { x: 0.62, y: 300, r: 480, col: '#ffb080', a: 0.7 }], boss(0.5, 'boss_ammiraglio', 0.62, 760, 40, { ink: 0.9 }), [0.7, 'floor', { y: 606, slabs: 1, sheen: 1 }]], fx: { embers: 26 }, cam: [0, 14, 1, 0, -14, 1.03] }, { angle: 'low', hit: 'subdrop', sfx: 'radio', set: 'arca' }),
+      mixin(V(7, 4.6, 'ews', 'pull', { pal: 'cloud', light: { x: 0.3, y: 330, r: 50 }, layers: [[0.1, 'arca', { x: 0.8, y: 210, s: 0.34, ink: 0.5 }], [0.2, 'isles', { list: [[0.2, 360, 0.6, 1], [0.56, 300, 0.8]] }], [0.4, 'clouds', { y: 620, s: 120 }], hero(0.49, 338, 4, { v: 3, shadow: false }), [0.95, 'clouds', { y: 750, s: 120, seed: 9 }]], fx: { dust: 14, wind: 40 } }, { angle: 'aerial', sfx: 'radio', score: 'wonder', hit: 'title', rise: 2 }), { set: 'isole' })
+    ]);
+    stage('ch7', [
+      V(null, 1.8, 'ews', null, { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { pin: [0.5, 0.45, 18], pinCol: '#3f9a4a' }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder', sfx: 'click' }),
+      mixin(V(0, 5.2, 'ews', 'crane', { pal: 'cloud', light: { x: 0.24, y: 340, r: 50 }, layers: [[0.1, 'isles', { list: [[0.7, 250, 1.3, 1], [0.4, 330, 0.5], [0.92, 180, 0.5]], seed: 3 }], [0.35, 'clouds', { y: 580, s: 130 }], [0.6, 'isles', { list: [[0.16, 560, 1.1]], seed: 12 }], hero(0.18, 552, 2.8, { v: 5 }), [0.95, 'clouds', { y: 750, s: 120, seed: 5 }]], fx: { dust: 12, wind: 40 } }, { angle: 'aerial', score: 'wonder', hit: 'title' }), { set: 'isole' }),
+      V(1, 4.4, 'ws', null, { pal: 'cloud', light: { x: 0.78, y: 300, r: 50 }, layers: [[0.15, 'isles', { list: [[0.6, 330, 2, 1]], seed: 3 }], [0.35, 'clouds', { y: 610, s: 120 }], [0.6, 'isles', { list: [[0.12, 600, 1.2]], seed: 12 }], hero(0.13, 592, 8, {}), [0.95, 'clouds', { y: 760, s: 120, seed: 5 }]], fx: { dust: 12, wind: 50 }, cam: [-12, 6, 1, 12, -6, 1.03] }, { set: 'isole' }),
+      mixin(V(2, 4.0, 'ws', 'track', { pal: 'cloud', light: { x: 0.7, y: 300, r: 40 }, layers: [[0.2, 'isles', { list: [[0.3, 300, 0.9], [0.8, 360, 1]], seed: 8 }], [0.4, 'clouds', { y: 610, s: 110 }], [0.7, 'floor', { y: 622 }], hero(0.28, 618, 16, { v: 30, dust: 1 }), [0.95, 'fg', { k: 'rail' }]], fx: { debris: 10, wind: 120 } }, { angle: 'knee' }), { set: 'isole' }),
+      mixin(V(3, 3.8, 'ews', 'tiltup', { pal: 'cloud', light: { x: 0.62, y: 330, r: 80 }, layers: [[0.2, 'clouds', { y: 600, s: 120 }], boss(0.4, 'boss_gabbiere', 0.62, 700, 26, { ink: 0.88 }), [0.5, 'isles', { list: [[0.62, 690, 1.3]], seed: 4 }], hero(0.18, 600, 3, { shadow: false }), [0.55, 'birds', { x: 0.7, y: 240, n: 8 }]], fx: { wind: 80 } }, { angle: 'low', score: 'dread', hit: 'subdrop' }), { set: 'isole' }),
+      V(null, 1.3, 'fs', 'track', { pal: 'cloud', light: { x: 0.8, y: 300, r: 40 }, layers: [[0.2, 'isles', { list: [[0.7, 300, 0.8, 1]], seed: 8 }], [0.4, 'clouds', { y: 610, s: 110 }], [0.7, 'floor', { y: 606 }], hero(0.3, 602, 34, { v: 70, dust: 1 })], fx: { debris: 10, wind: 420 } }, { angle: 'ground', hit: 'windgust', set: 'isole' }),
+      V(4, 4.2, 'ews', 'pan', { pal: 'dusk', light: { x: 0.58, y: 380, r: 150 }, layers: [[0.2, 'clouds', { y: 620, s: 130 }], [0.5, 'isles', { list: [[0.1, 500, 1.1], [0.9, 500, 1.1]], seed: 6 }], [0.7, 'fn', { draw: function (c, K) { c.strokeStyle = '#1c1016'; c.lineWidth = 7; c.setLineDash([16, 7]); c.beginPath(); c.moveTo(K.W * 0.14, 482); c.quadraticCurveTo(K.W * 0.5, 540, K.W * 0.86, 482); c.stroke(); c.setLineDash([]); } }], hero(0.5, 506, 5, { v: 10, shadow: false }), [0.95, 'clouds', { y: 760, s: 120, seed: 5 }]], fx: { wind: 160, dust: 24 } }, { score: 'wonder', sfx: 'radio', set: 'isole' }),
+      mixin({ from: 5, d: 2.2, size: 'cu', frame: 'insert', cine: { pal: 'cloud', light: { x: 0.78, y: 190, r: 0 }, layers: [[0.2, 'clouds', { y: 640, s: 120 }], [0.3, 'haze', { y: 560, h: 200, a: 0.5 }], [1, 'cloth', { x: 0.4, y: 324, h: 252 }]], fx: { wind: 60, dust: 10 }, cam: [0, 0, 1, 0, 0, 1] } }, { d: 3.4, score: 'home', set: 'isole' })
+    ]);
+    stage('ch8', [
+      V(null, 1.8, 'ews', null, { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { house: [0.7, 0.68, 22] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      V(0, 5.0, 'ews', 'crane', { pal: 'cloud', light: { x: 0.24, y: 330, r: 50 }, layers: [[0.1, 'arca', { x: 0.76, y: 200, s: 0.4, ink: 0.55 }], [0.2, 'isles', { list: [[0.4, 330, 0.7, 1]], seed: 3 }], [0.35, 'clouds', { y: 600, s: 130 }], [0.6, 'isles', { list: [[0.16, 570, 1.1]], seed: 12 }], hero(0.18, 562, 2.8, { v: 5 }), [0.95, 'clouds', { y: 750, s: 120, seed: 5 }]], fx: { dust: 12, wind: 40 } }, { angle: 'aerial', score: 'wonder', hit: 'title', set: 'isole' }),
+      V(1, 4.0, 'ws', null, { pal: 'cloud', light: { x: 0.24, y: 300, r: 46 }, layers: [[0.2, 'arca', { x: 0.64, y: 250, s: 1, v: -6, ink: 0.75 }], [0.35, 'clouds', { y: 640, s: 120 }], [0.7, 'floor', { y: 606 }], hero(0.2, 600, 14, {})], fx: { dust: 14, wind: 60 }, cam: [0, 10, 1, 0, -10, 1.02] }, { angle: 'low', score: 'dread', hit: 'subdrop', sfx: 'radio', set: 'isole' }),
+      V(2, 4.6, 'ews', 'tiltup', { pal: 'storm', light: { x: 0.62, y: 340, r: 0 }, layers: [[0.1, 'stormclouds', { y: 220, s: 210 }], [0.2, 'lightning', { x: 0.4, per: 2 }], [0.3, 'isles', { list: [[0.7, 330, 1.2, 1], [0.4, 260, 0.5]], seed: 5 }], [0.5, 'haze', { y: 610, h: 110, a: 0.6 }], [0.7, 'floor', { y: 606, sheen: 1 }], hero(0.2, 600, 2.8, {})], fx: { rain: 40, wind: 200 } }, { angle: 'low', hit: 'windgust', sfx: 'radio', set: 'tempesta' }),
+      mixin(V(3, 5.2, 'ews', 'drone', { pal: 'storm', light: { x: 0.14, y: 440, r: 0 }, layers: [STORM(0.86, 0.86, 0.3), [0.12, 'lightning', { x: 0.36, per: 2.3 }], hero(0.76, 616, 2.4, { v: 9, dust: 1 })], fx: { rain: 40, wind: 200 } }, { score: 'wonder', hit: 'title' }), { d: 4, hit: 'choirshout', set: 'tempesta' }),
+      mixin(V(4, 3.8, 'ews', null, { pal: 'storm', light: { x: 0.6, y: 360, r: 0 }, layers: [[0.1, 'stormclouds', { y: 240, s: 220 }], [0.2, 'lightning', { x: 0.62, per: 1.5 }], boss(0.4, 'boss_gladiatori', 0.62, 860, 50, { ink: 0.88 }), [0.6, 'clouds', { y: 650, s: 110 }], hero(0.2, 610, 2.8, { shadow: false })], fx: { rain: 90, wind: 220 }, cam: [-14, 6, 1, 14, -6, 1.03] }, { angle: 'low' }), { size: 'ws', score: 'dread', hit: 'boom', set: 'tempesta' }),
+      mixin(V(5, 4.0, 'ws', null, { cam: [-10, 0, 1.01, 10, 0, 1.03], pal: 'storm', light: { x: 0.6, y: 300, r: 0 }, layers: [[0.1, 'stormclouds', { y: 220, s: 200 }], [0.2, 'arca', { x: 0.64, y: 300, s: 0.7, ink: 0.8 }], [0.25, 'lightning', { x: 0.5, per: 1.7 }], [0.7, 'floor', { y: 620, sheen: 1 }], hero(0.24, 616, 15, { v: 16 })], fx: { rain: 120, wind: 300 } }, { sfx: 'explode', score: 'dread', hit: 'boom', flash: 0.5 }), { size: 'ews', score: null, hit: null, flash: 0.4, set: 'tempesta' }),
+      nonna(6, 4.2, { ex: 'happy', 'do': null }, { score: 'home', move: null })
+    ]);
+    stage('ch9', [
+      V(null, 1.8, 'ews', null, { pal: 'gold', light: { x: 0.3, y: 200, r: 0 }, layers: [[1, 'mapview', { marks: [0.5, 0.3] }]], fx: { dust: 14 } }, { angle: 'top', score: 'wonder' }),
+      V(0, 5.0, 'ews', 'drone', { pal: 'cloud', light: { x: 0.24, y: 320, r: 56 }, layers: [[0.1, 'isles', { list: [[0.62, 330, 0.8, 1], [0.88, 260, 0.5]], seed: 3 }], [0.35, 'clouds', { y: 590, s: 130 }], [0.45, 'birds', { x: 0.4, y: 230, n: 8, v: 14 }], [0.6, 'isles', { list: [[0.16, 570, 1.1]], seed: 12 }], hero(0.18, 562, 2.8, { v: 6 }), [0.95, 'clouds', { y: 750, s: 120, seed: 5 }]], fx: { dust: 12, wind: 40 } }, { score: 'wonder', hit: 'title', set: 'isole' }),
+      race(1, 3.0, 'cloud', { s: 22 }, { sfx: 'radio', score: 'march', set: 'isole' }),
+      mixin(V(2, 5.4, 'ews', 'push', { pal: { base: 'ash', sky: ['#1a1e28', '#4a5460', '#a0a8ac', '#f4e8d0'] }, light: { x: 0.2, y: 360, r: 60 }, layers: [[0.08, 'arca', { x: 0.62, y: 330, s: 1.5, ink: 0.6 }], [0.3, 'clouds', { y: 620, s: 130 }], [0.6, 'isles', { list: [[0.12, 590, 0.8]] }], hero(0.13, 584, 2.6, {}), [0.95, 'clouds', { y: 750, s: 120, seed: 6 }]], fx: { embers: 14 } }, { score: 'wonder', hit: 'title' }), { d: 5, angle: 'low', move: 'tiltup', score: 'dread', hit: 'braam', set: 'arca' }),
+      V(3, 4.2, 'ws', 'push', { pal: 'ash', light: { x: 0.5, y: 300, r: 0 }, layers: [[0.15, 'hangar', {}], [0.4, 'glow', { x: 0.5, y: 300, r: 460, col: '#ff5a30', a: 0.5, pulse: 2.2 }], [0.5, 'core', { x: 0.5, y: 300, r: 96, at: 99 }], [0.7, 'floor', { y: 606, slabs: 1, sheen: 1 }]], fx: { embers: 26 } }, { sfx: 'radio', at: [{ t: 1.4, hit: 'heartbeat' }, { t: 2.6, hit: 'heartbeat' }], set: 'arca' }),
+      mixin(V(4, 4.0, 'fs', null, { pal: 'ash', light: { x: 0.62, y: 330, r: 0 }, layers: [[0.12, 'hangar', {}], [0.3, 'glow', { x: 0.62, y: 300, r: 480, col: '#ffb080', a: 0.7 }], boss(0.5, 'boss_ammiraglio', 0.62, 760, 40, { ink: 0.9 }), [0.7, 'floor', { y: 640, slabs: 1, sheen: 1 }], hero(0.16, 634, 3, {})], fx: { embers: 26 }, cam: [0, 14, 1, 0, -14, 1.03] }, { angle: 'low', hit: 'braam' }), { size: 'ews', hit: 'subdrop', set: 'arca' }),
+      speaker(5, 3.8, { score: 'home' })
+    ]);
+    stage('finale3', [
+      mixin(V(0, 3.8, 'ecu', null, { pal: 'ash', light: { x: 0.5, y: 360, r: 0 }, layers: [[0.2, 'hangar', {}], [0.4, 'glow', { x: 0.5, y: 288, r: 520, col: '#ff5a30', a: 0.6, pulse: 3, until: 2.6 }], [0.6, 'core', { x: 0.5, y: 288, r: 108, at: 2.6 }]], fx: { embers: 20 }, cam: [0, 0, 1.05, 0, 0, 1] }, { frame: 'insert', sfx: 'finish', score: 'silence', at: [{ t: 1.0, hit: 'heartbeat' }, { t: 2.6, hit: 'boom', shake: 0.4 }] }), { set: 'arca' }),
+      mixin(V(1, 4.2, 'ews', 'tiltdown', { pal: 'dawn', light: { x: 0.26, y: 360, r: 50 }, layers: [[0.1, 'arca', { x: 0.72, y: 190, s: 0.7, vy: 6, ink: 0.55 }], [0.3, 'isles', { list: [[0.3, 330, 0.8, 1], [0.6, 400, 0.6], [0.88, 440, 0.5]], sway: 6 }], [0.5, 'clouds', { y: 640, s: 120 }], hero(0.42, 420, 2.8, { vy: 14, shadow: false })], fx: { debris: 14 } }, { score: 'triumph', hit: 'choirshout' }), { sfx: 'radio', set: 'isole' }),
+      mixin(V(2, 4.2, 'ws', 'crane', { pal: 'gold', light: { x: 0.3, y: 430, r: 56 }, layers: [[0.1, 'town', { y: 550, s: 0.8, hill: 130, churches: [[0.62, 1.6]] }], [0.2, 'bastion', { x: 0.66, w: 0.5, top: 430, y: 600, gard: 1 }], [0.35, 'sea', { y: 580, glit: 1 }], [0.7, 'dunes', { y: 650, h: 30 }], hero(0.22, 640, 12, { v: 16, dust: 1 })], fx: { dust: 24 } }), { set: 'coast' }),
+      mixin(V(3, 4.0, 'ews', null, { pal: 'dusk', light: { x: 0.4, y: 440, r: 54 }, layers: [[0.2, 'arca', { x: 0.64, y: 440, s: 0.9, vy: 7, tilt: 0.1, ink: 0.7 }], [0.35, 'sea', { y: 520, glit: 1 }], [0.4, 'birds', { x: 0.4, y: 230, n: 14, v: 10 }], [0.7, 'floor', { y: 640 }], hero(0.16, 634, 2.8, {})], fx: { dust: 14 }, cam: [0, -8, 1, 0, 8, 1.03] }, { score: 'grief' }), { set: 'mare' }),
+      guze(4, 3.6, { ex: 'happy' }, { score: 'home' }),
+      cafe(5, 3.8, { evening: true, people: true, bike: true }, { score: 'home' }),
+      nonna(6, 3.8, { ex: 'happy' }, { sfx: null }),
+      V(7, 5.0, 'ews', 'crane', { pal: 'night', light: { x: 0.72, y: 170, r: 24 }, stars: 1, layers: [[0.1, 'fireworks', { n: 5 }], [0.25, 'town', { y: 600, s: 0.8, lights: 1, hill: 110, churches: [[0.62, 1.5]] }], [0.4, 'sea', { y: 604, glit: 1 }], [0.95, 'fg', { k: 'rock', side: -1 }], [1, 'glow', { x: 0.26, y: 210, r: 60, col: '#ffffff', a: 1, from: 3.6, fadeIn: 0.4 }]] }, { angle: 'aerial', sfx: 'finish', score: 'triumph', hit: 'title', rise: 2 })
+    ]);
+    stage('cafe_intro', [
+      cafe(0, 3.8, { dusk: true }, { score: 'home', hit: 'title', sfx: 'radio' }),
+      mixin(V(1, 3.4, 'fs', null, { pal: 'home', light: { x: 0.5, y: 240, r: 0 }, layers: [[0.5, 'cafefront', { dusk: 1 }], [0.8, 'people', { y: 690, s: 190, ink: 0.3, list: [{ x: 0.24, coat: '#5a4238', cast: 'pirata', ex: 'sly', wide: 1.2, tall: 1.85 }, { x: 0.42, coat: '#4a3a34', hat: '#2a211d', beard: '#3a2a22', flip: 1 }, { x: 0.76, coat: '#6a4a3a', cast: 'pescatore', ex: 'sly', flip: 1 }] }]], lift: 0, cam: [-60, 20, 1.16, 60, 20, 1.16] }, { score: 'comic' }), { set: 'cafe' }),
+      mixin(V(2, 3.6, 'ws', null, { pal: 'home', light: { x: 0.5, y: 200, r: 0 }, layers: [[0.5, 'caferoom', { live: 1, bike: false }]], lift: 0, cam: [0, 0, 1, 0, 0, 1] }, {}), { set: 'cafe' }),
+      mixin(V(3, 3.8, 'ecu', 'push', { pal: 'home', light: { x: 0.24, y: 200, r: 0 }, layers: [[0.3, 'room', { lamp: 1, shelf: 1 }], [1, 'insert', { k: 'cup' }]], fx: { dust: 14 } }, { frame: 'insert', focus: 'shallow', fd: 1, score: 'home' }), { set: 'cafe' })
+    ]);
+    stage('cafe_arrive', [
+      cafe(0, 3.8, { bike: true }, { score: 'home' }),
+      mixin(V(1, 4.0, 'fs', null, { pal: 'home', light: { x: 0.5, y: 200, r: 0 }, layers: [[0.5, 'caferoom', { cup: 1 }]], lift: 0, fx: { dust: 16 }, cam: [-30, 0, 1.05, 30, 0, 1.05] }, {}), { set: 'cafe' }),
+      mixin(V(2, 3.8, 'ecu', null, { pal: 'home', light: { x: 0.24, y: 200, r: 0 }, layers: [[0.3, 'room', { lamp: 1, shelf: 1 }], [1, 'insert', { k: 'cup' }]], fx: { dust: 14 }, cam: [0, 0, 1, 0, 0, 1.05] }, { frame: 'insert', focus: 'shallow', fd: 1 }), { set: 'cafe' }),
+      mixin(nonna(3, 4.0, { ex: 'happy' }, { hit: 'title' }), { sfx: null })
+    ]);
+    // the nemesis: the old pictures get the light, the grain and the rhythm of the others, and the rider answers
+    var OLD = function (paint, pp, pal, fx) { return { pal: pal, light: { x: 0.78, y: 120, r: 0 }, layers: [[1, 'old', { paint: paint, p: pp }]], fx: fx || { embers: 20, dust: 16 } }; };
+    stage('sahur_ultra', [
+      { from: 0, d: 3.2, size: 'ews', move: 'push', score: 'dread', at: [{ t: 0.4, hit: 'heartbeat' }, { t: 1.2, hit: 'heartbeat' }, { t: 2.0, hit: 'heartbeat' }], cine: OLD('sahur_ultra', { phase: 0 }, 'night') },
+      { d: 1.6, size: 'cu', focus: 'shallow', fd: 1, score: 'silence', cine: { pal: 'red', light: { x: 0.8, y: 240, r: 0 }, layers: [[0.2, 'town', { y: 610, s: 0.8, hill: 60 }], [1, 'bust', { who: 'hero', x: 0.35, y: 400, s: 1, ex: ['worry', 0.6, 'scared'], look: 1.2 }]], fx: { embers: 16 }, cam: [0, 0, 1, 0, 0, 1.04] } },
+      { from: 1, d: 3.6, size: 'fs', angle: 'low', score: 'dread', hit: 'braam', flash: 0.45, shake: 0.7, impact: 1, cine: OLD('sahur_ultra', { phase: 1 }, 'red') },
+      { from: 2, d: 3.0, size: 'mcu', move: 'push', shake: 0.6, hit: 'boom', score: 'march', cine: OLD('sahur_ultra', { phase: 2 }, 'red') }
+    ]);
+    // how the scenes hang together as one film: the last picture of one is the first picture of the next (out / in)
+    [
+      ['prologue', 'ch1', { kind: 'match', shape: 'disc', x: 0.5, y: 0.5, s: 0.6, dir: 'cw', colour: '#e8b858', sound: 'wheel_ticks' }],
+      ['ch1', '', { kind: 'sound', prop: 'bike', x: 0.5, y: 0.8, s: 0.1, dir: 'right', colour: '#b8a8a0', sound: 'phone_line' }],
+      ['', 'boss_pescatore_intro', { kind: 'look', prop: 'boat', sees: { prop: 'boat' }, x: 0.7, y: 0.5, s: 0.3, dir: 'still', colour: '#b8a8a0', sound: 'net_whirl' }],
+      ['boss_pescatore_intro', 'boss_pescatore_defeat', { kind: 'match', shape: 'eye', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#2a7ab0', sound: 'horn_water' }],
+      ['boss_pescatore_defeat', '', { kind: 'sound', prop: 'bike', x: 0.42, y: 0.8, s: 0.13, dir: 'right', colour: '#3a5a8a', sound: 'one_tick' }],
+      ['', 'boss_rottame_intro', { kind: 'continue', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'right', colour: '#e8864a', sound: 'scales_far' }],
+      ['boss_rottame_intro', 'boss_rottame_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#8a8a90', sound: 'scales' }],
+      ['boss_rottame_defeat', 'ch2', { kind: 'match', shape: 'dot', x: 0.42, y: 0.62, s: 0.06, dir: 'still', colour: '#c0281e', sound: 'paper' }],
+      ['ch2', '', { kind: 'sound', shape: 'speaker', x: 0.4, y: 0.5, s: 0.3, dir: 'still', colour: '#1c1416', sound: 'stone_echo' }],
+      ['', 'boss_cavaliere_intro', { kind: 'sound', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'still', colour: '#ffb060', sound: 'iron_steps' }],
+      ['boss_cavaliere_intro', 'boss_cavaliere_defeat', { kind: 'match', shape: 'slit', x: 0.62, y: 0.4, s: 0.12, dir: 'still', colour: '#ff9a4a', sound: 'visor' }],
+      ['boss_cavaliere_defeat', '', { kind: 'match', shape: 'ring', x: 0.6, y: 0.5, s: 0.12, dir: 'still', colour: '#000000', sound: 'oil_drip' }],
+      ['', 'boss_tempesta_intro', { kind: 'sound', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'still', colour: '#8a6a48', sound: 'mic_on' }],
+      ['boss_tempesta_intro', 'boss_tempesta_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.4, s: 0.25, dir: 'still', colour: '#4ab8b0', sound: 'wind_stops' }],
+      ['boss_tempesta_defeat', 'ch3', { kind: 'look', prop: 'lantern', sees: { prop: 'lantern' }, x: 0.7, y: 0.5, s: 0.06, dir: 'right', colour: '#E8923A', sound: 'sea_night' }],
+      ['ch3', '', { kind: 'match', shape: 'window', x: 0.62, y: 0.5, s: 0.5, dir: 'still', colour: '#E8923A', sound: 'rain_tin' }],
+      ['', 'boss_gigante_intro', { kind: 'look', shape: 'shadow', sees: { shape: 'shadow' }, x: 0.6, y: 0.6, s: 0.4, dir: 'still', colour: '#c8963c', sound: 'chewing_stops' }],
+      ['boss_gigante_intro', 'boss_gigante_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#a89a88', sound: 'stone_birds' }],
+      ['boss_gigante_defeat', '', { kind: 'continue', prop: 'bike', x: 0.9, y: 0.8, s: 0.13, dir: 'right', colour: '#e8d8b0', sound: 'loud_ciao' }],
+      ['', 'boss_corsaro_intro', { kind: 'continue', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'right', colour: '#ff7a30', sound: 'band_stops' }],
+      ['boss_corsaro_intro', 'boss_corsaro_defeat', { kind: 'match', prop: 'button', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#c8963c', sound: 'small_bell' }],
+      ['boss_corsaro_defeat', 'ending', { kind: 'continue', shape: 'disc', x: 0.5, y: 0.5, s: 0.3, dir: 'still', colour: '#e8b858', sound: 'two_breaths' }],
+      ['ending', 'crollo', { kind: 'black', x: 0.5, y: 0.5, s: 1.0, dir: 'still', colour: '#000000', sound: 'quay_creak' }],
+      ['crollo', 'ch4', { kind: 'match', shape: 'oval', x: 0.5, y: 0.62, s: 0.3, dir: 'still', colour: '#c0281e', sound: 'pencil_bubble' }],
+      ['ch4', '', { kind: 'sound', shape: 'speaker', x: 0.4, y: 0.5, s: 0.3, dir: 'still', colour: '#1c1416', sound: 'old_ring' }],
+      ['', 'boss_treno_intro', { kind: 'sound', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'still', colour: '#3f9a4a', sound: 'rail_hum' }],
+      ['boss_treno_intro', 'boss_treno_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#3f9a4a', sound: 'long_whistle' }],
+      ['boss_treno_defeat', 'ch5', { kind: 'continue', shape: 'line', x: 0.5, y: 0.72, s: 0.04, dir: 'right', colour: '#8a8a90', sound: 'rail_joints' }],
+      ['ch5', '', { kind: 'sound', who: 'nonna', x: 0.62, y: 0.5, s: 0.7, dir: 'still', colour: '#e0a060', sound: 'no_no' }],
+      ['', 'boss_elefante_intro', { kind: 'sound', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'still', colour: '#d8c8a0', sound: 'echo_eaten' }],
+      ['boss_elefante_intro', 'boss_elefante_defeat', { kind: 'match', shape: 'eye', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#ff9a2a', sound: 'tiny_sound' }],
+      ['boss_elefante_defeat', 'ch6', { kind: 'look', shape: 'dot', sees: { shape: 'dot' }, x: 0.66, y: 0.45, s: 0.05, dir: 'still', colour: '#c0281e', sound: 'bones_pencil' }],
+      ['ch6', '', { kind: 'sound', shape: 'speaker', x: 0.4, y: 0.5, s: 0.3, dir: 'still', colour: '#c8963c', sound: 'stone_hum' }],
+      ['', 'boss_regina_intro', { kind: 'look', shape: 'lake', sees: { shape: 'lake' }, x: 0.6, y: 0.6, s: 0.5, dir: 'still', colour: '#c0281e', sound: 'breath_in' }],
+      ['boss_regina_intro', 'boss_regina_defeat', { kind: 'match', shape: 'ring', x: 0.62, y: 0.4, s: 0.3, dir: 'still', colour: '#a84a20', sound: 'no_voice' }],
+      ['boss_regina_defeat', 'finale2', { kind: 'continue', shape: 'lake', x: 0.5, y: 0.6, s: 0.56, dir: 'still', colour: '#b82a12', sound: 'words_fade' }],
+      ['finale2', 'eruzione', { kind: 'black', x: 0.5, y: 0.5, s: 1.0, dir: 'still', colour: '#000000', sound: 'heartbeat_deep' }],
+      ['eruzione', 'ch7', { kind: 'match', shape: 'dot', x: 0.5, y: 0.45, s: 0.05, dir: 'up', colour: '#3f9a4a', sound: 'paper_wind' }],
+      ['ch7', '', { kind: 'match', prop: 'flag', x: 0.4, y: 0.45, s: 0.35, dir: 'still', colour: '#fffaf0', sound: 'peg_wind' }],
+      ['', 'boss_gabbiere_intro', { kind: 'continue', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'right', colour: '#f0e8e0', sound: 'reporting' }],
+      ['boss_gabbiere_intro', 'boss_gabbiere_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#a8c8d0', sound: 'alarm_off' }],
+      ['boss_gabbiere_defeat', 'ch8', { kind: 'look', shape: 'lamp', sees: { shape: 'lamp' }, x: 0.7, y: 0.68, s: 0.06, dir: 'still', colour: '#fffaf0', sound: 'three_notes' }],
+      ['ch8', '', { kind: 'sound', who: 'nonna', x: 0.62, y: 0.5, s: 0.7, dir: 'still', colour: '#c0a090', sound: 'weather_jingle' }],
+      ['', 'boss_gladiatori_intro', { kind: 'look', shape: 'planes', sees: { shape: 'planes' }, x: 0.6, y: 0.35, s: 0.12, dir: 'right', colour: '#e8b858', sound: 'three_engines' }],
+      ['boss_gladiatori_intro', 'boss_gladiatori_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'cw', colour: '#e8b858', sound: 'wires' }],
+      ['boss_gladiatori_defeat', 'ch9', { kind: 'continue', shape: 'planes', x: 0.5, y: 0.3, s: 0.1, dir: 'right', colour: '#e8b858', sound: 'engines_pencil' }],
+      ['ch9', '', { kind: 'sound', shape: 'speaker', x: 0.4, y: 0.5, s: 0.3, dir: 'still', colour: '#8a8a90', sound: 'velvet' }],
+      ['', 'boss_ammiraglio_intro', { kind: 'continue', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'right', colour: '#c0281e', sound: 'chairs_beat' }],
+      ['boss_ammiraglio_intro', 'boss_ammiraglio_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.45, s: 0.3, dir: 'ccw', colour: '#c8ccd0', sound: 'glass' }],
+      ['boss_ammiraglio_defeat', 'finale3', { kind: 'continue', shape: 'disc', x: 0.5, y: 0.4, s: 0.3, dir: 'still', colour: '#c0281e', sound: 'heart_slow' }],
+      ['finale3', 'frattura', { kind: 'match', shape: 'disc', x: 0.26, y: 0.29, s: 0.07, dir: 'still', colour: '#fffaf0', sound: 'feast_far' }],
+      ['frattura', 'ch10', { kind: 'continue', prop: 'bike', x: 0.16, y: 0.8, s: 0.12, dir: 'right', colour: '#d8b47c', sound: 'tin_drum' }],
+      ['ch10', '', { kind: 'sound', shape: 'speaker', x: 0.4, y: 0.5, s: 0.3, dir: 'still', colour: '#4a1a14', sound: 'drum_roll' }],
+      ['', 'boss_basilisco_intro', { kind: 'sound', prop: 'bike', x: 0.2, y: 0.8, s: 0.12, dir: 'still', colour: '#c0281e', sound: 'great_key' }],
+      ['boss_basilisco_intro', 'boss_basilisco_defeat', { kind: 'match', shape: 'ring', x: 0.62, y: 0.45, s: 0.3, dir: 'still', colour: '#ff9a4a', sound: 'clack_out' }],
+      ['boss_basilisco_defeat', 'ch11', { kind: 'continue', shape: 'door', x: 0.5, y: 0.5, s: 0.6, dir: 'still', colour: '#fffaf0', sound: 'lift_jingle' }],
+      ['ch11', '', { kind: 'sound', who: 'nonna', x: 0.62, y: 0.5, s: 0.7, dir: 'still', colour: '#a0c0c0', sound: 'welcome' }],
+      ['', 'boss_nonna3000_intro', { kind: 'look', shape: 'bar', sees: { shape: 'bar' }, x: 0.6, y: 0.4, s: 0.1, dir: 'left', colour: '#7df9ff', sound: 'data_ok' }],
+      ['boss_nonna3000_intro', 'boss_nonna3000_defeat', { kind: 'match', shape: 'disc', x: 0.62, y: 0.4, s: 0.25, dir: 'still', colour: '#7df9ff', sound: 'spoon_falls' }],
+      ['boss_nonna3000_defeat', 'ch12', { kind: 'match', shape: 'disc', x: 0.64, y: 0.5, s: 0.74, dir: 'ccw', colour: '#b8703a', sound: 'taste_tick' }],
+      ['ch12', '', { kind: 'continue', who: 'nonna', x: 0.62, y: 0.5, s: 0.7, dir: 'still', colour: '#d8c0a0', sound: 'kitchen_missing' }],
+      ['', 'boss_orologiaio_intro', { kind: 'match', shape: 'eye', x: 0.5, y: 0.5, s: 0.4, dir: 'still', colour: '#e8b858', sound: 'all_clocks' }],
+      ['boss_orologiaio_intro', 'boss_orologiaio_defeat', { kind: 'sound', prop: 'clock', x: 0.62, y: 0.45, s: 0.3, dir: 'ccw', colour: '#c890ff', sound: 'ticks_none' }],
+      ['boss_orologiaio_defeat', 'finale4', { kind: 'black', x: 0.5, y: 0.5, s: 1.0, dir: 'still', colour: '#fffaf0', sound: 'thirteenth' }]
+    ].forEach(function (q) { var a = SCENES[q[0]], b = SCENES[q[1]];
+      if (a) { a.out = q[2]; (a.shots.length ? [a.shots[a.shots.length - 1]] : []).forEach(function (x) { x.joint = 'out'; }); }
+      if (b) { b['in'] = q[2]; if (b.shots.length) b.shots[0].joint = 'in'; }
+    });
+    // <<< OLD SCENES
+  })();
+
+  // The place each re-staged picture shows, for the sound only (sound-story.js would else read it from the name of the OLD picture)
+  (function () {
+    if (!RB.cine) return;
+    var P = {
+      prologue: { 8: 'strada' },
+      boss_rottame_defeat: { 4: 'coast', 5: 'coast', 6: 'coast', 7: 'coast' }, boss_tempesta_defeat: { 5: 'mare' }, boss_nonna3000_defeat: { 5: 'cucina' }
+    };
+    Object.keys(P).forEach(function (id) { var a = SCENES[id] && SCENES[id].shots, k; if (a) for (k in P[id]) if (a[k] && !a[k].set) a[k].set = P[id][k]; });
+  })();
+  // <<< STAGING END
+
   RB.story = {
     get enabled() { return story.enabled; },
     set enabled(v) { story.enabled = !!v; },
+    get allUnlocked() { return !!story.allUnlocked; },      // test switch: every scene is open in the list and in the cinema
+    set allUnlocked(v) { story.allUnlocked = !!v; },
     scenes: SCENES,
     // v14 Phase A: world-3 scenes / groups only once RB.levels.world3 exists (allOrder / allGroups: everything)
     get order() { return visibleOrder(); },
@@ -2927,6 +3920,12 @@
     allOrder: ORDER,
     allGroups: GROUPS,
     world3: w3On,
+    world4: w4On,
+    register: register,
+    registerPainter: registerPainter,
+    // the drawing kit, shared with cine.js and story-side.js
+    kit: { shade: shade, rgba: rgba, grad: grad, sky: sky, glow: glow, rect: rect, block: block, poly: poly, line: line, disc: disc, wheel: wheel, stars: stars, hills: hills, sea: sea, ground: ground, skyline: skyline, bolt: bolt, flag: flag,
+      heroBike: heroBike, rider: rider, nonnaFig: nonnaFig, guzeFig: guzeFig, buggy: buggy, truck: truck, silhouette: silhouette, arcaShip: arcaShip, flyingBike: flyingBike, biplane: biplane, GANGS: GANGS, BOSS_DRAW: BOSS_DRAW, PAINT: PAINT },
     playPunished: playPunished,
     punishReport: punishReport,
     lore: LORE,
@@ -2937,6 +3936,9 @@
     // engine
     play: function (id, onEnd, opts) { if (!SCENES[id] || !canPlay()) { if (onEnd) onEnd(); return false; } start(id, onEnd, opts); return true; },
     playing: function () { return story.cur ? story.cur.id : null; },
+    shotIndex: function () { return story.cur ? story.cur.i : -1; },
+    shotDur: function () { return story.cur ? story.cur.dur : 0; },
+    sceneDur: sceneDur, filmSeconds: sceneDur, endings: endings, film: film, filmPrepare: filmPrepare,
     holding: holding,
     skip: skipAll,
     advance: advance,
@@ -2961,4 +3963,5 @@
   };
   // listeners go on the bus as soon as it exists (core loads first); idempotent
   wire();
+  try { if (RB.storySide && RB.storySide.register) RB.storySide.register(); } catch (e) { log(e); }
 })();

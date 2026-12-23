@@ -305,6 +305,18 @@
       return gRel;
     }
     var gNow = gRel;
+    // World 4: time fields rt.timeZones [{x0, x1, k}] (k < 1: everything hostile is slow, k > 1: fast), clock hammers
+    // rt.hammers and moving ground rt.belts [{x0, x1, v}]. tkAt(x) = time factor of the hostiles for a bike at x.
+    var tZones = [], hammers = [], belts = [];
+    (level && level.timeZones || []).forEach(function (z) { if (z && +z.x1 > +z.x0) tZones.push({ x0: +z.x0, x1: +z.x1, k: clamp(num(z.k, 1), 0.2, 2) }); });
+    (level && level.hammers || []).forEach(function (m) { if (m && isFinite(+m.x) && isFinite(+m.y)) hammers.push({ d: m, last: -1 }); });
+    (level && level.belts || []).forEach(function (z) { if (z && +z.x1 > +z.x0) belts.push({ x0: +z.x0, x1: +z.x1, v: clamp(num(z.v, 0), -8, 8) }); });
+    function tkAt(x) { for (var k = 0; k < tZones.length; k++) if (x >= tZones[k].x0 && x <= tZones[k].x1) return tZones[k].k; return 1; }
+    function beltAt(x) { for (var k = 0; k < belts.length; k++) if (x >= belts[k].x0 && x <= belts[k].x1) return belts[k].v; return 0; }
+    var GOLD_K = 0.45, golden = 0, tzNow = 1;
+    var HAMMER_MODE = { facile: 0.7, normale: 1, difficile: 1.2, estremo: 1.4, ultra: 1.7 };
+    // weather (core → sim.setWeather): grip factor of the road and an extra gust, 1 / 0 without weather
+    var wxGrip = 1, wxGust = 0;
     // flips: a deliberate "pull" (fresh gas / brake press around or after take-off) spins the whole bike towards
     // a target rate. Stock 25 -> 14.5 rad/s^2 up to 5.3 rad/s, mid 65 -> 31 / 8.3, top 140 -> 62 / 12.5.
     // v3: quicker flips (stock 25 -> 33 rad/s^2 up to 10 rad/s): a 0.8 s jump fits a full backflip
@@ -317,7 +329,12 @@
     // World 3: the glider (stronger wings: a slower fall) and the grappling hook (once per ride: when the bike
     // would fall into the void, a hook yanks it onto the next ground)
     var exGlider = has('glider'), exGrapple = has('grapple'), grappleUsed = false, grap = null;
+    var exRewind = has('rewind'), rewindUsed = false, rew = null, rewSafe = 0, trail = [], trailT = 0;   // world 4: the pocket watch
+    var exNonna = has('nonnabot'), nonnaUsed = false;
     var softLanding = clamp(num(stats.softLanding, 0), 0, 1);
+    // skill tree (skills.js applyStats): slower wear, quicker / longer dodge, a perfect dodge gives the next one back, one last stand per ride
+    var wearK = WEAR_K * clamp(num(stats.wearMul, 1), 0.5, 1), dodgeDur = DODGE_T + clamp(num(stats.dodgeTAdd, 0), 0, 0.1), dodgeWait = DODGE_CD - clamp(num(stats.dodgeCdCut, 0), 0, 0.5);
+    var dodgeRefund = Math.max(0, num(stats.dodgeRefund, 0)), lastStand = clamp(num(stats.lastStand, 0), 0, 0.3), lastUsed = false;
     var boostDef = (stats.boost && num(stats.boost.max, 0) > 0) ? stats.boost : null;
     var boostMax = boostDef ? num(boostDef.max, 0) : 0;
     var boostForce = boostDef ? num(boostDef.force, 0) * (exNitro ? 1.3 : 1) : 0;
@@ -327,7 +344,7 @@
     // surfaceGrip: grip multiplier of the fitted tyres on 'rock' (boulder solids + rock zones), 'gravel' and 'mud'
     // zones, and how deep they sink into mud (rolling drag). Missing (old stats objects) = neutral.
     var sgIn = (stats.surfaceGrip && typeof stats.surfaceGrip === 'object') ? stats.surfaceGrip : {};
-    var SG = { rock: clamp(num(sgIn.rock, 1), 0.2, 2), gravel: clamp(num(sgIn.gravel, 1), 0.2, 2), mud: clamp(num(sgIn.mud, 1), 0.2, 2), sink: clamp(num(sgIn.sink, 0.6), 0, 1.5) };
+    var SG = { rock: clamp(num(sgIn.rock, 1), 0.2, 2.3), gravel: clamp(num(sgIn.gravel, 1), 0.2, 2.3), mud: clamp(num(sgIn.mud, 1), 0.2, 2.3), sink: clamp(num(sgIn.sink, 0.6), 0, 1.5) };
     // Tracks: the belt couples both wheels (gear constraint) and runs over three road wheels ("rollers") fixed to
     // the frame along the bottom run. The rollers are soft contacts that do not count as frame contact (no
     // scrape, no stuck) and push the bike along with the belt speed: the rear sprocket's spin is coupled into
@@ -401,6 +418,9 @@
     var waterY = (typeof level.waterY === 'number' && isFinite(level.waterY)) ? level.waterY : null;
     var killY = world.killY;
     var chase = def.chase || null;
+    // the great leap (level.leap): the road pushes every bike to the speed of the ramp, the flight follows its arc, and whoever falls short is caught
+    // lp.s: 0 before, 1 in the air, 2 caught by the ledge, 3 done
+    var leap = level.leap || level.flight || null, lp = { s: 0, n: 0, T: 0, t: 0, hang: 0, impact: 0, hold: 0, t0: 0, tL: 0 };
 
     // wind: def.wind = {base, gust, period, dir|vary (0..1 direction variability)}
     var windDef = (def.wind && typeof def.wind === 'object') ? def.wind : null;
@@ -516,7 +536,9 @@
       // v4
       turboAir: false, dodge: { active: false, t: 0, cd: 0, ready: true, perfect: false, n: 0 },
       // world 3: gravity multiplier here (1 in worlds 1-2), gravity in m/s², the grappling hook while it pulls
-      gravity: gRel, g: G * gRel, grapple: null, grappleUsed: false
+      gravity: gRel, g: G * gRel, grapple: null, grappleUsed: false,
+      // world 4: time factor of everything hostile, seconds of "Ora d'oro" left, the pocket watch while it rewinds, belt speed under the wheels
+      timeK: 1, golden: 0, rewind: null, rewindUsed: false, nonnabotUsed: false, beltV: 0
     };
 
     // ---- events (queued during a step, flushed afterwards)
@@ -597,7 +619,7 @@
       if (hp > hpMax) hp = hpMax;
     }
     function addWear(zone, amount) {
-      var dw = WEAR_K * amount / hpMaxStat;
+      var dw = wearK * amount / hpMaxStat;
       if (zone === 'wheels') { wear.wheels += 0.8 * dw; wear.frame += 0.2 * dw; }
       else if (zone === 'motor') wear.motor += dw;
       else if (zone === 'rider') wear.frame += 0.15 * dw;
@@ -608,6 +630,9 @@
     function fullReset() {
       var i;
       furyOn = false; furyT = 0; skimming = false; skimT = 0;
+      lp.s = 0; lp.n = 0; lp.T = 0; lp.t = 0; lp.hold = 0; if (leap) leap.broken = false;
+      golden = 0; tzNow = 1; lastUsed = false; rewindUsed = false; rew = null; rewSafe = 0; trail.length = 0; trailT = 0; nonnaUsed = false; grappleUsed = false; grap = null;
+      for (i = 0; i < hammers.length; i++) hammers[i].last = -1;
       for (i = 0; i < objects.length; i++) {
         var o = objects[i]; if (!o) continue;
         if (o.dead) o.dead = false;
@@ -626,7 +651,7 @@
       t = 0;
       hp = Infinity; readWear();
       energy = energyMax; boost = boostMax; hp = hpMax; flipCount = 0; finished = false;
-      checkpointX = startX; chaseX = null; chaseT = 0; chaseHold = 0;
+      checkpointX = startX; chaseX = null; chaseT = 0; chaseHold = 0; sm.s = 0; sm.k = 0; sm.caught = false; if (state) state.stormIn = null;
       headStreak = 0; lastHeadX = null; flipAssistCp = null;
       resetDyn();
       placeAt(startX);
@@ -640,16 +665,82 @@
     function refY() { return C.y - (Math.sin(C.a) * comX + Math.cos(C.a) * comY); }
 
     // ---- crash / damage
+    // world 4 pocket watch ("riavvolgi"): once per ride a deadly crash is undone and the bike is back on the last safe
+    // spot about 2.5 s earlier, with at least 40 % HP, held still for a moment and untouchable for another 1.2 s
+    function tryRewind() {
+      if (!exRewind || rewindUsed || finished || !trail.length) return false;
+      var i, e = trail[0], x0 = refX(), y0 = refY();
+      for (i = trail.length - 1; i >= 0; i--) if (trail[i].t <= t - 2.5) { e = trail[i]; break; }
+      var keepBoost = boost, wasEnergy = energy;
+      resetDyn(); placeAt(e.x);
+      boost = keepBoost; energy = Math.max(wasEnergy, 0.15 * energyMax);
+      rewindUsed = true; hp = Math.max(hp, 0.4 * hpMax);
+      rocks.length = 0;
+      if (chaseX !== null) { chaseX = Math.min(chaseX, refX() - 25); chaseHold = 2.5; }
+      prevRefX = refX(); prevRefY = refY(); trail.length = 0;
+      rew = { t: 0.9, x0: x0, y0: y0, tx: refX(), ty: refY(), v: clamp(e.v * 0.6, 3, 9) }; rewSafe = 2.1;
+      emit('rewind', { x: x0, y: y0, tx: rew.tx, ty: rew.ty });
+      return true;
+    }
+    // the sandstorm as a scene (level.storm): the wall gains with the distance, swallows the rider at xi and lets go at xb. It costs a little integrity
+    // when it catches a slow rider early, it never kills. sm.s: 0 waiting, 1 chasing, 2 inside, 3 behind the rider again
+    var sm = { s: 0, k: 0, caught: false };
+    function stormScene(rx, dt) {
+      var g = level.storm, u, gap; if (!g || crashed) return;
+      if (sm.s === 0 && rx >= g.x0 && rx < g.xb) { sm.s = 1; chaseX = rx - 62; }
+      if (sm.s === 1) {
+        u = clamp((rx - g.x0) / (g.xi - g.x0), 0, 1); gap = u < 0.16 ? 62 - 48 * (u / 0.16) : 14 - 9 * (u - 0.16) / 0.84;
+        if (chaseHold > 0) chaseHold -= dt;
+        else chaseX = Math.min(Math.max(chaseX + Math.min(6.5, 2 + 30 * u) * dt, rx - gap), rx + 9);
+        sm.k = Math.max(sm.k, 0.15 + 0.85 * u);
+        sm.caught = chaseX > rx + 1;
+        if (sm.caught && !finished && hp > 0.3 * hpMax) hp = Math.max(0.3 * hpMax, hp - 0.015 * hpMax * dt);
+        if (rx >= g.xi) { sm.s = 2; sm.caught = false; }
+      } else if (sm.s === 2) {
+        sm.k = 1; chaseX = Math.min(rx + 12, chaseX + 34 * dt);
+        if (rx >= g.xb) { sm.s = 3; chaseX = rx - 1; }
+      } else if (sm.s === 3) { sm.k = 0; if (chaseX !== null) { chaseX = Math.min(chaseX, g.xb - 1); if (rx - chaseX > 70) chaseX = null; } }
+    }
+    // caught by the ledge: a little integrity, then back to the run-up; never a crash
+    function leapCatch() {
+      lp.s = 2; lp.n++; lp.hold = lp.hang = 1.6; boosting = false;
+      hp = Math.max(Math.min(Math.max(hp, 1), 0.12 * hpMax), hp - 0.08 * hpMax);
+      var hx = refX(), hy = refY(), kh = hp, kb = boost, gx = leap.back, gy = world.groundAt(gx) || 0, dx = leap.x0 + 4.5 - gx, dy = leap.ledgeY - gy;
+      resetDyn(); placeAt(gx); hp = kh; boost = kb;                 // sits upright on the ledge below the edge
+      for (var q = 0; q < 3; q++) { bodies[q].x += dx; bodies[q].y += dy; }
+      prevRefX = refX(); prevRefY = refY();
+      emit('leapShort', { n: lp.n, x: hx, y: hy });
+    }
+    function leapSaves(reason) {
+      if (!leap || reason === 'quiz' || lp.s === 2) return lp.s === 2;
+      var x = refX();
+      if (!(lp.s === 1 || (lp.s === 3 && t - lp.tL < 1.2) || (lp.s === 0 && x > leap.x0 - 1.5 && x < leap.x1 + 1))) return false;
+      leapCatch(); return true;
+    }
+    function leapOff() {
+      var vx0 = (C.vx * mC + (W0.vx + W1.vx) * mW) / totalMass, vy0 = (C.vy * mC + (W0.vy + W1.vy) * mW) / totalMass;
+      if (vx0 * vx0 + vy0 * vy0 < 0.5 * leap.v * leap.v || inBrake > 0.3) return;         // too slow or braking: it falls short
+      var la = leap.theta * Math.PI / 180, dvx = leap.v * Math.cos(la) - vx0, dvy = leap.v * Math.sin(la) - vy0;
+      for (var q = 0; q < 3; q++) { bodies[q].vx += dvx; bodies[q].vy += dvy; }
+      lp.s = 1; lp.t0 = t; lp.t = 0;
+      var T = predictFlight(); lp.T = T > 0.5 ? T : leap.air;
+      turboAir = true; turboT0 = t; turboA0 = C.a; turboTp = lp.T; arcRot = landSlopeP !== null ? landSlopeP - turboA0 : 0;
+      emit('leapOff', { T: lp.T, x: refX(), y: refY() });
+    }
     function setCrash(reason) {
-      if (crashed || finished) return;
+      if (crashed || finished || rew) return;
+      if (leapSaves(reason)) return;
+      if (tryRewind()) return;
       crashed = true; crashReason = reason; boosting = false; crashX = refX();
       emit('crash', { reason: reason, x: refX(), y: refY() });
     }
     // zone: 'motor' | 'wheels' | 'frame' | 'rider' (where it hit -> which wear zone suffers); armour reduces everything
     function damage(amount, zone, source, x, y) {
       if (crashed || finished || !(amount > 0) || !isFinite(amount)) return 0;
+      if (rewSafe > 0) return 0;                              // the pocket watch just turned time back
       if (furyOn) return 0;                                   // FURIA TOTALE: nothing hurts
       amount *= (1 - armorReduce);
+      if (leap && (lp.s === 1 || (lp.s === 3 && t - lp.tL < 1.2))) amount = Math.min(amount, 0.1 * hpMax);      // a crooked landing after the leap hurts, but never much
       zone = zone || 'frame';
       hp -= amount;
       addWear(zone, amount);
@@ -661,6 +752,13 @@
     function blowUp() {
       if (crashed || finished) return;
       var x = refX(), y = refY();
+      if (rew) return;
+      if (lastStand > 0 && !lastUsed) {                       // "Cuore di Malta": the deadly blow leaves a bit of integrity, once per ride
+        lastUsed = true; hp = lastStand * hpMax; rewSafe = Math.max(rewSafe, 1.2);
+        emit('lastStand', { x: x, y: y, hp: hp });
+        return;
+      }
+      if (tryRewind()) return;
       setCrash('hp');
       emit('explode', { obj: { id: 'bike', type: 'bike', x: x, y: y, dead: true, exploded: true }, x: x, y: y, harmless: false, self: true, big: true });
       for (var i = 0; i < 3; i++) { bodies[i].vy += 4.5; bodies[i].vx *= 0.7; }
@@ -690,6 +788,7 @@
       var kd = DRAG / totalMass;
       for (var n = 0; n < 420; n++) {
         var v = Math.sqrt(vx * vx + vy * vy);
+        if (lp.s === 1) kd = 0;
         vx -= kd * v * vx * dt; vy -= (G * gAt(x) + kd * v * vy) * dt;
         x += vx * dt; y += vy * dt; T += dt;
         if (y < killY) break;
@@ -917,6 +1016,19 @@
         var sa = sailK * Math.min(Math.abs(windX), WIND_MAX) * (gas > 0.1 ? 0.42 : 0.15) * clamp((1.3 * topSpeed - Math.abs(C.vx)) / (0.4 * topSpeed), 0, 1) * h;
         bax += cs * sa; bay += sn * sa;
       }
+      if ((sm.s === 1 || sm.s === 2) && C.vx > 17 && (onG[0] || onG[1])) {            // deep sand: nobody simply races away from the storm
+        var smd = Math.min(14, (C.vx - 17) * 2.2) * h; for (i = 0; i < 3; i++) bodies[i].vx -= smd;
+      }
+      if (leap && lp.s < 2 && active) {
+        if (lp.s === 1 && airborne) { gScale = 1; gExtra = 0; bax = bay = 0; dragF = 0; }                  // the planned arc: no wind, no engine, no wings
+        else if (lp.s === 0 && brk < 0.3 && C.x > leap.strip0 - (C.vx > leap.v ? 12 : 0) && C.x < leap.x0 + 0.6 && (onG[0] || onG[1])) {
+          // the long launch plate: it pulls slow bikes up and holds fast ones back, so that all of them leave the edge at the same speed
+          var lvs = C.vx * cs + C.vy * sn, lpd = Math.max(0.7, leap.x0 - refX());
+          var lpa = clamp((leap.v * leap.v + 2 * Gs * Math.max(0, leap.y0 + 0.5 - refY()) - lvs * lvs) / (2 * lpd), -80, 26 + 12 * Math.min(lp.n, 4)) * h;
+          for (i = 0; i < 3; i++) { bodies[i].vx += cs * lpa; bodies[i].vy += sn * lpa; }
+          W0.w -= lpa / R; W1.w -= lpa / R;
+        } else if (lp.s === 0 && airborne && refX() > leap.x0 - 0.2 && refX() < leap.x0 + 4) leapOff();     // the wheels had already left the plate
+      }
       for (i = 0; i < 3; i++) {
         b = bodies[i];
         b.vy -= (Gs * gScale + gExtra) * h;
@@ -1119,6 +1231,7 @@
         var bias = pen > 0 ? Math.min(MAX_CORR, BETA * pen * invH) : (c.sep > 0 ? -c.sep * invH : 0);
         if (vn < -REST_THRESHOLD && -RESTITUTION * vn > bias) bias = -RESTITUTION * vn;
         c.bias = bias;
+        c.sv = (belts.length && c.bi > 0) ? beltAt(b.x) : 0;          // moving ground under a wheel
         // impact speeds are taken as soon as a contact exists (inside the margin): one substep later the solver
         // has already eaten most of the approach speed
         if (c.bi > 0) { anyW = true; if (-vn > impactWheel) impactWheel = -vn; }
@@ -1204,7 +1317,7 @@
           var nj = c.jn + dj; if (nj < 0) nj = 0; dj = nj - c.jn; c.jn = nj;
           if (dj !== 0) { b.vx += b.im * dj * c.nx; b.vy += b.im * dj * c.ny; b.w += b.ii * dj * c.rn; }
           var txx = c.ny, tyy = -c.nx;
-          var vt = (b.vx - b.w * c.ry) * txx + (b.vy + b.w * c.rx) * tyy + W0.w * c.ft;
+          var vt = (b.vx - b.w * c.ry) * txx + (b.vy + b.w * c.rx) * tyy + W0.w * c.ft - c.sv;
           var djt = -vt / c.kt, mx = c.mu * c.jn;
           var njt = c.jt + djt; if (njt > mx) njt = mx; else if (njt < -mx) njt = -mx;
           djt = njt - c.jt; c.jt = njt;
@@ -1291,6 +1404,7 @@
             var eff = impactWheel * (1 + 0.6 * (1 - quality)) - landThresh;
             if (eff > 0) { damage(3 + LAND_K * eff + LAND_K2 * eff * eff, 'wheels', 'landing', lx0, ly0); dmgCool = 0.4; }
           }
+          if (lp.s === 1 && lx0 > leap.x1 - 2) { lp.s = 3; lp.tL = t; lp.impact = clamp(imp2 / 9, 0.25, 1); emit('leapLand', { impact: lp.impact, x: lx0, y: ly0 }); }
           airTime = 0; turboAir = false; arcRot = 0; landSlopeP = null;
         }
         groundedFor += h;
@@ -1316,7 +1430,8 @@
         var dwc = clamp(C.w * TAKEOFF_CALM, -1.6, 1.6) - C.w;
         C.w += dwc;
         for (i = 0; i < 2; i++) { Wb = wheelsB[i]; Wb.vx -= dwc * (Wb.y - C.y); Wb.vy += dwc * (Wb.x - C.x); }
-        if (t - turboArmT < TURBO_ARM && turboVt > 0) turboTakeoff();
+        if (leap && lp.s === 0 && refX() > leap.x0 - 1.2 && refX() < leap.x0 + 4) leapOff();
+        else if (t - turboArmT < TURBO_ARM && turboVt > 0) turboTakeoff();
         else predictFlight();
       }
       airborne = nowAir;
@@ -1396,7 +1511,7 @@
       // chest point (rider reaches a bit higher than the frame)
       var chx = rx - sn * 0.6, chy = ry + cs * 0.6;
       var pr = exMagnet ? 3.0 : 1.0;
-      wheelMuScale[0] = wheelMuScale[1] = 1; wheelSpike[0] = wheelSpike[1] = false; wheelMud[0] = wheelMud[1] = 0;
+      wheelMuScale[0] = wheelMuScale[1] = wxGrip; wheelSpike[0] = wheelSpike[1] = false; wheelMud[0] = wheelMud[1] = 0;
       if (nIndexed < objects.length) syncObjects();
       stepId++;
       var reach = Math.max(6, Math.abs(rx - prevRefX) + 6);
@@ -1490,6 +1605,24 @@
         spikeAcc += 25 * dt;
         if (spikeAcc >= 5) { var amt = Math.floor(spikeAcc); spikeAcc -= amt; damage(amt, 'wheels', 'spikes'); }
       }
+      // clock hammers: one slam per period, only what stands inside the marked strip at that moment is hit
+      if (hammers.length) hammerLogic(rx, ry, active);
+      // time fields and the golden hour
+      if (golden > 0) golden = Math.max(0, golden - dt);
+      var tz = tkAt(rx);
+      if (tz !== tzNow) { tzNow = tz; if (active) emit('timeZone', { k: tz, x: rx, y: ry }); }
+      // the little Nonna robot: one emergency portion per ride
+      if (exNonna && !nonnaUsed && active && hp > 0 && hp < 0.3 * hpMax) {
+        nonnaUsed = true; heal(0.3 * hpMax, 0);
+        emit('nonnabot', { x: rx, y: ry, hp: 0.3 * hpMax });
+      }
+      // the last safe spots for the pocket watch
+      if (exRewind && !rewindUsed && active) {
+        trailT -= dt;
+        if (trailT <= 0 && onG[0] && onG[1] && Math.abs(C.a) < 0.7 && world.groundAt(rx - 2) !== null && world.groundAt(rx + 3) !== null) {
+          trailT = 0.25; trail.push({ t: t, x: rx, v: C.vx }); if (trail.length > 40) trail.shift();
+        }
+      }
       // falling rocks
       if (rockZones.length || rocks.length) rockLogic(dt, rx, ry, active);
       // triggers
@@ -1507,8 +1640,10 @@
         }
         if (!finished && !locked && rx >= finishX) doFinish();
       }
+      if (leap && lp.s < 2 && !crashed && !finished && rx > leap.x0 - 0.5 && rx < leap.x1 + 1.5 && ry < leap.y0 - 6) leapCatch();
       // chase
-      if (chase && !finished) {
+      if (chase && chase.scene) stormScene(rx, dt);
+      else if (chase && !finished) {
         if (!crashed) chaseT += dt;             // the clock (and the raider ramp) pauses on the crash card
         var delay = num(chase.delay, 5);
         if (chaseT >= delay) {
@@ -1528,6 +1663,26 @@
             chaseX += spd * dt * 0.5;
           }
         }
+      }
+    }
+    function hammerLogic(rx, ry, active) {
+      var mode = HAMMER_MODE[dprof && dprof.id] || 1;
+      for (var i = 0; i < hammers.length; i++) {
+        var H = hammers[i], m = H.d, dx = rx - m.x;
+        if (dx > 60 || dx < -60) { H.last = -1; continue; }
+        var c = hammerCycle(m, t);
+        if (H.last >= 0 && c < H.last) {
+          var hitB = active && Math.abs(dx) < num(m.w, 3.2) / 2 + 0.3 && ry - m.y < num(m.h, 5) && ry - m.y > -1.5;
+          if (hitB && dodgeT > 0 && dodgeHit('hammer', m.x, m.y)) hitB = false;
+          if (hitB) {
+            for (var q = 0; q < 3; q++) { bodies[q].vx *= 0.55; bodies[q].vy = Math.min(bodies[q].vy, 0); }
+            dizzy = Math.max(dizzy, 0.6);
+            // the share of integrity is the same for every bike: armour does not soak a falling clock hammer
+            damage(num(m.dmg, 0.12) * hpMax * mode / Math.max(0.1, 1 - armorReduce), 'frame', 'hammer', rx, ry + 1);
+          }
+          emit('hammer', { x: m.x, y: m.y, hit: hitB, d: Math.abs(dx), id: m.id });
+        }
+        H.last = c;
       }
     }
     // ---- falling rocks: a 'rockfall' zone lets go when the bike comes close; the rocks are simple bouncing
@@ -1611,6 +1766,7 @@
           + windVary * (Math.abs(windBase) + windGust) * Math.sin(ph * 0.31 + 2.1);
         gy = windGust * 0.12 * Math.sin(ph * 1.9 + 0.7);
       }
+      gx += wxGust;
       windGlobal = gx;
       for (i = 0; i < windZones.length; i++) {
         var o = windZones[i];
@@ -1645,7 +1801,7 @@
     // v4 dodge ("Schivata!"): a short dash / hop with DODGE_T of invulnerability against attacks (not terrain)
     function startDodge() {
       if (crashed || finished || frozen || dodgeCd > 0) return false;
-      dodgeT = DODGE_T; dodgeCd = DODGE_CD; dodgePerfect = false; dodgeN++;
+      dodgeT = dodgeDur; dodgeCd = dodgeWait; dodgePerfect = false; dodgeN++;
       var cs = Math.cos(C.a), sn = Math.sin(C.a);
       if (cs < 0.3) { cs = 1; sn = 0; }
       var fwd = C.vx * cs + C.vy * sn, dv = clamp(Math.max(topSpeed * 1.4, 10) - fwd, 0, DODGE_DV);
@@ -1660,6 +1816,7 @@
       if (!(dodgeT > 0) || crashed || finished) return false;
       if (!dodgePerfect) {
         dodgePerfect = true;
+        if (dodgeRefund > 0) dodgeCd = Math.min(dodgeCd, dodgeRefund);
         if (boostDef) addBoost(0.6);
         else { var cs = Math.cos(C.a); for (var q = 0; q < 3; q++) bodies[q].vx += (cs > 0.3 ? 1.2 : 0.8); }
         emit('dodgePerfect', { source: source || 'enemy', x: isFinite(x) ? x : refX(), y: isFinite(y) ? y : refY() });
@@ -1670,7 +1827,7 @@
     function writeDodge() {
       var d = state.dodge;
       d.active = dodgeT > 0; d.t = dodgeT > 0 ? dodgeT : 0; d.cd = dodgeCd > 0 ? dodgeCd : 0;
-      d.ready = !(dodgeCd > 0); d.perfect = dodgePerfect; d.n = dodgeN; d.dur = DODGE_T; d.cdMax = DODGE_CD;
+      d.ready = !(dodgeCd > 0); d.perfect = dodgePerfect; d.n = dodgeN; d.dur = dodgeDur; d.cdMax = dodgeWait;
     }
     function hit(x, y, ix, iy, dmg, source) {
       if (crashed || finished || frozen) return 0;
@@ -1693,6 +1850,7 @@
         hp = 0;
         var x = refX(), y = refY();
         setCrash('quiz');
+        if (!crashed) { writeLive(); return lost; }
         emit('explode', { obj: { id: 'bike', type: 'bike', x: x, y: y, dead: true, exploded: true }, x: x, y: y, harmless: false, self: true, big: true });
       }
       writeLive();
@@ -1733,6 +1891,9 @@
       s.airborne = airborne; s.airTime = airTime; s.belt = onR;
       s.gravity = gNow; s.g = G * gNow; s.grappleUsed = grappleUsed;
       s.grapple = grap ? { t: grap.t, x0: grap.x0, y0: grap.y0, tx: grap.tx, ty: grap.ty } : null;
+      s.timeK = golden > 0 ? Math.min(tzNow, 1) * GOLD_K : tzNow; s.golden = golden;
+      s.rewind = rew ? { t: Math.max(0, rew.t), x0: rew.x0, y0: rew.y0, tx: rew.tx, ty: rew.ty } : null;
+      s.rewindUsed = rewindUsed; s.nonnabotUsed = nonnaUsed; s.beltV = (belts.length && (onG[0] || onG[1])) ? beltAt(rx) : 0;
       for (var i = 0; i < 2; i++) {
         var Wb = wheelsB[i], w = s.wheels[i];
         w.x = Wb.x; w.y = Wb.y; w.angle = Wb.a; w.r = R; w.onGround = onG[i];
@@ -1761,6 +1922,7 @@
       s.progress = clamp((rx - startX) / Math.max(1, finishX - startX), 0, 1);
       if (finished) s.progress = 1;
       s.crashed = crashed; s.crashReason = crashReason; s.finished = finished; s.outOfEnergy = outOfEnergy;
+      s.leap = leap ? lp : null; s.storm = level.storm ? sm : null;
       s.chaseX = chaseX; s.checkpointX = checkpointX; s.flipCount = flipCount;
       s.heat = heat; s.overheat = overheat; s.sputter = sputter; s.wobble = wobble; s.dizzy = dizzy > 0 ? dizzy : 0;
       s.powerMul = powerMul; s.gripMul = gripMul;
@@ -1793,6 +1955,23 @@
       if (dodgeCd > 0) dodgeCd -= dt;
 
       if (frozen) { t += dt; writeState(); flush(); return; }
+      if (rewSafe > 0) rewSafe -= dt;
+      if (rew) {
+        rew.t -= dt; t += dt;
+        if (rew.t <= 0) { for (var rq = 0; rq < 3; rq++) bodies[rq].vx = rew.v; W0.w = W1.w = -rew.v / R; rew = null; }
+        writeState(); flush(); return;
+      }
+      if (lp.s === 2) {                                       // he hangs on the ledge for a moment, then stands at the run-up again
+        lp.hang -= dt; t += dt;
+        for (var lq = 0; lq < 3; lq++) { bodies[lq].vx = bodies[lq].vy = bodies[lq].w = 0; }
+        if (lp.hang <= 0) {
+          var lpHp = hp, lpBo = boost; resetDyn(); placeAt(leap.back); hp = lpHp; boost = lpBo; energy = Math.max(energy, 0.35 * energyMax);
+          lp.s = 0; lp.t = 0; prevRefX = refX(); prevRefY = refY(); rocks.length = 0;
+          emit('leapBack', { n: lp.n, x: prevRefX, y: prevRefY });
+        }
+        writeState(); flush(); return;
+      }
+      if (lp.s === 1) lp.t = t - lp.t0;
       if (furyOn) { furyT -= dt; if (furyT <= 0 || crashed) setFury(false); }
 
       computeWind(dt, refX(), refY());
@@ -1936,6 +2115,14 @@
       armorCap: armorCap, armorReduce: armorReduce,
       airRules: { thrust: AIR_THRUST, capTerrain: CAP_T / gRel, capJump: CAP_J / gRel, airT0: AIR_T0 / gRel, gRel: gRel },
       gravityAt: function (x) { return gAt(+x); },
+      // world 4
+      timeAt: function (x) { return tkAt(+x); }, beltAt: function (x) { return beltAt(+x); },
+      goldenHour: function (sec) {
+        if (crashed || finished) return false;
+        sec = clamp(num(+sec, 3.5), 0.5, 10); golden = Math.max(golden, sec);
+        emit('goldenHour', { sec: sec }); writeState(); flush(); return true;
+      },
+      setWeather: function (w) { wxGrip = clamp(num(w && w.grip, 1), 0.8, 1); wxGust = clamp(num(w && w.gust, 0), -4, 4); },
       capHits: function () { return capHits; },
       hit: function (x, y, ix, iy, dmg, source) { var r = hit(x, y, ix, iy, dmg, source); flush(); return r; },
       // v4 dodge: start one (false while cooling down) / ask whether an attack passes through it
@@ -1957,5 +2144,17 @@
     return api;
   }
 
-  RB.physics = { create: create, geometry: geometry, SUBSTEP: MAX_H };
+  // World 4 clock hammer {x, w, y, h, period, phase}: position in its cycle (0 = the moment of impact) and its pose.
+  // u: 0 = up (rest), 1 = on the ground · impact: within 0.12 s after the slam · warn: 0..1 over the last 0.8 s before it
+  var HAM_FALL = 0.2, HAM_DOWN = 0.3, HAM_RISE = 1.1, HAM_WARN = 0.8;
+  function hammerCycle(h, t) { var P = Math.max(1.8, num(h.period, 3)), c = (t / P + num(h.phase, 0)) % 1; return (c < 0 ? c + 1 : c) * P; }
+  function hammerPos(h, t) {
+    var P = Math.max(1.8, num(h.period, 3)), c = hammerCycle(h, t), left = P - c, u = 0, rise = Math.min(HAM_RISE, P - HAM_DOWN - HAM_FALL - 0.3);
+    if (c < HAM_DOWN) u = 1;
+    else if (c < HAM_DOWN + rise) { u = 1 - (c - HAM_DOWN) / rise; u = u * u * (3 - 2 * u); }
+    if (left < HAM_FALL) { var f = 1 - left / HAM_FALL; u = Math.max(u, f * f); }
+    return { u: u, impact: c < 0.12, warn: left < HAM_WARN ? 1 - left / HAM_WARN : 0, next: left };
+  }
+
+  RB.physics = { create: create, geometry: geometry, SUBSTEP: MAX_H, hammerPos: hammerPos };
 })();

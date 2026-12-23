@@ -65,14 +65,150 @@
     var A = parseCol(a), Bc = parseCol(b);
     return (mixCache[key] = hex(A[0] + (Bc[0] - A[0]) * t, A[1] + (Bc[1] - A[1]) * t, A[2] + (Bc[2] - A[2]) * t));
   }
-  function shade(c, f) { return f >= 0 ? mix(c, '#ffffff', f) : mix(c, '#000000', -f); }
+  // lighter = towards warm cream, darker = towards plum (never white or black: the whole picture is painted with one hand)
+  function shade(c, f) { return f >= 0 ? mix(c, '#fff4da', f) : mix(c, '#170a18', -f); }
   function rgba(c, a) { var p = parseCol(c); return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + a + ')'; }
+
+  // ------------------------------------------------------------------ brush tools (all of it goes into cached canvases)
+  // one tapered brush stroke: blunt start, belly, ragged dry end. Works in any unit; sd makes it repeatable
+  function bru(c, x, y, a, len, w, sd) {
+    var ca = cos(a), sa = sin(a), h1 = hash(sd, 1), h2 = hash(sd, 2), h3 = hash(sd, 3), b = (h1 - 0.5) * w * 0.9;
+    function P(u, v) { c.lineTo(x + ca * u - sa * v, y + sa * u + ca * v); }
+    c.beginPath(); c.moveTo(x - sa * w * 0.12, y + ca * w * 0.12);
+    P(len * 0.06, w * 0.42); P(len * (0.3 + h2 * 0.1), w * 0.5 + b * 0.5); P(len * 0.68, w * 0.4 + b);
+    P(len * (0.86 + h3 * 0.14), w * 0.24 + b); P(len * (0.76 + h2 * 0.08), w * 0.1 + b); P(len, b + w * 0.02); P(len * (0.8 + h1 * 0.08), -w * 0.12 + b); P(len * (0.9 + h2 * 0.1), -w * 0.26 + b);
+    P(len * 0.6, -w * 0.42 + b * 0.8); P(len * (0.25 + h3 * 0.1), -w * 0.48 + b * 0.3); P(len * 0.04, -w * 0.3);
+    c.closePath(); c.fill();
+  }
+  // a field of strokes over a rectangle, anchored to a grid of the world, so neighbouring tiles continue each other.
+  // o = {dx, dy (grid), len, w, ang, jit, cols:[…], a (alpha), den 0..1, sd, px, py (periods in cells for tileable textures)}
+  function brushField(c, x0, y0, x1, y1, o) {
+    var i, j, h, k, n = o.cols.length, L0 = o.len * 1.3, ii, jj, x, y;
+    for (j = floor((y0 - L0) / o.dy); j * o.dy < y1 + L0; j++) for (i = floor((x0 - L0) / o.dx); i * o.dx < x1 + L0; i++) {
+      ii = o.px ? pmod(i, o.px) : i; jj = o.py ? pmod(j, o.py) : j; k = ii * 131 + jj * 17 + (o.sd | 0);
+      h = hash(k, 11); if (h > (o.den || 0.8)) continue;
+      x = (i + hash(k, 12)) * o.dx; y = (j + hash(k, 13)) * o.dy;
+      c.fillStyle = o.cols[(hash(k, 14) * n) | 0]; c.globalAlpha = o.a * (0.55 + 0.45 * hash(k, 15));
+      bru(c, x, y, o.ang + (hash(k, 16) - 0.5) * (o.jit || 0.4), o.len * (0.6 + 0.7 * hash(k, 17)), o.w * (0.6 + 0.8 * hash(k, 18)), k);
+    }
+    c.globalAlpha = 1;
+  }
+  // angular blobs (puffs of dust, smoke, clouds): 8 variants of a ragged nine-cornered shape
+  var BLOB = (function () { var a = [], i, j, q, rr; for (i = 0; i < 8; i++) { q = []; for (j = 0; j < 9; j++) { rr = 0.78 + 0.4 * hash(i * 9 + j, 5); q.push(cos((j + 0.6 * hash(i, j)) / 9 * TAU) * rr, sin((j + 0.6 * hash(i, j)) / 9 * TAU) * rr); } a.push(q); } return a; })();
+  function blob(c, x, y, sx1, sy1, v) { var q = BLOB[v & 7], i; c.moveTo(x + q[0] * sx1, y + q[1] * sy1); for (i = 2; i < 18; i += 2) c.lineTo(x + q[i] * sx1, y + q[i + 1] * sy1); c.closePath(); }
+  function twos() { return floor(clock * 12); }          // effects are drawn on twos: 12 drawings a second
+  // finished sprite → painted object: brushed light and shadow planes inside its silhouette, a bright broken rim on the sun's side
+  var rimCv = null;
+  function rimCol() { return !L ? '#ffe2a8' : L.under ? '#ffc27a' : L.night ? '#9fd8ff' : L.w4 ? '#ffe6b0' : mix(L.P.sun, '#fff4da', 0.45); }
+  function paintSprite(cvs, c, seed, o) {
+    var w = cvs.width, h = cvs.height, u = SPPM, i, n, k, a, rc, d, lit = rimCol(), cool = L && L.night ? '#0f2a3c' : '#3a1c3c';
+    if (w < 12 || h < 12) return;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
+    n = w * h < u * u * 2.6 ? 0 : min(150, 8 + (w * h / (u * u) * 6 | 0));
+    for (i = 0; i < n; i++) {
+      k = seed + i * 7; a = i % 2; d = min(min(w, h) * 0.16 + u * 0.1, u * 0.5);
+      c.fillStyle = a ? lit : cool; c.globalAlpha = (a ? 0.12 * ((o && o.dim) || 1) : 0.1) * (0.5 + hash(k, 1));
+      bru(c, w * (a ? 0.6 * hash(k, 2) : 0.2 + hash(k, 2) * 0.7), h * (a ? hash(k, 3) * 0.7 : 0.25 + 0.75 * hash(k, 3)), (o && o.ang != null ? o.ang : 1.15) + (hash(k, 4) - 0.5) * 0.9, d * (0.7 + 1.2 * hash(k, 5)), d * 0.3 * (0.5 + hash(k, 6)), k);
+    }
+    if (!(o && o.norim)) {
+      if (!rimCv) rimCv = mk(8, 8);
+      if (rimCv.width < w || rimCv.height < h) { rimCv.width = max(rimCv.width, w); rimCv.height = max(rimCv.height, h); }
+      rc = c2d(rimCv); d = max(1, u * 0.03);
+      if (rc) {
+        rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'source-over'; rc.globalAlpha = 1; rc.clearRect(0, 0, rimCv.width, rimCv.height);
+        rc.drawImage(cvs, 0, 0); rc.globalCompositeOperation = 'destination-out'; rc.drawImage(cvs, d, d * 1.1);
+        for (i = 0; i < 5; i++) bru(rc, w * hash(seed + i, 21), h * hash(seed + i, 22), 0.9, w * 0.3, h * 0.09, i);      // the line breaks here and there
+        rc.globalCompositeOperation = 'source-in'; rc.fillStyle = lit; rc.fillRect(0, 0, w, h);
+        c.globalAlpha = 0.72; c.drawImage(rimCv, 0, 0, w, h, 0, 0, w, h);
+      }
+    }
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ baked pictures (art-src/world → img/world, RB.paint.art)
+  // They are only ever drawn into our cached canvases (strips, sprites, sky), tinted once to the light of the level, so a frame
+  // costs the same as before. Until a picture is there (or without paint.js) the drawn version stays.
+  var WART = { house: ['house_a', 'house_b', 'house_c', 'house_d', 'house_e', 'house_f'], cloud: ['cloud_a', 'cloud_b', 'cloud_c', 'cloud_d'] },
+    DART = { palm: 'palm', prickly_pear: 'prickly_pear', luzzu: 'luzzu', church: 'church', cart: 'cart', tower: 'tower', wreck: 'wreck', skull_rock: 'skull_rock', cactus: 'cactus', lamp: 'lamp', statue: 'statue', garrigue: 'garrigue', rubble_wall: 'rubble_wall', carob: 'carob', temple: 'temple' },
+    artWait = null, artSeen = {}, tArt = {};
+  function hasArt(id) { return !!(RB.artIndex && RB.artIndex['world/' + id] && mod('paint', 'art')); }
+  // picture or null; a missing one is remembered, and when it has arrived everything cached is painted again once
+  function wart(id) {
+    if (!hasArt(id)) return null;
+    var e = null; try { e = RB.paint.art('world/' + id); } catch (x) { modErr('paint', 'art', x); }
+    if (!e || e.failed) return null;
+    if (!e.ready) { if (!artWait) artWait = {}; artWait[id] = 1; return null; }
+    artSeen[id] = 1; return e;
+  }
+  // what a level needs: from its def (map, briefing) and, once it is built, from its objects and tunnels
+  function artList(def, o, ceils) {
+    var l = [], i, k, th = themeOf(def), under = !!UNDER_TH[th], w4 = w4Theme(def), night = th === 'night';
+    function add(a) { for (var n = 0; n < a.length; n++) if (l.indexOf(a[n]) < 0) l.push(a[n]); }
+    function tun(st) { add(['hall_' + st, st === 'cave' || st === 'catacomb' ? 'tile_rock' : st === 'hangar' ? 'tile_steel' : 'tile_stone']); }
+    if (!w4) add(WART.cloud);
+    if (!w4 && !under) {
+      add(WART.house); if (night) add(WART.house.map(function (h) { return h + '_lit'; }));
+      add(['palm', 'carob', 'prickly_pear', 'cactus', 'rock_a', 'rock_b', 'church', 'tower', 'windmill', 'temple', 'bastion', 'wreck', 'lamp']);
+      if (th === 'harbour' || th === 'coast' || th === 'cliffs') add(['luzzu', 'crane', 'ship']);
+    }
+    add(['tile_lime', 'sign_a', 'sign_b', 'sign_post']); add(BLA); if (def && def.boss) { add(['shut_wall']); k = def.boss.type || def.boss; if (k === 'boss_aaron') add(['learner_car', 'learner_wheel', 'morph_back', 'morph_mouse', 'morph_whirl', 'morph_tuft', 'morph_vest']); if (k === 'boss_francesco') add(['exam_back', 'exam_giant', 'exam_whirl', 'exam_sheet0', 'exam_sheet1', 'exam_sheet2', 'exam_ink']); }
+    for (i = 0; o && i < o.length; i++) { k = o[i].kind; k = DECO_ALIAS[k] || k; if (k === 'balcony') add(['front_a', 'front_b', 'front_c']); else if (DART[k]) add([DART[k]]); }
+    if (ceils) for (i = 0; i < ceils.length; i++) { if (ceils[i].sty) tun(ceils[i].sty); }
+    else if (under) tun('cave');
+    return l.filter(hasArt);
+  }
+  // ask for everything at the start of a level, so that the pictures come in together and not one by one
+  function wantArt(level) { artList(L.def, level.objects, L.ceils).forEach(wart); }
+  // the first grade of a size costs about 30 ms, so its texture is made while the level loads
+  function prepGrade(def, night) { var pt = mod('paint', 'prepare'); if (pt && W > 1 && H > 1) { try { pt.prepare(W, H, { world: (def && def.world) || 1, night: !!night }); } catch (x) { modErr('paint', 'prepare', x); } } }
+  function artTick() {
+    if (!artWait || frameNo % 6) return;
+    if (!mod('paint', 'art')) { artWait = null; return; }
+    var k, e; for (k in artWait) { e = RB.paint.art('world/' + k); if (!e.ready && !e.failed) return; }
+    artWait = null; resetSprites(false); dropScenes(); dropTiles();
+  }
+  // light of the level: colour the pictures are multiplied with
+  function ambient(th, night, under, P) {
+    return night ? '#6d7fa6' : under ? '#8f7a78' : th === 'storm' ? '#dfa27c' : th === 'arca' ? '#b9765e' : th === 'tempesta' ? '#8f9aa8' : th === 'isole' ? '#f2f2ee' : th === 'desert' ? '#ffe6c4' : th === 'temple' ? '#fff0d6' : mix('#ffffff', P.skyBottom, 0.14);
+  }
+  // picture → canvas of pw × ph pixels, multiplied with mul, then hazed towards hz by ha
+  function tinted(e, pw, ph, mul, hz, ha) {
+    var c = mk(max(1, ceil(pw)), max(1, ceil(ph))), x = c2d(c); if (!x) return null;
+    x.imageSmoothingQuality = 'high'; x.drawImage(e.img, 0, 0, c.width, c.height);
+    if (mul && mul !== '#ffffff') { x.globalCompositeOperation = 'multiply'; x.fillStyle = mul; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(e.img, 0, 0, c.width, c.height); }
+    if (ha > 0.01) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = ha; x.fillStyle = hz; x.fillRect(0, 0, c.width, c.height); }
+    return c;
+  }
+  // into the backdrop strip: (x, y) = left/bottom of the picture box, w × h in strip units
+  function lPic(id, x, y, w, h, flip, col) {
+    var e = wart(id), k, t, am = col ? mix(lAmb, col, 0.24) : lAmb; if (!e || !lc) return false;
+    k = id + '|' + round(lHa * 20) + '|' + round(h * lK / 24) + (col || ''); t = tArt[k];
+    if (!t) t = tArt[k] = tinted(e, min(w * lK * 1.05, e.img.naturalWidth || 9999), min(h * lK * 1.05, e.img.naturalHeight || 9999), am, lHz, lHa * 0.92);
+    if (!t) return false;
+    if (flip) { lc.save(); lc.translate(x + w, y - h); lc.scale(-1, 1); lc.drawImage(t, 0, 0, w, h); lc.restore(); } else lc.drawImage(t, x, y - h, w, h);
+    return true;
+  }
+  function lPicH(id, cx, y, h, flip) { var I = hasArt(id) && RB.artIndex['world/' + id], w; if (!I) return false; w = h * I[1] / I[2]; return lPic(id, cx - w * I[3] / I[1], y + h * (1 - I[4] / I[2]), w, h, flip); }
+  function dropTinted() { for (var k in tArt) freeCv(tArt[k]); tArt = {}; }
+  var lAmb = '#ffffff';
+  // sprite from a picture: size in metres (20 units = 1 m, um overrides)
+  function artSprite(key, id, um) {
+    var e = wart(id), c, th; if (!e) return null;
+    th = L ? L.theme || L.def.theme : 'coast';
+    c = tinted(e, min(e.img.naturalWidth, e.w * 6), min(e.img.naturalHeight, e.h * 6), ambient(th, !!(L && L.night), !!(L && L.under), L ? L.P : DEF_PAL), '#000000', 0);
+    if (!c) return null; um = um || 20; sprN++;
+    return (spr[key] = { cv: c, w: e.w / um, h: e.h / um, ax: e.px / um, ay: (e.h - e.py) / um, ok: true, art: true });
+  }
 
   var DEF_PAL = { skyTop: '#2b3a67', skyBottom: '#f4a259', sun: '#ffd27a', far: '#b98a5e', mid: '#a8743f', ground: '#d9a441', groundTop: '#f3d27a', rock: '#8a6a3a', sea: '#1fa3a8' };
   function palOf(def) {
     var p = (def && def.palette) || null, o = {}, k;
     for (k in DEF_PAL) o[k] = (p && typeof p[k] === 'string' && p[k]) ? p[k] : DEF_PAL[k];
     if (p && !(typeof p.sea === 'string' && p.sea)) o.sea = null;
+    if (def && (!def.world || def.world === 1)) {
+      if (/night/.test(String(def.theme))) { o.skyTop = mix(o.skyTop, '#0c2c3a', 0.45); o.skyBottom = mix(o.skyBottom, '#7a3f34', 0.3); o.ground = mix(o.ground, '#7d4632', 0.3); o.groundTop = mix(o.groundTop, '#c99a78', 0.25); }
+      else { o.skyBottom = mix(o.skyBottom, '#f6cf86', 0.28); o.skyTop = mix(o.skyTop, '#5a7f86', 0.18); o.ground = mix(o.ground, '#c9833c', 0.22); o.groundTop = mix(o.groundTop, '#f3d79c', 0.3); o.rock = mix(o.rock, '#7c4a2e', 0.2); o.far = mix(o.far, '#d3a070', 0.2); }
+    }
     return o;
   }
 
@@ -85,6 +221,8 @@
   var shake = 0, flash = 0, flashCol = '255,214,150', punch = 0, hurt = 0, impact = 0, impactCol = '#62f1ff', tunnelK = 0, spin = 0;
   var wind = { x: 0, y: 0, v: 0, abs: 0 };          // x/y = real wind (m/s), v = visual wind (never quite calm), abs = |v|
   var SLOW = 0.3501, slowmo = { sess: null, until: 0, last: 0 }, fireT = -9;
+  // sprite / ground resolution: never coarser than ~60 % of the screen scale (the brushwork has to stay crisp), capped for memory
+  function texPpm(lo, hi) { return round(max(lo * DPR, min(hi, W / (portrait ? 10 : 15) * 0.62))); }
   var SPPM = 52;                    // sprite resolution px / m
   var cur = { session: null, sim: null, level: null, stats: null, vis: null };
   var L = null;                     // level cache
@@ -124,10 +262,34 @@
 
   // ------------------------------------------------------------------ pen (units = metres, y up unless noted)
   var g = null;
-  var HI = 'rgba(255,255,255,0.26)', SH = 'rgba(0,0,0,0.30)';
+  var HI = 'rgba(255,255,255,0.26)', SH = 'rgba(34,14,30,0.30)';
   function Bf(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
-  function B(x, y, w, h, c) {
+  // the painted bike: baked light and wear (art-src/bike/stock.js) over the part colours. Set while drawBike runs; without the pictures the flat pen stays
+  var bPaint = null, bSkin = {}, BSK = ['tube', 'plate', 'brush', 'tyre', 'tyre_fat', 'lead', 'lithium'];
+  function skinReady() {                     // asks again every time: paint.js may free a picture when memory runs short, and asking marks it as used
+    var i, e, k, ok = true, P0 = mod('paint', 'art'); if (!RB.artIndex || !RB.artIndex['bike/st_tube'] || !P0) return null;
+    for (i = 0; i < BSK.length; i++) { k = BSK[i]; try { e = RB.paint.art('bike/st_' + k); } catch (x) { return null; } if (!e || !e.ready || !e.img) { ok = false; continue; } if (bSkin[k] !== e) { bSkin[k] = e; bSkin.pat = undefined; } }
+    return ok ? bSkin : null;
+  }
+  function skinBox(x, y, w, h, flip) {       // light and shade over a box; long ones get a piece of the tube strip in its own proportion
+    var e, iw, ih, k, q; if (min(w, h) * bScale < 3) return false;
+    if (w < h * 2 && h < w * 2) { e = bPaint.plate.img; g.save(); g.translate(x, y + h); g.scale(1, -1); g.drawImage(e, 0, 0, w, h); g.restore(); return true; }
+    e = bPaint.tube.img; iw = e.naturalWidth; ih = e.naturalHeight; g.save();
+    if (h > w) { g.translate(x, y); g.rotate(PI / 2); k = w; w = h; h = k; g.translate(0, -h); } else g.translate(x, y);
+    q = min(iw, w / h * ih); k = (iw - q) * ((abs(x * 7.31 + w * 13.7) * 10) % 1);
+    if (!flip) { g.translate(0, h); g.scale(1, -1); } g.drawImage(e, k, 0, q, ih, 0, 0, w, h); g.restore(); return true;
+  }
+  function skinPoly(a) {                     // strokes inside the shape, a broken light on the edges that face the sun
+    var p = bPaint.pat, i, n = a.length, j, s2 = 0, dx, dy, l; if (p === undefined) { try { p = g.createPattern(bPaint.brush.img, 'repeat'); p.setTransform(new root.DOMMatrix([0.0024, 0, 0, -0.0024, 0, 0])); } catch (e) { p = null; } bPaint.pat = p; } if (!p) return;
+    g.fillStyle = p; g.fill();
+    for (i = 0; i < n; i += 2) { j = (i + 2) % n; s2 += a[i] * a[j + 1] - a[j] * a[i + 1]; } s2 = s2 < 0 ? -1 : 1; if (abs(s2) < 1e-9) return;
+    g.strokeStyle = 'rgba(255,238,204,0.62)'; g.lineWidth = 0.011; g.lineCap = 'butt'; g.beginPath();
+    for (i = 0; i < n; i += 2) { j = (i + 2) % n; dx = a[j] - a[i]; dy = a[j + 1] - a[i + 1]; l = sqrt(dx * dx + dy * dy); if (l < 0.05 || (dy * -0.5 - dx * 0.87) * s2 < l * 0.3) continue; g.moveTo(a[i] + dx * 0.08, a[i + 1] + dy * 0.08); g.lineTo(a[i] + dx * 0.55, a[i + 1] + dy * 0.55); g.moveTo(a[i] + dx * 0.64, a[i + 1] + dy * 0.64); g.lineTo(a[i] + dx * 0.86, a[i + 1] + dy * 0.86); }
+    g.stroke(); g.lineCap = 'round';
+  }
+  function B(x, y, w, h, c, flip) {
     g.fillStyle = c; g.fillRect(x, y, w, h);
+    if (bPaint && skinBox(x, y, w, h, flip)) return;
     var e = (w < h ? w : h) * 0.24; if (e > 0.03) e = 0.03;
     g.fillStyle = HI; g.fillRect(x, y + h - e, w, e);
     g.fillStyle = SH; g.fillRect(x, y, w, e);
@@ -138,13 +300,18 @@
     var dx = x2 - x1, dy = y2 - y1, l = sqrt(dx * dx + dy * dy);
     if (l < 1e-4) return;
     g.save(); g.translate(x1, y1); g.rotate(atan2(dy, dx));
-    B(-th * 0.3, -th / 2, l + th * 0.6, th, c);
+    B(-th * 0.3, -th / 2, l + th * 0.6, th, c, dy < -1.7 * dx);
     g.restore();
   }
   function Ci(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   function El(x, y, rx, ry, rot, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, TAU); g.fill(); }
   function Ri(x, y, r, lw, c) { if (r <= 0) return; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
-  function Ar(x, y, r, a0, a1, lw, c) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); }
+  function Ar(x, y, r, a0, a1, lw, c) {
+    g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke();
+    if (!bPaint || lw < 0.024) return; var u = max(a0, 1.25), v = min(a1, 2.9), k, w; if (v - u < 0.2) return;       // light on the upper left of a mudguard, in broken strokes
+    g.lineCap = 'butt'; g.strokeStyle = 'rgba(255,232,194,0.55)'; g.lineWidth = lw * 0.2; g.beginPath(); for (k = 0; k < 3; k++) { w = u + (v - u) * [0.04, 0.5, 0.86][k]; g.moveTo(x + cos(w) * (r + lw * 0.3), y + sin(w) * (r + lw * 0.3)); g.arc(x, y, r + lw * 0.3, w, w + (v - u) * [0.4, 0.3, 0.08][k]); } g.stroke();
+    g.strokeStyle = 'rgba(42,16,48,0.4)'; g.lineWidth = lw * 0.34; g.beginPath(); g.arc(x, y, r - lw * 0.3, a0, a1); g.stroke(); g.lineCap = 'round';
+  }
   function Ln(a, lw, c) {
     g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]);
     for (var i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]);
@@ -153,8 +320,9 @@
   function Pg(a, c) {
     g.fillStyle = c; g.beginPath(); g.moveTo(a[0], a[1]);
     for (var i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]);
-    g.closePath(); g.fill();
+    g.closePath(); g.fill(); if (bPaint && typeof c === 'string' && c.charAt(0) === '#') skinPoly(a);
   }
+  function Hz(x, y, r, col, a) { var q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgba(col, a)); q.addColorStop(0.4, rgba(col, a * 0.35)); q.addColorStop(1, rgba(col, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   function Gl(x, y, w, h, c) {
     var p = (w < h ? w : h) * 0.55; if (p > 0.028) p = 0.028;
     g.fillStyle = c; g.globalAlpha = 0.28; g.fillRect(x - p, y - p, w + 2 * p, h + 2 * p);
@@ -180,6 +348,37 @@
   }
   function withPen(c, fn) { var pg = g; g = c; try { fn(); } finally { g = pg; } }
 
+  // ------------------------------------------------------------------ optional art modules (world 4, weather)
+  // js/render-w4.js (RB.renderW4) and js/render-weather.js (RB.renderWeather) load as separate scripts. Every call goes
+  // through mod(): missing module or function = false, an exception is logged once and that function switched off.
+  // V is the view object handed to them (rebuilt every frame, one instance); V.kit = this file's drawing helpers.
+  var V = {}, modOff = {};
+  function mod(m, fn) { var o = RB[m]; return (o && typeof o[fn] === 'function' && !modOff[m + fn]) ? o : null; }
+  function modErr(m, fn, e) { modOff[m + fn] = 1; if (root.console && console.error) console.error('[render] ' + m + '.' + fn, e); }
+  function call4(fn, a, b, c, d, e, f) {
+    var o = mod('renderW4', fn); if (!o) return false;
+    var id = fn + (typeof b === 'string' ? ':' + b : '');         // one broken part or deco kind must not take the others with it
+    if (modOff['renderW4' + id]) return false;
+    try { return o[fn](a, b, c, d, e, f) || false; } catch (x) { modErr('renderW4', id, x); return false; }
+  }
+  function drawWeather(layer) {
+    var o = mod('renderWeather', 'draw'); if (!o) return;
+    ctx.save();
+    try { o.draw(ctx, layer, V); } catch (x) { modErr('renderWeather', 'draw', x); }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  // how much of the sun the weather leaves (1 = clear)
+  function sunLeft() { var o = mod('renderWeather', 'sun'), v = o ? +o.sun() : 1; return isFinite(v) ? clamp(v, 0, 1) : 1; }
+  // lightning comes from one source: in a weather storm js/render-weather.js draws the bolt, this file only lights up the dark
+  function weatherStorm() { var w = RB.weather && RB.weather.state; return w && w.type === 'storm' && mod('renderWeather', 'draw') ? w : null; }
+  function w4Theme(def) { return def && def.world === 4 ? (call4('theme', def) || null) : null; }
+  function fillView(st, dt) {
+    V.W = W; V.H = H; V.DPR = DPR; V.portrait = portrait; V.ppm = view.ppm; V.x = view.x; V.y = view.y; V.ax = view.ax; V.ay = view.ay;
+    V.clock = clock; V.t = clock; V.dt = dt; V.frame = frameNo; V.state = st; V.wind = wind; V.lights = nLights;
+    V.level = L.level; V.def = L.def; V.P = L.P; V.theme = L.w4 ? L.def.theme : L.theme; V.night = L.night; V.under = L.under; V.sky = L.sky; V.w4 = L.w4;
+    V.wx0 = view.x - (W * view.ax + view.ox) / view.ppm; V.wx1 = V.wx0 + W / view.ppm; V.tunnelK = tunnelK;
+  }
+
   // ------------------------------------------------------------------ level cache + ground lookup
   var TILE = 8, DEPTH = 7, PADX = 7;
   function setLevel(level) {
@@ -187,11 +386,11 @@
     dropTiles();
     L = {
       level: level, def: def, P: P, tiles: {}, count: 0, retryAt: 0, seed: (def.seed | 0) || 1, ci: 0,
-      tppm: 32 * DPR,
+      tppm: texPpm(32, 54),
       deep: mix(mix(P.ground, P.rock, 0.55), '#0c0503', 0.56),
       g3: mix(mix(P.ground, P.rock, 0.5), '#1a0c05', 0.42),
       g2: mix(P.ground, P.rock, 0.42),
-      g1: P.ground
+      g1: P.ground, stA: mix(P.ground, '#f2dfb4', 0.32), stB: mix(mix(P.ground, P.rock, 0.5), '#2a160b', 0.12), soil: rgba(mix(P.ground, '#4a1c24', 0.5), 0.42)
     };
     var th = themeOf(def), tags = sceneTags(def), txt = (String(def.id || '') + ' ' + String((def.name && def.name.it) || '')).toLowerCase();
     L.theme = th; L.night = th === 'night'; L.under = !!UNDER_TH[th]; L.trip = def.kind === 'trip'; L.tags = tags; L.props = {}; L.ceils = []; L.off = undefined;
@@ -202,6 +401,10 @@
     L.ember = ({ storm: 6, desert: 3, night: 2 }[th] || 0) + (tags.fire ? 2.5 : 0);
     L.dry = th === 'desert' || th === 'storm' || th === 'temple' || th === 'cliffs' || L.trip;
     L.windCol = L.night ? '#cfe0ff' : mix(P.groundTop, '#ffffff', 0.5);
+    // world 4: RB.renderW4.theme(def) may set {night, ember, pDrum, pFlag, dry, windCol, deep, cave, grade}
+    L.w4 = w4Theme(def);
+    L.sand = (def.world && def.world !== 1) || L.under ? 0 : L.stormy || th === 'desert' ? 1 : L.night ? 0.35 : 0.6;
+    if (L.w4) for (var wk in { night: 1, ember: 1, pDrum: 1, pFlag: 1, dry: 1, windCol: 1, deep: 1, cave: 1 }) if (L.w4[wk] !== undefined) L[wk] = L.w4[wk];
     L.sky = !!SKY_TH[th]; L.arcaDeck = th === 'arca'; L.rain = false; L.cloudY = null; L.bridges = null;
     if (L.sky) {
       var sp3 = skyPal(def, P);
@@ -214,9 +417,17 @@
     }
     resetSprites(true);
     findCeilings(level);
+    wantArt(level); prepGrade(L.def, L.night);
   }
   // solids that hang over the road (catacombs, tunnels): explicit kinds, or anything wide floating >= 1.5 m above the ground
   var NOT_CEIL = { bridge: 1, ramp: 1, stairs: 1, car_wreck: 1 };
+  var TUN_STY = { gate: 1, fort: 1, cave: 1, catacomb: 1, hangar: 1 };
+  function tunnelStyle(level, x, kind) {
+    var f = level.features || [], i, st;
+    for (i = 0; i < f.length; i++) if (f[i].type === 'tunnel' && x >= f[i].x0 - 0.5 && x <= f[i].x1 + 0.5) { st = String(f[i].style || ''); if (TUN_STY[st]) return st; }
+    if (L.arcaDeck || L.theme === 'tempesta') return 'hangar';
+    return kind === 'wall' && !L.under ? 'fort' : 'cave';
+  }
   function findCeilings(level) {
     var sol = level.solids || [], i, s, bb, gy, k, raw = [], named, c, out = [];
     for (i = 0; i < sol.length; i++) {
@@ -239,12 +450,13 @@
         if (q[0] > bb.x1 - 0.25) { ra = min(ra, q[1]); rb = max(rb, q[1]); }
       }
       if (la > lb) { la = bb.y0; lb = bb.y1; } if (ra > rb) { ra = bb.y0; rb = bb.y1; }
-      raw.push({ x0: bb.x0, x1: bb.x1, y0: bb.y0, y1: bb.y1, named: named, top: [[bb.x0, (la + lb) / 2], [bb.x1, (ra + rb) / 2]] });
+      raw.push({ x0: bb.x0, x1: bb.x1, y0: bb.y0, y1: bb.y1, named: named, top: [[bb.x0, (la + lb) / 2], [bb.x1, (ra + rb) / 2]],
+        roof: [[bb.x0, lb], [bb.x1, rb]], low: [[bb.x0, la], [bb.x1, ra]], sty: (s._sty = tunnelStyle(level, (bb.x0 + bb.x1) / 2, k)) });
     }
     raw.sort(function (a, b) { return a.x0 - b.x0; });
     for (i = 0; i < raw.length; i++) {
       c = out[out.length - 1];
-      if (c && raw[i].x0 <= c.x1 + 0.8) { c.x1 = max(c.x1, raw[i].x1); c.y0 = min(c.y0, raw[i].y0); c.y1 = max(c.y1, raw[i].y1); c.named = c.named || raw[i].named; c.top = c.top.concat(raw[i].top); }
+      if (c && raw[i].x0 <= c.x1 + 0.8) { c.x1 = max(c.x1, raw[i].x1); c.y0 = min(c.y0, raw[i].y0); c.y1 = max(c.y1, raw[i].y1); c.named = c.named || raw[i].named; c.top = c.top.concat(raw[i].top); c.roof = c.roof.concat(raw[i].roof); c.low = c.low.concat(raw[i].low); }
       else out.push(raw[i]);
     }
     L.ceils = out;
@@ -381,7 +593,21 @@
     return { cv: can, x0: x0, yTop: yTop, yBot: yBot, spans: spans };
   }
 
+  // painted beds of limestone: a baked picture of light and shade over the ground colours of the level, sinking into the dark further down
+  function limeBeds(c, e, p, yBot, x0, x1) {
+    var w = e.w / 40, h = e.h / 40, X, Y, k, q, n = p.length, top = -Infinity;
+    for (q = 0; q < n; q++) if (p[q][1] > top) top = p[q][1];
+    c.save(); c.scale(1, -1); c.imageSmoothingQuality = 'high'; c.globalAlpha = L.under ? 0.7 : 0.88;
+    for (Y = floor(yBot / h) * h; Y < top; Y += h) for (X = floor(x0 / w) * w; X < x1; X += w) c.drawImage(e.img, X, -(Y + h), w, h);
+    c.restore(); c.fillStyle = L.deep;
+    for (k = 0; k < 7; k++) {
+      var d = 2.3 + k * 0.62; c.globalAlpha = 0.2; c.beginPath(); c.moveTo(p[0][0], p[0][1] - d);
+      for (q = 1; q < n; q++) c.lineTo(p[q][0], p[q][1] - d - 0.3 * hash(floor(p[q][0] / 1.3), k + 90)); c.lineTo(p[n - 1][0], yBot - 3); c.lineTo(p[0][0], yBot - 3); c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
   function paintGround(c, seg, yBot, x0, x1) {
+    if (L.w4 && call4('ground', c, seg, yBot, x0, x1, L)) return;
     if (L.arcaDeck) { paintDeck(c, seg, yBot, x0, x1); return; }
     var p = seg.pts, P = L.P, n = p.length, i, k, m, y, x, gy, seed = L.seed;
     function path() { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var q = 1; q < n; q++) c.lineTo(p[q][0], p[q][1]); }
@@ -390,21 +616,36 @@
     path(); if (L.sky) skyUnderPath(c, seg, yBot); else { c.lineTo(p[n - 1][0], yBot - 2); c.lineTo(p[0][0], yBot - 2); } c.closePath(); c.clip();
     c.fillStyle = L.deep; c.fillRect(x0 - 1, yBot - 2, TILE + 2, 400);
     c.lineJoin = 'round'; c.lineCap = 'butt';
-    stroke(11, L.g3); stroke(6.4, L.g2); stroke(3, L.g1);
-    // horizontal limestone strata (world aligned → seamless across tiles)
-    var top = -Infinity; for (i = 0; i < n; i++) if (p[i][1] > top) top = p[i][1];
-    for (k = floor(yBot / 0.5); k * 0.5 < top + 0.5; k++) {
-      y = k * 0.5 + (hash(k, seed) - 0.5) * 0.2;
-      var hk = hash(k, seed + 3), fd = clamp((y - yBot - 0.6) / 2.4, 0, 1);   // fade out towards the tile bottom (seamless into the deep fill)
-      if (fd <= 0) continue;
-      if (hk < 0.22) { c.fillStyle = 'rgba(255,226,160,' + (0.07 * fd).toFixed(3) + ')'; c.fillRect(x0 - 1, y, TILE + 2, 0.5); }
-      else if (hk > 0.82) { c.fillStyle = 'rgba(120,52,18,' + (0.09 * fd).toFixed(3) + ')'; c.fillRect(x0 - 1, y, TILE + 2, 0.5); }
-      c.fillStyle = 'rgba(64,30,10,' + (0.16 * fd).toFixed(3) + ')'; c.fillRect(x0 - 1, y, TILE + 2, 0.04 + hash(k, seed + 7) * 0.04);
-      c.fillStyle = 'rgba(255,240,205,' + (0.08 * fd).toFixed(3) + ')'; c.fillRect(x0 - 1, y - 0.045, TILE + 2, 0.035);
-      c.fillStyle = 'rgba(64,30,10,' + (0.13 * fd).toFixed(3) + ')';
-      for (m = floor((x0 - 1) / 1.15); m * 1.15 < x1 + 1; m++) {
-        if (hash(m + 91, k + seed) < 0.55) c.fillRect(m * 1.15 + hash(m, k + seed) * 0.9, y, 0.035, 0.5);
+    // depth: warm limestone at the top sinking into the dark, in soft steps
+    for (k = 0; k < 12; k++) stroke(12.4 - k * 0.85, k < 5 ? mix(L.deep, L.g3, (k + 1) / 5) : k < 9 ? mix(L.g3, L.g2, (k - 4) / 4) : mix(L.g2, L.g1, (k - 8) / 3));
+    // painted earth: strokes that follow the road, light ochre on top, burnt orange, umber and plum below, ragged borders between the tones
+    var tones = [[shade(L.g1, 0.22), mix(L.g1, '#ffd58a', 0.35), L.g1, mix(L.g1, '#b8562a', 0.25)], [L.g1, mix(L.g1, '#a8502a', 0.35), L.g2, mix(L.g1, '#ffd58a', 0.18)],
+      [L.g2, mix(L.g2, '#7a3228', 0.35), mix(L.g2, '#4a2140', 0.3), mix(L.g1, L.g2, 0.5)], [L.g3, mix(L.g3, '#3a1838', 0.4), mix(L.g2, '#4a2140', 0.4), L.deep]], sl;
+    for (k = 15; k >= 0; k--) {
+      var dp = 0.2 + k * 0.42, tn = tones[min(3, floor((dp + 0.25) / 1.45))];
+      for (m = floor((x0 - 3) / 1.05); m * 1.05 < x1 + 1; m++) {
+        var hk = m * 57 + k * 13 + seed; if (hash(hk, 3) > 0.86) continue;
+        x = m * 1.05 + hash(hk, 4) * 1.0; gy = interp(seg.src, x); if (gy == null) continue; y = interp(seg.src, x + 1.2); sl = y == null ? 0 : atan2(y - gy, 1.2);
+        c.fillStyle = tn[(hash(hk, 5) * 4) | 0]; c.globalAlpha = 0.34 + 0.34 * hash(hk, 6);
+        bru(c, x, gy - dp + (hash(hk, 7) - 0.5) * 0.36, sl + (hash(hk, 8) - 0.5) * 0.16, 1.1 + 1.7 * hash(hk, 9), 0.2 + 0.3 * hash(hk, 10), hk);
       }
+    }
+    var lm = wart('tile_lime');
+    if (lm) limeBeds(c, lm, p, yBot, x0, x1); else {
+    // hard light planes under the crust: slanting facets of sunlit earth, the plum shadow beside them
+    for (m = floor((x0 - 2.5) / 2.1); m * 2.1 < x1 + 1; m++) {
+      var hf = hash(m, seed + 61); if (hf > 0.72) continue;
+      x = m * 2.1 + hash(m, seed + 62) * 1.4; gy = interp(seg.src, x); y = interp(seg.src, x + 1.5); if (gy == null || y == null) continue; k = 0.5 + hf * 1.7;
+      c.globalAlpha = 0.3; c.fillStyle = mix(P.groundTop, L.g1, 0.4); c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 1.5, y); c.lineTo(x + 1.05, y - k * 0.55); c.lineTo(x + 0.8, y - k * 0.5); c.lineTo(x + 0.45, gy - k); c.lineTo(x + 0.22, gy - k * 0.62); c.closePath(); c.fill();
+      c.globalAlpha = 0.26; c.fillStyle = mix(L.g2, '#4a2140', 0.5); c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 0.22, gy - k * 0.62); c.lineTo(x + 0.45, gy - k); c.lineTo(x - 0.1, gy - k * 0.9); c.lineTo(x - 0.5, gy - k * 0.35); c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
+    // a few hewn beds of limestone, hand-drawn
+    var top = -Infinity; for (i = 0; i < n; i++) if (p[i][1] > top) top = p[i][1];
+    for (k = floor(yBot / 0.95); k * 0.95 < top; k++) for (m = floor((x0 - 3) / 2.6); m * 2.6 < x1 + 1; m++) {
+      if (hash(m + 91, k + seed) > 0.42) continue;
+      y = k * 0.95 + (hash(k, seed) - 0.5) * 0.4; x = m * 2.6 + hash(m, k + seed) * 2;
+      c.fillStyle = 'rgba(58,24,40,0.26)'; bru(c, x, y, 0.01, 2.2 + hash(m, k) * 1.6, 0.07, m * 7 + k); c.fillStyle = 'rgba(255,232,184,0.16)'; bru(c, x + 0.1, y - 0.07, 0.01, 1.8 + hash(m, k) * 1.2, 0.05, m * 7 + k + 1);
     }
     // cracks from the surface
     c.lineJoin = 'miter';
@@ -415,27 +656,167 @@
       for (k = 0; k < 5; k++) { x += (hash(m * 7 + k, seed + 13) - 0.5) * 0.55; y -= 0.22 + hash(m * 5 + k, seed + 17) * 0.36; c.lineTo(x, y); }
       c.lineWidth = 0.035; c.strokeStyle = 'rgba(48,22,8,0.42)'; c.stroke();
     }
-    // pebbles / fossil flecks
-    for (m = floor((x0 - 1) / 0.8); m * 0.8 < x1 + 1; m++) {
-      var hp = hash(m, seed + 23); if (hp > 0.55) continue;
-      x = m * 0.8 + hash(m, seed + 29) * 0.7; gy = interp(seg.src, x); if (gy == null) continue;
-      c.fillStyle = hp < 0.28 ? 'rgba(255,238,196,0.16)' : 'rgba(58,28,10,0.2)';
-      c.fillRect(x, gy - 0.5 - hash(m, seed + 31) * 3.2, 0.08 + hash(m, seed + 37) * 0.14, 0.07);
+    // stones bedded in the soil: warm light on the crown, a shadow under the belly
+    for (m = floor((x0 - 1.5) / 0.9); m * 0.9 < x1 + 1.5; m++) {
+      var hp = hash(m, seed + 23); if (hp > 0.62) continue;
+      x = m * 0.9 + hash(m, seed + 29) * 0.8; gy = interp(seg.src, x); if (gy == null) continue;
+      var rs = 0.07 + hash(m, seed + 37) * (hp < 0.12 ? 0.42 : 0.16), ry = rs * (0.55 + hash(m, seed + 38) * 0.25); y = gy - 0.42 - ry - hash(m, seed + 31) * 2.9;
+      k = (hp * 97) | 0;
+      c.fillStyle = 'rgba(48,18,36,0.4)'; c.beginPath(); blob(c, x - 0.03, y - 0.05, rs * 1.08, ry * 1.12, k); c.fill();
+      c.fillStyle = hp < 0.3 ? L.stA : L.stB; c.beginPath(); blob(c, x, y, rs, ry, k); c.fill();
+      if (rs > 0.13) { c.fillStyle = 'rgba(74,33,64,0.34)'; c.beginPath(); c.moveTo(x + rs * 0.85, y); c.lineTo(x + rs * 0.1, y - ry * 0.05); c.lineTo(x - rs * 0.25, y - ry * 0.9); c.lineTo(x + rs * 0.5, y - ry * 0.85); c.closePath(); c.fill(); }
+      c.fillStyle = 'rgba(255,240,205,0.36)'; c.beginPath(); c.moveTo(x + rs * 0.2, y + ry * 0.2); c.lineTo(x - rs * 0.1, y + ry * 0.85); c.lineTo(x - rs * 0.72, y + ry * 0.55); c.lineTo(x - rs * 0.5, y + ry * 0.12); c.closePath(); c.fill();
+    }
+    // shells and fossils, now and then
+    c.lineWidth = 0.03; c.strokeStyle = 'rgba(255,236,196,0.34)';
+    for (m = floor((x0 - 1) / 6.5); m * 6.5 < x1 + 1; m++) {
+      if (hash(m, seed + 47) > 0.5) continue;
+      x = m * 6.5 + hash(m, seed + 48) * 5.5; gy = interp(seg.src, x); if (gy == null) continue; y = gy - 1.1 - hash(m, seed + 49) * 1.6;
+      c.beginPath(); for (k = 0; k <= 16; k++) { var fa = k * 0.62, fr = 0.02 + k * 0.011; if (k) c.lineTo(x + cos(fa) * fr, y + sin(fa) * fr); else c.moveTo(x + fr, y); } c.stroke();
+    }
     }
     c.lineJoin = 'round';
-    stroke(0.8, 'rgba(0,0,0,0.15)');
-    stroke(0.36, P.groundTop);
-    stroke(0.11, shade(P.groundTop, 0.4));
+    // the soil: a dark damp band with a ragged lower edge, the trodden crust on top of it
+    stroke(0.95, 'rgba(34,14,30,0.13)');
+    c.fillStyle = L.soil;
+    for (m = floor((x0 - 1) / 0.55); m * 0.55 < x1 + 1; m++) {
+      x = m * 0.55; gy = interp(seg.src, x); if (gy == null) continue; k = 0.2 + hash(m, seed + 53) * 0.34;
+      bru(c, x, gy + 0.05, -PI / 2 + (hash(m, seed + 55) - 0.5) * 1.1, 0.25 + k * 1.7, 0.34 + 0.4 * hash(m, seed + 56), m + seed); if (m % 2) bru(c, x - 0.3, gy - 0.12, 0.04, 1.3, 0.3, m * 3 + seed);
+      if (hash(m, seed + 54) < 0.16 && !L.under) { c.lineWidth = 0.028; c.strokeStyle = 'rgba(52,28,12,0.5)'; c.beginPath(); c.moveTo(x, gy - 0.2); c.quadraticCurveTo(x + 0.12, gy - 0.6, x - 0.04 + hash(m, 3) * 0.2, gy - 0.9 - hash(m, 4) * 0.4); c.stroke(); }
+    }
+    stroke(0.32, P.groundTop);
+    // the crust: broken strokes of light instead of one even line
+    for (m = floor((x0 - 2) / 0.62); m * 0.62 < x1 + 0.5; m++) {
+      x = m * 0.62 + hash(m, seed + 71) * 0.4; gy = interp(seg.src, x); y = interp(seg.src, x + 0.7); if (gy == null || y == null) continue;
+      k = hash(m, seed + 72); c.globalAlpha = 0.8; c.fillStyle = k < 0.5 ? shade(P.groundTop, 0.5) : k < 0.8 ? shade(P.groundTop, 0.22) : mix(P.groundTop, '#b8562a', 0.35);
+      bru(c, x, gy - 0.03 - (k > 0.5 ? 0.09 : 0), atan2(y - gy, 0.7), 0.7 + k * 0.9, k < 0.5 ? 0.09 : 0.12, m * 3 + seed);
+    }
+    c.globalAlpha = 1;
     // cliff faces at chunk ends
-    if (seg.capL) { x = seg.src[0][0]; c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(x, yBot - 2, 0.9, 400); c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(x, yBot - 2, 0.3, 400); }
-    if (seg.capR) { x = seg.src[seg.src.length - 1][0]; c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(x - 0.9, yBot - 2, 0.9, 400); c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(x - 0.3, yBot - 2, 0.3, 400); }
+    if (seg.capL) { x = seg.src[0][0]; c.fillStyle = 'rgba(34,14,30,0.14)'; c.fillRect(x, yBot - 2, 0.9, 400); c.fillStyle = 'rgba(34,14,30,0.2)'; c.fillRect(x, yBot - 2, 0.3, 400); }
+    if (seg.capR) { x = seg.src[seg.src.length - 1][0]; c.fillStyle = 'rgba(34,14,30,0.14)'; c.fillRect(x - 0.9, yBot - 2, 0.9, 400); c.fillStyle = 'rgba(34,14,30,0.2)'; c.fillRect(x - 0.3, yBot - 2, 0.3, 400); }
     c.restore();
+    if (L.sand) for (m = floor((x0 - 9) / 7.3); m * 7.3 < x1 + 1; m++) {
+      if (hash(m, seed + 81) > 0.35 + L.sand * 0.4) continue;
+      x = m * 7.3 + hash(m, seed + 82) * 4; k = 2.4 + hash(m, seed + 83) * 4; if (inTunnel(x + k * 0.5)) continue;
+      var hs = 0.09 + 0.1 * hash(m, seed + 84), si, sj, sw = shade(mix(P.groundTop, '#f3d08c', 0.5), 0.12);
+      for (sj = 0; sj < 3; sj++) {            // low drift: lee shadow, body, sunlit crest
+        c.fillStyle = sj === 0 ? mix(sw, '#8a4a3c', 0.45) : sj === 1 ? sw : shade(sw, 0.4); c.globalAlpha = sj === 0 ? 0.6 : 0.95; c.beginPath();
+        for (si = 0; si <= 8; si++) { i = si / 8; gy = interp(seg.src, x + k * i); if (gy == null) break; y = gy + hs * Math.pow(sin(PI * Math.pow(i, 0.7)), 1.3) * (sj === 2 ? 1 : sj ? 0.97 : 1.05) - (sj ? 0.0 : 0.05); if (si) c.lineTo(x + k * i, y); else c.moveTo(x, y - 0.02); }
+        if (si < 9) continue;
+        for (si = 8; si >= 0; si--) { i = si / 8; gy = interp(seg.src, x + k * i); c.lineTo(x + k * i, gy + (sj === 2 ? hs * Math.pow(sin(PI * Math.pow(i, 0.7)), 1.3) - 0.035 * (0.4 + hash(si, m)) : -0.1 - 0.05 * hash(si, m + 3))); }
+        c.closePath(); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
     // dry scrub tufts on top
-    var tuft = mix(P.groundTop, '#56682c', 0.55);
-    for (m = floor(x0 / 1.7); m * 1.7 < x1; m++) {
-      if (hash(m, seed + 41) > 0.3) continue;
-      x = m * 1.7 + hash(m, seed + 43) * 1.5; gy = interp(seg.src, x); if (gy == null) continue;
-      c.fillStyle = tuft; c.fillRect(x, gy, 0.07, 0.16); c.fillRect(x + 0.1, gy, 0.06, 0.1); c.fillRect(x - 0.09, gy, 0.05, 0.12);
+    // (grass, thyme with purple tips, loose stones; underground and in halls only stones)
+    var tuft = mix(P.groundTop, '#56682c', 0.6), tuftD = shade(tuft, -0.25), bare = L.under;
+    for (m = floor(x0 / 1.15); m * 1.15 < x1; m++) {
+      k = hash(m, seed + 41); if (k > 0.52) continue;
+      x = m * 1.15 + hash(m, seed + 43) * 0.95; if (x < x0 + 0.3 || x > x1 - 0.3) continue; gy = interp(seg.src, x); if (gy == null) continue;
+      if (k < 0.14 || bare || inTunnel(x)) {
+        k = 0.05 + hash(m, seed + 44) * 0.07; c.fillStyle = L.stB; c.beginPath(); c.ellipse(x, gy + k * 0.4, k * 1.5, k, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,240,205,0.35)'; c.fillRect(x - k * 0.7, gy + k * 0.85, k * 1.2, 0.025);
+        continue;
+      }
+      var th2 = 0.12 + hash(m, seed + 45) * (L.dry ? 0.12 : 0.2), nb = 5, b2;
+      for (b2 = 0; b2 < nb; b2++) {
+        var bx = x + (b2 - 2) * 0.05, ln = (b2 - 2) * 0.05 + (hash(m, b2) - 0.5) * 0.05, bh = th2 * (1.15 - abs(b2 - 2) * 0.2);
+        c.fillStyle = b2 % 2 ? tuftD : tuft; c.beginPath(); c.moveTo(bx - 0.03, gy - 0.03); c.lineTo(bx + ln, gy + bh); c.lineTo(bx + 0.035, gy - 0.03); c.closePath(); c.fill();
+      }
+      if (k > 0.46 && !L.dry) { c.fillStyle = hash(m, 5) < 0.5 ? '#a26ac0' : '#e8c84a'; c.beginPath(); c.arc(x - 0.06, gy + th2 * 1.05, 0.035, 0, TAU); c.arc(x + 0.07, gy + th2 * 0.9, 0.03, 0, TAU); c.fill(); }
+    }
+  }
+
+  // ---- gates, forts, hangars, caves: the slabs over the road (tile space, metres, y up). The masonry and the rock
+  // bands are aligned to the world, so slab, facade and end towers read as one building.
+  var MAS = 6;                                   // pattern period (m)
+  function pmod(a, n) { a %= n; return a < 0 ? a + n : a; }
+  function masonry(c, x0, x1, y0, y1, base) {
+    var k, m, y, x, off, h, w, ch = 0.5, hi = shade(base, 0.16), lo = shade(base, -0.13), j = shade(base, -0.34);
+    c.fillStyle = base; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (k = floor(y0 / ch); k * ch < y1; k++) {
+      y = k * ch; off = pmod(k, 2) * 0.5;
+      for (m = floor((x0 - off) / 1) - 1; m + off < x1; m++) {
+        x = m + off; h = hash(pmod(m, MAS), pmod(k, 12) + 311); w = 1;
+        if (h < 0.3) { c.fillStyle = h < 0.12 ? hi : lo; c.globalAlpha = 0.55; c.fillRect(x, y, w, ch); c.globalAlpha = 1; }
+        c.fillStyle = j; c.globalAlpha = 0.55; c.fillRect(x, y, 0.035, ch); c.globalAlpha = 0.4; c.fillStyle = hi; c.fillRect(x + 0.035, y + ch - 0.06, w - 0.05, 0.03); c.globalAlpha = 1;
+        if (h > 0.9) { c.fillStyle = 'rgba(60,30,10,0.2)'; c.fillRect(x + 0.2, y + 0.12, 0.3, 0.1); }
+      }
+      c.fillStyle = j; c.globalAlpha = 0.6; c.fillRect(x0, y, x1 - x0, 0.035); c.globalAlpha = 1;
+    }
+  }
+  function rockFace(c, x0, x1, y0, y1, base, seed) {
+    var k, m, x, y, h, w, hh, lo = shade(base, -0.2), hi = shade(base, 0.12);
+    c.fillStyle = base; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (k = floor(y0 / 0.9) - 1; k * 0.9 < y1; k++) for (m = floor(x0 / 1.5) - 1; m * 1.5 < x1; m++) {
+      h = hash(pmod(m, 8), pmod(k, 8) + seed); if (h > 0.72) continue;
+      x = m * 1.5 + h * 1.2; y = k * 0.9 + hash(pmod(m, 8) + 9, pmod(k, 8) + seed) * 0.7; w = 0.7 + h * 1.3; hh = 0.35 + hash(pmod(m, 8) + 5, pmod(k, 8) + seed) * 0.5;
+      c.fillStyle = h < 0.36 ? hi : lo; c.globalAlpha = 0.5;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * 0.3, y + hh); c.lineTo(x + w * 0.85, y + hh * 0.8); c.lineTo(x + w, y + hh * 0.15); c.lineTo(x + w * 0.55, y - hh * 0.12); c.closePath(); c.fill();
+      c.globalAlpha = 0.35; c.strokeStyle = h < 0.36 ? lo : '#120804'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(x + w * 0.85, y + hh * 0.8); c.lineTo(x + w, y + hh * 0.15); c.lineTo(x + w * 0.55, y - hh * 0.12); c.stroke();
+      c.globalAlpha = 1;
+    }
+  }
+  // brushwork over a wall: warm lights, plum shades; per = period in metres for tileable textures
+  function brushWall(c, x0, x1, y0, y1, base, per, perY, ang) {
+    var d = per ? per / 8 : 0.75, dy = perY ? perY / 9 : 0.66;
+    brushField(c, x0, y0, x1, y1, { dx: d, dy: dy, len: 1.25, w: 0.42, ang: ang == null ? -0.5 : ang, jit: 0.9, cols: [shade(base, 0.2), shade(base, 0.12), mix(base, '#e8a04e', 0.25), mix(base, '#4a2140', 0.3), mix(base, '#4a2140', 0.18), mix(base, '#6a3a30', 0.3)], a: 0.36, den: 0.85, sd: 401, px: per ? 8 : 0, py: perY ? 9 : 0 });
+  }
+  function steelCol() { return L.arcaDeck ? '#7a4a34' : mix('#5e6872', L.P.ground, 0.18); }
+  function steelSheet(c, x0, x1, y0, y1, base) {
+    var m, x, k;
+    c.fillStyle = base; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (m = floor(x0 / 0.3); m * 0.3 < x1; m++) { x = m * 0.3; c.fillStyle = 'rgba(255,255,255,0.07)'; c.fillRect(x, y0, 0.09, y1 - y0); c.fillStyle = 'rgba(34,14,30,0.16)'; c.fillRect(x + 0.17, y0, 0.07, y1 - y0); }
+    for (m = floor(x0 / 3) - 1; m * 3 < x1; m++) for (k = floor(y0 / 2) - 1; k * 2 < y1; k++) {
+      if (hash(pmod(m, 2), pmod(k, 3) + 77) < 0.5) { c.fillStyle = 'rgba(176,86,36,0.3)'; c.fillRect(m * 3 + 0.4, k * 2 + 0.3, 1.2, 0.7); c.fillStyle = 'rgba(176,86,36,0.18)'; c.fillRect(m * 3 + 0.6, k * 2 - 0.5, 0.5, 0.8); }
+      c.fillStyle = 'rgba(34,14,30,0.28)'; c.fillRect(m * 3, k * 2, 3, 0.05); c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(m * 3, k * 2 + 0.05, 3, 0.03);
+    }
+  }
+  function rockCol() { return L.under ? mix(mix(L.P.rock, L.P.ground, 0.25), '#0d0705', 0.42) : mix(mix(L.P.rock, L.P.ground, 0.45), '#1a0d06', 0.12); }
+  function paintSlab(c, s, bb, path, ccw) {
+    var poly = s.poly, n = poly.length, st = s._sty || 'cave', w = bb.x1 - bb.x0, i, e0, e1, ex, ey, el, eny, t, x, y, k, stone = st === 'gate' || st === 'fort', sd = L.seed, up;
+    plinthCols();
+    c.save(); path(); c.clip();
+    var wt = wallTile(st), wm, wk;
+    if (wt.art) {          // the same painted wall as the facade, aligned to the world
+      for (wm = floor(bb.x0 / wt.w); wm * wt.w < bb.x1; wm++) for (wk = floor(bb.y0 / wt.h); wk * wt.h < bb.y1; wk++) { c.save(); c.translate(wm * wt.w, (wk + 1) * wt.h); c.scale(1, -1); c.drawImage(wt.cv, 0, 0, wt.w + 0.02, wt.h + 0.02); c.restore(); }
+    } else if (stone) masonry(c, bb.x0 - 0.1, bb.x1 + 0.1, bb.y0 - 0.1, bb.y1 + 0.1, L.stone);
+    else if (st === 'hangar') steelSheet(c, bb.x0 - 0.1, bb.x1 + 0.1, bb.y0 - 0.1, bb.y1 + 0.1, steelCol());
+    else rockFace(c, bb.x0 - 0.1, bb.x1 + 0.1, bb.y0 - 0.1, bb.y1 + 0.1, rockCol(), sd % 97);
+    if (!wt.art) brushWall(c, bb.x0 - 0.1, bb.x1 + 0.1, bb.y0 - 0.1, bb.y1 + 0.1, stone ? L.stone : st === 'hangar' ? steelCol() : rockCol(), 0, 0, st === 'hangar' ? 1.45 : null);
+    // the roof casts its shadow on the lower half of the face
+    c.fillStyle = 'rgba(20,9,3,0.10)'; c.fillRect(bb.x0 - 0.1, bb.y0 - 0.1, w + 0.2, 1.5); c.fillRect(bb.x0 - 0.1, bb.y0 - 0.1, w + 0.2, 0.8);
+    c.restore();
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (i = 0; i < n; i++) {
+      e0 = poly[i]; e1 = poly[(i + 1) % n]; if (e1[0] < e0[0]) { t = e0; e0 = e1; e1 = t; eny = 1; } else eny = -1;
+      if (!ccw) eny = -eny;
+      ex = e1[0] - e0[0]; ey = e1[1] - e0[1]; el = sqrt(ex * ex + ey * ey) || 1e-6;
+      if (ex < 0.5 * el) continue;                                  // the vertical sides vanish between neighbours
+      up = eny > 0;
+      c.save(); c.translate(e0[0], e0[1]); c.rotate(atan2(ey, ex));
+      if (up) { /* the wall, roof or hill behind carries on above the slab */ }
+      else if (stone) {
+        // voussoirs along the arch: wedge stones with a light edge and a dark reveal
+        c.fillStyle = L.stoneHi; c.fillRect(-0.02, 0, el + 0.04, 0.42); c.fillStyle = L.stoneJ;
+        for (k = 0; k < el; k += 0.5) c.fillRect(k, 0, 0.035, 0.42);
+        c.fillRect(-0.02, 0.42, el + 0.04, 0.04); c.fillStyle = 'rgba(20,9,3,0.55)'; c.fillRect(-0.02, -0.02, el + 0.04, 0.09);
+      } else if (st === 'hangar') {
+        c.fillStyle = '#23272c'; c.fillRect(-0.02, 0, el + 0.04, 0.3); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(-0.02, 0.25, el + 0.04, 0.05);
+        for (k = 0; k < el; k += 0.6) { c.fillStyle = (k / 0.6 | 0) % 2 ? '#d9a92e' : '#1b1a19'; c.fillRect(k, 0, 0.6, 0.1); }
+        c.fillStyle = '#8d949c'; for (k = 0.2; k < el; k += 0.6) c.fillRect(k, 0.16, 0.06, 0.06);
+      } else {
+        // hanging rock teeth
+        c.fillStyle = shade(rockCol(), -0.18);
+        for (k = 0.1; k < el - 0.1; k += 0.3) {
+          t = hash(((e0[0] + k) * 5) | 0, sd + 61); if (t < 0.4) continue;
+          y = 0.1 + t * t * 0.42; x = 0.12 + hash(((e0[0] + k) * 5) | 0, sd + 67) * 0.2;
+          c.beginPath(); c.moveTo(k - x, 0.1); c.quadraticCurveTo(k - x * 0.3, 0, k, -y); c.quadraticCurveTo(k + x * 0.35, 0, k + x * 1.2, 0.1); c.closePath(); c.fill();
+        }
+        c.fillStyle = 'rgba(255,190,120,0.18)'; c.fillRect(0, 0.02, el, 0.06);
+      }
+      c.restore();
     }
   }
 
@@ -445,39 +826,7 @@
     for (i = 0; i < n; i++) { var q = poly[(i + 1) % n]; area += poly[i][0] * q[1] - q[0] * poly[i][1]; }
     var ccw = area >= 0;
     function path() { c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (var z = 1; z < n; z++) c.lineTo(poly[z][0], poly[z][1]); c.closePath(); }
-    if (s._ceil) {
-      // dark carved rock: hewn layers, chisel marks, grave niches, torch-lit underside with short stone teeth
-      var sd = L.seed, cb = mix(mix(P.rock, P.ground, 0.2), '#0d0705', 0.62), e0, e1, ex, ey, el, eny, tq;
-      c.save(); path(); c.fillStyle = cb; c.fill(); c.clip();
-      for (k = floor(bb.y0 / 0.45); k * 0.45 < bb.y1; k++) { y = k * 0.45; c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(bb.x0, y, w, 0.04); c.fillStyle = 'rgba(255,214,160,0.05)'; c.fillRect(bb.x0, y + 0.04, w, 0.035); }
-      c.strokeStyle = 'rgba(255,220,170,0.07)'; c.lineWidth = 0.03; c.beginPath();
-      for (m = floor(bb.x0 / 0.33); m * 0.33 < bb.x1; m++) { x = m * 0.33 + hash(m, sd + 51) * 0.2; y = bb.y0 + hash(m, sd + 53) * h; c.moveTo(x, y); c.lineTo(x + 0.12, y + 0.16); }
-      c.stroke();
-      if (h > 1.2) {
-        for (m = floor(bb.x0 / 2.4); m * 2.4 < bb.x1; m++) {
-          x = m * 2.4 + 0.5; y = bb.y0 + 0.35;
-          if (x < bb.x0 + 0.2 || x + 1.4 > bb.x1 - 0.2) continue;
-          c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(x, y, 1.4, 0.4); c.beginPath(); c.arc(x + 0.7, y + 0.4, 0.7, 0, PI); c.fill();
-          c.fillStyle = 'rgba(255,200,140,0.08)'; c.fillRect(x, y, 1.4, 0.05);
-          if (hash(m, sd + 57) < 0.45) { c.fillStyle = 'rgba(226,214,186,0.5)'; c.beginPath(); c.arc(x + 0.45 + hash(m, sd + 59) * 0.5, y + 0.18, 0.13, 0, TAU); c.fill(); }
-        }
-      }
-      c.fillStyle = 'rgba(255,150,70,0.10)'; c.fillRect(bb.x0, bb.y0, w, 0.25); c.fillStyle = 'rgba(255,150,70,0.07)'; c.fillRect(bb.x0, bb.y0 + 0.25, w, 0.3);
-      c.restore();
-      c.lineJoin = 'round'; c.lineCap = 'round';
-      path(); c.lineWidth = 0.06; c.strokeStyle = 'rgba(8,4,2,0.85)'; c.stroke();
-      for (i = 0; i < n; i++) {
-        e0 = poly[i]; e1 = poly[(i + 1) % n]; ex = e1[0] - e0[0]; ey = e1[1] - e0[1]; el = sqrt(ex * ex + ey * ey) || 1e-6; eny = (ccw ? -ex : ex) / el;
-        if (eny > -0.25) continue;
-        c.fillStyle = cb;
-        for (tq = 0.3; tq < el - 0.2; tq += 0.62) {
-          x = e0[0] + ex * tq / el; y = e0[1] + ey * tq / el; k = 0.07 + hash((x * 7) | 0, sd + 61) * 0.1;
-          c.beginPath(); c.moveTo(x - 0.13, y + 0.02); c.lineTo(x + 0.02, y - k); c.lineTo(x + 0.15, y + 0.02); c.closePath(); c.fill();
-        }
-        c.beginPath(); c.moveTo(e0[0], e0[1]); c.lineTo(e1[0], e1[1]); c.lineWidth = 0.07; c.strokeStyle = 'rgba(255,176,96,0.4)'; c.stroke();
-      }
-      return;
-    }
+    if (s._ceil) { paintSlab(c, s, bb, path, ccw); return; }
     switch (kind) {
       case 'block': base = shade(mix(P.ground, P.groundTop, 0.5), 0.06); break;
       case 'wall': base = mix(P.ground, P.rock, 0.38); break;
@@ -552,6 +901,17 @@
       c.fillStyle = 'rgba(30,14,5,0.2)'; c.beginPath(); c.moveTo(bb.x1, bb.y0); c.lineTo(bb.x1, bb.y1); c.lineTo(mx + w * 0.08, my); c.lineTo(mx - w * 0.1, bb.y0); c.closePath(); c.fill();
       c.strokeStyle = 'rgba(40,18,6,0.35)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(mx + w * 0.08, my); c.lineTo(mx - w * 0.15, my + h * 0.2); c.lineTo(mx - w * 0.3, my + h * 0.05); c.stroke();
     }
+    if (h > 0.35) brushField(c, bb.x0, bb.y0, bb.x1, bb.y1, { dx: 0.5, dy: 0.42, len: 0.9, w: 0.3, ang: kind === 'bridge' ? 1.5 : 0.5, jit: 0.9, cols: [shade(base, 0.22), mix(base, '#f0b060', 0.3), mix(base, '#4a2140', 0.35), mix(base, '#6a3a30', 0.35)], a: 0.34, den: 0.85, sd: 77 });
+    if (kind !== 'boulder' && h > 0.5) {
+      y = c.createLinearGradient(0, bb.y0, 0, bb.y1); y.addColorStop(0, 'rgba(24,10,3,0.3)'); y.addColorStop(0.45, 'rgba(24,10,3,0.04)'); y.addColorStop(1, 'rgba(255,240,205,0.12)');
+      c.fillStyle = y; c.fillRect(bb.x0, bb.y0, w, h);
+      if (kind === 'block' || kind === 'wall' || kind === 'rock' || kind === 'stairs' || kind === 'temple_stone') {     // chips and weather stains
+        for (m = 0; m < 3 + (w * h * 0.8 | 0) && m < 16; m++) {
+          x = bb.x0 + hash(m, 171 + (bb.x0 | 0)) * w; y = bb.y0 + hash(m, 173 + (bb.x0 | 0)) * h; k = 0.05 + hash(m, 177) * 0.12;
+          c.fillStyle = m % 3 ? 'rgba(50,24,8,0.2)' : 'rgba(255,240,205,0.2)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + k, y + k * 0.5); c.lineTo(x + k * 1.7, y - k * 0.1); c.lineTo(x + k * 0.8, y - k * 0.5); c.closePath(); c.fill();
+        }
+      }
+    }
     c.restore();
     c.lineJoin = 'round'; c.lineCap = 'round';
     path(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(30,14,5,0.6)'; c.stroke();
@@ -604,11 +964,11 @@
     c.lineWidth = 3.2; c.strokeStyle = '#4a2e1f'; path(-1.0); c.stroke();
     for (k = floor((yBot - 2) / 1.1); k * 1.1 < top + 1; k++) {
       y = k * 1.1;
-      c.fillStyle = 'rgba(0,0,0,0.32)'; c.fillRect(x0 - 1, y, TILE + 2, 0.06);
+      c.fillStyle = 'rgba(34,14,30,0.32)'; c.fillRect(x0 - 1, y, TILE + 2, 0.06);
       c.fillStyle = 'rgba(255,170,110,0.09)'; c.fillRect(x0 - 1, y + 0.06, TILE + 2, 0.05);
       for (m = floor((x0 - 3) / 2.6); m * 2.6 < x1 + 3; m++) {
         x = m * 2.6 + (k & 1) * 1.3;
-        c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x, y, 0.05, 1.1);
+        c.fillStyle = 'rgba(34,14,30,0.28)'; c.fillRect(x, y, 0.05, 1.1);
         c.fillStyle = 'rgba(255,205,160,0.2)';
         for (q = 0.22; q < 2.5; q += 0.42) c.fillRect(x + q, y + 0.17, 0.07, 0.07);
         if (hash(m * 3 + 1, k + seed) < 0.3) { c.fillStyle = 'rgba(170,74,26,0.28)'; c.fillRect(x + 0.3 + hash(m, k + seed + 2) * 1.2, y + 0.3, 0.7, 0.45); }
@@ -625,7 +985,7 @@
     }
     c.restore();
     c.lineJoin = 'round'; c.lineCap = 'butt';
-    c.lineWidth = 0.8; c.strokeStyle = 'rgba(0,0,0,0.2)'; path(0); c.stroke();
+    c.lineWidth = 0.8; c.strokeStyle = 'rgba(34,14,30,0.2)'; path(0); c.stroke();
     c.lineWidth = 0.42; c.strokeStyle = '#3a2418'; path(0); c.stroke();
     c.lineWidth = 0.2; c.strokeStyle = P.groundTop; path(0); c.stroke();
     c.lineWidth = 0.06; c.strokeStyle = shade(P.groundTop, 0.35); path(0.05); c.stroke();
@@ -670,6 +1030,18 @@
       }
       ctx.stroke();
     }
+  }
+  // the painted rock (or hull) under the road; back = only the far wall of the gaps, before the tiles
+  function hangRock(kind, wx0, wx1, back) {
+    var t;
+    if (!L.hangT) {
+      t = [mix(L.P.ground, L.deep, 0.22), '#8e6e58'].map(function (h) { return [1, 3, 5].map(function (q) { return parseInt(h.substr(q, 2), 16); }); });
+      L.hangT = 'rgb(' + [0, 1, 2].map(function (q) { return min(255, round(t[0][q] / t[1][q] * 255)); }).join(',') + ')';
+      L.hangD = [rgba(L.deep, L.under || L.night ? 0.5 : 0.36), rgba(L.deep, 0.66), rgba(L.deep, 0)];
+    }
+    ctx.save();
+    try { RB.renderPlaces.hang(ctx, { id: L.def.id, kind: kind, back: back, sea: typeof L.level.waterY === 'number', arca: L.arcaDeck, chunks: L.level.chunks || [], wx0: wx0 - 0.5, wx1: wx1 + 1, sx: sx, sy: sy, p: view.ppm, H: H, depth: skyD, interp: interp, tone: L.hangT, deep: L.deep, deep0: L.hangD[0], deep1: L.hangD[1], clear: L.hangD[2], stone: L.rim, t: clock, calm: calm(), mk: mk, c2d: c2d, free: freeCv }); } catch (e) { modErr('renderPlaces', 'hang', e); }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
   function skyCloudY(level) {
     var ch = level.chunks || [], lo = Infinity, k, j, p;
@@ -771,10 +1143,17 @@
     if (ext >= 1) addLight(ex, ey, 1.6, 0.4 * clamp(t / 0.6, 0, 1), 0);
   }
   // updraft fan over the void: rusty housing, a spinning rotor, a column of rising streaks
+  var fanCv = null;
   function drawFan(o, t) {
     var p = view.ppm, s = max(2, +o.w || 4), h = max(3, +o.h || 10), gy = groundY(o.x), base = typeof o.y === 'number' && isFinite(o.y) ? o.y : (gy != null ? gy : 0),
       f = clamp(abs(+o.force || 8) / 8, 0.6, 2), k, x, y, u, l, X, Y, a, bw;
-    ctx.globalAlpha = 0.07; ctx.fillStyle = CYAN; ctx.fillRect(sx(o.x - s * 0.45), sy(base + h), s * 0.9 * p, h * p); ctx.globalAlpha = 0.42;
+    // the column of air: flat brush shapes that taper to a point at both ends, so that no straight edge stands in the sky
+    ctx.fillStyle = '#d9f6f4';
+    for (k = 0; k < 11; k++) {
+      u = (t * (0.22 + hash(k, 23) * 0.2) * f + hash(k, 29)) % 1; bw = s * (0.05 + 0.09 * hash(k, 31)); x = o.x + (hash(k, 37) - 0.5) * s * 0.74; y = base + 0.9 + u * h * 0.86; l = h * (0.14 + 0.16 * hash(k, 41));
+      ctx.globalAlpha = 0.1 * sin(u * PI); ctx.beginPath(); ctx.moveTo(sx(x), sy(y)); ctx.lineTo(sx(x - bw), sy(y + l * 0.3)); ctx.lineTo(sx(x - bw * 0.6), sy(y + l * 0.72)); ctx.lineTo(sx(x + bw * 0.2), sy(y + l)); ctx.lineTo(sx(x + bw), sy(y + l * 0.55)); ctx.lineTo(sx(x + bw * 0.7), sy(y + l * 0.2)); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 0.42;
     ctx.strokeStyle = '#e9fbff'; ctx.lineCap = 'butt'; ctx.lineWidth = max(1, 0.04 * p); ctx.beginPath();
     for (k = 0; k < 16; k++) {
       u = (t * (0.5 + hash(k, 3) * 0.45) * f + hash(k, 7)) % 1;
@@ -826,7 +1205,8 @@
     if (!L) return;
     var p = view.ppm, wx0 = view.x - (W * view.ax + view.ox) / p - 0.5, wx1 = wx0 + W / p + 1,
       i0 = floor(wx0 / TILE), i1 = floor(wx1 / TILE), i, t, k, built = 0;
-    if (L.sky) drawUndersides();
+    var hk = mod('renderPlaces', 'hang') ? RB.renderPlaces.hangKind(L.def) : '', hung = hk && RB.renderPlaces.hangReady(hk);      // painted undersides and deep ground (js/render-places.js)
+    if (hung) hangRock(hk, wx0, wx1, true); else if (L.sky) drawUndersides();
     for (i = i0; i <= i1; i++) {
       t = L.tiles[i];
       if (!t) {
@@ -840,10 +1220,11 @@
       if (dy < H && dy + dh > 0) ctx.drawImage(t.cv, dx, dy, dw, dh);
       var by = dy + dh - 1;
       if (by < H && !L.sky) {
-        ctx.fillStyle = L.deep;
+        ctx.fillStyle = L.level.leap && t.x0 > L.level.leap.glassX - 4.2 && RB.renderPlaces ? RB.renderPlaces.LEAP_DEEP : L.deep;
         for (k = 0; k < t.spans.length; k++) ctx.fillRect(floor(sx(t.spans[k][0])), by, ceil((t.spans[k][1] - t.spans[k][0]) * p) + 1, H - by);
       }
     }
+    if (hung) hangRock(hk, wx0, wx1, false);
     if (!built && !L.tiles[i1 + 1] && frameNo >= L.retryAt) {
       t = buildTile(i1 + 1);
       if (t) { L.tiles[i1 + 1] = t; L.count++; } else tileFail();
@@ -865,7 +1246,7 @@
   }
 
   // ------------------------------------------------------------------ sprites
-  var spr = {}, sprN = 0, sprDead = [];
+  var spr = {}, sprN = 0, sprDead = [], NOBRUSH = { lampcone: 1, wt_stone: 1, wt_steel: 1, wt_hill: 1 }, SEAMLESS = { norim: 1, dim: 0.3 };
   // now = true: nothing is being drawn with these sprites, free them at once. now = false: a caller may
   // still hold a sprite returned earlier in this frame (drawing a 0x0 canvas throws), so the canvases are
   // parked and freed at the start of the next frame.
@@ -885,6 +1266,7 @@
       c2.setTransform(SPPM, 0, 0, -SPPM, ax * SPPM, (h - ay) * SPPM);
       c2.lineCap = 'round'; c2.lineJoin = 'round';
       withPen(c2, paint);
+      if (!NOBRUSH[key]) paintSprite(c, c2, strHash(key) % 997, /^(wt_|hall_|cave)/.test(key) ? SEAMLESS : null);
     }
     spr[key] = s; sprN++;
     return s;
@@ -919,6 +1301,8 @@
     if (v && v === visIn) return visOut;
     var o = {}, k, s = v || {};
     for (k in STARTER_VIS) o[k] = (typeof s[k] === 'string' && s[k]) ? s[k] : STARTER_VIS[k];
+    var w4 = RB.renderW4;
+    if (!FRAME_WB[o.frame] && w4 && w4.wheelbase && w4.wheelbase[o.frame]) FRAME_WB[o.frame] = w4.wheelbase[o.frame];
     if (!FRAME_WB[o.frame]) o.frame = 'citybike_olive';
     visIn = v || null; visOut = o;
     return o;
@@ -928,7 +1312,9 @@
     var key = kind + '|' + hw.toFixed(3) + '|' + r.toFixed(3), G = geoCache[key];
     if (G) return G;
     G = { kind: kind, hw: hw, r: r, pedals: false, peg: null };
-    if (kind === 'bmx_rust') {
+    var g4 = FRAMES[kind] ? null : call4('geo', kind, hw, r);
+    if (g4) { for (var gk in g4) G[gk] = g4[gk]; G.w4 = true; }
+    else if (kind === 'bmx_rust') {
       G.col = '#a8552b'; G.th = 0.055; G.pedals = true;
       G.bb = [-0.05, -0.02]; G.st = [-0.19, 0.33]; G.ht = [hw - 0.21, 0.54]; G.hb = [hw - 0.165, 0.37];
       G.seat = [-0.22, 0.43]; G.grip = [hw - 0.27, 0.86]; G.rack = [-hw + 0.02, r + 0.12]; G.eng = [0.07, 0.15];
@@ -1023,7 +1409,20 @@
   }
 
   // ut / ub = tyre / brake upgrade level 0..10 (0 = the plain look)
+  var P4 = { slot: '', G: null, vis: null, pose: null, rear: null, front: null, mot: null, exh: null, x: 0, y: 0, r: 0, ang: 0, t: 0, thr: 0, spd: 0, level: 0, boost: false, brake: false, fury: false, fire: 0, wob: 0 };
+  // a part kind this file does not know: RB.renderW4.part(ctx, kind, o) → true if drawn. bike space: metres, y up
+  function part4(slot, kind, G, vis, pose) {
+    if (!kind || kind === 'none' || !mod('renderW4', 'part')) return false;
+    P4.slot = slot; P4.G = G; P4.vis = vis; P4.pose = pose; P4.rear = bR; P4.front = bF; P4.mot = bMot; P4.exh = bExh; P4.t = bT; P4.thr = bThr; P4.spd = bSpd; P4.cols = bCols;
+    P4.level = bU ? +bU[slot] || 0 : 0; P4.boost = bBoost; P4.brake = bBrake; P4.fury = bFury; P4.fire = (pose && pose.fire) || 0; P4.r = G ? G.r : P4.r;
+    g.save();
+    var ok = call4('part', g, kind, P4);
+    g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    return !!ok;
+  }
+  var KNOWN_TIRE = { old_city: 1, fat: 1, knobby: 1, spiked: 1, cog_wheels: 1, cushion_tires: 1, tracks: 1 };
   function wheel(x, y, r, ang, tire, brake, hubMotor, wob, ut, ub) {
+    if (!KNOWN_TIRE[tire]) { P4.x = x; P4.y = y; P4.r = r; P4.ang = ang; P4.wob = wob; if (part4('tires', tire, null, null, null)) return; }
     var old = tire === 'old_city', fat = tire === 'fat', knob = tire === 'knobby', spk = tire === 'spiked', cog = tire === 'cog_wheels', cush = tire === 'cushion_tires';
     var tw = cush ? 0.115 : fat ? 0.125 : knob ? 0.078 : spk ? 0.088 : cog ? 0.07 : 0.05, i, a, n;
     ut = ut > 0 ? ut : 0; ub = ub > 0 ? ub : 0;
@@ -1104,6 +1503,7 @@
       for (i = 0; i < 3; i++) Ci(cos(i * 2.094) * 0.06, sin(i * 2.094) * 0.06, 0.014, '#9aa0a6');
     } else { Ci(0, 0, 0.045, '#55585e'); Ci(0, 0, 0.02, '#c9ccd2'); }
     g.lineCap = 'round';
+    if (bPaint && !cog && r * bScale > 9) { var ty = (tw > 0.1 ? bPaint.tyre_fat : bPaint.tyre), tq = (r + 0.002) / 98; g.rotate(-ang); g.strokeStyle = 'rgba(255,240,210,0.75)'; g.lineWidth = 0.011; g.beginPath(); g.arc(0, 0, ri + 0.004, 1.7, 2.35); g.moveTo(cos(2.45) * (ri + 0.004), sin(2.45) * (ri + 0.004)); g.arc(0, 0, ri + 0.004, 2.45, 2.75); g.stroke(); g.strokeStyle = 'rgba(42,16,48,0.38)'; g.lineWidth = 0.034; g.beginPath(); g.arc(0, 0, ri, -1.75, 0.35); g.stroke(); g.scale(tq, -tq); g.drawImage(ty.img, -100, -100, 200, 200); }      // the light stays while the wheel turns
     g.restore();
   }
 
@@ -1620,6 +2020,7 @@
     }
   }
 
+  function skinPic(e, x, y) { g.save(); g.translate(x, y); g.scale(1 / 300, -1 / 300); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); }
   function energyPart(G, vis) {
     var e = vis.energy, K = G.rack, x = K[0], y = K[1], i;
     if (e === 'storm_battery') { stormJar(G); return; }
@@ -1628,7 +2029,7 @@
       g.save(); g.translate(mx, my); g.rotate(atan2(ht[1] - st[1], ht[0] - st[0]));
       Pg([-0.24, 0.0, -0.2, 0.13, 0.08, 0.175, 0.24, 0.12, 0.27, 0.01, 0.2, -0.035, -0.22, -0.035], '#c5622a');
       Pg([-0.19, 0.115, 0.08, 0.16, 0.22, 0.11, 0.08, 0.135], 'rgba(255,255,255,0.25)');
-      Bf(-0.18, 0.05, 0.38, 0.028, '#f1e3c0'); Bf(-0.22, -0.035, 0.42, 0.025, 'rgba(0,0,0,0.3)');
+      Bf(-0.18, 0.05, 0.38, 0.028, '#f1e3c0'); Bf(-0.22, -0.035, 0.42, 0.025, 'rgba(34,14,30,0.3)');
       Ci(0.03, 0.175, 0.034, '#c9ccd2'); Gl(-0.1, 0.012, 0.2, 0.014, ORANGE);
       g.restore();
       Ln([mx - 0.05, my - 0.03, G.eng[0], G.eng[1] + 0.1], 0.014, '#222');
@@ -1639,6 +2040,7 @@
       Ln([x - 0.1, y + 0.05, x + 0.1, y + 0.27], 0.022, '#7e1a14'); Ln([x - 0.1, y + 0.27, x + 0.1, y + 0.05], 0.022, '#7e1a14');
       Bf(x - 0.1, y + 0.32, 0.14, 0.035, '#8e1f18'); Bf(x + 0.07, y + 0.32, 0.05, 0.05, '#d8b04a');
       Ln([x - 0.02, y - 0.01, x - 0.02, y + 0.32], 0.016, '#2a2a2a');
+    } else if (e === 'lithium_pack' && bPaint) { skinPic(bPaint.lithium, x, y);
     } else if (e === 'lithium_pack') {
       for (i = 0; i < 3; i++) { B(x - 0.175 + i * 0.118, y, 0.108, 0.2, '#1d4f9e'); Gl(x - 0.16 + i * 0.118, y + 0.085, 0.078, 0.02, CYAN); }
       Bf(x - 0.16, y + 0.2, 0.32, 0.018, '#c9ccd2'); Gl(x - 0.02, y + 0.218, 0.04, 0.014, '#7dff9a');
@@ -1656,6 +2058,7 @@
       Ln([x - 0.02, y + 0.2, x + 0.06, y + 0.2, x + 0.1, y + 0.17], 0.014, '#c9ccd2');
     } else {
       // small lead battery: the black box strapped on the rack
+      if (bPaint) { skinPic(bPaint.lead, x, y); return; }
       B(x - 0.16, y, 0.32, 0.17, '#1b1b1e'); Bf(x - 0.16, y + 0.135, 0.32, 0.035, '#2e2e33');
       Bf(x - 0.1, y + 0.17, 0.035, 0.03, '#c62828'); Bf(x + 0.06, y + 0.17, 0.035, 0.03, '#1e63c6');
       Bf(x - 0.12, y + 0.04, 0.13, 0.055, '#d9c24a'); Bf(x - 0.1, y + 0.06, 0.05, 0.012, '#1b1b1e');
@@ -1967,7 +2370,16 @@
   function extraPart(G, vis, pose) {
     var k = vis.extra, ht = G.ht, hb = G.hb, gx = G.grip[0], gy = G.grip[1], r = G.r;
     if (k === 'glider' || k === 'grapple_hook') { skyExtra(G, k, pose); return; }
-    if (k === 'nitro_tank') {
+    if (k === 'instructor_paddle') {
+      // the instructor's paddle, stuck upright in a clamp on the rack; it wobbles with the ride
+      var kx = G.rack[0], ky = G.rack[1];
+      B(kx - 0.05, ky, 0.1, 0.07, '#3a3e44');
+      g.save(); g.translate(kx, ky + 0.05); g.rotate(0.14 + sin(bT * 11) * 0.02 * min(1, bSpd / 6 || 0) + sin(bT * 2.1) * 0.02);
+      T(0, 0, 0, 0.27, 0.034, '#e9e4d6'); T(0, 0, 0, 0.1, 0.042, '#1b1b1d');
+      Ci(0, 0.42, 0.172, '#7d1016'); Ci(0, 0.42, 0.162, '#d8232b'); Ci(0, 0.42, 0.112, '#f8f5ec'); Ci(0, 0.42, 0.058, '#d8232b');
+      Ar(0, 0.42, 0.14, 1.7, 2.9, 0.018, 'rgba(255,255,255,0.65)');
+      g.restore();
+    } else if (k === 'nitro_tank') {
       var nx = bR[0] + 0.04, ny = bR[1] + r * 0.6;
       T(nx - 0.17, ny - 0.02, nx + 0.17, ny + 0.04, 0.105, '#2a6fd6');
       Ci(nx - 0.19, ny - 0.024, 0.052, '#2a6fd6'); Ci(nx + 0.19, ny + 0.044, 0.052, '#1d56ad');
@@ -2053,6 +2465,21 @@
       Ln([ax - 0.03, ay + 0.3, ax + 0.07, ay + 0.26], 0.014, '#99a0aa');
       for (i = 0; i < 4; i++) Pg([ax + 0.07, ay + 0.22 - i * 0.12, ax + 0.31 - (i % 2) * 0.07, ay + 0.185 - i * 0.12, ax + 0.07, ay + 0.15 - i * 0.12], '#d5d0c2');
       Gl(ax - 0.02, ay + 0.02, 0.1, 0.016, ORANGE);
+      return;
+    }
+    if (k === 'red_pen') {
+      // a red pen as long as the bike, couched like a lance along the frame; it thrusts and leaves a red stroke when it strikes
+      var pl = 0.2 * f, py = my - 0.02, px = mx - 0.3 + pl;
+      T(ht[0] + 0.02, ht[1] + 0.04, mx - 0.06, py, 0.035, '#2b2d31'); T(hb[0] + 0.02, hb[1] + 0.06, mx + 0.1, py, 0.028, '#2b2d31');
+      if (f > 0) { g.globalAlpha = f; g.strokeStyle = '#ff3b30'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(px + 0.75, py - 0.16); g.quadraticCurveTo(px + 1.35, py - 0.26, px + 1.3, py + 0.02); g.quadraticCurveTo(px + 1.26, py + 0.22, px + 0.95, py + 0.2); g.stroke(); g.globalAlpha = 1; }
+      g.save(); g.translate(px, py); g.rotate(-0.05 + sin(bT * 9) * 0.004); g.scale(1.3, 1.45);
+      Bf(-0.3, -0.05, 0.07, 0.1, '#7d1016'); Bf(-0.235, -0.056, 0.02, 0.112, '#f0d070');
+      Bf(-0.22, -0.055, 0.42, 0.11, '#d8232b'); Bf(-0.22, 0.018, 0.42, 0.022, 'rgba(255,255,255,0.55)'); Bf(-0.22, -0.055, 0.42, 0.028, 'rgba(70,0,6,0.4)');
+      Bf(0.2, -0.05, 0.5, 0.1, '#f4f0e4'); Bf(0.2, -0.05, 0.5, 0.026, 'rgba(60,40,30,0.2)'); Bf(0.24, -0.014, 0.44, 0.03, '#d8232b'); Bf(0.2, -0.058, 0.03, 0.116, '#f0d070');
+      T(-0.2, 0.075, 0.1, 0.075, 0.018, '#f0d070'); T(-0.2, 0.05, -0.2, 0.075, 0.018, '#f0d070'); Ci(0.1, 0.068, 0.016, '#f0d070');
+      Pg([0.7, -0.05, 0.7, 0.05, 0.88, 0.014, 0.88, -0.014], '#d8232b'); Pg([0.7, 0.05, 0.88, 0.014, 0.88, 0.004, 0.7, 0.026], 'rgba(255,255,255,0.4)'); Pg([0.88, -0.014, 0.88, 0.014, 0.97, 0], '#c9ccd2'); Ci(0.97, 0, 0.012, '#ff3b30');
+      g.restore();
+      Ri(mx - 0.06, py - 0.01, 0.088, 0.02, '#55585e'); Ri(mx + 0.1, py - 0.018, 0.084, 0.02, '#55585e');
       return;
     }
     T(ht[0] + 0.02, ht[1] + 0.05, mx, my, 0.03, '#2b2d31');
@@ -2190,7 +2617,7 @@
         Gl(x - 0.03, y - 0.012, 0.06, 0.024, LIGHTS[(i + ph) & 3]);
       }
       if (u >= 9) { for (i = 0; i < 4; i++) { t2 = 0.15 + i * 0.22; Gl(lerp(st[0], ht[0], t2) - 0.03, lerp(st[1], ht[1], t2) + 0.01, 0.06, 0.02, LIGHTS[(i + ph + 1) & 3]); } }
-      if (u >= 10) { g.globalAlpha = 0.3 + 0.15 * sin(bT * 6); El(0, -G.r * 0.4, G.hw + 0.2, 0.06, 0, LIGHTS[ph & 3]); g.globalAlpha = 1; }
+      if (u >= 10) { g.fillStyle = LIGHTS[ph & 3]; for (i = 0; i < 7; i++) { t2 = (i - 3) / 3 * (G.hw + 0.1); var gl = 0.12 + 0.12 * hash(i, 3); g.globalAlpha = (0.34 + 0.12 * sin(bT * 6)) * (1 - abs(i - 3) * 0.2); g.beginPath(); g.moveTo(t2 - gl, -G.r * 0.4); g.lineTo(t2 - gl * 0.2, -G.r * 0.4 + 0.03); g.lineTo(t2 + gl, -G.r * 0.4 + 0.008); g.lineTo(t2 + gl * 0.3, -G.r * 0.4 - 0.026); g.closePath(); g.fill(); } g.globalAlpha = 1; }
     }
   }
   var pipeT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // up to 5 extra pipe tips (x,y) for the emitter
@@ -2292,14 +2719,33 @@
     Pg([x, y + 0.03, x - f * 1.1, y + 0.01, x, y - 0.03], '#ffe9a8');
   }
   var RC = { jacket: '#7a4a2e', jacketFar: '#5a3520', pants: '#3d3b35', pantsFar: '#2a2925', boot: '#211d19', scarf: '#d43a2a' };
+  // the painted rider (art-src/bike/rider.js, 100 units = 1 m): pieces on the joints; without the pictures the drawn rider stays
+  var RIDER = ['head', 'torso', 'thigh', 'shin', 'boot', 'arm', 'forearm'], bArt = {}, bArtN = 0, bScale = 60, bPic = false;
+  function riderArt() {
+    var I = RB.artIndex, i, e, ok = true; if (!I || !I['bike/head'] || !mod('paint', 'art')) return false;
+    for (i = 0; i < 7; i++) { try { e = RB.paint.art('bike/' + RIDER[i]); } catch (x) { modErr('paint', 'art', x); return false; } if (!e || !e.ready) ok = false; }
+    return ok;
+  }
+  // piece at a joint (metres, y up), turned by a; len: stretch along the piece; kept as a small canvas near its size on the screen
+  function rPic(id, x, y, a, far, sx0, sy0) {
+    var e = RB.paint.art('bike/' + id), st = clamp(Math.ceil(Math.log(bScale / 40) * 2.885), 0, 8), k = id + st + (far ? 'f' : ''), c = bArt[k], q;
+    if (!e.img) return;
+    if (!c) { if (bArtN > 60) { for (q in bArt) freeCv(bArt[q]); bArt = {}; bArtN = 0; } q = min(e.img.naturalWidth / e.w, 0.6 * Math.pow(1.4142, st)); c = bArt[k] = tinted(e, e.w * q, e.h * q, far ? '#8d7690' : null, '#3a1f3f', far ? 0.16 : 0); bArtN++; }
+    if (!c) return;
+    g.save(); g.translate(x, y); g.rotate(a); g.scale((sx0 || 1) / 100, -(sy0 || 1) / 100); g.drawImage(c, -e.px, -e.py, e.w, e.h); g.restore();
+  }
   function legPart(hx, hy, fx, fy, far) {
     ik(hx, hy, fx, fy + 0.085, 0.47, 0.47, 1);
+    if (bPic) {
+      rPic('boot', ikT[2], ikT[3], 0, far); rPic('shin', ikT[0], ikT[1], atan2(ikT[3] - ikT[1], ikT[2] - ikT[0]), far); rPic('thigh', hx, hy, atan2(ikT[1] - hy, ikT[0] - hx), far); return;
+    }
     var c = far ? RC.pantsFar : RC.pants;
     T(hx, hy, ikT[0], ikT[1], 0.135, c); T(ikT[0], ikT[1], ikT[2], ikT[3], 0.105, c);
     B(ikT[2] - 0.07, ikT[3] - 0.085, 0.2, 0.085, far ? '#151311' : RC.boot);
   }
   function armPart(sx0, sy0, hx, hy, far) {
     ik(sx0, sy0, hx, hy, 0.33, 0.33, -1);
+    if (bPic) { rPic('forearm', ikT[0], ikT[1], atan2(ikT[3] - ikT[1], ikT[2] - ikT[0]), far, 0.94); rPic('arm', sx0, sy0, atan2(ikT[1] - sy0, ikT[0] - sx0), far); return; }
     var c = far ? RC.jacketFar : RC.jacket;
     T(sx0, sy0, ikT[0], ikT[1], 0.1, c); T(ikT[0], ikT[1], ikT[2], ikT[3], 0.085, c);
     if (!far) Gl(lerp(sx0, ikT[0], 0.45) - 0.03, lerp(sy0, ikT[1], 0.45) - 0.012, 0.06, 0.024, ORANGE);
@@ -2550,6 +2996,21 @@
     g.globalAlpha = 1;
   }
 
+  // world-4 part kinds (drawn by js/render-w4.js; without it the old painters show their fallback look)
+  var W4_KIND = { fusion_cell: 1, quantum_motor: 1, eternity_engine: 1, chain_brake: 1, knight_armor: 1, nonna_bot: 1, rewind_watch: 1, siege_ballista: 1, prism_laser: 1, clock_hands: 1 };
+  // ETERNO (upgrade levels 16..20): RB.renderW4.eterno(ctx, slot, level, o) per slot, then once with slot 'all' and the top level
+  function eterno4(G, vis, pose) {
+    if (!mod('renderW4', 'eterno')) return;
+    var i, lv, mx = 0;
+    for (i = 0; i <= UPG_SLOTS.length; i++) {
+      lv = i < UPG_SLOTS.length ? min(20, floor(+bU[UPG_SLOTS[i]] || 0)) : mx;
+      if (lv > mx) mx = lv;
+      if (lv < 16) continue;
+      P4.slot = UPG_SLOTS[i] || 'all'; P4.G = G; P4.vis = vis; P4.pose = pose; P4.rear = bR; P4.front = bF; P4.mot = bMot; P4.exh = bExh; P4.r = G.r; P4.t = bT; P4.thr = bThr; P4.spd = bSpd; P4.level = lv;
+      g.save(); call4('eterno', g, P4.slot, lv, P4); g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+  }
+
   function bikeBody(vis, pose) {
     var r = pose.r || 0.35, wb = pose.wb || FRAME_WB[vis.frame] || 1.08, hw = wb / 2, G = geo(vis.frame, hw, r);
     bR[0] = pose.rear ? pose.rear[0] : -hw; bR[1] = pose.rear ? pose.rear[1] : 0;
@@ -2576,6 +3037,7 @@
     var headx = hipx + ux * want, heady = hipy + uy * want, shx = hipx + ux * (want - 0.2), shy = hipy + uy * (want - 0.2);
     var hgx = crashed ? shx + 0.28 : G.grip[0] - 0.01, hgy = crashed ? shy - 0.42 : G.grip[1] + 0.01;
 
+    bPic = rider && riderArt();
     if (vis.extra === 'wings') wingPart(G, pose, true);
     if (rider) legPart(hipx + 0.03, hipy + 0.01, ffx, ffy, true);
     if (G.pedals) { T(G.bb[0], G.bb[1], ffx, ffy, 0.024, '#77736b'); Bf(ffx - 0.055, ffy - 0.014, 0.11, 0.028, '#2a2a2a'); }
@@ -2586,24 +3048,25 @@
       wheel(bR[0], bR[1], r, wa0, vis.tires, vis.brakes, vis.motor === 'hub_electric', wWh > 0.25 ? wWh : 0, uT, uB);
       wheel(bF[0], bF[1], r, wa1, vis.tires, vis.brakes, false, wWh > 0.55 ? wWh * 0.7 : 0, uT, uB);
     }
-    FRAMES[G.kind](G, vis);
+    if (FRAMES[G.kind]) FRAMES[G.kind](G, vis); else part4('frame', G.kind, G, vis, pose);
     var u = UL('frame'); if (u) upgFrame(G, u);
-    fork(G, vis);
+    if (!part4('suspension', vis.suspension === 'maglev_susp' ? vis.suspension : '', G, vis, pose)) fork(G, vis);
     u = UL('suspension'); if (u) upgSusp(G, u);
     if (G.pedals) drivetrain(G, ca);
-    energyPart(G, vis);
+    if (!(W4_KIND[vis.energy] && part4('energy', vis.energy, G, vis, pose))) energyPart(G, vis);
     u = UL('energy'); if (u) upgEnergy(G, u);
-    motorPart(G, vis, pose);
+    if (W4_KIND[vis.motor]) { bExh[0] = -G.hw; bExh[1] = 0.1; bMot[0] = G.eng[0]; bMot[1] = G.eng[1]; }
+    if (!(W4_KIND[vis.motor] && part4('motor', vis.motor, G, vis, pose))) motorPart(G, vis, pose);
     u = UL('motor'); nPipes = 0; if (u) upgMotor(G, u, pose);
     if (bFury) furyFlame();
-    brakePart(G, vis);
-    armorPart(G, vis, wFr);
+    if (!(W4_KIND[vis.brakes] && part4('brakes', vis.brakes, G, vis, pose))) brakePart(G, vis);
+    if (!(W4_KIND[vis.armor] && part4('armor', vis.armor, G, vis, pose))) armorPart(G, vis, wFr);
     u = UL('armor'); if (u) upgArmor(G, u);
-    extraPart(G, vis, pose);
+    if (!(W4_KIND[vis.extra] && part4('extra', vis.extra, G, vis, pose))) extraPart(G, vis, pose);
     u = UL('extra'); if (u && vis.extra !== 'none') upgExtra(G, u);
-    weaponPart(G, vis, pose);
+    if (!(W4_KIND[vis.weapon] && part4('weapon', vis.weapon, G, vis, pose))) weaponPart(G, vis, pose);
     u = UL('weapon'); if (u) upgWeapon(G, vis, u, pose);
-    if (bU) leggenda(G, pose);
+    if (bU) { leggenda(G, pose); eterno4(G, vis, pose); }
     if (wFr > 0.15 || wMo > 0.25) damagePart(G, wFr, wMo);
     if (G.pedals) { T(G.bb[0], G.bb[1], nfx, nfy, 0.026, '#a8a39a'); Bf(nfx - 0.055, nfy - 0.014, 0.11, 0.028, '#353535'); }
     else Bf(G.peg[0] - 0.03, G.peg[1] - 0.018, 0.11, 0.035, '#b9bcc2');
@@ -2613,12 +3076,13 @@
     legPart(hipx, hipy, nfx, nfy, false);
     // torso
     var ta = atan2(uy, ux);
-    g.save(); g.translate(hipx, hipy); g.rotate(ta);
+    if (bPic) rPic('torso', hipx, hipy, ta - PI / 2, false, 0.96, want / 0.7);
+    else { g.save(); g.translate(hipx, hipy); g.rotate(ta);
     B(want * 0.16, 0.085, want * 0.46, 0.1, '#5a4a30'); Bf(want * 0.2, 0.15, want * 0.1, 0.035, '#8d7a4a');
     B(-0.07, -0.105, want - 0.06, 0.21, RC.jacket);
     Bf(-0.07, -0.105, 0.05, 0.21, '#1d1b18'); Bf(want * 0.3, -0.105, 0.025, 0.21, '#4a2c1a');
     Gl(want * 0.5, -0.118, 0.07, 0.02, ORANGE);
-    g.restore();
+    g.restore(); }
     // scarf (trails backwards in WORLD space, hangs when slow)
     // apparent wind = real wind minus the bike's own velocity (world space), mixed with gravity when it is weak
     var cA = cos(bAng), sA = sin(bAng), awx, awy;
@@ -2635,7 +3099,8 @@
     }
     Ln(a, 0.075, RC.scarf); Ln([a[0], a[1] + 0.015, a[2], a[3] + 0.015, a[4], a[5] + 0.012], 0.02, '#ff7a5a');
     // head: helmet, goggles, bandana
-    g.save(); g.translate(headx, heady); g.rotate((ta - PI / 2) * 0.6);
+    if (bPic) { var ha = (ta - PI / 2) * 0.45; rPic('head', headx, heady + 0.01, ha, false, 0.94, 0.94); if (crashed) Gl(headx + 0.1, heady + 0.03, 0.08, 0.05, '#ff5340'); }
+    else { g.save(); g.translate(headx, heady); g.rotate((ta - PI / 2) * 0.6);
     Bf(-0.06, -0.21, 0.12, 0.11, '#8a2f22');
     B(-0.135, -0.115, 0.27, 0.25, '#d8c9a2');
     Bf(-0.135, 0.065, 0.27, 0.04, '#b3301f'); B(-0.09, 0.135, 0.17, 0.035, '#7a3a1c');
@@ -2643,7 +3108,7 @@
     Bf(-0.135, -0.035, 0.27, 0.055, '#1c1a18');
     Gl(0.03, -0.042, 0.105, 0.07, crashed ? '#ff5340' : CYAN);
     Bf(-0.135, -0.115, 0.03, 0.08, '#b9aa85');
-    g.restore();
+    g.restore(); }
     armPart(shx, shy, hgx, hgy, false);
   }
 
@@ -2661,14 +3126,14 @@
     if (!c) return;
     var vis = normVis(visual), pg = g;
     pose = pose || {};
-    g = c;
+    g = c; bScale = (scale || 60) * (c === ctx || !c.getTransform ? 1 : max(0.2, abs(c.getTransform().a) || 1));
     c.save();
     try {
       c.translate(pose.x || 0, pose.y || 0); c.scale(scale || 60, -(scale || 60));
       if (pose.angle) c.rotate(pose.angle);
-      c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 1;
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 1; bPaint = skinReady();
       bikeBody(vis, pose);
-    } finally { c.restore(); g = pg; }
+    } finally { c.restore(); g = pg; bPaint = null; }
   }
 
   // raider buggy (design space: metres, y up, origin on the ground between the wheels, faces +x)
@@ -2733,6 +3198,12 @@
   }
   function groundStrip(h, c) { lRect(-6, LBY - h, lDW + 12, h + 2, c); lRect(-6, LBY - h, lDW + 12, 1.2, shade(c, 0.16)); }
   function lHouse(x, w, h, wall) {
+    var as = w / h, b, bd = 9, d, I, pickd = 0, q0 = lr();
+    if (hasArt('house_a')) {
+      for (b = 0; b < 6; b++) { I = RB.artIndex['world/' + WART.house[b]]; if (!I) continue; d = abs(Math.log(as / (I[1] / (I[2] - 26)))) + ((b * 0.37 + q0) % 1) * 0.75; if (d < bd) { bd = d; pickd = b; } }
+      I = RB.artIndex['world/' + WART.house[pickd]];
+      if (lPic(WART.house[pickd], x, LBY, w, h * I[2] / (I[2] - 26), false, [null, '#c98a78', '#c9b070', '#8f8aa8'][q0 * 97 % 4 | 0])) { if (lNight) { d = lHa; lHa = 0; b = lAmb; lAmb = '#ffffff'; lPic(WART.house[pickd] + '_lit', x, LBY, w, h * I[2] / (I[2] - 26)); lAmb = b; lHa = d; } return; }
+    }
     var y = LBY - h, fl = max(1, round(h / 32)), fh = h / fl, cols = max(1, round(w / 20)), cw = w / cols, f, k, p;
     lRect(x, y, w, h, wall); lRect(x + w * 0.88, y, w * 0.12, h, shade(wall, -0.12));
     lRect(x - 1.5, y - 3, w + 3, 4, shade(wall, 0.14)); lRect(x, y + 1, w, 1.2, shade(wall, -0.2));
@@ -2784,6 +3255,7 @@
     lRect(x + w * 0.5 - 0.5, y - w * 0.48 - 7, 1, 7, '#3a2a1a'); lRect(x + w * 0.5 - 2, y - w * 0.48 - 5, 4, 1, '#3a2a1a');
   }
   function lChurch(x, s, wall, dc) {
+    if (lPicH('church', x + 41 * s, LBY, 108 * s)) return;
     lDome(x + 40 * s, LBY - 68 * s, 24 * s, dc);
     lRect(x + 16 * s, LBY - 70 * s, 48 * s, 70 * s, wall);
     lPoly([x + 14 * s, LBY - 70 * s, x + 66 * s, LBY - 70 * s, x + 40 * s, LBY - 84 * s], shade(wall, 0.08));
@@ -2794,6 +3266,7 @@
     lBell(x, 18 * s, 104 * s, shade(wall, -0.03)); lBell(x + 62 * s, 18 * s, 104 * s, shade(wall, -0.03));
   }
   function lBastion(x, w, h, c) {
+    if (hasArt('bastion')) { var nb = max(1, round(w / h / 4)), ib, okb = true; for (ib = 0; ib < nb && okb; ib++) okb = lPic('bastion', x + ib * w / nb, LBY, w / nb + (ib < nb - 1 ? 3 : 0), h * 1.12); if (okb) return; }
     var b = h * 0.2, i;
     lPoly([x, LBY, x + b, LBY - h, x + w - b, LBY - h, x + w, LBY], c);
     lPoly([x + w - b, LBY - h, x + w, LBY, x + w - b * 2.2, LBY], shade(c, -0.1));
@@ -2807,6 +3280,7 @@
     lRect(gx - 0.6, LBY - h - 7, 1.2, 5, '#2a1f18'); lRect(gx - 0.4, LBY - h - 21, 0.8, 4, '#3a2a1a');
   }
   function lTower(x, s, c) {
+    if (lPicH('tower', x + 15 * s, LBY, 72 * s)) return;
     var w = 30 * s, h = 46 * s;
     lPoly([x, LBY, x + 3 * s, LBY - h, x + w - 3 * s, LBY - h, x + w, LBY], c);
     lPoly([x + w * 0.8, LBY - h, x + w - 3 * s, LBY - h, x + w, LBY, x + w * 0.84, LBY], shade(c, -0.12));
@@ -2817,6 +3291,7 @@
     lRect(x + w * 0.5 + 0.9 * s, LBY - h - 22 * s, 5 * s, 6 * s, '#efe9dc'); lRect(x + w * 0.5 + 5.9 * s, LBY - h - 22 * s, 5 * s, 6 * s, '#cf142b');
   }
   function lLuzzu(x, y, s, dir) {
+    if (lPicH('luzzu', x, y + 4 * s, 27 * s, dir < 0)) return;
     lc.save(); lc.translate(x, y); lc.scale(dir * s, s);
     lRect(-26, 4, 54, 1.2, '#ffffff');
     lPoly([-22, -9, -19.5, -9, -17, -3, 15, -3, 19, -11, 22, -11, 18, 4, -17, 4, -21, -2], '#e3b22e');
@@ -2826,6 +3301,7 @@
     lc.restore();
   }
   function lPear(x, s) {
+    if (lPicH('prickly_pear', x, LBY + 1, 38 * s)) return;
     var pads = [[0, -8, 5, 8, 0], [-6, -15, 4.5, 7, 0.5], [6, -17, 4.5, 7.5, -0.4], [1, -26, 4, 6.5, 0.1], [-10, -24, 3.2, 5, 0.7], [11, -27, 3.4, 5.2, -0.6], [-11, -7, 3.6, 5, 0.9], [11, -6, 3.6, 4.8, -0.9]], i, p;
     for (i = 0; i < pads.length; i++) {
       p = pads[i];
@@ -2836,6 +3312,7 @@
     lDisc(x + 12 * s, LBY - 33 * s, 1.5 * s, 0, TAU, '#d23c5c'); lDisc(x - 6 * s, LBY - 23 * s, 1.4 * s, 0, TAU, '#d23c5c');
   }
   function lPalm(x, s) {
+    if (lPicH('palm', x, LBY + 1, (66 + lr() * 16) * s, lr() < 0.5)) return;
     var i, a, lean = (lr() - 0.5) * 2.4, tx, ty;
     for (i = 0; i < 8; i++) lRect(x + i * lean * s - 1.6 * s, LBY - (i + 1) * 7 * s, 3.2 * s, 7.6 * s, i % 2 ? '#6b4a2c' : '#7d5934');
     tx = x + 8 * lean * s; ty = LBY - 56 * s;
@@ -2848,6 +3325,7 @@
     lDisc(tx - 1.5 * s, ty + 2 * s, 2 * s, 0, TAU, '#5b3a1e'); lDisc(tx + 2 * s, ty + 2.5 * s, 1.8 * s, 0, TAU, '#4a2f18');
   }
   function lTree(x, s) {
+    if (lPicH('carob', x, LBY + 1, 42 * s)) return;
     lRect(x - 1.5 * s, LBY - 16 * s, 3 * s, 16 * s, '#4a3320');
     lDisc(x - 7 * s, LBY - 19 * s, 9 * s, 0, TAU, '#3d5a30'); lDisc(x + 6 * s, LBY - 21 * s, 10 * s, 0, TAU, '#466a36'); lDisc(x, LBY - 28 * s, 9 * s, 0, TAU, '#527a3e');
   }
@@ -2857,6 +3335,7 @@
     lRect(x + 6.5 * s, LBY - 38 * s, 2.5 * s, 38 * s, shade(c, -0.16)); lRect(x + 30.5 * s, LBY - 36 * s, 2.5 * s, 36 * s, shade(c, -0.2));
   }
   function lMegalith(x, s, c) {
+    if (lPicH('temple', x + 38 * s, LBY, 50 * s)) return;
     var i, h;
     for (i = 0; i < 6; i++) {
       h = (22 + lr() * 18) * s;
@@ -2867,6 +3346,7 @@
     lRect(x + 30 * s, LBY - 34 * s, 13 * s, 34 * s, '#2a1c12');
   }
   function lWreck(x, s, c) {
+    if (lPicH('wreck', x + 23 * s, LBY + 1, 21 * s)) return;
     lPoly([x, LBY - 2 * s, x + 3 * s, LBY - 9 * s, x + 12 * s, LBY - 10 * s, x + 16 * s, LBY - 17 * s, x + 30 * s, LBY - 17 * s, x + 35 * s, LBY - 10 * s, x + 44 * s, LBY - 8 * s, x + 45 * s, LBY - 2 * s], c);
     lPoly([x + 17 * s, LBY - 15.5 * s, x + 22.5 * s, LBY - 15.5 * s, x + 22.5 * s, LBY - 10.5 * s, x + 14 * s, LBY - 10.5 * s], '#1d1611');
     lPoly([x + 24 * s, LBY - 15.5 * s, x + 29 * s, LBY - 15.5 * s, x + 33 * s, LBY - 10.5 * s, x + 24 * s, LBY - 10.5 * s], '#1d1611');
@@ -2879,6 +3359,7 @@
     lLine([x + w * 0.4, LBY - h, x + w * 0.34, LBY - h - 14], 1.2, '#3a3a3a'); lLine([x + w * 0.6, LBY - h * 0.8, x + w * 0.7, LBY - h - 6], 1, '#3a3a3a');
   }
   function lWindmill(x, s, c) {
+    if (lPicH('windmill', x + 9 * s, LBY, 80 * s)) return;
     var i, hx = x + 9 * s, hy = LBY - 50 * s;
     lRect(x - 8 * s, LBY - 16 * s, 34 * s, 16 * s, shade(c, -0.04));
     lPoly([x, LBY, x + 2 * s, LBY - 52 * s, x + 16 * s, LBY - 52 * s, x + 18 * s, LBY], c);
@@ -2897,6 +3378,7 @@
     lc.restore();
   }
   function lCrane(x, s) {
+    if (lPicH('crane', x + 6 * s, LBY, 108 * s)) return;
     lLine([x, LBY, x + 4 * s, LBY - 80 * s], 3 * s, '#7a4322'); lLine([x + 12 * s, LBY, x + 6 * s, LBY - 80 * s], 3 * s, '#6b3a1e');
     lLine([x - 18 * s, LBY - 70 * s, x + 5 * s, LBY - 82 * s, x + 62 * s, LBY - 96 * s], 2.6 * s, '#8a4b2a');
     lLine([x + 5 * s, LBY - 82 * s, x + 5 * s, LBY - 100 * s, x + 62 * s, LBY - 96 * s], 1 * s, '#3a2a1c');
@@ -2904,6 +3386,7 @@
     lRect(x - 4 * s, LBY - 60 * s, 16 * s, 12 * s, '#5c4630'); lRect(x - 1 * s, LBY - 57 * s, 6 * s, 5 * s, '#2a3a4a');
   }
   function lShip(x, y, s) {
+    if (lPicH('ship', x, y, 52 * s)) return;
     lc.save(); lc.translate(x, y); lc.rotate(-0.09);
     lPoly([-60 * s, 0, -66 * s, -14 * s, 50 * s, -14 * s, 62 * s, -22 * s, 56 * s, 0], '#5a2f1c');
     lRect(-64 * s, -14 * s, 120 * s, 2.5 * s, '#7d3b1e');
@@ -2913,6 +3396,7 @@
     lc.restore();
   }
   function lLamp(x, s) {
+    if (!lNight && lPicH('lamp', x, LBY, 60 * s)) return;
     lRect(x - 1 * s, LBY - 44 * s, 2 * s, 44 * s, '#2a2a2a'); lRect(x - 2.5 * s, LBY - 6 * s, 5 * s, 6 * s, '#2a2a2a');
     lRect(x - 4 * s, LBY - 53 * s, 8 * s, 9 * s, '#2a2a2a');
     if (lNight) { lc.fillStyle = 'rgba(255,205,120,0.16)'; lc.beginPath(); lc.arc(x, LBY - 48 * s, 26 * s, 0, TAU); lc.fill(); lc.beginPath(); lc.arc(x, LBY - 48 * s, 13 * s, 0, TAU); lc.fill(); }
@@ -2920,11 +3404,13 @@
     lPoly([x - 5 * s, LBY - 53 * s, x, LBY - 58 * s, x + 5 * s, LBY - 53 * s], '#2a2a2a');
   }
   function lCactus(x, s) {
+    if (lPicH('cactus', x, LBY + 1, 46 * s)) return;
     lRect(x - 3 * s, LBY - 40 * s, 6 * s, 40 * s, '#5d8a45'); lRect(x - 12 * s, LBY - 26 * s, 9 * s, 4.5 * s, '#5d8a45'); lRect(x - 12 * s, LBY - 38 * s, 4.5 * s, 16 * s, '#547c3c');
     lRect(x + 3 * s, LBY - 20 * s, 8 * s, 4.5 * s, '#5d8a45'); lRect(x + 7 * s, LBY - 32 * s, 4.5 * s, 16 * s, '#547c3c'); lRect(x - 1 * s, LBY - 40 * s, 1.5 * s, 40 * s, '#7dab5e');
     lDisc(x, LBY - 41 * s, 2.2 * s, 0, TAU, '#e86a8a');
   }
   function lRock(x, s, c) {
+    if (lPicH(lr() < 0.5 ? 'rock_a' : 'rock_b', x, LBY + 1, 24 * s)) return;
     lPoly([x - 14 * s, LBY, x - 11 * s, LBY - 12 * s, x - 3 * s, LBY - 19 * s, x + 8 * s, LBY - 16 * s, x + 14 * s, LBY - 7 * s, x + 16 * s, LBY], c);
     lPoly([x - 11 * s, LBY - 12 * s, x - 3 * s, LBY - 19 * s, x + 8 * s, LBY - 16 * s, x + 1 * s, LBY - 10 * s], shade(c, 0.16));
   }
@@ -3241,11 +3727,12 @@
     lRect(x + w * 0.45, LBY - h * 0.5, 7, h * 0.5, '#2a1f18'); lDisc(x + w * 0.45 + 3.5, LBY - h * 0.5, 3.5, PI, TAU, '#2a1f18');
   }
   function lRod(x, s) { lLine([x, LBY, x, LBY - 46 * s], 0.9 * s, '#3a3d42'); lPoly([x - 1.4 * s, LBY - 46 * s, x, LBY - 52 * s, x + 1.4 * s, LBY - 46 * s], '#c9772e'); }
+  function lBlob(x, y, r, c) { lc.fillStyle = tz(c); lc.beginPath(); blob(lc, x, y, r, r * 0.9, (x * 3 + r) & 7); lc.fill(); }
   function lPuffRow(yTop, c, hiC) {
     var x = -24, r;
-    while (x < lDW + 24) { r = 12 + lr() * 22; lDisc(x, yTop + 12 + lr() * 8, r, 0, TAU, c); x += r * (0.9 + lr() * 0.6); }
+    while (x < lDW + 24) { r = 12 + lr() * 22; lBlob(x, yTop + 12 + lr() * 8, r * 1.1, c); x += r * (0.9 + lr() * 0.6); }
     x = -10;
-    while (x < lDW + 24) { r = 8 + lr() * 14; lDisc(x, yTop + 9 + lr() * 9 - r * 0.25, r * 0.6, PI, TAU, hiC); x += r * 3 + lr() * 70; }
+    while (x < lDW + 24) { r = 8 + lr() * 14; lc.fillStyle = tz(hiC); bru(lc, x - r * 0.6, yTop + 8 + lr() * 8 - r * 0.3, -0.12, r * 1.5, r * 0.5, x | 0); x += r * 3 + lr() * 70; }
   }
   // a bank of cloud tops (fills down to the strip's ground line)
   function lCloudBank(yTop, c, cd, hiC) {
@@ -3370,9 +3857,9 @@
     var i, n = 6, y, r;
     for (i = 0; i < n; i++) {
       y = base - h * i / n; r = w * (0.5 - i * 0.05) * (0.8 + rnd() * 0.4);
-      c.fillStyle = sh; c.beginPath(); c.arc(x + (rnd() - 0.5) * w * 0.3, y + r * 0.25, r, 0, TAU); c.fill();
-      c.fillStyle = body; c.beginPath(); c.arc(x + (rnd() - 0.5) * w * 0.3, y, r, 0, TAU); c.fill();
-      c.fillStyle = hi; c.beginPath(); c.arc(x - r * 0.25, y - r * 0.3, r * 0.5, 0, TAU); c.fill();
+      c.fillStyle = sh; c.beginPath(); blob(c, x + (rnd() - 0.5) * w * 0.3, y + r * 0.25, r * 1.08, r, i); c.fill();
+      c.fillStyle = body; c.beginPath(); blob(c, x + (rnd() - 0.5) * w * 0.3, y, r * 1.05, r * 0.95, i + 2); c.fill();
+      c.fillStyle = hi; bru(c, x - r * 0.4, y - r * 0.3, -0.5, r * 1.2, r * 0.5, i + (x | 0));
     }
   }
   function isleScreen(c, x, y, w, col) {
@@ -3419,6 +3906,7 @@
     grd = c.createLinearGradient(0, 0, 0, hz + 2);
     grd.addColorStop(0, P.skyTop); grd.addColorStop(0.55, mix(P.skyTop, P.skyBottom, 0.55)); grd.addColorStop(1, P.skyBottom);
     c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2);
+    paintSky(c, P, hz, sunX, sunY, false, storm, (def.seed | 0) || 7);
     c.fillStyle = rgba(mix(cl, '#ffffff', 0.3), storm ? 0.08 : 0.2);
     for (i = 0; i < 14; i++) c.fillRect(rnd() * W, rnd() * hz * 0.55, W * (0.08 + rnd() * 0.2), max(1, DPR * (1 + rnd() * 2)));
     if (!storm) {
@@ -3431,7 +3919,7 @@
     body = mix(cl, P.skyBottom, 0.35); sh = mix(body, cd, storm ? 0.5 : 0.3); hi = mix(body, '#ffffff', storm ? 0.08 : 0.35);
     if (storm) { body = mix(body, cd, 0.45); hi = mix(hi, cd, 0.4); }
     for (i = 0; i < 6; i++) puffTower(c, rnd() * W, hz, W * (0.05 + rnd() * 0.08), hz * (storm ? 0.25 + rnd() * 0.3 : 0.1 + rnd() * 0.2), body, sh, hi, rnd);
-    if (ak > 0 && th !== 'arca') drawArcaSil(c, W * 0.36, hz * (0.5 - 0.12 * ak), W * (0.2 + 0.55 * ak), mix('#2e1c14', P.skyBottom, (1 - ak) * 0.55), (0.35 + 0.5 * ak).toFixed(2), rnd);
+    if (ak > 0 && th !== 'arca' && !(mod('renderPlaces', 'ship') && RB.renderPlaces.ship(c, def, W * 0.36, hz * (0.5 - 0.12 * ak), W * (0.2 + 0.55 * ak), ak, { P: P, mk: mk, c2d: c2d, free: freeCv, rgba: rgba, mix: mix }))) drawArcaSil(c, W * 0.36, hz * (0.5 - 0.12 * ak), W * (0.2 + 0.55 * ak), mix('#2e1c14', P.skyBottom, (1 - ak) * 0.55), (0.35 + 0.5 * ak).toFixed(2), rnd);
     // the sea of clouds: rows of puffs, small and hazy far away, big and bright close by
     c.fillStyle = mix(cl, P.skyBottom, 0.5); c.fillRect(0, hz - 1, W, H - hz + 1);
     for (k = 0; k < 9; k++) {
@@ -3440,9 +3928,10 @@
       sh = mix(body, cd, 0.45); hi = mix(body, '#ffffff', storm ? 0.1 : 0.35);
       for (x = -r; x < W + r; x += r * (1.1 + rnd() * 0.5)) {
         var py = y + (rnd() - 0.5) * r * 0.4, pr = r * (0.7 + rnd() * 0.6);
-        c.fillStyle = sh; c.beginPath(); c.arc(x, py + pr * 0.3, pr, 0, TAU); c.fill();
-        c.fillStyle = body; c.beginPath(); c.arc(x, py, pr, 0, TAU); c.fill();
-        c.fillStyle = hi; c.beginPath(); c.arc(x - pr * 0.2, py - pr * 0.35, pr * 0.55, 0, TAU); c.fill();
+        i = (x + k * 31) | 0;
+        c.fillStyle = sh; c.beginPath(); blob(c, x, py + pr * 0.3, pr, pr * 0.95, i); c.fill();
+        c.fillStyle = body; c.beginPath(); blob(c, x, py, pr, pr * 0.9, i + 1); c.fill();
+        c.fillStyle = hi; bru(c, x - pr * 0.3, py - pr * 0.35, -0.25, pr * 1.1, pr * 0.5, i);
       }
     }
     if (storm) {
@@ -3483,6 +3972,7 @@
   var THEME_ALIAS = { catacomb: 'night', catacombs: 'night', tunnel: 'mine', underground: 'cave', mine: 'mine', grotto: 'cave', hypogeum: 'hypogeum', ipogeo: 'hypogeum', festa: 'night', gozo: 'cliffs', quarry: 'desert',
     airfield: 'desert', wasteland: 'desert', dunes: 'desert', salt: 'coast', beach: 'coast', bay: 'coast', port: 'harbour', docks: 'harbour', fort: 'city',
     village: 'city', town: 'city', ruins: 'temple', tempest: 'storm', sandstorm: 'storm',
+    assedio: 'city', futuro: 'night', orologio: 'temple',        // world 4 (backdrop fallback; the real art is js/render-w4.js)
     sky: 'isole', cielo: 'isole', isole_volanti: 'isole', islands: 'isole', cielo_tempesta: 'tempesta', sky_storm: 'tempesta', thunder: 'tempesta', ark: 'arca', fortress: 'arca', arca_ruggine: 'arca' };
   function themeOf(def) {
     var t = def && def.theme;
@@ -3507,7 +3997,7 @@
   }
   function lSmoke(x, y, s) {
     lc.globalAlpha = 0.2;
-    for (var i = 0; i < 7; i++) lDisc(x + i * i * 0.9 * s, y - i * 7.5 * s, (3 + i * 1.5) * s, 0, TAU, '#2a1c16');
+    for (var i = 0; i < 7; i++) lBlob(x + i * i * 0.9 * s, y - i * 7.5 * s, (3.4 + i * 1.7) * s, '#3a1c30');
     lc.globalAlpha = 1;
   }
   function lBurnWreck(x, s, c) { lSmoke(x + 21 * s, LBY - 22 * s, s); lWreck(x, s, c); lFire(x + 20 * s, LBY - 15 * s, s * 1.25); lFire(x + 33 * s, LBY - 9 * s, s * 0.7); }
@@ -3695,6 +4185,7 @@
   var scenes = {};
   function getScene(def, hzFrac, band) {
     var key = (def.id || def.theme || 'x') + '|' + (def.seed | 0) + '|' + W + 'x' + H + '|' + hzFrac + '|' + band, s = scenes[key], k, old = null, n = 0;
+    if (s && s.late && frameNo % 12 === 0 && RB.renderPlaces.ready(def)) { freeScene(s); delete scenes[key]; s = null; }      // the pictures of the place came after the first frame
     if (s) { s.used = frameNo; return s; }
     for (k in scenes) { n++; if (!old || scenes[k].used < scenes[old].used) old = k; }
     if (n >= 2 && old) { freeScene(scenes[old]); delete scenes[old]; }
@@ -3703,23 +4194,77 @@
   }
   function freeScene(S) {
     if (!S) return;
-    freeCv(S.sky); freeCv(S.haze); freeCv(S.rays); freeCv(S.ceil); freeCv(S.fog); S.sky = S.haze = S.rays = S.ceil = S.fog = null;
-    for (var i = 0; S.layers && i < S.layers.length; i++) { freeCv(S.layers[i].cv); S.layers[i].cv = null; }
+    if (S.dust && S.dust.free) S.dust.free(); S.dust = null; freeCv(S.sky); freeCv(S.haze); freeCv(S.rays); freeCv(S.ceil); freeCv(S.fog); freeCv(S.veil); S.veil = null; S.sky = S.haze = S.rays = S.ceil = S.fog = null;
+    for (var i = 0; S.layers && i < S.layers.length; i++) { freeCv(S.layers[i].cv); if (S.layers[i].more) freeCv(S.layers[i].more); S.layers[i].cv = S.layers[i].more = null; }
     S.layers = [];
   }
   function dropScenes() { for (var k in scenes) freeScene(scenes[k]); scenes = {}; }
+  // brushed sky: broad strokes in the colours of the hour that sweep around the sun, a warm hard-edged glow around it
+  function paintSky(c, P, hz, sunX, sunY, night, storm, seed) {
+    var i, n = night ? 190 : 260, k, x, y, u, col, a, w0 = W * 0.13, dx, dy, d;
+    c.save(); c.beginPath(); c.rect(0, 0, W, hz + 2); c.clip();
+    for (i = 0; i < n; i++) {
+      k = seed * 3 + i; x = (hash(k, 31) * 1.2 - 0.15) * W; u = hash(k, 32); y = u * hz * 1.04; col = u < 0.6 ? mix(P.skyTop, P.skyBottom, u / 0.6 * 0.62) : mix(P.skyTop, P.skyBottom, 0.62 + (u - 0.6) / 0.4 * 0.38);
+      a = hash(k, 33); col = a < 0.36 ? shade(col, 0.1) : a < 0.6 ? mix(col, night ? '#3a1c4a' : '#a85a5a', 0.16) : a < 0.8 ? mix(col, P.skyBottom, 0.3) : mix(col, P.skyTop, 0.35);
+      dx = x - sunX; dy = y - sunY; d = sqrt(dx * dx + dy * dy) + 1;
+      c.fillStyle = col; c.globalAlpha = 0.42 * (0.5 + hash(k, 34) * 0.5);
+      bru(c, x, y, clamp(dx * dy / (d * d), -0.5, 0.5) * 0.5 * min(1, H * 0.8 / d) + (hash(k, 35) - 0.5) * 0.12, w0 * (0.6 + hash(k, 36) * 1.3), H * (0.014 + 0.03 * hash(k, 37)), k);
+    }
+    if (!storm) for (i = 0; i < (night ? 14 : 34); i++) {      // strokes of sunlight in rings around the disc
+      k = seed + i * 5; a = hash(k, 41) * TAU; d = H * (0.1 + 0.34 * hash(k, 42)) * (night ? 0.6 : 1);
+      c.fillStyle = mix(P.sun, '#fff4da', 0.2); c.globalAlpha = (night ? 0.07 : 0.2) * (1 - d / (H * 0.5));
+      bru(c, sunX + cos(a) * d, sunY + sin(a) * d * 0.8, a + PI / 2, d * (0.5 + hash(k, 43) * 0.5), H * 0.022, k);
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+  // a finished parallax strip gets its brushwork: sun-side lights, plum shades, some hazy strokes low down (wraps around)
+  function paintStrip(c, w, h, P, night, seed, ha, dark) {
+    var i, k, q, a, x, y, len, wd, u = h / 300, n = min(420, w * h / (u * u * 330) | 0);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
+    for (i = 0; i < n; i++) {
+      k = seed + i * 3; a = i % 5; x = hash(k, 51) * w; y = hash(k, 52) * h; len = u * (12 + 34 * hash(k, 53)); wd = u * (3 + 7 * hash(k, 54));
+      c.fillStyle = a < 2 ? mix(P.sun, '#fff4da', 0.2) : a < 4 ? (night ? '#0c2636' : '#4a2140') : P.skyBottom; c.globalAlpha = (a < 2 ? (dark ? 0.04 : 0.17) : a < 4 ? 0.17 : dark ? 0.08 : 0.2) * (1 - ha * 0.55);
+      q = a === 4 ? 0.03 : 1.2 + (hash(k, 55) - 0.5) * 1.1;
+      bru(c, x, y, q, len * (a === 4 ? 2 : 1), wd, k); if (x + len * 2 > w) bru(c, x - w, y, q, len * (a === 4 ? 2 : 1), wd, k);
+    }
+    c.restore();
+  }
+  // one heaped cloud (screen px): lobes over a flat base; body, shaded belly, sunlit crown
+  function heapCloud(c, x, y, r, hi, lo, a, sunX, rnd) {
+    var pic = wart(WART.cloud[rnd() * 4 | 0]), tc;
+    if (pic) {
+      u = r * (5.5 + rnd() * 5); rr = u * pic.h / pic.w; tc = tinted(pic, min(u, pic.img.naturalWidth), min(rr, pic.img.naturalHeight), mix(hi, '#ffffff', 0.35), lo, 0.12);
+      if (tc) { c.save(); c.globalAlpha = min(1, a * 1.15); c.translate(x, y); if (sunX > x) c.scale(-1, 1); c.drawImage(tc, -u / 2, -rr * 0.9, u, rr); c.restore(); freeCv(tc); return; }
+    }
+    var n = 5 + (rnd() * 4 | 0), i, L2 = [], w = 0, u, rr, dir = sunX > x ? 1 : -1, pass, top = 0;
+    for (i = 0; i < n; i++) { u = i / (n - 1); rr = r * (0.45 + 0.75 * sin(PI * (0.12 + u * 0.76))) * (0.75 + rnd() * 0.5); w += rr * 0.85; L2.push([w, rr]); w += rr * 0.35; top = max(top, rr); }
+    c.save(); c.globalAlpha = a;
+    for (pass = 0; pass < 4; pass++) {          // angular masses: plum belly, body, light, a few bright dabs on the sun's side
+      c.fillStyle = pass === 0 ? mix(lo, hi, 0.28) : pass === 1 ? mix(lo, hi, 0.62) : pass === 2 ? hi : shade(hi, 0.4);
+      for (i = 0; i < n; i++) {
+        rr = L2[i][1]; u = x - w / 2 + L2[i][0];
+        if (pass < 2) { c.beginPath(); blob(c, u + dir * rr * pass * 0.2, y - rr * (0.42 + pass * 0.22), rr * (1.1 - pass * 0.16), rr * (0.72 - pass * 0.14), i * 3 + pass + (x | 0)); c.fill(); }
+        else if (pass === 2) { c.beginPath(); blob(c, u + dir * rr * 0.26, y - rr * 0.78, rr * 0.72, rr * 0.4, i * 5 + (y | 0)); c.fill(); bru(c, u - dir * rr * 0.5, y - rr * 0.72, dir > 0 ? -0.3 : PI + 0.3, rr * 1.15, rr * 0.42, i + (x | 0)); bru(c, u - dir * rr * 0.1, y - rr * 0.4, dir > 0 ? -0.15 : PI + 0.15, rr * 1.1, rr * 0.24, i + 5); }
+        else if (rnd() < 0.6) bru(c, u + dir * rr * 0.1, y - rr * 0.98, dir > 0 ? 0.25 : PI - 0.25, rr * 0.8, rr * 0.16, i + 9);
+      }
+    }
+    c.fillStyle = mix(lo, hi, 0.45); c.globalAlpha = a * 0.55;
+    for (i = 0; i < 4; i++) bru(c, x - w * (0.75 - i * 0.2), y - r * 0.05 + i * r * 0.07, (rnd() - 0.5) * 0.04, w * (0.7 + rnd() * 0.5), r * 0.16, i + (y | 0));
+    c.restore();
+  }
   function buildScene(def, hzFrac, band) {
     var P = palOf(def), theme = themeOf(def), night = theme === 'night', storm = theme === 'storm', tags = sceneTags(def), under = !!UNDER_TH[theme],
       seed = (def.seed | 0) || 7, hz = round(H * hzFrac), i, rnd = rng(seed * 13 + 77);
     var skyT = !!SKY_TH[theme];
     var S = { band: band * H, P: P, theme: theme, night: night, storm: storm, hot: theme === 'desert' || theme === 'storm' || theme === 'temple', rays: null,
       hz: hz, sky: mk(W, H), layers: [], haze: mk(4, 64), stars: [], glints: [],
-      sunX: W * 0.72, sunY: night ? H * 0.16 : hz - H * 0.09, sea: !!P.sea, under: under, ceil: null, cw: 0, tips: [], drips: [] };
+      sunX: W * 0.24, sunY: night ? H * 0.16 : hz - H * 0.09, sea: !!P.sea, under: under, ceil: null, cw: 0, tips: [], drips: [] };
     var c = c2d(S.sky), grd, sr = min(W, H) * (night ? 0.05 : 0.085), sunX = S.sunX, sunY = S.sunY;
     if (!c) return S;
     grd = c.createLinearGradient(0, 0, 0, hz);
     grd.addColorStop(0, P.skyTop); grd.addColorStop(0.6, mix(P.skyTop, P.skyBottom, 0.62)); grd.addColorStop(1, P.skyBottom);
     c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2);
+    if (!under && !skyT) paintSky(c, P, hz, sunX, sunY, night, storm, seed);
     if (skyT) { S.sky3 = true; buildSkySky(S, c, P, rnd, hz, def); }
     else if (under) buildUnderSky(S, c, P, rnd, hz);
     else if (night) {
@@ -3740,14 +4285,16 @@
       c.fillStyle = mix(P.skyBottom, P.sun, 0.3);
       for (i = 0; i < 4; i++) c.fillRect(sunX - sr - 2, sunY + sr * (0.12 + i * 0.22), sr * 2 + 4, sr * (0.05 + i * 0.035));
     }
-    // blocky clouds
-    for (i = 0; i < 8; i++) {
-      var cx = rnd() * W, cy = H * 0.05 + rnd() * hz * 0.6, cw = W * (0.1 + rnd() * 0.22), chh = max(3, H * 0.011 * (0.6 + rnd())), j;
-      for (j = 0; j < 3; j++) {
-        c.fillStyle = j === 2 ? rgba(mix(P.skyTop, '#3a1a2a', 0.3), night ? 0.3 : 0.32) : rgba(mix(P.skyBottom, '#ffffff', night ? 0.05 : 0.32), night ? 0.18 : 0.5);
-        c.fillRect(cx - cw / 2 + rnd() * cw * 0.22 * j, cy + j * chh * 0.95, cw * (1 - j * 0.22), chh);
-      }
+    // clouds: long thin veils high up, chunky heaps with a flat base, lit from the sun's side
+    var clHi = mix(P.skyBottom, '#ffffff', night ? 0.08 : storm ? 0.15 : 0.5), clLo = mix(mix(P.skyTop, P.skyBottom, 0.5), night ? '#0a0818' : '#6a4a5a', 0.3);
+    for (i = 0; i < 5; i++) {
+      var vx = rnd() * W, vy = H * 0.04 + rnd() * hz * 0.4, vw = W * (0.16 + rnd() * 0.26), vh = max(2, H * 0.007 * (0.7 + rnd()));
+      c.fillStyle = rgba(clHi, night ? 0.1 : 0.24);
+      for (var v2 = 0; v2 < 3; v2++) { c.beginPath(); c.ellipse(vx + (rnd() - 0.5) * vw * 0.6, vy + v2 * vh * 1.3, vw * (0.5 - v2 * 0.1), vh * (1 - v2 * 0.2), 0, 0, TAU); c.fill(); }
     }
+    for (i = 0; i < 6; i++) heapCloud(c, (i + 0.15 + rnd() * 0.7) * W / 6, H * 0.13 + rnd() * hz * 0.5, H * (0.028 + rnd() * 0.04) * (portrait ? 0.7 : 1), clHi, clLo, night ? 0.34 : 0.8, sunX, rnd);
+    // warm bloom in front of the clouds around the sun
+    if (!night) { c.globalCompositeOperation = 'lighter'; grd = c.createRadialGradient(sunX, sunY, sr * 0.5, sunX, sunY, sr * 4.5); grd.addColorStop(0, rgba(P.sun, storm ? 0.14 : 0.3)); grd.addColorStop(0.35, rgba(P.sun, 0.1)); grd.addColorStop(1, rgba(P.sun, 0)); c.fillStyle = grd; c.fillRect(0, 0, W, hz + 2); c.globalCompositeOperation = 'source-over'; }
     }
     // below the horizon: sea or hazy land (world 3: the cloud sea was painted by buildSkySky)
     if (!skyT) {
@@ -3776,8 +4323,14 @@
     // parallax layers
     var LH = max(60, round(min(H * 0.42, W * 0.55))), k = LH / 300, LW = min(4096, round(max(1.6 * W, 4.5 * LH))), DWu = LW / k,
       specs, pass, spec, can, lcx, fires;
+    lAmb = ambient(theme, night, under, P);
     if (skyT) { var skp = skyPal(def, P); lSky.cloud = skp.cloud; lSky.cloudDark = skp.cloudDark; }
     specs = THEMES[theme](P);
+    // js/render-places.js: painted strips of a place of its own; null (not known, picture not there yet) = the strips below
+    if (mod('renderPlaces', 'build') && RB.renderPlaces.has(def.id)) {
+      var plc = null; try { plc = RB.renderPlaces.build(def, { W: W, H: H, hz: hz, band: S.band, P: P, under: under, night: night, storm: storm, mk: mk, c2d: c2d, free: freeCv, rgba: rgba, mix: mix, shade: shade }); } catch (e) { modErr('renderPlaces', 'build', e); }
+      if (plc) { S.layers = plc.layers; S.ease = plc.ease; S.dust = plc.dust; if (under) { freeCv(S.ceil); S.ceil = plc.ceil; S.tips = []; if (plc.ceil) S.cw = plc.ceil.width; } specs = []; } else S.late = !!mod('renderPlaces', 'build');
+    }
     for (i = 0; i < specs.length; i++) {
       spec = specs[i]; can = mk(LW, LH); lcx = c2d(can);
       if (!lcx) continue;
@@ -3791,10 +4344,11 @@
         lHa = spec.ha || 0; lc.globalAlpha = 1;
         try { setPieces(theme, i, P, tags); } catch (e) { /* a set piece must never cost the whole backdrop */ }
       }
+      paintStrip(lcx, LW, LH, P, night, seed + i * 41, spec.ha || 0, under);
       lcx.setTransform(1, 0, 0, 1, 0, 0);
       S.layers.push({ cv: can, w: LW, h: LH, f: spec.f, off: spec.off || 0, byPx: (spec.by || 300) * k, fires: fires, below: spec.below ? mix(spec.below, P.skyBottom, spec.ha || 0) : null });
     }
-    lc = null; lFires = null;
+    lc = null; lFires = null; dropTinted();
     // sun shafts: a quarter-resolution fan of soft beams, blended additively every frame
     if (!night && !storm && !under && (!skyT || theme === 'isole')) {
       var rw = max(8, round(W / 4)), rh = max(8, round(H / 4)), rc, a0, wd, len = rh * 1.7, qx = sunX / 4, qy = sunY / 4;
@@ -3874,6 +4428,11 @@
   function drawScene(S, camX, ppmRef, vshift) {
     var i, l, off, y, t = clock, hz = S.hz;
     ctx.drawImage(S.sky, 0, 0);
+    if (!S.night && !S.under && mode === 'play') {               // bad weather pulls a veil over the sun and its glow
+      var sl = 1 - sunLeft();
+      if (sl > 0.03) { off = H * 0.42; if (!S.veil) { S.veil = mk(64, 64); var vc = c2d(S.veil), vg; if (vc) { vg = vc.createRadialGradient(32, 32, 4, 32, 32, 32); l = mix(S.P.skyTop, S.P.skyBottom, 0.75); vg.addColorStop(0, rgba(l, 0.92)); vg.addColorStop(0.4, rgba(l, 0.7)); vg.addColorStop(1, rgba(l, 0)); vc.fillStyle = vg; vc.fillRect(0, 0, 64, 64); } }
+        ctx.globalAlpha = sl; ctx.drawImage(S.veil, S.sunX - off, S.sunY - off, 2 * off, 2 * off); ctx.globalAlpha = 1; }
+    }
     if (S.night || S.under) {
       for (i = 0; i < S.stars.length; i++) {
         ctx.globalAlpha = 0.35 + 0.65 * abs(sin(t * (1.3 + i * 0.37) + i));
@@ -3915,6 +4474,9 @@
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }
       if (l.below && y + l.h < H) { ctx.fillStyle = l.below; ctx.fillRect(0, y + l.h - 1, W, H - (y + l.h) + 1); }
+      if (l.more && y + l.h < H) for (var mk0 = 0, my = y + l.h - 0.6 * l.step; my < H; mk0++, my += l.step) {      // the sea of clouds goes on (js/render-places.js), nearer rows move a little faster
+        off = round((((camX * ppmRef * (l.f + 0.03 * (mk0 + 1)) + (mk0 + 1) * 0.37 * l.w) % l.w) + l.w) % l.w); ctx.drawImage(l.more, -off, round(my)); if (l.w - off < W) ctx.drawImage(l.more, l.w - off, round(my));
+      }
       if (i === 0) {
         ctx.drawImage(S.haze, 0, hz - H * 0.15, W, H * 0.17);
         // heat shimmer: wavering mirage strips over the horizon
@@ -4045,7 +4607,7 @@
     } },
     lamp: { w: 1.8, h: 4.2, ax: 0.9, ay: 0.05, paint: function () {
       B(-0.18, 0, 0.36, 0.4, '#2a2a2a'); T(0, 0.3, 0, 3.1, 0.1, '#2a2a2a'); Bf(-0.13, 1.5, 0.26, 0.08, '#3a3a3a');
-      g.globalAlpha = 0.14; Ci(0, 3.4, 0.85, '#ffcd78'); g.globalAlpha = 0.2; Ci(0, 3.4, 0.45, '#ffcd78'); g.globalAlpha = 1;
+      Hz(0, 3.38, 0.82, '#ffcd78', 0.6);
       B(-0.24, 3.1, 0.48, 0.1, '#2a2a2a'); Gl(-0.16, 3.2, 0.32, 0.42, '#ffe2a0'); Pg([-0.3, 3.62, 0, 3.95, 0.3, 3.62], '#2a2a2a'); Bf(-0.02, 3.9, 0.04, 0.16, '#2a2a2a');
     } },
     statue: { w: 2.4, h: 4.6, ax: 1.2, ay: 0.05, paint: function () {
@@ -4097,10 +4659,69 @@
     for (i = 0; i <= n; i++) { a = (dir || 1) * i / n * turns * TAU; rr = r * i / n; if (i) g.lineTo(cx + cos(a) * rr, cy + sin(a) * rr); else g.moveTo(cx, cy); }
     g.stroke();
   }
+  // driving school (level 'scuola_guida')
+  DECO.cone = { w: 0.9, h: 1.0, ax: 0.45, ay: 0.05, paint: function () {
+    B(-0.32, 0, 0.64, 0.09, '#2a2b2f'); Pg([-0.22, 0.09, 0.22, 0.09, 0.06, 0.82, -0.06, 0.82], '#f0641e');
+    Pg([-0.165, 0.3, 0.165, 0.3, 0.122, 0.48, -0.122, 0.48], '#f6f2e8'); Pg([-0.098, 0.6, 0.098, 0.6, 0.075, 0.7, -0.075, 0.7], '#f6f2e8');
+    Pg([0.06, 0.09, 0.22, 0.09, 0.06, 0.82, 0.02, 0.82], 'rgba(60,14,0,0.28)'); Pg([-0.17, 0.12, -0.12, 0.12, -0.035, 0.78, -0.05, 0.78], 'rgba(255,255,255,0.35)');
+    El(0, 0.82, 0.06, 0.02, 0, '#7a2c0c'); Bf(-0.32, 0.07, 0.64, 0.025, '#4a4c52');
+  } };
+  DECO.lplate = { w: 1.4, h: 2.5, ax: 0.7, ay: 0.05, paint: function () {
+    Bf(-0.05, 0, 0.1, 1.4, '#6c7076'); Bf(-0.05, 0, 0.035, 1.4, '#a4a9b0'); B(-0.22, 0, 0.44, 0.08, '#4a4c52');
+    B(-0.5, 1.3, 1.0, 1.0, '#f8f5ec'); Bf(-0.5, 1.3, 1.0, 0.06, 'rgba(34,14,30,0.12)'); Bf(-0.24, 1.48, 0.17, 0.66, '#d0202a'); Bf(-0.24, 1.48, 0.5, 0.17, '#d0202a');
+    Ci(-0.42, 2.22, 0.03, '#8d949c'); Ci(0.42, 2.22, 0.03, '#8d949c'); Ci(-0.42, 1.38, 0.03, '#8d949c'); Ci(0.42, 1.38, 0.03, '#8d949c'); Pg([0.5, 1.3, 0.5, 1.52, 0.3, 1.3], 'rgba(150,74,30,0.4)');
+  } };
+  DECO.traffic_light = { w: 1.4, h: 4.3, ax: 0.7, ay: 0.05, paint: function () {
+    B(-0.24, 0, 0.48, 0.14, '#4a4c52'); Bf(-0.07, 0.1, 0.14, 2.5, '#3a3e44'); Bf(-0.07, 0.1, 0.045, 2.5, '#6c7278');
+    for (var i = 0; i < 4; i++) Bf(-0.075, 0.35 + i * 0.3, 0.15, 0.15, i % 2 ? '#1b1a19' : '#d9a92e');
+    B(-0.32, 2.5, 0.64, 1.62, '#23262b'); Bf(-0.32, 2.5, 0.07, 1.62, '#3d4249');
+    for (i = 0; i < 3; i++) { Ci(0, 2.77 + i * 0.52, 0.2, '#0f1113'); Ci(0, 2.77 + i * 0.52, 0.165, ['#123d22', '#4a370c', '#4a1212'][i]); Pg([-0.24, 2.97 + i * 0.52, 0.24, 2.97 + i * 0.52, 0.3, 2.87 + i * 0.52, 0.2, 2.92 + i * 0.52, -0.2, 2.92 + i * 0.52, -0.3, 2.87 + i * 0.52], '#15171a'); }
+  } };
+  DECO.cheese = { w: 1.7, h: 1.2, ax: 0.85, ay: 0.05, paint: function () {
+    Pg([-0.72, 0, 0.72, 0, 0.72, 0.42, -0.72, 0.2], '#f2bf3c'); Pg([-0.72, 0.2, 0.72, 0.42, 0.6, 0.86, 0.3, 0.92], '#ffd965'); Pg([-0.72, 0, 0.72, 0, 0.72, 0.07, -0.72, 0.05], '#cf8f22');
+    Ln([-0.72, 0.2, 0.72, 0.42], 0.03, '#fff0b0'); Pg([0.72, 0, 0.72, 0.42, 0.6, 0.86, 0.66, 0.4], '#dba02c');
+    El(-0.28, 0.13, 0.1, 0.07, 0, '#c8871f'); El(0.12, 0.2, 0.13, 0.1, 0, '#c8871f'); El(0.5, 0.15, 0.08, 0.08, 0, '#c8871f'); El(0.12, 0.225, 0.1, 0.06, 0, '#a96c14'); El(0.3, 0.58, 0.12, 0.06, 0.2, '#e3a930'); El(0.02, 0.44, 0.08, 0.04, 0.2, '#e3a930');
+  } };
+  // the school (level 'aula_francesco')
+  DECO.blackboard = { w: 3.2, h: 2.9, ax: 1.6, ay: 0.05, paint: function () {
+    var ln = '', i, row; try { ln = RB.italian.learn(); } catch (e) { ln = ''; }
+    row = ln === 'de' ? 'der  die  das' : ln === 'es' ? 'el  la  los' : 'il  lo  la';
+    T(-1.15, 0, -1.0, 2.5, 0.09, '#5a371c'); T(1.15, 0, 1.0, 2.5, 0.09, '#5a371c'); T(-1.08, 0.45, 1.08, 0.45, 0.07, '#6d4524'); Ci(-1.15, 0.05, 0.07, '#23262a'); Ci(1.15, 0.05, 0.07, '#23262a');
+    B(-1.45, 0.95, 2.9, 1.8, '#7a4c28'); Bf(-1.45, 2.67, 2.9, 0.08, '#a06a3a'); Bf(-1.33, 1.07, 2.66, 1.56, '#24483a'); Bf(-1.33, 1.07, 2.66, 0.3, 'rgba(34,14,30,0.12)');
+    g.globalAlpha = 0.1; El(0.5, 1.9, 0.6, 0.2, 0.3, '#ffffff'); El(-0.6, 1.45, 0.5, 0.14, -0.2, '#ffffff'); g.globalAlpha = 1;
+    Tx('A B C', -0.62, 2.32, 0.34, '#f2f0e6'); Tx(row, 0, 1.8, 0.36, '#fff6c8'); Ln([-1.0, 1.55, 1.0, 1.57], 0.025, 'rgba(255,150,140,0.85)');
+    Ln([-1.05, 1.32, -0.85, 1.38, -0.7, 1.3, -0.5, 1.37, -0.3, 1.31, -0.05, 1.36], 0.022, 'rgba(242,240,230,0.7)'); Ln([0.75, 2.2, 0.85, 2.12, 1.08, 2.42], 0.035, '#ff8a7a');
+    B(-0.7, 0.9, 1.4, 0.07, '#8a5a32'); for (i = 0; i < 3; i++) Bf(-0.5 + i * 0.2, 0.97, 0.13, 0.04, ['#f8f5ec', '#ff8a7a', '#fff0a0'][i]); Bf(0.3, 0.97, 0.26, 0.09, '#c9a57a');
+  } };
+  DECO.book_stack = { w: 1.5, h: 1.6, ax: 0.75, ay: 0.05, paint: function () {
+    var C = ['#a83228', '#2f5f8a', '#d9a12e', '#3f7a4a', '#7a3f7a', '#c8642a'], y = 0, i, w, o, h;
+    for (i = 0; i < 6; i++) {
+      w = 1.12 - i * 0.08 + (hash(i, 5) - 0.5) * 0.16; o = (hash(i, 9) - 0.5) * 0.16; h = 0.17 + hash(i, 3) * 0.08;
+      B(o - w / 2, y, w, h, C[i]); Bf(o + w / 2 - 0.12, y + 0.03, 0.12, h - 0.06, '#efe4c8'); Bf(o + w / 2 - 0.12, y + h / 2, 0.12, 0.012, '#c2b48e');
+      Bf(o - w / 2 + 0.1, y, 0.05, h, '#f0cf70'); Bf(o - w / 2 + 0.2, y, 0.03, h, '#f0cf70'); Bf(o - w / 2, y + h - 0.035, w - 0.12, 0.035, 'rgba(255,255,255,0.22)'); y += h;
+    }
+    Ci(0.06, y + 0.14, 0.14, '#c8281e'); Ci(0.02, y + 0.19, 0.035, 'rgba(255,255,255,0.6)'); T(0.06, y + 0.26, 0.1, y + 0.35, 0.025, '#4a2d18'); El(0.17, y + 0.33, 0.07, 0.03, 0.4, '#5a8a3a');
+  } };
+  DECO.school_desk = { w: 2.3, h: 1.7, ax: 1.15, ay: 0.05, paint: function () {
+    T(-0.8, 0, -0.62, 0.95, 0.07, '#3c4a54'); T(0.42, 0, 0.3, 0.95, 0.07, '#3c4a54'); T(-0.75, 0.25, 0.4, 0.25, 0.05, '#3c4a54'); T(0.62, 0, 0.7, 0.55, 0.06, '#3c4a54'); T(1.02, 0, 0.98, 1.2, 0.06, '#3c4a54');
+    B(0.5, 0.52, 0.56, 0.08, '#b07a42'); B(0.93, 0.8, 0.09, 0.42, '#b07a42');
+    B(-0.92, 0.74, 1.4, 0.2, '#8f5f30'); B(-0.98, 0.92, 1.52, 0.1, '#c08a4c'); Bf(-0.98, 0.99, 1.52, 0.03, '#e2b478'); Bf(-0.6, 0.79, 0.5, 0.05, '#4a2d18');
+    Pg([-0.75, 1.02, -0.3, 1.02, -0.26, 1.07, -0.5, 1.05, -0.78, 1.08], '#f6f1e2'); Ln([-0.72, 1.07, -0.52, 1.05], 0.012, '#5a7fa8'); T(-0.12, 1.05, 0.1, 1.05, 0.035, '#e8b62c'); Pg([0.1, 1.035, 0.16, 1.05, 0.1, 1.065], '#2b2b2e');
+    B(0.24, 1.02, 0.14, 0.13, '#23394f'); Ci(-0.9, 0.4, 0.0, '#000'); B(-0.66, 0.3, 0.5, 0.4, '#a83228'); Bf(-0.66, 0.52, 0.5, 0.06, '#7a2018'); Bf(-0.45, 0.5, 0.08, 0.1, '#e8c860');
+  } };
+  DECO.globe = { w: 1.4, h: 1.9, ax: 0.7, ay: 0.05, paint: function () {
+    El(0, 0.07, 0.42, 0.07, 0, '#4a2d18'); El(0, 0.11, 0.34, 0.05, 0, '#7a4c28'); T(0, 0.1, 0, 0.42, 0.09, '#b98a1e'); Ci(0, 0.32, 0.07, '#d8b04a');
+    Ar(0, 1.05, 0.6, -PI * 0.62, PI * 0.38, 0.05, '#d8b04a'); Ci(0, 1.05, 0.52, '#2f7fb0'); g.save(); g.beginPath(); g.arc(0, 1.05, 0.52, 0, TAU); g.clip();
+    g.globalAlpha = 0.35; Ci(-0.16, 1.22, 0.4, '#7cc4e6'); g.globalAlpha = 1;
+    Pg([-0.4, 1.4, -0.1, 1.48, 0.02, 1.34, -0.12, 1.2, -0.3, 1.16, -0.46, 1.24], '#6fa04a'); Pg([-0.16, 1.08, 0.12, 1.12, 0.2, 0.94, 0.04, 0.68, -0.08, 0.82], '#c8a24a'); Pg([0.22, 1.38, 0.5, 1.3, 0.52, 1.04, 0.32, 1.12], '#7fae52'); Pg([-0.2, 0.6, 0.2, 0.58, 0.3, 0.5, -0.3, 0.5], '#eef4f6');
+    Ci(0.02, 1.24, 0.022, '#d8232b'); g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 0.014; for (var i = 1; i < 4; i++) { g.beginPath(); g.ellipse(0, 1.05, 0.52 * i / 4, 0.52, 0.2, 0, TAU); g.stroke(); }
+    Pg([0.2, 0.5, 0.6, 0.5, 0.6, 1.5, 0.38, 1.45, 0.48, 1.05], 'rgba(10,20,40,0.28)'); g.restore(); El(-0.2, 1.33, 0.12, 0.06, 0.6, 'rgba(255,255,255,0.5)');
+    Ci(0.21, 1.6, 0.045, '#f0d070'); Ci(-0.21, 0.5, 0.045, '#f0d070');
+  } };
   DECO.mine_lamp = { w: 1.5, h: 3.1, ax: 0.5, ay: 0.05, paint: function () {
     B(-0.11, 0, 0.22, 2.75, '#5a3e26'); Bf(-0.11, 0, 0.06, 2.75, '#6e4c2e'); B(-0.12, 2.62, 0.82, 0.12, '#4a321e'); T(-0.05, 2.1, 0.4, 2.66, 0.07, '#4a321e');
     Ln([0.62, 2.62, 0.62, 2.42], 0.03, '#2a2a2a'); B(0.44, 2.36, 0.36, 0.08, '#2a2a2a');
-    g.globalAlpha = 0.18; Ci(0.62, 2.1, 0.5, '#ffcd78'); g.globalAlpha = 1;
+    Hz(0.62, 2.1, 0.8, '#ffcd78', 0.55);
     Gl(0.5, 1.92, 0.24, 0.42, '#ffe2a0'); Bf(0.47, 1.88, 0.3, 0.06, '#2a2a2a'); Bf(0.6, 1.92, 0.03, 0.42, '#2a2a2a');
   } };
   DECO.timber = { w: 3.8, h: 3.5, ax: 1.9, ay: 0.05, paint: function () {
@@ -4156,7 +4777,9 @@
   var UNDER_GLOW = { mine_lamp: [0.62, 2.1, 3.4, 0.55, 0], crystal: [0, 0.9, 2.8, 0.5, 1], fungus: [0.1, 0.9, 2.4, 0.45, 2], spiral_stone: [0, 1.0, 2.4, 0.35, 3] };
   function decoSprite(kind, variant) {
     var d = DECO[kind] || DECO.prickly_pear, key = 'd|' + kind + '|' + variant;
-    return spr[key] || sprite(key, d.w, d.h, d.ax, d.ay, kind === 'balcony'
+    if (spr[key]) return spr[key];
+    var as = kind === 'balcony' ? artSprite(key, 'front_' + 'abc'.charAt(variant % 3), 14.2) : DART[kind] && hasArt(DART[kind]) ? artSprite(key, DART[kind], RB.artIndex['world/' + DART[kind]][1] / (d.w * 1.08)) : null; if (as) return as;
+    return sprite(key, d.w, d.h, d.ax, d.ay, kind === 'balcony'
       ? function () { pBalcony(BALC[variant % BALC.length], limes(L ? L.P : DEF_PAL, variant)); }
       : d.paint);
   }
@@ -4201,7 +4824,7 @@
     },
     barrel: function () {
       return spr.barrel || sprite('barrel', 1.0, 1.2, 0.5, 0.6, function () {
-        B(-0.32, -0.45, 0.64, 0.9, '#b3321f'); Bf(0.18, -0.45, 0.14, 0.9, 'rgba(0,0,0,0.22)'); Bf(-0.28, -0.45, 0.07, 0.9, 'rgba(255,255,255,0.18)');
+        B(-0.32, -0.45, 0.64, 0.9, '#b3321f'); Bf(0.18, -0.45, 0.14, 0.9, 'rgba(34,14,30,0.22)'); Bf(-0.28, -0.45, 0.07, 0.9, 'rgba(255,255,255,0.18)');
         Bf(-0.34, 0.14, 0.68, 0.06, '#5a1810'); Bf(-0.34, -0.2, 0.68, 0.06, '#5a1810'); Bf(-0.34, 0.41, 0.68, 0.05, '#7a2416'); Bf(-0.34, -0.46, 0.68, 0.05, '#5a1810');
         Pg([-0.02, 0.12, -0.14, -0.08, -0.06, -0.04, -0.1, -0.17, 0.1, -0.17, 0.14, -0.02, 0.06, -0.06, 0.08, 0.04], '#ffc93a');
         Bf(-0.2, -0.38, 0.14, 0.06, '#7a3a1c'); Bf(0.02, 0.24, 0.12, 0.05, '#7a3a1c');
@@ -4242,7 +4865,7 @@
     stew: function () {
       return spr.stew || sprite('stew', 1.6, 1.5, 0.8, 0.65, function () {
         Bf(-0.3, -0.52, 0.6, 0.07, '#3a2412');
-        El(0, -0.12, 0.5, 0.37, 0, '#a8552b'); Bf(-0.5, -0.1, 1.0, 0.27, '#a8552b'); Bf(0.3, -0.36, 0.2, 0.5, 'rgba(0,0,0,0.14)');
+        El(0, -0.12, 0.5, 0.37, 0, '#a8552b'); Bf(-0.5, -0.1, 1.0, 0.27, '#a8552b'); Bf(0.3, -0.36, 0.2, 0.5, 'rgba(34,14,30,0.14)');
         Bf(-0.63, -0.02, 0.14, 0.08, '#7a3a1c'); Bf(0.49, -0.02, 0.14, 0.08, '#7a3a1c');
         El(0, 0.16, 0.51, 0.125, 0, '#7a3a1c'); El(0, 0.17, 0.43, 0.088, 0, '#b8642a');
         Ci(-0.2, 0.17, 0.05, '#e8862a'); Ci(0.1, 0.195, 0.04, '#5d8a45'); Ci(0.25, 0.15, 0.05, '#e3cf94'); Ci(-0.02, 0.14, 0.04, '#5d8a45'); Ci(-0.3, 0.2, 0.035, '#e3cf94');
@@ -4295,10 +4918,82 @@
     drum: function () {
       return spr.drum || sprite('drum', 1.0, 1.2, 0.5, 0.05, function () {
         var i;
-        B(-0.32, 0, 0.64, 0.95, '#4a3024'); Bf(0.16, 0, 0.16, 0.95, 'rgba(0,0,0,0.25)');
+        B(-0.32, 0, 0.64, 0.95, '#4a3024'); Bf(0.16, 0, 0.16, 0.95, 'rgba(34,14,30,0.25)');
         Bf(-0.34, 0.28, 0.68, 0.05, '#2a1a12'); Bf(-0.34, 0.62, 0.68, 0.05, '#2a1a12'); Bf(-0.34, 0.9, 0.68, 0.06, '#1b120c');
         for (i = 0; i < 6; i++) Gl(-0.24 + (i % 3) * 0.2 + (i > 2 ? 0.06 : 0), 0.38 + (i > 2 ? 0.3 : 0) + (i % 2) * 0.06, 0.07, 0.07, '#ff8a2a');
         Bf(-0.26, 0.06, 0.12, 0.05, '#7a3a1c'); Bf(0.02, 0.14, 0.1, 0.04, '#7a3a1c');
+      });
+    },
+    hall_catacomb: function () { return OBJ.cave(); },
+    // the halls behind the road, 6 m wide, origin top-left (hung on the underside of the roof)
+    hall_gate: function () {
+      return spr.hall_gate || sprite('hall_gate', 6, 7, 0, 7, function () {
+        plinthCols();
+        var c1 = mix(L.stone, '#2a160b', 0.52), hi = shade(c1, 0.16), dk = shade(c1, -0.4), i;
+        masonry(g, 0, 6, -7, 0, c1);
+        // one tall blind arch with a wooden door, one niche with a saint's lamp; a ribbed pilaster hides the seam
+        Bf(1.35, -7, 2.1, 5.2, dk); g.fillStyle = dk; g.beginPath(); g.arc(2.4, -1.8, 1.05, 0, PI); g.fill(); Ar(2.4, -1.8, 1.16, 0, PI, 0.2, hi); Bf(1.14, -7, 0.2, 5.2, hi); Bf(3.46, -7, 0.2, 5.2, hi);
+        Bf(1.5, -7, 1.8, 4.9, '#4a2d18'); for (i = 0; i < 6; i++) Bf(1.5 + i * 0.3, -7, 0.04, 4.9, 'rgba(34,14,30,0.4)'); for (i = 0; i < 3; i++) { Bf(1.5, -3 - i * 1.3, 1.8, 0.12, '#23262a'); Ci(1.65, -2.94 - i * 1.3, 0.04, '#8d949c'); Ci(3.15, -2.94 - i * 1.3, 0.04, '#8d949c'); }
+        Bf(4.35, -3.2, 0.9, 1.4, dk); g.fillStyle = dk; g.beginPath(); g.arc(4.8, -1.8, 0.45, 0, PI); g.fill(); Bf(4.25, -3.32, 1.1, 0.14, hi); El(4.8, -2.75, 0.16, 0.34, 0, mix(c1, '#ffffff', 0.25)); Ci(4.8, -2.3, 0.13, mix(c1, '#ffffff', 0.3)); Gl(5.02, -3.1, 0.07, 0.16, '#ffcf7a');
+        Bf(0, -7, 0.62, 7, shade(c1, 0.08)); Bf(0, -7, 0.08, 7, hi); Bf(0.54, -7, 0.08, 7, dk); Bf(-0.05, -0.75, 0.75, 0.22, hi); Bf(-0.05, -0.8, 0.75, 0.06, dk); Bf(0, -0.3, 6, 0.3, hi); Bf(0, -0.34, 6, 0.06, dk);
+      });
+    },
+    hall_fort: function () {
+      return spr.hall_fort || sprite('hall_fort', 6, 7, 0, 7, function () {
+        plinthCols();
+        var c1 = mix(L.stone, '#1d110a', 0.62), hi = shade(c1, 0.16), dk = shade(c1, -0.45), i, j;
+        masonry(g, 0, 6, -7, 0, c1);
+        // casemate: a wide vault with a grated window, powder barrels and a pyramid of cannonballs
+        Bf(1.1, -7, 4.2, 5.4, mix(c1, '#000000', 0.32)); g.fillStyle = mix(c1, '#000000', 0.32); g.beginPath(); g.ellipse(3.2, -1.6, 2.1, 1.15, 0, 0, PI); g.fill();
+        g.strokeStyle = hi; g.lineWidth = 0.24; g.beginPath(); g.ellipse(3.2, -1.6, 2.2, 1.25, 0, 0, PI); g.stroke(); for (i = 1; i < 12; i++) { var a = i * PI / 12; Ln([3.2 + cos(a) * 2.08, -1.6 + sin(a) * 1.13, 3.2 + cos(a) * 2.32, -1.6 + sin(a) * 1.37], 0.03, dk); }
+        Bf(2.6, -2.5, 1.2, 0.95, mix(L.P.skyBottom, L.night ? '#1a2440' : '#ffffff', L.night ? 0.5 : 0.15)); Bf(2.6, -2.5, 1.2, 0.4, mix(L.P.skyBottom, L.P.far, 0.6)); for (i = 0; i < 5; i++) Bf(2.62 + i * 0.28, -2.55, 0.05, 1.05, '#1b1d20'); Bf(2.5, -2.62, 1.4, 0.12, hi);
+        g.fillStyle = 'rgba(190,215,230,0.07)'; g.beginPath(); g.moveTo(2.6, -2.5); g.lineTo(3.8, -2.5); g.lineTo(4.6, -7); g.lineTo(2.0, -7); g.fill();
+        for (j = 0; j < 3; j++) for (i = 0; i < 3 - j; i++) { Ci(1.65 + i * 0.36 + j * 0.18, -4.0 + j * 0.3, 0.18, '#26282c'); Ci(1.6 + i * 0.36 + j * 0.18, -3.95 + j * 0.3, 0.05, '#5a5f66'); }
+        Bf(1.3, -4.32, 1.4, 0.14, '#3e2816');
+        for (i = 0; i < 2; i++) { El(4.1 + i * 0.62, -3.85, 0.28, 0.42, 0, '#5a371c'); Bf(3.83 + i * 0.62, -3.7, 0.54, 0.06, '#2b2d31'); Bf(3.83 + i * 0.62, -4.06, 0.54, 0.06, '#2b2d31'); }
+        Bf(3.7, -4.36, 1.4, 0.12, '#3e2816');
+        Bf(0, -7, 0.8, 7, shade(c1, 0.06)); Bf(0, -7, 0.1, 7, hi); Bf(0.7, -7, 0.1, 7, dk); Bf(-0.05, -1.0, 0.95, 0.24, hi); Bf(0, -0.24, 6, 0.24, hi);
+      });
+    },
+    hall_cave: function () {
+      return spr.hall_cave || sprite('hall_cave', 6, 7, 0, 7, function () {
+        var c1 = mix(rockCol(), '#0a0503', L.under ? 0.35 : 0.55), hi = shade(c1, 0.14), i, x, h, blue = L.theme === 'cave' ? '#7de8ff' : '#ffcf7a';
+        rockFace(g, -0.1, 6.1, -7.1, 0.1, c1, (L.seed + 13) % 89);
+        g.fillStyle = 'rgba(34,14,30,0.35)'; g.beginPath(); g.moveTo(1.2, -7); g.quadraticCurveTo(1.0, -2.2, 2.3, -1.9); g.quadraticCurveTo(3.7, -1.7, 3.9, -4); g.quadraticCurveTo(4.1, -6, 4.8, -7); g.closePath(); g.fill();
+        for (i = 0; i < 7; i++) { x = 0.3 + i * 0.86 + hash(i, 5) * 0.3; h = 0.5 + hash(i, 9) * 1.3; Pg([x - 0.22, 0.05, x + 0.24, 0.05, x + 0.05, -h], hi); Pg([x + 0.04, 0.05, x + 0.24, 0.05, x + 0.05, -h], 'rgba(34,14,30,0.35)'); }
+        for (i = 0; i < 6; i++) Ln([0, -1.2 - i * 0.95 + hash(i, 3) * 0.3, 2, -1.35 - i * 0.95 + hash(i, 4) * 0.3, 4, -1.15 - i * 0.95 + hash(i, 6) * 0.3, 6, -1.2 - i * 0.95 + hash(i, 3) * 0.3], 0.03, 'rgba(255,220,170,0.08)');
+        // a cluster of crystals (sea caves: blue, dry caves: honey calcite) and a ledge with rubble
+        for (i = 0; i < 5; i++) { x = 4.72 + i * 0.17; h = 0.28 + hash(i, 21) * 0.5; g.globalAlpha = 0.55; Pg([x - 0.09, -4.5, x + 0.09, -4.5, x + 0.06 + (i - 2) * 0.09, -4.5 + h * 0.8, x + (i - 2) * 0.11, -4.5 + h, x - 0.08 + (i - 2) * 0.09, -4.5 + h * 0.8], shade(blue, -0.35)); g.globalAlpha = 0.4; Pg([x - 0.05, -4.5, x + 0.0, -4.5, x + (i - 2) * 0.1, -4.5 + h * 0.9], blue); g.globalAlpha = 1; }
+        for (i = 0; i < 5; i++) El(0.35 + i * 0.24, -4.6 + hash(i, 31) * 0.08, 0.17, 0.12, 0, i % 2 ? hi : shade(c1, -0.25));
+      });
+    },
+    hall_hangar: function () {
+      return spr.hall_hangar || sprite('hall_hangar', 6, 7, 0, 7, function () {
+        var c1 = mix(steelCol(), '#0c0a0a', 0.6), hi = shade(c1, 0.2), dk = shade(c1, -0.5), i;
+        steelSheet(g, 0, 6, -7, 0, c1);
+        // strip windows, a crane rail, crates and an engine on a stand, a truss rib at the seam
+        Bf(1.0, -1.9, 4.6, 0.9, L.arcaDeck ? '#d9703a' : '#8fa6bd'); Bf(1.0, -1.9, 4.6, 0.35, L.arcaDeck ? '#8a3a20' : '#5b6f84'); for (i = 0; i < 6; i++) Bf(1.0 + i * 0.92 - 0.04, -1.95, 0.08, 1, dk); Bf(0.95, -2.0, 4.7, 0.1, dk); Bf(0.95, -1.02, 4.7, 0.08, dk);
+        Bf(0, -2.55, 6, 0.22, '#23272c'); Bf(0, -2.37, 6, 0.05, hi); T(4.6, -2.6, 4.6, -3.4, 0.04, '#17191c'); Ar(4.6, -3.55, 0.14, -2.4, 1.2, 0.06, '#d9a92e');
+        Bf(1.1, -4.4, 1.0, 0.9, '#6a4524'); Bf(1.1, -4.4, 1.0, 0.09, '#3e2816'); Bf(1.1, -3.6, 1.0, 0.09, '#8a5c32'); Ln([1.15, -4.3, 2.05, -3.55], 0.07, '#3e2816'); Bf(2.2, -4.4, 0.7, 0.6, '#59723f'); Bf(2.2, -4.12, 0.7, 0.06, '#e8e2d0');
+        Ci(3.9, -3.85, 0.42, '#2f343a'); for (i = 0; i < 7; i++) T(3.9, -3.85, 3.9 + cos(i * TAU / 7) * 0.52, -3.85 + sin(i * TAU / 7) * 0.52, 0.12, '#58616b'); Ci(3.9, -3.85, 0.17, '#b0623a'); T(3.6, -4.4, 3.9, -3.9, 0.07, dk); T(4.2, -4.4, 3.9, -3.9, 0.07, dk);
+        Bf(0, -7, 0.55, 7, shade(c1, 0.06)); Bf(0, -7, 0.1, 7, hi); Bf(0.45, -7, 0.1, 7, dk); for (i = 0; i < 9; i++) Ln([0.1, -i * 0.8, 0.45, -i * 0.8 - 0.8], 0.05, dk); for (i = 0; i < 9; i++) Ci(0.05, -0.4 - i * 0.8, 0.03, '#9aa2ab');
+      });
+    },
+    // hall lights: iron lantern (gates, forts) and a hangar lamp, origin at the flame
+    lantern: function () {
+      return spr.lantern || sprite('lantern', 0.7, 1.1, 0.35, 0.45, function () {
+        T(0, 0.3, 0, 0.6, 0.04, '#1b1d20'); T(0, 0.6, 0.0, 0.62, 0.05, '#1b1d20'); Pg([-0.2, 0.18, 0.2, 0.18, 0, 0.38], '#23262a');
+        Bf(-0.15, -0.22, 0.3, 0.4, '#ffd98a'); Bf(-0.08, -0.18, 0.16, 0.3, '#fff3cf'); Bf(-0.18, -0.26, 0.36, 0.07, '#23262a'); Bf(-0.17, -0.22, 0.04, 0.4, '#23262a'); Bf(0.13, -0.22, 0.04, 0.4, '#23262a'); Bf(-0.02, -0.22, 0.04, 0.4, 'rgba(35,38,42,0.7)');
+      });
+    },
+    lampcone: function () {
+      return spr.lampcone || sprite('lampcone', 4.4, 4, 2.2, 4, function () {
+        for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,233,176,0.035)'; g.beginPath(); g.moveTo(-0.2 - i * 0.04, 0); g.lineTo(0.2 + i * 0.04, 0); g.lineTo(0.7 + i * 0.28, -3.9 + i * 0.2); g.lineTo(-0.7 - i * 0.28, -3.9 + i * 0.2); g.closePath(); g.fill(); }
+      });
+    },
+    hlamp: function () {
+      return spr.hlamp || sprite('hlamp', 1.0, 1.0, 0.5, 0.3, function () {
+        T(0, 0.2, 0, 0.7, 0.035, '#1b1d20'); Pg([-0.42, 0, 0.42, 0, 0.16, 0.24, -0.16, 0.24], '#3c444c'); Bf(-0.42, -0.02, 0.84, 0.05, '#23272c'); Bf(-0.2, -0.08, 0.4, 0.08, '#fff1c0');
       });
     },
     torch: function () {
@@ -4310,9 +5005,9 @@
     cave: function () {
       // catacomb back wall tile, 6 x 4.5 m, origin top-left: pillar, lintel, two rows of arched grave niches
       return spr.cave || sprite('cave', 6, 4.5, 0, 4.5, function () {
-        var P = L ? L.P : DEF_PAL, c1 = mix(mix(P.rock, P.ground, 0.25), '#120a06', 0.66), c2 = shade(c1, 0.12), dk = 'rgba(0,0,0,0.55)', i, j, x, y;
+        var P = L ? L.P : DEF_PAL, c1 = mix(mix(P.rock, P.ground, 0.25), '#120a06', 0.66), c2 = shade(c1, 0.12), dk = 'rgba(34,14,30,0.55)', i, j, x, y;
         Bf(0, -0.5, 6, 0.5, c1); Bf(0, -0.56, 6, 0.06, c2);
-        Bf(0, -4.5, 0.6, 4.5, c1); Bf(0.5, -4.5, 0.1, 4.5, 'rgba(0,0,0,0.4)'); Bf(0, -4.5, 0.08, 4.5, c2); Bf(-0.0, -0.9, 0.75, 0.3, c2);
+        Bf(0, -4.5, 0.6, 4.5, c1); Bf(0.5, -4.5, 0.1, 4.5, 'rgba(34,14,30,0.4)'); Bf(0, -4.5, 0.08, 4.5, c2); Bf(-0.0, -0.9, 0.75, 0.3, c2);
         for (j = 0; j < 2; j++) for (i = 0; i < 3; i++) {
           x = 1.15 + i * 1.6; y = -1.95 - j * 1.45;
           g.fillStyle = dk; g.fillRect(x, y, 1.25, 0.6); g.beginPath(); g.arc(x + 0.625, y + 0.6, 0.625, 0, PI); g.fill();
@@ -4321,25 +5016,34 @@
           else if ((i + j) % 3 === 1) { El(x + 0.8, y + 0.22, 0.14, 0.2, 0, 'rgba(160,90,50,0.55)'); Bf(x + 0.74, y + 0.4, 0.12, 0.1, 'rgba(160,90,50,0.55)'); }
         }
         g.globalAlpha = 0.35; maltCross(0.3, -2.6, 0.2, '#a8392b'); g.globalAlpha = 1;
-        Ln([3.0, -3.7, 3.2, -3.3, 3.05, -2.9], 0.025, 'rgba(0,0,0,0.5)');
+        Ln([3.0, -3.7, 3.2, -3.3, 3.05, -2.9], 0.025, 'rgba(34,14,30,0.5)');
       });
     },
     officina: function () {
       return spr.officina || sprite('officina', 13, 8.4, 6.5, 0.1, pOfficina);
     },
     sign: function (o) {
-      var key = 'sign|' + o.id;
+      var lg = 'it'; try { lg = RB.italian.learn() || 'it'; } catch (e) { lg = 'it'; }      // signs speak the learned language
+      var key = 'sign|' + lg + '|' + o.id;
       if (spr[key]) return spr[key];
-      var txt = String(o.it == null ? '' : o.it), lines = [txt], mid, i, best = -1;
+      var txt = String(o[lg] || o.it || ''), lines = [txt], mid, i, best = -1;
       if (txt.length > 15) {
         mid = txt.length / 2;
         for (i = 0; i < txt.length; i++) if (txt.charAt(i) === ' ' && (best < 0 || abs(i - mid) < abs(best - mid))) best = i;
         if (best > 0) lines = [txt.slice(0, best), txt.slice(best + 1)];
       }
       return sprite(key, 5.0, 3.9, 2.5, 0.05, function () {
-        var wm = 0, k, fs, bw, bh;
+        var wm = 0, k, fs, bw, bh, q;
         for (k = 0; k < lines.length; k++) wm = max(wm, textW(lines[k]));
         fs = clamp(4.0 / max(wm, 0.01), 0.2, 0.44); bw = clamp(wm * fs + 0.6, 1.8, 4.7); bh = lines.length > 1 ? 1.5 : 1.0;
+        var eb = wart(lines.length > 1 ? 'sign_b' : 'sign_a'), ep = wart('sign_post'), sc = eb ? eb.img.naturalWidth / eb.w : 1, hw = bw * 30, sh = eb ? eb.h : 0;
+        if (eb && ep) {          // painted enamel: both ends of the board, the middle taken out for short names
+          g.save(); g.scale(1 / 60, -1 / 60); g.imageSmoothingQuality = 'high'; g.drawImage(ep.img, -ep.w / 2, -128, ep.w, ep.h);
+          g.drawImage(eb.img, 0, 0, hw * sc, eb.img.naturalHeight, -hw, -119 - sh, hw, sh); g.drawImage(eb.img, (eb.w - hw) * sc, 0, hw * sc, eb.img.naturalHeight, 0, -119 - sh, hw, sh); g.restore();
+          for (k = 0; k < lines.length; k++) { q = 2.0 + bh / 2 + (lines.length > 1 ? (0.5 - k) * fs * 1.15 : 0) - fs * 0.04; Tx(lines[k], 0.018, q - 0.022, fs * 0.96, 'rgba(18,14,48,0.55)'); Tx(lines[k], 0, q, fs * 0.96, '#f6f1e4'); }
+          if (L.night) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = L.def && L.def.theme === 'futuro' ? 'rgba(30,24,60,0.18)' : 'rgba(20,22,72,0.32)'; g.fillRect(-4, -1, 8, 7); g.globalCompositeOperation = 'source-over'; }
+          return;
+        }
         B(-0.07, 0, 0.14, 2.1, '#6b6b6b'); Bf(-0.2, 0, 0.4, 0.1, '#4a4a4a');
         B(-bw / 2, 2.0, bw, bh, '#1d4f9e');
         Bf(-bw / 2 + 0.07, 2.07, bw - 0.14, 0.04, '#f1f5ff'); Bf(-bw / 2 + 0.07, 2.0 + bh - 0.11, bw - 0.14, 0.04, '#f1f5ff');
@@ -4405,7 +5109,7 @@
     T(-4.2, 4.9, -4.2, 5.4, 0.12, '#3a2412'); T(2.6, 4.7, 2.6, 5.4, 0.12, '#3a2412');
     B(-5.0, 5.3, 8.4, 1.55, '#5a3a22');
     for (i = 1; i < 3; i++) Bf(-5.0, 5.3 + 0.52 * i, 8.4, 0.03, '#3a2412');
-    Bf(-4.0, 5.3, 0.5, 1.55, 'rgba(255,220,170,0.06)'); Bf(0.6, 5.3, 0.9, 1.55, 'rgba(0,0,0,0.08)');
+    Bf(-4.0, 5.3, 0.5, 1.55, 'rgba(255,220,170,0.06)'); Bf(0.6, 5.3, 0.9, 1.55, 'rgba(34,14,30,0.08)');
     Ci(-4.85, 6.7, 0.04, '#c9ccd2'); Ci(3.25, 6.7, 0.04, '#c9ccd2'); Ci(-4.85, 5.45, 0.04, '#c9ccd2'); Ci(3.25, 5.45, 0.04, '#c9ccd2');
     var fs = min(0.66, 4.3 / max(0.01, textW('OFFICINA'))), xe;
     xe = handPaint('OFFICINA', -4.75, 6.3, fs, '#f4ead2', 11);
@@ -4556,7 +5260,7 @@
   }
   // flickering flame standing on (wx, wy), s = height in metres; leans with the wind
   function flameAt(wx, wy, s, seed) {
-    var p = view.ppm, X = sx(wx), Y = sy(wy), t = clock, a = sin(t * 13 + seed) * 0.5 + sin(t * 23 + seed * 2.1) * 0.5,
+    var p = view.ppm, X = sx(wx), Y = sy(wy), t = twos() / 12, a = sin(t * 13 + seed) * 0.5 + sin(t * 23 + seed * 2.1) * 0.5,
       h = s * p * (0.85 + 0.2 * a), w = s * p * 0.3, lean = clamp(wind.v * 0.04, -0.6, 0.6) * h + a * w * 0.3, k;
     for (k = 0; k < 2; k++) {
       ctx.fillStyle = k ? '#ffb347' : '#e0521a';
@@ -4657,29 +5361,176 @@
     }
     if (L.trip) drawOfficina(st, dt);
   }
-  // dark interiors behind ceilinged stretches (drawn before the terrain) and the torches inside (after it)
+  // ---- gates, forts, hangars and caves: facade behind the slabs, the hall inside, the portals (before the terrain)
+  function lowAt(sp, x) {        // underside of the roof at x (max of the two samples around x)
+    var a = sp.low, i, v = null;
+    for (i = 0; i + 1 < a.length; i++) if (x >= a[i][0] - 1e-6 && x <= a[i + 1][0] + 1e-6) { var d = a[i + 1][0] - a[i][0]; v = max(v == null ? -1e9 : v, d > 1e-6 ? lerp(a[i][1], a[i + 1][1], (x - a[i][0]) / d) : max(a[i][1], a[i + 1][1])); }
+    return v == null ? sp.y0 : v;
+  }
+  function wallTile(sty) {       // world-aligned facade texture, MAS × MAS metres
+    var hill = sty === 'cave' || sty === 'catacomb', key = 'wt_' + (hill ? 'hill' : sty === 'hangar' ? 'steel' : 'stone');
+    if (spr[key]) return spr[key];
+    var as = artSprite(key, hill ? 'tile_rock' : sty === 'hangar' ? 'tile_steel' : 'tile_stone', 40); if (as) return as;
+    return sprite(key, hill ? 12 : MAS, hill ? 7.2 : MAS, 0, 0, function () {
+      if (hill) { rockFace(g, -0.1, 12.1, -0.1, 7.3, shade(rockCol(), L.under ? -0.12 : -0.08), L.seed % 97); brushWall(g, 0, 12, 0, 7.2, shade(rockCol(), -0.1), 12, 7.2, 0.5); }
+      else if (sty === 'hangar') { steelSheet(g, -0.1, MAS + 0.1, -0.1, MAS + 0.1, shade(steelCol(), -0.16)); brushWall(g, 0, MAS, 0, MAS, shade(steelCol(), -0.16), MAS, MAS, 1.45); }
+      else { plinthCols(); masonry(g, -0.1, MAS + 0.1, -0.1, MAS + 0.1, shade(L.stone, -0.05)); brushWall(g, 0, MAS, 0, MAS, L.stone, MAS, MAS); }
+    });
+  }
+  function fillWall(s, x0, x1, yLo, yHi) {          // current clip filled with the texture between the world bounds
+    var p = view.ppm, m, k, wx0 = max(x0, V.wx0 - 1), wx1 = min(x1, V.wx1 + 1), a = view.y - H * (1 - view.ay) / p - 1, b = view.y + H * view.ay / p + 1;
+    if (!s.ok) return;
+    yLo = max(yLo, a); yHi = min(yHi, b);
+    for (m = floor(wx0 / s.w); m * s.w < wx1; m++) for (k = floor(yLo / s.h); k * s.h < yHi; k++) ctx.drawImage(s.cv, floor(sx(m * s.w)), floor(sy((k + 1) * s.h)), ceil(s.w * p) + 1, ceil(s.h * p) + 1);
+  }
+  function merlons(x0, x1, y, w, gap, h) {
+    var p = view.ppm, x, n = max(1, round((x1 - x0 + gap) / (w + gap))), st = (x1 - x0 + gap) / n;
+    for (x = 0; x < n; x++) {
+      var X = sx(x0 + x * st), Wd = (st - gap) * p;
+      ctx.fillStyle = L.stone; ctx.fillRect(X, sy(y + h), Wd, h * p + 1); ctx.fillStyle = L.stoneHi; ctx.fillRect(X, sy(y + h), Wd, max(1, 0.09 * p));
+      ctx.fillStyle = L.stoneLo; ctx.fillRect(X + Wd - 0.16 * p, sy(y + h), 0.16 * p, h * p + 1);
+    }
+  }
+  function drawFacade(sp) {
+    var p = view.ppm, st = sp.sty, x0 = sp.x0, x1 = sp.x1, i, m, X0, X1, Y, g0 = groundY(x0), g1 = groundY(x1), y1 = sp.y1, s = wallTile(st), t, w, x, y;
+    if (g0 == null) g0 = sp.y0 - 4; if (g1 == null) g1 = sp.y0 - 4;
+    var lo = 1e9; for (m = 0; m < sp.roof.length; m++) lo = min(lo, sp.roof[m][1]); lo = max(sp.y0 - 0.4, lo - 0.4);      // the slabs cover everything below their own roof line
+    if (st === 'gate' || st === 'fort') {
+      plinthCols();
+      var fort = st === 'fort', top = y1 + 0.35, bat = fort ? 1.8 : 0, tw = fort ? 1.6 : 2.3, tH = top + (fort ? 0 : 1.5);
+      // main wall with a string course and battlements
+      ctx.save(); ctx.beginPath(); ctx.rect(sx(x0 - 0.2), sy(top), (x1 - x0 + 0.4) * p, (top - lo) * p); ctx.clip(); fillWall(s, x0 - 0.2, x1 + 0.2, lo, top); ctx.restore();
+      merlons(x0 + (fort ? 0 : 0.5), x1 - (fort ? 0 : 0.5), top - 0.02, fort ? 1.5 : 0.85, fort ? 0.7 : 0.55, fort ? 0.6 : 0.8);
+      ctx.fillStyle = L.stoneHi; ctx.fillRect(sx(x0 - 0.2), sy(top - 0.25), (x1 - x0 + 0.4) * p, 0.2 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(x0 - 0.2), sy(top - 0.45), (x1 - x0 + 0.4) * p, 0.07 * p);
+      // end towers (gate) or battered scarps (fort), standing on the road's edge
+      for (i = 0; i < 2; i++) {
+        var gy = min(i ? g1 : g0, groundY(i ? x1 + tw : x0 - tw) == null ? 1e9 : groundY(i ? x1 + tw : x0 - tw)) - 0.5, xi = i ? x1 - 0.15 : x0 + 0.15, xo = i ? x1 + tw : x0 - tw, dir = i ? 1 : -1;
+        if (sx(max(xi, xo) + bat) < -40 || sx(min(xi, xo) - bat) > W + 40) continue;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(sx(xi), sy(gy)); ctx.lineTo(sx(xi), sy(tH)); ctx.lineTo(sx(xo), sy(tH)); ctx.lineTo(sx(xo + dir * bat), sy(gy)); ctx.closePath(); ctx.clip();
+        fillWall(s, min(xi, xo) - bat, max(xi, xo) + bat, gy, tH);
+        // sunny side / shaded side
+        ctx.fillStyle = i ? 'rgba(30,14,5,0.22)' : 'rgba(255,240,205,0.10)'; ctx.fillRect(sx(min(xi, xo) - bat), sy(tH), (abs(xi - xo) + bat) * p, (tH - gy) * p);
+        ctx.fillStyle = 'rgba(20,9,3,0.28)'; ctx.fillRect(sx(i ? xi : xi - 0.35), sy(tH), 0.35 * p, (tH - gy) * p);
+        ctx.restore();
+        merlons(min(xi, xo), max(xi, xo), tH - 0.02, 0.6, 0.4, 0.6);
+        ctx.fillStyle = L.stoneHi; ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.2), (abs(xi - xo) + 0.16) * p, 0.18 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.38), (abs(xi - xo) + 0.16) * p, 0.07 * p);
+        if (L.sand) {                       // sand has drifted against the foot of the wall
+          t = xo + dir * bat; w = groundY(t); if (w != null) for (m = 0; m < 3; m++) {
+            ctx.fillStyle = m === 0 ? mix(L.P.groundTop, '#8a4a3c', 0.45) : m === 1 ? mix(L.P.groundTop, '#f3d08c', 0.4) : shade(L.P.groundTop, 0.4); y = 1 - m * 0.13;
+            ctx.beginPath(); ctx.moveTo(sx(t + dir * 3.2 * y), sy(w - 0.1)); ctx.quadraticCurveTo(sx(t + dir * 0.9), sy(w + 0.22 * y), sx(t - dir * 0.15), sy(w + 0.95 * y)); ctx.lineTo(sx(t - dir * 1.0 * y), sy(w + 0.7 * y)); ctx.lineTo(sx(t - dir * 1.5 * y), sy(w - 0.1)); ctx.closePath(); if (m < 2) ctx.fill(); else { ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(sx(t + dir * 2.6), sy(w)); ctx.quadraticCurveTo(sx(t + dir * 0.8), sy(w + 0.2), sx(t - dir * 0.1), sy(w + 0.88)); ctx.quadraticCurveTo(sx(t + dir * 0.6), sy(w + 0.12), sx(t + dir * 2.6), sy(w)); ctx.fill(); ctx.globalAlpha = 1; }
+          }
+        }
+        x = (xi + xo) / 2; y = lowAt(sp, i ? x1 : x0);
+        if (!fort) { ctx.fillStyle = '#1a0f0a'; ctx.fillRect(sx(x) - 0.07 * p, sy(y + 1.6), 0.14 * p, 0.95 * p); ctx.fillRect(sx(x) - 0.2 * p, sy(y + 1.2), 0.4 * p, 0.14 * p);
+          drawSprite(OBJ.lantern(), x, (i ? g1 : g0) + 2.5, 0); addLight(x, (i ? g1 : g0) + 2.35, 2.6, L.night ? 0.5 : 0.22, 0);
+          if (!i) drawCloth(sx ? x : x, tH + 2.3, 1.5, 0.75, '#f4f1e8', '#cf142b', 5, 0.2), (ctx.fillStyle = '#4a3a2e', ctx.fillRect(sx(x) - 0.04 * p, sy(tH + 2.4), 0.08 * p, 2 * p)); }
+        else if (!i) drawSprite(decoSprite('gardjola', 1), x0 - tw + 0.3, tH - 0.25, 0);
+      }
+      if (fort) for (m = ceil((x0 + 4) / 8); m * 8 < x1 - 3; m++) {            // gun embrasures
+        X0 = sx(m * 8); Y = sy(top - 1.35); if (X0 < -2 * p || X0 > W + 2 * p) continue;
+        if (top - 1.9 < lowAt(sp, m * 8) + 0.6) continue;
+        ctx.fillStyle = L.stoneHi; ctx.fillRect(X0 - 0.6 * p, Y - 0.12 * p, 1.2 * p, 0.8 * p); ctx.fillStyle = '#160d08'; ctx.fillRect(X0 - 0.42 * p, Y, 0.84 * p, 0.56 * p); ctx.fillStyle = '#3a3d42'; ctx.fillRect(X0 - 0.13 * p, Y + 0.16 * p, 0.26 * p, 0.26 * p);
+      }
+      return;
+    }
+    if (st === 'hangar') {
+      var rise = 1.9, base = y1 + 0.2, xa = x0 - 0.7, xb = x1 + 0.7, c0 = steelCol();
+      ctx.save(); ctx.beginPath(); ctx.moveTo(sx(xa), sy(sp.y0 - 0.3)); ctx.lineTo(sx(xa), sy(base)); ctx.quadraticCurveTo(sx(xa + 0.4), sy(base + rise), sx(xa + 4), sy(base + rise)); ctx.lineTo(sx(xb - 4), sy(base + rise)); ctx.quadraticCurveTo(sx(xb - 0.4), sy(base + rise), sx(xb), sy(base)); ctx.lineTo(sx(xb), sy(sp.y0 - 0.3)); ctx.closePath();
+      ctx.save(); ctx.clip(); fillWall(s, xa, xb, lo, base + rise); fillWall(s, xa, x0 + 0.2, sp.y0 - 0.4, lo); fillWall(s, x1 - 0.2, xb, sp.y0 - 0.4, lo);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(sx(xa), sy(base + rise), (xb - xa) * p, 0.5 * p); ctx.fillStyle = 'rgba(34,14,30,0.2)'; ctx.fillRect(sx(xa), sy(base - 0.2), (xb - xa) * p, 0.25 * p);
+      ctx.restore(); ctx.lineWidth = max(1.5, 0.12 * p); ctx.strokeStyle = shade(c0, -0.45); ctx.stroke(); ctx.restore();
+      for (m = ceil((x0 + 2) / 6); m * 6 < x1 - 2; m++) {            // roof vents + number panels
+        X0 = sx(m * 6); if (X0 < -2 * p || X0 > W + 2 * p) continue;
+        ctx.fillStyle = shade(c0, -0.35); ctx.fillRect(X0 - 0.5 * p, sy(base + rise + 0.6), p, 0.62 * p); ctx.fillStyle = shade(c0, 0.2); ctx.fillRect(X0 - 0.62 * p, sy(base + rise + 0.72), 1.24 * p, 0.14 * p);
+      }
+      for (i = 0; i < 2; i++) {                                         // slid-open doors + hazard posts
+        x = i ? x1 - 0.1 : x0 - 1.7; t = (i ? g1 : g0) - 0.4; y = lowAt(sp, i ? x1 : x0) + 0.25; if (sx(x + 2) < 0 || sx(x) > W) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.clip(); fillWall(s, x, x + 1.8, t, y); ctx.fillStyle = 'rgba(34,14,30,0.12)'; ctx.fillRect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.restore();
+        ctx.strokeStyle = shade(c0, -0.5); ctx.lineWidth = max(1.5, 0.1 * p); ctx.strokeRect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.beginPath(); ctx.moveTo(sx(x), sy(y)); ctx.lineTo(sx(x + 1.8), sy(t)); ctx.stroke();
+        for (m = 0; m < 9; m++) { ctx.fillStyle = m % 2 ? '#1b1a19' : '#d9a92e'; ctx.fillRect(sx(i ? x1 - 0.28 : x0 - 0.02), sy(t + 0.4 + (m + 1) * 0.5), 0.3 * p, 0.5 * p + 1); }
+      }
+      return;
+    }
+    // caves and catacombs: the hill (above ground) or the solid rock (underground) the road runs into
+    var rf = sp.roof, up = L.under ? 9 : 0.9, sd = L.seed;
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(sx(x0 - 1.6), sy(g0 - 1)); ctx.lineTo(sx(x0 - 1.1), sy(g0 + 1.6)); ctx.lineTo(sx(x0 - 0.7), sy(lowAt(sp, x0) + 0.2));
+    if (L.under) { ctx.lineTo(sx(x0 - 1.4), sy(rf[0][1] + 1)); ctx.lineTo(sx(x0 - 3), sy(rf[0][1] + 4)); ctx.lineTo(sx(x0 - 5.5), sy(y1 + up)); ctx.lineTo(sx(x1 + 5.5), sy(y1 + up)); ctx.lineTo(sx(x1 + 3), sy(rf[rf.length - 1][1] + 4)); ctx.lineTo(sx(x1 + 1.4), sy(rf[rf.length - 1][1] + 1)); }
+    else {
+      ctx.lineTo(sx(x0 - 0.9), sy(rf[0][1] + 0.1));
+      for (i = 0; i < rf.length; i += 2) ctx.lineTo(sx(rf[i][0]), sy(rf[i][1] + up * (0.5 + 0.5 * hash((rf[i][0] * 3) | 0, sd))));
+      ctx.lineTo(sx(x1 + 0.9), sy(rf[rf.length - 1][1] + 0.1));
+    }
+    ctx.lineTo(sx(x1 + 0.7), sy(lowAt(sp, x1) + 0.2)); ctx.lineTo(sx(x1 + 1.1), sy(g1 + 1.6)); ctx.lineTo(sx(x1 + 1.6), sy(g1 - 1)); ctx.closePath();
+    ctx.save(); ctx.clip(); fillWall(s, x0 - 6, x1 + 6, min(g0, g1, sp.y0) - 1, y1 + up); ctx.restore();
+    if (L.under) {                                                       // fades into the vault
+      var fd = L.fade || (L.fade = fadeSprite(L.P.skyTop)); X0 = sx(x0 - 6); ctx.clip(); ctx.drawImage(fd, X0, sy(y1 + up), (x1 - x0 + 12) * p, (up - 0.5) * p);
+    } else { ctx.lineWidth = max(1, 0.07 * p); ctx.strokeStyle = shade(rockCol(), -0.3); ctx.globalAlpha = 0.7; ctx.stroke(); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    if (!L.under) for (m = 0; m < 2; m++) {                 // turf on the crest
+      ctx.beginPath(); ctx.moveTo(sx(x0 - 0.9), sy(rf[0][1] + 0.1));
+      for (i = 0; i < rf.length; i += 2) ctx.lineTo(sx(rf[i][0]), sy(rf[i][1] + up * (0.5 + 0.5 * hash((rf[i][0] * 3) | 0, sd))));
+      ctx.lineTo(sx(x1 + 0.9), sy(rf[rf.length - 1][1] + 0.1));
+      ctx.lineWidth = (m ? 0.1 : 0.34) * p; ctx.strokeStyle = m ? shade(L.P.groundTop, 0.4) : mix(L.P.groundTop, '#56682c', 0.35); ctx.stroke();
+    }
+  }
+  function fadeSprite(col) {
+    var cvs = mk(4, 64), c = c2d(cvs), gr;
+    if (c) { gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(0.35, rgba(col, 0.75)); gr.addColorStop(1, rgba(col, 0)); c.fillStyle = gr; c.fillRect(0, 0, 4, 64); }
+    return cvs;
+  }
+  // ragged rock lip over the hard edge of a cave mouth (d = direction into the cave), a dark shadow behind it
+  function caveMouth(sp, x0, d, seed) {
+    var top = lowAt(sp, x0) + 0.25, g0 = groundY(x0), n = 7, k, j, y, w, c1, p = view.ppm;
+    if (g0 == null || sx(x0) < -3 * p || sx(x0) > W + 3 * p) return;
+    c1 = shade(rockCol(), L.under ? -0.12 : -0.08); g0 -= 0.5;
+    for (k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.moveTo(sx(x0 - d * 0.5), sy(top)); ctx.lineTo(sx(x0 + d * (2.1 - k * 0.3)), sy(top));
+      for (j = 1; j <= n; j++) {
+        y = top + (g0 - top) * j / n; w = 0.32 + 0.4 * hash(j, seed + (x0 | 0)) + 1.1 * Math.pow(1 - j / n, 2.4) + (j === n ? 0.45 : 0) - k * 0.2;
+        ctx.lineTo(sx(x0 + d * w), sy(y + 0.12 * hash(j, 7)));
+      }
+      ctx.lineTo(sx(x0 - d * 0.5), sy(g0)); ctx.closePath();
+      ctx.fillStyle = k === 0 ? 'rgba(34,14,30,0.4)' : k === 1 ? shade(c1, -0.28) : c1; ctx.fill();
+    }
+  }
   function drawTunnels() {
-    var c = L.ceils, i, sp, p = view.ppm, X0, X1, Yc, wx0, wx1, m, tile, e, cc;
+    var c = L.ceils, i, sp, p = view.ppm, X0, X1, wx0, wx1, m, tile, e, cc, a, b, y, gy, X, Y, bot, hb;
     if (!c.length) return;
-    wx0 = view.x - (W * view.ax + view.ox) / p - 4; wx1 = wx0 + W / p + 8;
+    wx0 = V.wx0 - 7; wx1 = V.wx1 + 7;
     for (i = 0; i < c.length; i++) {
       sp = c[i]; if (sp.x1 < wx0 || sp.x0 > wx1) continue;
-      X0 = floor(sx(sp.x0)); X1 = ceil(sx(sp.x1)); Yc = floor(sy(sp.y0));
-      ctx.fillStyle = L.cave; ctx.beginPath(); ctx.moveTo(X0, H + 2);
-      for (m = 0; m < sp.top.length; m++) ctx.lineTo(m === 0 ? X0 : (m === sp.top.length - 1 ? X1 : sx(sp.top[m][0])), sy(sp.top[m][1]));
-      ctx.lineTo(X1, H + 2); ctx.closePath(); ctx.fill();
-      // (nothing is painted above the roof: the open sky, or the vault of the underground worlds, shows there)
-      tile = OBJ.cave();
-      if (tile.ok) {
-        ctx.save(); ctx.beginPath(); ctx.rect(X0, Yc, X1 - X0, H - Yc); ctx.clip();
-        for (m = floor(max(sp.x0, wx0) / 6); m * 6 < min(sp.x1, wx1); m++) ctx.drawImage(tile.cv, floor(sx(m * 6)), Yc, ceil(6 * p) + 1, ceil(4.5 * p));
-        ctx.restore();
+      X0 = floor(sx(sp.x0)); X1 = ceil(sx(sp.x1));
+      drawFacade(sp);
+      // lowest point of the road in view: nothing is painted below it
+      a = max(sp.x0, V.wx0); b = min(sp.x1, V.wx1); if (b <= a) continue;
+      bot = null; for (m = 0; m <= 12; m++) { gy = groundY(a + (b - a) * m / 12); if (gy != null && (bot == null || gy < bot)) bot = gy; }
+      hb = bot == null || L.sky && !L.arcaDeck ? H : min(H, ceil(sy(bot - 0.9)));
+      if (hb <= 0) continue;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(X0, hb);
+      for (m = 0; m < sp.low.length; m++) ctx.lineTo(m === 0 ? X0 : (m === sp.low.length - 1 ? X1 : sx(sp.low[m][0])), sy(sp.low[m][1] + 0.12));
+      ctx.lineTo(X1, hb); ctx.closePath();
+      ctx.fillStyle = L.cave; ctx.fill(); ctx.clip();
+      tile = spr['hall_' + sp.sty + '_a'] || artSprite('hall_' + sp.sty + '_a', 'hall_' + sp.sty, 40) || OBJ['hall_' + sp.sty]();
+      if (tile.ok) for (m = floor(max(sp.x0, wx0) / tile.w); m * tile.w < min(sp.x1, wx1); m++) {
+        a = max(sp.x0, m * tile.w + 0.01); b = min(sp.x1, (m + 1) * tile.w - 0.01); y = max(lowAt(sp, a), lowAt(sp, b), lowAt(sp, (a + b) / 2)) + 0.05;
+        X = floor(sx(m * tile.w)); Y = floor(sy(y)); e = min(1, max(0.02, (hb - Y) / (tile.h * p))); if (hb <= Y) continue;
+        ctx.drawImage(tile.cv, 0, 0, tile.cv.width, tile.cv.height * e, X, Y, ceil(tile.w * p) + 1, ceil(tile.h * p * e));
+        if (sy(y - tile.h) < hb) { ctx.fillStyle = tile.foot || (tile.foot = hallFoot(sp.sty)); ctx.fillRect(X, floor(sy(y - tile.h)) - 1, ceil(tile.w * p) + 1, hb - sy(y - tile.h) + 2); }
       }
-      // shadow spilling out of both mouths
+      // the daylight reaches a few metres in from both mouths, the middle of a long hall lies in the dark
       e = L.mouth;
-      if (!e) { e = L.mouth = mk(64, 4); cc = c2d(e); if (cc) { var gr = cc.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, rgba(L.cave, 0.85)); gr.addColorStop(1, rgba(L.cave, 0)); cc.fillStyle = gr; cc.fillRect(0, 0, 64, 4); } }
-      ctx.drawImage(e, X1 - 1, Yc, 3 * p, H - Yc);
-      ctx.save(); ctx.translate(X0 + 1, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, Yc, 3 * p, H - Yc); ctx.restore();
+      if (!e) { e = L.mouth = mk(64, 4); cc = c2d(e); if (cc) { var gr = cc.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, rgba('#070403', 0)); gr.addColorStop(1, rgba('#070403', 0.5)); cc.fillStyle = gr; cc.fillRect(0, 0, 64, 4); } }
+      a = min(6, (sp.x1 - sp.x0) / 2); gy = sy(max(lowAt(sp, sp.x0), lowAt(sp, sp.x1)) + 0.05); for (m = 0; m < sp.low.length; m++) gy = min(gy, sy(sp.low[m][1] + 0.05));
+      ctx.globalAlpha = sp.sty === 'gate' ? 0.6 : 0.9;
+      ctx.drawImage(e, X0, gy, a * p, max(0, hb - gy));
+      ctx.save(); ctx.translate(X1, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, gy, a * p, max(0, hb - gy)); ctx.restore();
+      if (X1 - X0 > 2 * a * p + 1) { ctx.fillStyle = 'rgba(7,4,3,0.5)'; ctx.fillRect(X0 + a * p, gy, X1 - X0 - 2 * a * p, max(0, hb - gy)); }
+      ctx.globalAlpha = 1;
+      // reveal: the inner edge of both portals
+      if (sp.sty !== 'cave' && sp.sty !== 'catacomb') ctx.fillStyle = 'rgba(34,14,30,0.35)', ctx.fillRect(X0, sy(lowAt(sp, sp.x0) + 0.1), 0.16 * p, H), ctx.fillRect(X1 - 0.16 * p, sy(lowAt(sp, sp.x1) + 0.1), 0.16 * p, H);
+      ctx.restore();
+      if (sp.sty === 'cave' || sp.sty === 'catacomb') { caveMouth(sp, sp.x0, 1, i); caveMouth(sp, sp.x1, -1, i); }
     }
   }
   // mine levels: sleepers and a rail along the road (visual only, sampled every 1.1 m in view)
@@ -4698,7 +5549,7 @@
   }
   // underground: the screen goes dark except for the headlight cone, a halo round the bike and the light pools.
   // Rendered into a tiny canvas (2 gradients + a few sprites per frame) and stretched over the screen.
-  var DARK = { mine: ['5,3,2', 0.6], cave: ['1,4,7', 0.56], hypogeum: ['8,2,2', 0.6], tempesta: ['10,12,26', 0.34] }, darkCv = null;
+  var DARK = { mine: ['5,3,2', 0.6], cave: ['1,4,7', 0.56], hypogeum: ['8,2,2', 0.6], tempesta: ['10,12,26', 0.34] }, darkCv = null, bgEase = 0, bgHz = 0;
   function drawDark(theme) {
     var D = DARK[theme]; if (!D) return;
     var dw = 128, dh = max(8, round(128 * H / W)), c, k = dw / W, bx = gp.x * k, by = gp.y * k, a = gp.angle || 0, ca = cos(a), sa = -sin(a), R, gr, i, l, len, hx, hy, ex, ey, nx, ny, wd;
@@ -4706,17 +5557,29 @@
     c = c2d(darkCv); if (!c) return;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, dw, dh);
     c.fillStyle = 'rgba(' + D[0] + ',' + (theme === 'tempesta' ? (D[1] * (1 - 0.8 * clamp(bolt.f, 0, 1))).toFixed(3) : D[1]) + ')'; c.fillRect(0, 0, dw, dh);
+    if (bgEase > 0 && tunnelK < 0.98) {      // a painted place stays visible above the horizon; road, tunnels and headlight as dark as ever
+      c.globalCompositeOperation = 'destination-out'; gr = c.createLinearGradient(0, bgHz * k * 0.74, 0, (bgHz + H * 0.09) * k); gr.addColorStop(0, 'rgba(0,0,0,' + (bgEase * (1 - tunnelK)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, dw, dh); c.globalCompositeOperation = 'source-over';
+    }
     c.globalCompositeOperation = 'destination-out';
     R = 3.4 * view.ppm * k;
-    gr = c.createRadialGradient(bx, by, 0, bx, by, R); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr = c.createRadialGradient(bx, by, 0, bx, by, R); gr.addColorStop(0, 'rgba(34,14,30,0.95)'); gr.addColorStop(1, 'rgba(34,14,30,0)');
     c.fillStyle = gr; c.fillRect(bx - R, by - R, 2 * R, 2 * R);
     hx = bx + ca * 0.75 * view.ppm * k; hy = by + sa * 0.75 * view.ppm * k - 0.6 * view.ppm * k * ca;
     len = dw * 0.62; ex = hx + ca * len; ey = hy + sa * len; nx = -sa; ny = ca; wd = len * 0.36;
-    gr = c.createLinearGradient(hx, hy, ex, ey); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = gr; c.beginPath(); c.moveTo(hx - nx * 1.5, hy - ny * 1.5); c.lineTo(ex - nx * wd, ey - ny * wd); c.lineTo(ex + nx * wd * 0.8, ey + ny * wd * 0.8); c.lineTo(hx + nx * 1.5, hy + ny * 1.5); c.closePath(); c.fill();
+    gr = c.createLinearGradient(hx, hy, ex, ey); gr.addColorStop(0, 'rgba(34,14,30,1)'); gr.addColorStop(0.6, 'rgba(34,14,30,0.75)'); gr.addColorStop(1, 'rgba(34,14,30,0)');
+    c.fillStyle = gr;
+    // nested wedges: a bright core and a soft edge
+    for (i = 0; i < 6; i++) {
+      l = wd * (0.4 + i * 0.16); R = 0.6 + i * 0.35; c.globalAlpha = 0.45;
+      c.beginPath(); c.moveTo(hx - nx * R, hy - ny * R); c.lineTo(ex - nx * l, ey - ny * l); c.lineTo(ex + nx * l * 0.8, ey + ny * l * 0.8); c.lineTo(hx + nx * R, hy + ny * R); c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
     for (i = 0; i < nLights; i++) { l = lights[i]; R = l.r * 1.4 * view.ppm * k; c.globalAlpha = min(1, l.a * 1.6); c.drawImage(glowSprite(l.c), sx(l.x) * k - R, sy(l.y) * k - R, 2 * R, 2 * R); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     ctx.drawImage(darkCv, 0, 0, W, H);
+  }
+  function hallFoot(sty) {      // the plain wall below a 7 m tile (deep dips of the road)
+    return sty === 'hangar' ? mix(steelCol(), '#0c0a0a', 0.7) : sty === 'cave' ? mix(rockCol(), '#0a0503', 0.6) : sty === 'catacomb' ? L.cave : (plinthCols(), mix(L.stone, '#1d110a', 0.66));
   }
   function drawTorches(dt) {
     var c = L.ceils, i, sp, p = view.ppm, wx0, wx1, k, x, gy, ty;
@@ -4725,7 +5588,14 @@
     for (i = 0; i < c.length; i++) {
       sp = c[i]; if (sp.x1 < wx0 || sp.x0 > wx1) continue;
       for (k = ceil((max(sp.x0 + 1, wx0) - 3.5) / 7); k * 7 + 3.5 < min(sp.x1 - 1, wx1); k++) {
-        x = k * 7 + 3.5; gy = groundY(x); ty = gy != null ? min(gy + 2.3, sp.y0 - 0.7) : sp.y0 - 1.3;
+        x = k * 7 + 3.5; gy = groundY(x);
+        if (sp.sty === 'hangar' || sp.sty === 'gate' || sp.sty === 'fort') {            // hung from the roof
+          ty = lowAt(sp, x) - 0.62; if (gy != null && ty < gy + 2.2) ty = gy + 2.2;
+          if (sp.sty === 'hangar') { drawSprite(OBJ.hlamp(), x, ty, 0); addLight(x, ty - 0.5, 4.2, 0.42, 0); drawSprite(OBJ.lampcone(), x, ty - 0.06, 0); }
+          else { drawSprite(OBJ.lantern(), x, ty, sin(clock * 1.3 + x) * 0.05); addLight(x, ty, 4.2, 0.55, 0); }
+          continue;
+        }
+        ty = gy != null ? min(gy + 2.3, sp.y0 - 0.7) : sp.y0 - 1.3;
         drawSprite(OBJ.torch(), x, ty, 0);
         flameAt(x, ty + 0.02, 0.5, x * 3.1);
         addLight(x, ty + 0.3, 3.6, 0.5, 0);
@@ -4774,6 +5644,44 @@
       if (dv.age > dv.life || groundY(dv.x) == null || dv.x < wx0 - 10 || dv.x > wx1 + 10) dv.on = false;
     }
   }
+  // sand sheets racing low over the road, drawn on twos; thicker with the wind
+  function drawSand() {
+    var p = view.ppm, i, n = lowQ ? 5 : 9, x, gy, sp = wind.v * 1.1 + (wind.v < 0 ? -2.5 : 2.5), wd = V.wx1 - V.wx0 + 14, u, a, len, t = twos() / 12, y2, sg = sp < 0 ? -1 : 1;
+    ctx.fillStyle = L.sandCol || (L.sandCol = shade(mix(L.P.groundTop, '#f3d08c', 0.5), 0.2));
+    for (i = 0; i < n; i++) {
+      u = (hash(i, 91) * wd + t * sp * (0.7 + 0.6 * hash(i, 92))) % wd; if (u < 0) u += wd;
+      x = floor(V.wx0 / wd) * wd + u; if (x < V.wx0 - 7) x += wd; if (x > V.wx1 + 7) x -= wd;
+      gy = groundY(x); if (gy == null || inTunnel(x)) continue; len = 2.2 + 3 * hash(i, 93); y2 = groundY(x + sg * len); if (y2 == null) continue;
+      a = (0.1 + 0.2 * min(1, wind.abs / 9)) * L.sand * (0.6 + 0.4 * hash(i, 94));
+      ctx.globalAlpha = a; bru(ctx, sx(x), sy(gy + 0.12 + 0.35 * hash(i, 95)), atan2(-(y2 - gy), sg * len), len * p, (0.12 + 0.2 * hash(i, 96)) * p, i + (twos() >> 1));
+      ctx.globalAlpha = a * 0.8; bru(ctx, sx(x + sg * 0.6), sy(gy + 0.05), atan2(-(y2 - gy), sg * len), len * 0.7 * p, 0.08 * p, i + 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // dark, out-of-focus foreground: a strip of dunes, rocks and scrap silhouettes low on the screen, faster than the road
+  var foreCv = null, foreKey = '';
+  function drawFore() {
+    if (lowQ || L.w4 || L.sky) return;
+    var key = L.def.id + '|' + W + 'x' + H, c, w, h, i, x, k, u, off, col;
+    if (foreKey !== key) {
+      foreKey = key; w = min(2048, round(W * 1.3)); h = round(H * 0.13); if (foreCv) freeCv(foreCv); foreCv = mk(w, h); c = c2d(foreCv); if (!c) return;
+      col = L.under ? mix(L.deep, '#0c0712', 0.6) : L.night ? '#0e0c1a' : mix(L.deep, '#22101c', 0.65); u = h / 100; k = L.seed;
+      for (var ps = -1; ps <= 1; ps++) {
+        c.setTransform(1, 0, 0, 1, ps * w, 0); c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+        for (i = 0; i <= 26; i++) c.lineTo(i / 26 * w, h - u * (10 + 13 * sin(i / 26 * TAU * 2 + k) + 9 * sin(i / 26 * TAU * 5 + k * 2) + 5 * hash(i % 26, k))); c.lineTo(w, h); c.closePath(); c.fill();
+        for (i = 0; i < 4; i++) {
+          x = (i + 0.2 + 0.6 * hash(i, k + 1)) / 4 * w; off = hash(i, k + 2);
+          if (off < 0.45) { c.beginPath(); blob(c, x, h - u * 8, u * (30 + 40 * off), u * (24 + 50 * off), i + k); c.fill(); }
+          else if (off < 0.75) for (var q = 0; q < 9; q++) bru(c, x + (q - 4) * u * 3, h, -PI / 2 + (q - 4) * 0.13, u * (30 + 34 * hash(q, i)), u * 5, q + i);
+          else { bru(c, x, h, -1.2, u * 84, u * 9, i); bru(c, x + u * 24, h, -1.75, u * 64, u * 8, i + 1); bru(c, x - u * 12, h - u * 40, 0.12, u * 70, u * 6, i + 2); }
+        }
+        c.fillStyle = rimCol(); c.globalAlpha = 0.16; c.globalCompositeOperation = 'source-atop'; for (i = 0; i < 26; i++) bru(c, hash(i, k + 5) * w, h * (0.15 + 0.7 * hash(i, k + 6)), -0.2 + hash(i, 7) * 0.5, u * 26, u * 4, i); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    w = foreCv.width; h = foreCv.height; off = (view.x * V.ppmRef * 1.35) % w; if (off < 0) off += w; off = round(off);
+    ctx.globalAlpha = 0.92; ctx.drawImage(foreCv, -off, H - h + 1); if (w - off < W) ctx.drawImage(foreCv, w - off, H - h + 1); ctx.globalAlpha = 1;
+  }
   function drawAtmo() {
     var i, th, dv, p = view.ppm, t = clock, k, gy, a, X, Y, rx, col;
     for (i = 0; i < thistles.length; i++) { th = thistles[i]; if (th.on) { ctx.save(); ctx.translate(sx(th.x), sy(th.y)); ctx.rotate(-th.rot); k = th.r / 0.5 * p; var s = OBJ.thistle(); if (s.ok) ctx.drawImage(s.cv, -0.6 * k, -0.6 * k, 1.2 * k, 1.2 * k); ctx.restore(); } }
@@ -4785,7 +5693,7 @@
       for (k = 0; k < 10; k++) {
         X = sx(dv.x + sin(t * 3.1 + k * 0.75) * 0.1 * k + wind.v * 0.012 * k * k); Y = sy(gy + 0.15 + k * dv.h / 10); rx = (0.28 + k * 0.17) * p;
         ctx.globalAlpha = a * (0.2 - k * 0.012);
-        ctx.beginPath(); ctx.ellipse(X, Y, rx, 0.26 * p, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); blob(ctx, X, Y, rx, 0.3 * p, k + twos()); ctx.fill();
       }
       ctx.globalAlpha = a * 0.7; ctx.fillStyle = shade(col, -0.35);
       for (k = 0; k < 7; k++) {
@@ -4882,16 +5790,28 @@
         if (X < -s - 40 || X > W + s + 40 || Y < -s - 40 || Y > H + s + 40) continue;
         a = p.life / p.max;
         switch (p.type) {
-          case 0: ctx.globalAlpha = a * p.a0; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, s, 0, TAU); ctx.fill(); break;
+          case 0:       // drawn puff: angular shape, plum belly, light on the sun's side; a new drawing 12 times a second
+            q = i + (twos() >> 1); ctx.globalAlpha = min(1, a * p.a0 * 1.15); ctx.fillStyle = p.col; ctx.beginPath(); blob(ctx, X, Y, s, s * 0.86, q); ctx.fill();
+            if (pass === 0 && s > 3) {
+              ctx.globalAlpha *= 0.34; ctx.fillStyle = '#4a2140'; ctx.beginPath(); blob(ctx, X + s * 0.24, Y + s * 0.34, s * 0.66, s * 0.44, q + 3); ctx.fill();
+              ctx.fillStyle = '#fff0cc'; ctx.beginPath(); blob(ctx, X - s * 0.26, Y - s * 0.3, s * 0.5, s * 0.36, q + 5); ctx.fill();
+            }
+            break;
           case 1:
             ctx.globalAlpha = min(1, a * 3); ctx.save(); ctx.translate(X, Y); ctx.rotate(p.rot);
-            ctx.fillStyle = p.col; ctx.fillRect(-s / 2, -s / 2, s, s); ctx.fillStyle = HI; ctx.fillRect(-s / 2, -s / 2, s, s * 0.28);
+            q = 0.35 + 0.5 * hash(i, 5);       // a splinter: every one its own shape, a lit edge
+            ctx.fillStyle = p.col; ctx.beginPath(); ctx.moveTo(-s * (0.5 + 0.3 * hash(i, 9)), -s * 0.2 * q); ctx.lineTo(-s * 0.1, -s * 0.62 * q); ctx.lineTo(s * (0.55 + 0.35 * hash(i, 11)), -s * 0.3 * q); ctx.lineTo(s * 0.42, s * 0.34 * q); ctx.lineTo(-s * 0.22, s * 0.6 * q); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = HI; ctx.beginPath(); ctx.moveTo(-s * 0.5, -s * 0.2 * q); ctx.lineTo(-s * 0.1, -s * 0.62 * q); ctx.lineTo(s * 0.55, -s * 0.3 * q); ctx.lineTo(-s * 0.05, -s * 0.3 * q); ctx.closePath(); ctx.fill();
             ctx.restore(); break;
-          case 2: ctx.globalAlpha = a * 0.85 * p.a0; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, s * (0.35 + 0.65 * a), 0, TAU); ctx.fill(); break;
+          case 2: ctx.globalAlpha = a * 0.85 * p.a0; ctx.fillStyle = p.col; s *= 0.35 + 0.65 * a; ctx.beginPath(); blob(ctx, X, Y, s * 0.95, s * 1.1, i + twos()); ctx.fill(); break;
           case 3:
             ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = max(1, s); ctx.beginPath(); ctx.moveTo(X, Y);
             ctx.lineTo(X - p.vx * 0.035 * pm, Y + p.vy * 0.035 * pm); ctx.stroke(); break;
-          case 4: ctx.globalAlpha = a * 0.7; ctx.strokeStyle = p.col; ctx.lineWidth = max(1, s * 0.1 * a + DPR); ctx.beginPath(); ctx.arc(X, Y, s, 0, TAU); ctx.stroke(); break;
+          case 4:       // shock ring: torn arcs, a new drawing on twos
+            ctx.globalAlpha = a * 0.75; ctx.fillStyle = p.col; ctx.beginPath(); q = i * 7 + twos();
+            for (var ra = 0; ra < 7; ra++) { var r0 = ra * 0.9 + hash(q, ra) * 0.5, r1 = r0 + 0.35 + 0.4 * hash(ra, q), rw = max(1.5, s * 0.16 * a) + DPR; ctx.moveTo(X + cos(r0) * s, Y + sin(r0) * s); ctx.arc(X, Y, s, r0, r1); ctx.lineTo(X + cos((r0 + r1) / 2) * (s - rw), Y + sin((r0 + r1) / 2) * (s - rw)); ctx.closePath(); }
+            ctx.fill(); break;
+          case 8: ctx.globalAlpha = 1; if (blast(ctx, X, Y, p.max - p.life, { r: s, life: p.max, seed: i })) break; ctx.globalAlpha = min(1, a * 1.7); try { RB.paint.burst(ctx, X, Y, p.max - p.life, { r: s, life: p.max, color: p.col, smoke: '#a07a64', seed: i }); } catch (eB) { modErr('paint', 'burst', eB); p.on = false; } break;
           case 5: ctx.globalAlpha = min(1, a * 2) * p.a0; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, s, 0, TAU); ctx.fill(); break;
           case 7:       // wind streak: fades in and out, drawn along its own velocity
             ctx.globalAlpha = sin(a * PI) * p.a0; ctx.strokeStyle = p.col; ctx.lineWidth = max(1, s); ctx.beginPath(); ctx.moveTo(X, Y);
@@ -4927,13 +5847,26 @@
   var FLAME = ['#ffe9a8', '#ffb347', '#ff7a1a', '#e0421a'], NITRO = ['#eaffff', '#62f1ff', '#2a9bff', '#7d6bff'],
     CONF = ['#cf142b', '#f4f1e8', '#e8b62c', '#62f1ff', '#ff8a2a', '#5d8a45'];
   function dustCol() { return L ? mix(L.P.groundTop, '#ffffff', 0.15) : '#f1dcae'; }
+  // blast(c, x, y, t, {r, life, seed}): the painted explosion (art-src/world/blast.js), t in seconds, drawn on twos; works in pixels and in metres (y up).
+  // false = pictures missing, the caller draws its own. Also for enemies.js: RB.render.blast
+  var BLA = ['ex_f0', 'ex_f1', 'ex_f2', 'ex_s0', 'ex_s1', 'ex_s2'];
+  function blast(c, x, y, t, o) {
+    var i, e, E = [], A = RB.artIndex, u, r = o.r || 1, up = 1, ga = c.globalAlpha, sd = o.seed || 0, m; if (!A || !A['world/ex_f0'] || !mod('paint', 'art')) return false;
+    for (i = 0; i < 6; i++) { try { e = RB.paint.art('world/' + BLA[i]); } catch (x2) { return false; } if (!e || !e.ready || !e.img) return false; E.push(e); }
+    t = floor(t * 12 + 0.001) / 12; u = t / (o.life || 0.7); if (u < 0 || u >= 1) return true; m = c.getTransform ? c.getTransform() : null; if (m && m.d < 0) up = -1;
+    function put(k, q, a, dy, rot) { if (a <= 0.02) return; c.save(); c.globalAlpha = ga * min(1, a); c.translate(x, y - up * dy * r); c.rotate(rot); c.scale(q * r / 86 * (sd & 1 ? -1 : 1), up * q * r / 86); c.drawImage(E[k].img, -100, -100, 200, 200); c.restore(); }
+    var rt = (hash(sd, 7) - 0.5) * 0.7;
+    if (u < 0.14) put(0, 0.9, 1, 0, rt); else if (u < 0.34) { put(3, 0.95, 1, 0.08, rt); put(1, 1.02, 1, 0, rt + 0.3); } else if (u < 0.52) { put(3, 1.12, 1, 0.16, rt + 0.1); put(2, 0.82, 0.95, 0.04, rt + 0.5); } else if (u < 0.74) put(4, 1.2, 0.95, 0.3, rt + 0.1); else put(5, 1.3, (1 - u) * 3.4, 0.45, rt + 0.15);
+    return true;
+  }
   function fxExplode(x, y) {
-    var i, a, v;
-    for (i = 0; i < 16; i++) { a = rnd(0, TAU); v = rnd(1.5, 7); spawn(2, x + cos(a) * 0.3, y + sin(a) * 0.3, cos(a) * v, sin(a) * v + 1.5, rnd(0.35, 0.75), rnd(0.35, 0.75), FLAME[(Math.random() * 4) | 0], -2, 3, 0.7, true); }
-    for (i = 0; i < 10; i++) { a = rnd(0, TAU); v = rnd(0.6, 3); spawn(0, x, y, cos(a) * v, sin(a) * v + 1, rnd(1.0, 1.9), rnd(0.35, 0.7), '#2a2420', -1.3, 1.4, 0.9, false, 0.6); }
+    var i, a, v, pt = mod('paint', 'burst');
+    if (pt) { spawn(8, x, y + 0.3, 0, 0, 0.8, 2.1, '#ff8a2a', 0, 0, 0, false); spawn(8, x + rnd(-0.9, 0.9), y + rnd(0.5, 1.4), 0, 0.6, 0.6, 1.2, '#e8622a', 0, 0, 0, false); }      // painted: star, fire, torn smoke
+    for (i = pt ? 16 : 0; i < 16; i++) { a = rnd(0, TAU); v = rnd(1.5, 7); spawn(2, x + cos(a) * 0.3, y + sin(a) * 0.3, cos(a) * v, sin(a) * v + 1.5, rnd(0.35, 0.75), rnd(0.35, 0.75), FLAME[(Math.random() * 4) | 0], -2, 3, 0.7, true); }
+    for (i = pt ? 10 : 0; i < 10; i++) { a = rnd(0, TAU); v = rnd(0.6, 3); spawn(0, x, y, cos(a) * v, sin(a) * v + 1, rnd(1.0, 1.9), rnd(0.35, 0.7), pt ? '#8a6a60' : '#2a2420', -1.3, 1.4, 0.9, false, 0.6); }
     for (i = 0; i < 14; i++) { a = rnd(0.2, PI - 0.2); v = rnd(4, 12); spawn(1, x, y + 0.2, cos(a) * v, sin(a) * v, rnd(1.2, 2.3), rnd(0.1, 0.24), ['#b3321f', '#5a1810', '#2b2c30', '#c9a227'][(Math.random() * 4) | 0], 15, 0.3); }
     for (i = 0; i < 12; i++) { a = rnd(0, TAU); v = rnd(6, 16); spawn(3, x, y, cos(a) * v, sin(a) * v, rnd(0.25, 0.5), 0.035, '#ffe9a8', 8, 1, 0, true); }
-    spawn(4, x, y, 0, 0, 0.45, 0.5, '#fff1c0', 0, 0, 13, true);
+    if (!pt) spawn(4, x, y, 0, 0, 0.45, 0.5, '#fff1c0', 0, 0, 13, true);
     shake = max(shake, 17 * DPR); if (0.55 > flash) { flash = 0.55; flashCol = '255,214,150'; }
   }
   function fxDust(x, y, n, v) {
@@ -4978,7 +5911,7 @@
   function bigHit(sh, fl, col, lines, stop) {
     shake = max(shake, sh * DPR);
     if (fl > flash) { flash = fl; flashCol = col; }
-    if (lines) { impact = 1; impactCol = lines; punch = 1; }
+    if (lines) { if (sh >= 12 && clock - impF.t > 0.8) askImpact(sh, lines); impact = 1; impactCol = lines; punch = 1; }
     if (stop) hitStop(stop);
   }
   function wire() {
@@ -5126,27 +6059,164 @@
       RB.ui.toast('Gira il telefono: in orizzontale vedi pi\u00f9 strada', 'Dreh das Handy: im Querformat siehst du mehr Strecke', { kind: 'info', duration: 5 });
     } catch (e) { /* the hint is optional */ }
   }
+  // camera moment: RB.render.cine({x, y, zoom, bars, sec}). zoom = scale of the picture (< 1 wide shot, > 1 close-up).
+  // The normal camera keeps running underneath; this blends a slowly drifting shot over it (k 0..1) and back again.
+  var cineS = { on: false, t: 0, dur: 1, x: 0, y: 0, z: 1, bars: true, k: 0, b: 0, z0: 1 };
+  // 0 in the open … 1 from 2.5 m inside a gate, fort or cave (soft version of inTunnel)
+  function shelter(x) {
+    var c = L ? L.ceils : [], i, k = 0;
+    for (i = 0; i < c.length; i++) if (x > c[i].x0 && x < c[i].x1) k = max(k, min(1, min(x - c[i].x0, c[i].x1 - x) / 2.5));
+    return k;
+  }
+  function smooth(a) { a = clamp(a, 0, 1); return a * a * a * (a * (a * 6 - 15) + 10); }
+  function cineCam(dt, base) {
+    var c = cineS, e, u, ppm0 = view.ppm, z;
+    if (!c.on) { c.k = 0; c.b = 0; return; }
+    c.t += dt; u = c.t / c.dur;
+    if (u >= 1) { c.on = false; c.k = 0; c.b = 0; return; }
+    // in over the first 38 %, out over the last 34 %; an opening shot starts on the target (crane down)
+    e = min(c.crane ? 1 : smooth(u / 0.38), smooth((1 - u) / 0.34)); if (c.crane) e = smooth((1 - u) / 0.8);
+    c.k = e; c.b = c.bars ? min(smooth(c.t / 0.35), smooth((c.dur - c.t) / 0.35)) : 0;
+    // zoom blends geometrically, so the speed of the move feels even; the held shot creeps in by 5 %
+    // a boss that changes its shape: the finished giant fits between the bar at the top and the buttons, feet on the ground
+    var en = cur.session && cur.session.enemies, bo = en && en.boss, mo = bo && bo.st === 'morph' && bo.def && bo.def.morph, vh;
+    if (mo && !c.fit) { vh = ((mo.y1 || 6) + 0.8) / (portrait ? 0.42 : 0.6); vh = max(vh, base / c.z * H / W, portrait ? 9.5 * H / W : 0); c.fit = true; c.z = base / (vh * W / H); c.y = (bo.y || 0) + (portrait ? 0.14 : 0.27) * vh; }
+    z = W / base * c.z * (1 + 0.05 * u);
+    view.sx0 = view.x; view.sy0 = view.y; view.sax = view.ax; view.say = view.ay;
+    view.ppm = ppm0 * Math.pow(z / ppm0, e);
+    view.x = lerp(view.x, c.x, e); view.y = lerp(view.y, c.y, e); view.ax = lerp(view.ax, 0.5, e); view.ay = lerp(view.ay, 0.52, e);
+    c.moved = true;
+  }
+  function cineBars() {
+    var c = cineS, h, max0;
+    if (c.moved) { view.x = view.sx0; view.y = view.sy0; view.ax = view.sax; view.ay = view.say; c.moved = false; }     // the follow camera carries on from its own place
+    if (c.veil > 0.01) {                          // the sandstorm closes the view around the rider
+      var vx = sx(c.veilX) + W * 0.08, vr = lerp(0.62, 0.2, c.veil) * max(W, H * 0.9), vg = ctx.createRadialGradient(vx, H * 0.55, vr * 0.55, vx, H * 0.55, vr * 2.1);
+      vg.addColorStop(0, 'rgba(150,62,22,' + (0.18 * c.veil).toFixed(3) + ')'); vg.addColorStop(0.55, 'rgba(142,56,22,' + (0.72 * c.veil).toFixed(3) + ')'); vg.addColorStop(1, 'rgba(104,38,18,' + (0.95 * c.veil).toFixed(3) + ')');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    c.veil = 0;
+    if (c.fade > 0.004) { ctx.globalAlpha = min(1, c.fade); ctx.fillStyle = c.fadeC || '#060403'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } c.fade = 0;
+    if (!(c.b > 0.001)) return;
+    max0 = max(H * 0.07, (H - W / 2.39) / 2); max0 = min(max0, H * (portrait ? 0.14 : 0.13)); h = ceil(max0 * c.b);
+    ctx.fillStyle = '#060403'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h);
+  }
+  function cine(o) {
+    o = o || {};
+    if (o.stop) { cineS.t = max(cineS.t, cineS.dur * 0.7); return; }
+    var c = cineS, fresh = frameNo - L_at < 3 || !view.init;
+    c.x = isFinite(+o.x) ? +o.x : view.x; c.y = isFinite(+o.y) ? +o.y : view.y; c.z = clamp(+o.zoom || 1, 0.35, 3); c.bars = o.bars !== false;
+    c.dur = clamp(+o.sec || 2, 0.4, 12); c.t = 0; c.on = true; c.fit = false; c.crane = o.crane != null ? !!o.crane : fresh;
+  }
+
+  // Boss fights: face and weak point (def.show = [[x, y], ...] in metres from the boss, x to the right) stay in the part of the picture that no display
+  // and no button covers. First the picture moves down (the road stays above the boss bar), then it zooms out, as little as possible; last the bike
+  // slides a little to the left. The road ahead gets longer, never shorter.
+  // def.long: only from the wind-up to shortly after the blow and in the stun, normal in between.
+  var BF = { hold: 0, v: 0, ta: 0, tay: 0 };
+  function bossFrame(b, st, dt, tx, ty, ta, tay, tv) {
+    var d = b.def, mo = d.morph, form = mo && b.form === mo.form, pts = form && mo.show || d.show, z = null, off = b.offset || d.offset || 11, i, q, X, Y, r;
+    var acts = b.st === 'atk' || b.st === 'stun' || (b.st === 'idle' && b.tm < 0.35), cap = portrait ? (d.long ? 24 : 21) : 33;                    // 33 m across: the bike is still 45 px high at 844x390
+    BF.hold = acts ? 0.7 : max(0, BF.hold - dt); BF.v = tv; BF.ta = ta; BF.tay = tay;
+    if (d.long && BF.hold <= 0) return BF;
+    try { z = RB.ui && RB.ui.freeZone ? RB.ui.freeZone() : null; } catch (e) { z = null; }
+    var zl = z ? clamp(z.l, 0, 0.3) : 0.24, zr = z ? clamp(z.r, 0.75, 1) : 0.86, zt = z ? clamp(z.t, 0.1, portrait ? 0.3 : 0.27) : 0.22, dx = b.x - st.x, side = dx < -1 && d.behind;
+    if (d.wide && !portrait) tv = max(tv, d.wide);
+    if (d.behind) tv = max(tv, portrait ? 19 : 27);                                                       // the knight also winds up behind the bike
+    tx -= clamp((st.vx || 0) / 5.5, 0, 5);                                                              // the picture trails a riding bike by that much
+    dx = side ? max(dx, -9) : clamp(dx, off - 1, off + 5);                                              // steady while he lunges at the bike, but follows him when he slides away
+    var by = (d.fly ? (b.gy || 0) + (d.alt || 0) + 0.5 : b.y || 0) - st.y; by = st.y + clamp(by, -1.5, (d.fly ? d.alt || 0 : 0) + 2.5);
+    var low = z ? clamp(z.b, 0.5, 0.95) : (portrait ? 0.66 : 0.86), hard = low - 0.02, c = ty - st.y + 0.95; low = portrait ? min(0.64, low - 0.03) : min(0.8, low - 0.05);   // the lowest place for the road
+    for (i = 0; i < pts.length; i++) {
+      Y = by + pts[i][1] + 0.5 - ty; q = zt + 0.012;
+      if (q + Y / (tv * H / W) > low - c / (tv * H / W)) tv = max(tv, min(cap, (Y + c) / (low - q) * W / H));
+      tay = max(tay, min(q + Y / (tv * H / W), low - c / (tv * H / W)));
+    }
+    tay = min(tay, low - c / (tv * H / W));
+    // as far out as it goes and still under a display: the road may go down to the boss bar
+    for (i = 0; i < pts.length; i++) tay = max(tay, min(zt + 0.012 + (by + pts[i][1] + 0.5 - ty) / (tv * H / W), hard - c / (tv * H / W)));
+    q = 1 - 200 * DPR / H;                                                                                // the upper edge of the rage button
+    if (d.lift && !portrait) tay = clamp(q + (by + pts[0][1] - 0.45 - ty) / (tv * H / W), 0.5, tay);      // the skull of the train looks out above it
+    var top = q, lo;
+    if (side) { ta = max(ta, min(portrait ? 0.58 : 0.46, 0.02 + (tx - st.x - dx + 0.5) / tv)); }
+    else for (i = 0; i < pts.length; i++) {
+      q = pts[i]; X = st.x + dx + q[0] + 0.5 - tx; Y = by + q[1] - 0.4 - ty;
+      r = portrait || tay - Y / (tv * H / W) < top + 0.001 ? 0.985 : zr - 0.005;                                 // beside the buttons, or above them right up to the edge
+      if (X > (r - ta) * tv) {
+        lo = min(ta, max(ta - 0.05, (portrait ? 0.03 : zl) + (1 + tx - st.x) / tv));                      // the bike never slides under the dodge button
+        tv = max(tv, min(cap, X / (r - lo)));
+        ta = min(ta, max(r - X / tv, (portrait ? 0.03 : zl) + (1 + tx - st.x) / tv));
+        if (d.lift && !portrait) tay = clamp(top + (by + pts[0][1] - 0.45 - ty) / (tv * H / W), 0.5, tay);
+      }
+    }
+    BF.v = tv; BF.ta = ta; BF.tay = tay; return BF;
+  }
+  // Ordinary rides: whoever shoots from behind (harpoon truck, raft) or flies high up comes into the picture. Only the camera moves, never the enemy,
+  // and there is never less road ahead than without them.
+  function foeFrame(l, st, tx, ty, ta, tay, tv) {
+    var i, e, d, dx, up = 0, back = 0, front = 0, side = portrait ? 0.56 : 0.5, cap = portrait ? 22 : 26, c = ty - st.y + 0.95, low = portrait ? 0.64 : 0.78, zt = portrait ? 0.24 : 0.2, road = tv * (1 - ta), vh, x;
+    BF.v = tv; BF.ta = ta; BF.tay = tay;
+    for (i = 0; i < l.length; i++) {
+      e = l[i]; d = e && e.def; if (!d || e.dead || e.boss || e.st === 'retreat') continue;
+      dx = e.x - st.x; if (!(dx > -13 && dx < 15)) continue;
+      if (d.fly) up = max(up, min(10, e.y + (d.y1 || 0.5) + 0.2 - ty));
+      if (d.fly && dx > 1) front = max(front, min(dx, 10) + (d.hw || 1) + 0.2);
+      if (dx < -1 && (d.fly || d.from === 'behind')) back = max(back, (d.hw || 1) + 0.3 - dx);
+    }
+    if (up > 0) {
+      vh = tv * H / W;
+      if (zt + up / vh > low - c / vh) tv = max(tv, min(cap, (up + c) / (low - zt) * W / H));
+      vh = tv * H / W; tay = max(tay, min(zt + up / vh, low - c / vh));
+    }
+    x = tx - st.x - clamp((st.vx || 0) / 5.5, 0, 5);
+    if (front > 0) tv = max(tv, min(cap, (front - x) / (0.985 - ta)));
+    if (back + x > ta * tv && back > 0) { tv = max(tv, min(cap, (back + x) / side)); ta = max(ta, min(side, (back + x) / tv, 1 - road / tv)); }
+    BF.v = tv; BF.ta = ta; BF.tay = tay; return BF;
+  }
+  // the wide picture of a set piece (setpiece.js), blended over the riding camera, which carries on underneath
+  function setpieceCam(st, dt) {
+    var q = RB.setpiece && RB.setpiece.cam ? RB.setpiece.cam(st, dt, W / H, portrait) : null, c = cineS, e;
+    if (!q) return;
+    c.b = max(c.b, q.bars); c.fade = q.fade; c.fadeC = q.color; c.veil = q.veil || 0; c.veilX = st.x; e = q.e;
+    if (e > 0.001) {
+      if (!c.moved) { view.sx0 = view.x; view.sy0 = view.y; view.sax = view.ax; view.say = view.ay; c.moved = true; }
+      view.ppm = view.ppm * Math.pow(W / q.vis / view.ppm, e); c.k = max(c.k, e);
+      view.x = lerp(view.x, q.x, e); if (q.y != null) { view.y = lerp(view.y, q.y, e); view.ay = lerp(view.ay, q.ay, e); } view.ax = lerp(view.ax, q.ax, e); view.ay -= (q.lift || 0) * e;
+    }
+  }
   function updateCamera(st, dt) {
     var lev = L.level, base = portrait ? 10 : 15, sp = clamp(abs(st.speed || 0) / 28, 0, 1), tv, tx, ty, ta, k;
     // the faster the bike, the more road ahead: zoom out, look further ahead and slide the bike towards the left edge
-    ta = (portrait ? 0.4 : 0.36) - 0.08 * sp; view.ay = portrait ? 0.5 : 0.6;
+    ta = (portrait ? 0.4 : 0.36) - 0.08 * sp; var tay = portrait ? 0.5 : 0.6;
     tv = base * (1 + sp * (portrait ? 0.9 : 0.6));
     var en = cur.session && cur.session.enemies, boss = en && en.boss;
-    if (boss && !boss.dead) tv *= 1.18;            // show more of the arena during a boss fight
+    if (boss && !boss.dead) {                      // show more of the arena during a boss fight, and tall bosses up to the head
+      tv *= 1.18;
+      if (!portrait) { var bm = boss.st === 'morph' && boss.def && boss.def.morph, bh = clamp((bm && bm.y1 || boss.y1 || 4) + 1.2, 5, 11.5); tay = clamp(0.6 + (bh - 5) * 0.03, 0.6, 0.76); tv = max(tv, min(33, bh / tay * W / H)); }
+    }
     tx = st.x + clamp((st.vx || 0) * 0.32, -2.5, 7.5);
     ty = st.y + clamp((st.vy || 0) * 0.1, -1.6, 1.6) + (portrait ? 0.8 : 0.5);
-    if (!view.init || abs(tx - view.x) > 14 || abs(ty - view.y) > 12 || !isFinite(view.x + view.y)) { view.x = tx; view.y = ty; view.vis = tv; view.ax = ta; view.init = true; }
+    if (boss && !boss.dead && boss.def && boss.def.show) { k = bossFrame(boss, st, dt, tx, ty, ta, tay, tv); tv = k.v; ta = k.ta; tay = k.tay; }
+    else if (en && en.list && en.list.length && !(boss && !boss.dead)) { k = foeFrame(en.list, st, tx, ty, ta, tay, tv); tv = k.v; ta = k.ta; tay = k.tay; }
+    if (!view.init || abs(tx - view.x) > 14 || abs(ty - view.y) > 12 || !isFinite(view.x + view.y)) { view.x = tx; view.y = ty; view.vis = tv; view.ax = ta; view.ayF = tay; view.init = true; }
     else if (dt > 0) {
-      k = 1 - Math.exp(-dt * 5.5); view.x += (tx - view.x) * k;
-      k = 1 - Math.exp(-dt * 4.5); view.y += (ty - view.y) * k;
-      k = 1 - Math.exp(-dt * 3); view.vis += (tv - view.vis) * k;
+      var qk = st.leap && RB.setpiece && RB.setpiece.running ? 3 : 1;      // behind the wide picture of the leap the riding camera keeps up with the bike
+      if (qk > 1) { tx -= clamp((st.vx || 0) * 0.12, 0, 3); ty -= clamp((st.vy || 0) * 0.05, -1, 1); }
+      k = 1 - Math.exp(-dt * 5.5 * qk); view.x += (tx - view.x) * k;
+      k = 1 - Math.exp(-dt * 4.5 * qk); view.y += (ty - view.y) * k;
+      k = 1 - Math.exp(-dt * 3); view.vis += (tv - view.vis) * (en && tv < view.vis ? k * 0.4 : k);      // with enemies around it zooms back in slowly
+      view.ayF += (tay - view.ayF) * k;
       view.ax += (ta - view.ax) * k;            // eased like the zoom, so a crash does not make the picture jump
     }
     if (!isFinite(view.ax) || !isFinite(view.vis) || view.vis <= 0) { view.ax = ta; view.vis = tv; }
+    if (!isFinite(view.ayF)) view.ayF = tay;
+    view.ay = view.ayF;
     view.ppm = W / view.vis * (1 + 0.06 * punch);
     if (dt > 0) punch = punch > 0.01 ? punch * Math.exp(-dt * 6) : 0;
-    if (typeof lev.killY === 'number') {
-      var lim = lev.killY - 1.5 + H * (1 - view.ay) / view.ppm, cap = st.y + (0.72 - view.ay) * H / view.ppm;
+    cineCam(dt, base);
+    setpieceCam(st, dt);
+    if (typeof lev.killY === 'number' && cineS.k < 0.01) {
+      var lim = lev.killY - 1.5 + H * (1 - view.ay) / view.ppm, cap = st.y + ((boss && !boss.dead && portrait ? 0.62 : 0.72) - view.ay) * H / view.ppm;      // upright the boss bar lies higher
       if (view.y < lim) view.y = max(view.y, min(lim, cap));
     }
     if (!(shake < SHAKE_MAX * DPR)) shake = isFinite(shake) ? SHAKE_MAX * DPR : 0;
@@ -5247,7 +6317,7 @@
     });
   };
   // ------------------------------------------------------------------ world objects
-  var FLIPPABLE = { palm: 1, prickly_pear: 1, wreck: 1, cactus: 1, skull_rock: 1, luzzu: 1, cart: 1, garrigue: 1, rubble_wall: 1, carob: 1, minecart: 1, stalagmite: 1, crystal: 1, fungus: 1, bones: 1, crane: 1, deck_gun: 1, hangar_lamp: 1, rust_pipe: 1 };
+  var FLIPPABLE = { palm: 1, prickly_pear: 1, wreck: 1, cactus: 1, skull_rock: 1, luzzu: 1, cart: 1, garrigue: 1, rubble_wall: 1, carob: 1, minecart: 1, school_desk: 1, stalagmite: 1, crystal: 1, fungus: 1, bones: 1, crane: 1, deck_gun: 1, hangar_lamp: 1, rust_pipe: 1 };
   var SWAY = { palm: 1, prickly_pear: 0.22, cactus: 0.1, garrigue: 0.3, carob: 0.25 };
   // deco kinds other modules might add: drawn live (fire, flags) or mapped onto the closest painted sprite
   var DECO_ALIAS = { megalith: 'temple', dolmen: 'temple', trilithon: 'temple', ruin: 'temple', burning_wreck: 'wreck', wreck_fire: 'wreck', fire_wreck: 'wreck', car_wreck: 'wreck',
@@ -5269,7 +6339,7 @@
   // footprint half-width (m) and how a deco meets a slope: 0 = sink to the lowest ground under it (plants, poles,
   // rocks: the terrain drawn afterwards hides the buried part), 1 = tilt with the slope (boats on the quay, carts,
   // wrecks), 2 = level it on its highest ground point and build a limestone plinth down to the terrain (buildings)
-  var DGND = { palm: [0.25, 0], prickly_pear: [0.8, 0], cactus: [0.22, 0], lamp: [0.2, 0], skull_rock: [1.2, 0], drum: [0.34, 0], flag: [0.1, 0],
+  var DGND = { blackboard: [1.15, 1], book_stack: [0.55, 1], school_desk: [0.95, 1], globe: [0.42, 0], cone: [0.32, 1], lplate: [0.22, 0], traffic_light: [0.24, 0], cheese: [0.72, 1], palm: [0.25, 0], prickly_pear: [0.8, 0], cactus: [0.22, 0], lamp: [0.2, 0], skull_rock: [1.2, 0], drum: [0.34, 0], flag: [0.1, 0],
     garrigue: [0.9, 0], carob: [0.4, 0], rubble_wall: [1.9, 1],
     luzzu: [1.8, 1], cart: [0.85, 1], wreck: [1.8, 1],
     statue: [0.78, 2], balcony: [2.25, 2], church: [4.3, 2], tower: [2.05, 2], windmill: [2.35, 2], temple: [3.6, 2],
@@ -5278,6 +6348,9 @@
     vent: [0.45, 0], rust_pipe: [1.9, 1], propeller: [0.45, 0], hangar_lamp: [0.2, 0],
     mine_lamp: [0.15, 0], timber: [1.6, 0], stalagmite: [0.6, 0], crystal: [0.6, 0], fungus: [0.6, 0], spiral_stone: [0.8, 0], minecart: [0.85, 1], bones: [0.9, 1] };
   function plantDeco(o, kind) {
+    var f4 = RB.renderW4 && RB.renderW4.footprint;                 // {kind: [half width, mode]} like DGND
+    if (f4 && f4[o.kind] && !DGND[o.kind]) { DGND[o.kind] = f4[o.kind]; }
+    if (o.kind && DGND[o.kind] && f4 && f4[o.kind]) kind = o.kind;
     var d = DGND[kind] || DGND.prickly_pear, hw = d[0], gy = groundY(o.x);
     o._gB = (gy != null ? gy : (typeof o.gy === 'number' ? o.gy : (o.y || 0))) - 0.04; o._gR = 0; o._gPh = false;
     if (!footprint(o.x - hw, o.x + hw)) return;
@@ -5309,7 +6382,7 @@
       if (gl == null || gr == null || min(gl, gr) > base - 0.02) continue;
       ctx.fillStyle = col; ctx.beginPath();
       ctx.moveTo(sx(xl), sy(base + 0.05)); ctx.lineTo(sx(xr), sy(base + 0.05)); ctx.lineTo(sx(xr), sy(min(gr, base))); ctx.lineTo(sx(xl), sy(min(gl, base))); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx(xl), sy(base), (xr - xl) * p, max(1, 0.05 * p));
+      ctx.fillStyle = 'rgba(34,14,30,0.22)'; ctx.fillRect(sx(xl), sy(base), (xr - xl) * p, max(1, 0.05 * p));
     }
   }
   // extent of a boost plate / turbo strip: {x (centre), w|len} on the ground, an optional fixed angle (rad, or
@@ -5410,6 +6483,13 @@
     }
   }
 
+  var haloCv = {};
+  function halo(col) {
+    var h = haloCv[col], c, gr; if (h) return h;
+    h = haloCv[col] = mk(64, 64); c = c2d(h);
+    if (c) { gr = c.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, rgba(col, 0.6)); gr.addColorStop(0.45, rgba(col, 0.26)); gr.addColorStop(1, rgba(col, 0)); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
+    return h;
+  }
   function drawObjects(sim, pass) {
     var objs = sim.objects || L.level.objects || [], p = view.ppm, wx0 = view.x - (W * view.ax + view.ox) / p - 9, wx1 = wx0 + W / p + 18,
       i, o, gy, base, X, Y, t = clock, k, wy = L.level.waterY, st = sim.state, s, rot;
@@ -5436,6 +6516,7 @@
             if (o._gPh) drawPlinth(o._gP0, o._gP1, base + 0.02, o._gPb, o._v * 31 + 7);
             if (dk === 'luzzu' && rot) drawChocks(o.x, base, rot);
           }
+          if (L.w4) { V.seed = o._v; V.rot = rot; V.obj = o; ctx.save(); var d4 = call4('deco', ctx, dk, sx(o.x), sy(base), V); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (d4) break; }
           if (DECO_FIRE[dk]) { drawSprite(OBJ.drum(), o.x, base, 0); flameAt(o.x, base + 0.93, 0.95, o.x); addLight(o.x, base + 1.2, L.night ? 4.4 : 2.6, L.night ? 0.5 : 0.2, 0); break; }
           if (DECO_FLAG[dk]) { drawBanner(o.x, base, 3.6, o._v); break; }
           if (dk === 'officina' || dk === 'garage') { drawSprite(OBJ.officina(), o.x, base, 0); break; }
@@ -5451,6 +6532,10 @@
             }
           } else drawSprite(decoSprite(dk, o._v), o.x, base, rot, FLIPPABLE[dk] && (o._v & 1));
           if (UNDER_GLOW[dk]) { var ug = UNDER_GLOW[dk], ugx = FLIPPABLE[dk] && (o._v & 1) ? -ug[0] : ug[0]; addLight(o.x + ugx, base + ug[1], ug[2], ug[3] * (0.85 + 0.15 * sin(t * 2.3 + o.x)), ug[4]); }
+          if (dk === 'traffic_light') {            // green, amber, red
+            k = (t * 0.4 + o._v * 0.7) % 3; k = k < 1.35 ? 0 : k < 1.65 ? 1 : 2; Y = base + 2.77 + k * 0.52; X = k === 0 ? '#3dff7a' : k === 1 ? '#ffc93a' : '#ff3b30';
+            s = 0.75 * p; ctx.drawImage(halo(X), sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s); ctx.fillStyle = X; ctx.beginPath(); ctx.arc(sx(o.x), sy(Y), 0.165 * p, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(sx(o.x - 0.05), sy(Y + 0.06), 0.05 * p, 0, TAU); ctx.fill();
+          }
           if (DECO_BURN[o.kind]) { flameAt(o.x - 0.3, base + 1.3, 1.3, o.x); flameAt(o.x + 0.9, base + 0.8, 0.8, o.x + 2); addLight(o.x, base + 1.6, L.night ? 5 : 3, L.night ? 0.5 : 0.22, 0); }
           if (dk === 'windmill') {
             ctx.save(); ctx.translate(sx(o.x), sy(base + 6.0)); ctx.rotate(spin + o.x);
@@ -5461,8 +6546,8 @@
         case 'fuel': case 'scrap': case 'crate': case 'jackfruit': case 'stew':
           if (o.dead) break;
           Y = o.y + sin(t * 3 + o.x * 1.7) * 0.09; X = sx(o.x);
-          ctx.globalAlpha = 0.14 + 0.07 * sin(t * 4 + o.x); ctx.fillStyle = o.type === 'scrap' ? '#ffd34d' : o.type === 'jackfruit' ? '#c8f25a' : o.type === 'stew' ? '#ffb36b' : CYAN;
-          ctx.beginPath(); ctx.arc(X, sy(Y), (o.type === 'scrap' ? 0.5 : o.type === 'jackfruit' || o.type === 'stew' ? 0.9 : 0.78) * p, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+          s = (o.type === 'scrap' ? 0.62 : o.type === 'jackfruit' || o.type === 'stew' ? 1.15 : 1.0) * p;
+          ctx.globalAlpha = 0.5 + 0.14 * sin(t * 4 + o.x); ctx.drawImage(halo(o.type === 'scrap' ? '#ffd34d' : o.type === 'jackfruit' ? '#c8f25a' : o.type === 'stew' ? '#ffb36b' : CYAN), X - s, sy(Y) - s, 2 * s, 2 * s); ctx.globalAlpha = 1;
           if (o.type === 'jackfruit') {
             drawSprite(OBJ.jackfruit(), o.x, Y, sin(t * 1.7 + o.x) * 0.2);
             ctx.globalAlpha = 0.5 + 0.5 * sin(t * 5 + o.x); ctx.fillStyle = '#f4ffd0';
@@ -5480,6 +6565,9 @@
           else if (o.type === 'fuel') drawSprite(OBJ.fuel(cur.stats && cur.stats.energyType || 'battery'), o.x, Y, sin(t * 2 + o.x) * 0.08);
           else if (o.type === 'scrap') drawSprite(OBJ.scrap(o.value || 1), o.x, Y, t * 2 + o.x);
           else { if (o._v == null) o._v = strHash(o.id == null ? o.x : o.id) % 2; drawSprite(OBJ.crate(o._v), o.x, Y, sin(t * 2 + o.x) * 0.12); }
+          // a glint runs along a row of pickups
+          k = (t * 0.9 - o.x * 0.13) % 2.2; if (k < 0) k += 2.2;
+          if (k < 0.4) { k = sin(k / 0.4 * PI); s = (o.type === 'scrap' ? 0.3 : 0.42) * p * k; X += 0.13 * p; Y = sy(Y + 0.15); ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.moveTo(X, Y - s); ctx.lineTo(X + s * 0.14, Y - s * 0.14); ctx.lineTo(X + s, Y); ctx.lineTo(X + s * 0.14, Y + s * 0.14); ctx.lineTo(X, Y + s); ctx.lineTo(X - s * 0.14, Y + s * 0.14); ctx.lineTo(X - s, Y); ctx.lineTo(X - s * 0.14, Y - s * 0.14); ctx.fill(); }
           break;
         case 'barrel':
           if (o.exploded || o.dead) {
@@ -5621,6 +6709,32 @@
       ctx.fillRect(sx(wx), Y + (0.25 + hash(m, 9) * 1.4) * p, (0.5 + hash(m, 3) * 0.9) * p, max(1, DPR));
     }
   }
+  // the rider under water: a dark shape, light that falls from the surface, bubbles that rise
+  var bkAt = [0, 0, -1];
+  function drawSunk(wy, st, vis, bp) {
+    var ch = st.chassis || st, d = wy - ch.y, p = view.ppm, X = sx(ch.x), Y = sy(ch.y), S0 = sy(wy), k = clamp((d + 0.1) / 0.8, 0, 1), i, a, x, g, h, u, r, bc;
+    if (k < 0.02 || X < -3 * p || X > W + 3 * p || Y > H + 4 * p) return;
+    h = max(2.4 * p, Y - S0 + 1.6 * p);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    g = ctx.createLinearGradient(0, S0, 0, S0 + h); g.addColorStop(0, 'rgba(190,255,240,0.34)'); g.addColorStop(0.5, 'rgba(150,240,230,0.16)'); g.addColorStop(1, 'rgba(120,220,220,0)'); ctx.fillStyle = g;
+    for (var j = 0; j < 15; j++) { i = j % 5; a = X + (i - 2) * 0.85 * p + sin(clock * 0.5 + i * 2) * 0.25 * p; x = (0.22 + 0.2 * hash(i, 41)) * p * (0.5 + 0.45 * floor(j / 5)); ctx.globalAlpha = k * 0.34 * (0.6 + 0.4 * sin(clock * 0.9 + i * 1.7)); ctx.beginPath(); ctx.moveTo(a - x - 0.5 * p, S0 + 0.05 * p); ctx.lineTo(a + x - 0.5 * p, S0 + 0.05 * p); ctx.lineTo(a + x * 2.6 + 0.4 * p, S0 + h); ctx.lineTo(a - x * 1.4 + 0.4 * p, S0 + h); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    if (bkAt[2] === frameNo && bkA && bkB && (bc = c2d(bkB))) {
+      // bkB still holds the light rim: first the dark body, then a pale edge from above
+      var ox = round(bkA.width * 0.5 - bkB.width * 0.5), oy = round(bkA.height * 0.6 - bkB.height * 0.62); r = max(1.5, p * 0.035);
+      bc.setTransform(1, 0, 0, 1, 0, 0); bc.globalAlpha = 1; bc.globalCompositeOperation = 'copy'; bc.drawImage(bkA, -ox, -oy); bc.globalCompositeOperation = 'source-atop'; bc.fillStyle = 'rgba(3,34,48,0.8)'; bc.fillRect(0, 0, bkB.width, bkB.height);
+      ctx.globalAlpha = 0.9 * k; ctx.drawImage(bkB, bkAt[0], bkAt[1]);
+      bc.globalCompositeOperation = 'copy'; bc.drawImage(bkA, -ox, -oy); bc.globalCompositeOperation = 'destination-out'; bc.drawImage(bkA, -ox, r - oy); bc.globalCompositeOperation = 'source-in'; bc.fillStyle = '#b4f6ea'; bc.fillRect(0, 0, bkB.width, bkB.height);
+      ctx.globalAlpha = 0.75 * k; ctx.drawImage(bkB, bkAt[0], bkAt[1]);
+    } else { ctx.globalAlpha = 0.6 * k; drawBike(ctx, vis, bp, p); }
+    ctx.lineWidth = max(1, 0.03 * p);
+    for (i = 0; i < 16; i++) {
+      a = hash(i, 71); u = (clock * (0.22 + 0.2 * a) + a * 7) % 1; g = Y - 0.5 * p - u * max(0.6 * p, Y - 0.5 * p - S0); if (g < S0 + 0.1 * p) continue;
+      x = X + ((hash(i, 72) - 0.4) * 1.1 + sin(clock * 2.4 + i * 2) * 0.12 * (0.4 + u)) * p; r = (0.035 + 0.085 * hash(i, 73)) * p * (0.7 + 0.6 * u);
+      ctx.globalAlpha = k * 0.85 * min(1, u * 6) * min(1, (1 - u) * 5); ctx.fillStyle = 'rgba(190,250,240,0.3)'; ctx.strokeStyle = '#d6fff4'; ctx.beginPath(); ctx.arc(x, g, r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - r * 0.45, g - r * 0.55, max(1, r * 0.35), max(1, r * 0.35));
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
   var raidY = [0, 0, 0], edgeCv = {};
   function drawRaiders(st) {
     var k, x, gy, p = view.ppm;
@@ -5631,7 +6745,20 @@
       drawBuggy(ctx, sx(x), sy(gy), groundAng(x), p, clock, k);
     }
   }
-  function drawStorm(st) {
+  // the great leap at the end of serra_robot (js/render-places.js, leap): the part behind the glass wall
+  function leapPart(part) {
+    if (part === 'front' && L.def && L.def.id === 'autostrada_magnetica' && mod('renderPlaces', 'hazeLight')) { try { RB.renderPlaces.hazeLight(ctx, W, H); } catch (e) { modErr('renderPlaces', 'hazeLight', e); } return; }
+    var q = L.level && L.level.leap; if (!q || !mod('renderPlaces', 'leap')) return;
+    ctx.save(); try { RB.renderPlaces.leap(ctx, { part: part, leap: q, sx: sx, sy: sy, gy: groundY, p: view.ppm, W: W, H: H, t: clock, calm: calm() }); } catch (e) { modErr('renderPlaces', 'leap', e); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  var stormGy = null, stormGx = null;
+  function farGy() { var g = groundY(view.x + W * (0.68 - view.ax) / view.ppm); if (g != null) stormGx = stormGx == null ? g : stormGx + (g - stormGx) * 0.06; return stormGx == null ? null : sy(stormGx); }      // ground height under the shapes in the storm, eased
+  function drawStorm(st, pic, part) {
+    if (pic && mod('renderPlaces', 'storm')) {      // painted storm of rolling billows (js/render-places.js)
+      var g = groundY(st.chaseX + 2); if (g != null) stormGy = g; else if (stormGy == null) stormGy = st.y - 0.6;
+      if (RB.renderPlaces.storm(ctx, pic, { X: sx(st.chaseX), gy: sy(stormGy), p: view.ppm, W: W, H: H, t: clock, calm: calm(), low: lowQ || min(W, H) < 520 * DPR, part: part, in: st.stormIn || null, bx: sx(st.x), by: sy(st.y), gx: farGy() })) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
+    }
+    if (part !== 'front') return;
     var p = view.ppm, X = sx(st.chaseX), t = clock, P = L.P, j, i;
     if (X < -3.6 * p) return;
     var dust = mix(P.ground, '#6a3414', 0.5), dark = mix(dust, '#140803', 0.58), cols = [dust, mix(dust, dark, 0.5), dark],
@@ -5679,24 +6806,35 @@
     hypogeum: ['255,80,40,0.08', '60,0,0,0.18', '8,1,1', 0.8]
   };
   var vigCv = null, vigKey = '', hurtCv = null;
-  function drawVignette(theme) {
-    var G = GRADE[theme] || GRADE.coast;
-    if (!vigCv || vigKey !== theme) {
-      var vw = 160, vh = max(8, round(160 * H / W)), c;
+  function drawVignette(theme, own) {
+    var G = own || GRADE[theme] || GRADE.coast;
+    var own2 = lowQ || calm() || !mod('paint', 'grade'), vk = theme + (L && L.under ? 'u' : '') + (L && L.night ? 'n' : '') + (own2 ? 'o' : '');
+    if (!vigCv || vigKey !== vk) {
+      var vw = min(1024, W), vh = max(8, round(vw * H / W)), c;
       if (!vigCv) vigCv = mk(vw, vh); else { vigCv.width = vw; vigCv.height = vh; }
-      vigKey = theme; c = c2d(vigCv);
+      vigKey = vk; c = c2d(vigCv);
       if (c) {
         c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, vw, vh);
         var gr = c.createLinearGradient(0, 0, 0, vh);
-        gr.addColorStop(0, 'rgba(' + G[0] + ')'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(' + G[1] + ')');
+        gr.addColorStop(0, 'rgba(' + G[0] + ')'); gr.addColorStop(0.5, 'rgba(34,14,30,0)'); gr.addColorStop(1, 'rgba(' + G[1] + ')');
         c.fillStyle = gr; c.fillRect(0, 0, vw, vh);
         c.save(); c.translate(vw / 2, vh / 2); c.scale(1, vh / vw);
         gr = c.createRadialGradient(0, 0, vw * 0.3, 0, 0, vw * 0.75);
         gr.addColorStop(0, 'rgba(' + G[2] + ',0)'); gr.addColorStop(1, 'rgba(' + G[2] + ',' + G[3] + ')');
         c.fillStyle = gr; c.fillRect(-vw, -vw, vw * 2, vw * 2); c.restore();
+        // canvas weave and dry brush marks over the whole picture, heavier towards the edges
+        for (var i = 0, dk = !!(L && (L.under || L.night)); i < (own2 ? 520 : 0); i++) {
+          var vx = hash(i, 71) * vw, vy = hash(i, 72) * vh, ed = min(1, max(abs(vx / vw - 0.5), abs(vy / vh - 0.5)) * 2);
+          c.fillStyle = i % 2 ? '#ffe9bd' : '#2a1022'; c.globalAlpha = (0.004 + 0.034 * ed * ed * ed) * (0.5 + hash(i, 73)) * (dk && i % 2 ? 0.2 : 1);
+          bru(c, vx, vy, (hash(i, 74) - 0.5) * 0.7 + (i % 3 ? 0 : 1.2), vw * (0.03 + 0.09 * hash(i, 75)), vw * (0.004 + 0.012 * hash(i, 76)), i);
+        }
+        c.globalAlpha = own2 ? 0.016 : 0; c.fillStyle = '#2a1022'; for (i = 0; i < vw; i += 3) c.fillRect(i, 0, 1, vh); c.fillStyle = '#ffe9bd'; for (i = 0; i < vh; i += 3) c.fillRect(0, i, vw, 1);
+        c.globalAlpha = 1;
       }
     }
     ctx.drawImage(vigCv, 0, 0, W, H);
+    var pt = lowQ || calm() ? null : mod('paint', 'grade');
+    if (pt) { ctx.save(); try { pt.grade(ctx, W, H, { world: (L && L.def.world) || 1, night: !!(L && L.night), theme: theme, strength: 0.7 }); } catch (x) { modErr('paint', 'grade', x); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   }
   // red pulse at the screen edges when the bike is hit, heartbeat when it is nearly wrecked
   function drawHurt(st, dt) {
@@ -5762,6 +6900,27 @@
     }
   }
   // radial speed lines around the bike for a heartbeat after a big trick / boss hit
+  var impF = { t: -9, n: 9, col: '#62f1ff' };
+  // one or two drawn frames for a heavy blow: the shared tool paints them over the finished picture; without it, ours behind the bike
+  function askImpact(sh, col) {
+    impF.t = clock; impF.col = col; impF.n = 0;
+    var pt = mod('paint', 'impact');
+    if (pt && mod('paint', 'impactFrame')) { impF.n = 9; pt.impact(sh >= 18 ? 'power' : sh >= 14 ? 'boom' : 'hit', { x: clamp(gp.x / W, 0.1, 0.9), y: clamp((gp.y - 0.4 * view.ppm) / H, 0.1, 0.9), color: col }); }
+  }
+  function calm() { var o = RB.save && RB.save.settings; return !!(o && (o.reducedMotion || o.lowFx || o.reducedEffects || o.effects === false)); }
+  function impactFrame() {
+    if (impF.n > 8 || impF.n > 1 && clock - impF.t > 0.09 || impF.t < 0) return;
+    impF.n++;
+    if (calm()) return;
+    var cx = gp.x, cy = gp.y - 0.4 * view.ppm, k, i, a, rr, R0 = max(W, H), first = clock - impF.t < 0.045;
+    ctx.globalAlpha = 0.62; ctx.fillStyle = first ? '#1d0b20' : '#3a1530'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.9;
+    for (k = 0; k < 2; k++) {
+      ctx.fillStyle = k ? '#fff4da' : impF.col; ctx.beginPath();
+      for (i = 0; i < 26; i++) { a = i / 26 * TAU + hash(i, 3 + impF.n) * 0.12; rr = (i % 2 ? R0 * (0.13 + 0.42 * hash(i, 5 + impF.n)) : R0 * 0.075) * (k ? 0.74 : 1); ctx.lineTo(cx + cos(a) * rr, cy + sin(a) * rr * 0.82); }
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawImpact(dt) {
     if (impact < 0.03) { impact = 0; return; }
     var cx = gp.x, cy = gp.y - 0.5 * view.ppm, n = 22, i, a, r0, r1, m = max(W, H), sd = (clock * 3) | 0;
@@ -5946,6 +7105,42 @@
     try { if (RB.game && RB.game.stats && RB.parts) { var s = RB.game.stats(); if (s && s.visual) return s.visual; } } catch (e) { /* parts not ready */ }
     return STARTER_VIS;
   }
+  // the bike on the road: its own small canvas → plum shade strokes low down, warm strokes above, a thin bright rim on the
+  // sun's side. lowQ (slow devices) draws it straight.
+  var bkA = null, bkB = null, bkTex = null, lowQ = false, slowN = 0;
+  // the rider becomes a dark shape in front of the low sun (great leap) and inside the sandstorm
+  function bikeShade() {
+    var s = cur.session, st = s && s.sim && s.sim.state, q = s && s.setpiece, u; if (!st || mode !== 'play') return 0;
+    if (st.leap && st.leap.s === 1 && q) { u = clamp(q.k, 0, 1); return 0.86 * clamp(u / 0.2, 0, 1) * clamp((1 - u) / 0.2, 0, 1); }
+    return st.stormIn ? 0.5 * clamp(st.stormIn.k || 0, 0, 1) : 0;
+  }
+  function paintBike(vis, bp) {
+    var p = view.ppm, w = ceil(7.4 * p), h = ceil(6.6 * p), ac, bc, x0 = bp.x, y0 = bp.y, ox, oy, d, tc2, i, k;
+    if (lowQ || w > 1800 || h > 1600) { drawBike(ctx, vis, bp, p); return; }
+    w = (w >> 5 << 5) + 32; h = (h >> 5 << 5) + 32;
+    // the light edge only needs a window around rider and bike, not the room for flames and flags
+    var rw = (ceil(4.4 * p) >> 5 << 5) + 32, rh = (ceil(3.8 * p) >> 5 << 5) + 32, rx, ry;
+    if (!bkA) { bkA = mk(w, h); bkB = mk(rw, rh); }
+    if (bkA.width < w || bkA.height < h || bkA.width > w * 1.7) { bkA.width = w; bkA.height = h; }
+    if (bkB.width < rw || bkB.height < rh || bkB.width > rw * 1.7) { bkB.width = rw; bkB.height = rh; }
+    w = bkA.width; h = bkA.height; ac = c2d(bkA); bc = c2d(bkB);
+    if (!ac || !bc) { drawBike(ctx, vis, bp, p); return; }
+    ox = round(x0 - w * 0.5); oy = round(y0 - h * 0.6);
+    ac.setTransform(1, 0, 0, 1, 0, 0); ac.globalCompositeOperation = 'source-over'; ac.globalAlpha = 1; ac.clearRect(0, 0, w, h);
+    bp.x = x0 - ox; bp.y = y0 - oy; drawBike(ac, vis, bp, p); bp.x = x0; bp.y = y0;
+    if (!bkTex) {                      // brushed light and shade over the whole figure
+      bkTex = mk(256, 256); tc2 = c2d(bkTex);
+      if (tc2) for (i = 0; i < 150; i++) { k = i * 5; d = hash(k, 62); tc2.fillStyle = d < 0.52 ? '#ffe9bd' : '#4a2140'; tc2.globalAlpha = 0.1 + 0.13 * hash(k, 63); bru(tc2, hash(k, 61) * 256, d * 256, 0.9 + (hash(k, 64) - 0.5) * 0.7, 14 + 24 * hash(k, 65), 3 + 5 * hash(k, 66), k); }
+    }
+    d = max(1.2, p * 0.022); rw = bkB.width; rh = bkB.height; rx = round(w * 0.5 - rw * 0.5); ry = round(h * 0.6 - rh * 0.62);
+    bc.setTransform(1, 0, 0, 1, 0, 0); bc.globalCompositeOperation = 'copy'; bc.globalAlpha = 1; bc.drawImage(bkA, -rx, -ry);
+    bc.globalCompositeOperation = 'destination-out'; bc.drawImage(bkA, d - rx, d * 1.15 - ry);
+    bc.globalCompositeOperation = 'source-in'; bc.fillStyle = rimCol(); bc.fillRect(0, 0, rw, rh);
+    ac.setTransform(1, 0, 0, 1, 0, 0); ac.globalAlpha = 1; ac.globalCompositeOperation = 'source-atop'; ac.drawImage(bkTex, w * 0.5 - 1.6 * p, h * 0.6 - 1.9 * p, 3.2 * p, 2.7 * p);
+    if ((k = bikeShade()) > 0.01) { ac.globalAlpha = k; ac.fillStyle = '#1e0c0e'; ac.fillRect(0, 0, w, h); ac.globalAlpha = 1; }
+    bkAt[0] = ox + rx; bkAt[1] = oy + ry; bkAt[2] = frameNo;
+    ctx.drawImage(bkA, ox, oy); ctx.globalAlpha = 0.8 * (1 - 0.7 * tunnelK); ctx.drawImage(bkB, ox + rx, oy + ry); ctx.globalAlpha = 1;
+  }
   function poseFromSim(sim, st, vis) {
     var ch = st.chassis || { x: st.x, y: st.y, angle: st.angle || 0 }, A = ch.angle || 0, ca = cos(A), sa = sin(A),
       w = st.wheels, w0 = w && w[0], w1 = w && w[1], l0x, l0y, l1x, l1y, dx, dy, r;
@@ -5987,38 +7182,66 @@
     return gp;
   }
 
+  var L_at = 0;
+  // quest objects on the road: RB.quests.draw(ctx, v), after the pickups and before the bike
+  function drawQuests() {
+    var q = mod('quests', 'draw'); if (!q) return;
+    ctx.save();
+    try { q.draw(ctx, V); } catch (x) { modErr('quests', 'draw', x); }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  }
+  function objects4(layer) {
+    if (!mod('renderW4', 'objects')) return;
+    var lv = L.level;
+    if (!L.w4 && !lv.hammers && !lv.belts && !lv.timeZones) return;
+    ctx.save(); call4('objects', ctx, V, layer); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  }
+
   function draw(session, dt) {
     if (!ctx || !session || !session.sim || !session.sim.state) return;
-    checkSize();
+    checkSize(); artTick();
     if (W < 2 || H < 2) return;
     var sim = session.sim, st = sim.state, level = session.level || {};
     dt = (dt > 0 && isFinite(dt)) ? min(dt, 0.1) : 0;
     frameDt = dt;
     flushSprites();
     if (mode !== 'play') { mode = 'play'; resetFx(); view.init = false; dropTiles(); L = null; }
-    if (!L || L.level !== level) { setLevel(level); view.init = false; resetFx(); simRec.sim = null; rotateHint(); }
+    if (!L || L.level !== level) { setLevel(level); if (!(cineS.on && cineS.t === 0)) cineS.on = false; L_at = frameNo; view.init = false; resetFx(); simRec.sim = null; rotateHint(); }
     cur.session = session; cur.sim = sim; cur.level = level; cur.stats = session.stats || null;
     tickSlow();
     var vis = normVis((session.stats && session.stats.visual) || fallbackVisual());
     clock += dt; frameNo++;
+    if (dt > 0) { slowN = clamp(slowN + (dt > 0.038 ? 1 : dt < 0.03 ? -0.6 : -0.1), 0, 200); if (slowN > 150 && !lowQ) lowQ = true; else if (slowN < 1 && lowQ && frameNo % 1200 === 0) lowQ = false; }
     portrait = H > W * 1.05;
     updateWind(st, L.def, dt);
     updateCamera(st, dt);
-    bolt.on = L.stormy;
+    var wst = weatherStorm();
+    bolt.on = L.stormy && !wst;
+    if (wst) bolt.f = max(0, +wst.flash || 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    var bandF = portrait ? 0.06 : 0.1, S = getScene(L.def, view.ay + (portrait ? 0.05 : 0.108) - bandF, bandF);
-    drawScene(S, view.x, W / (portrait ? 10 : 15), clamp((view.y - (level.startY || 0)) * view.ppm * 0.25, -H * 0.6, H * 0.6));
-    if (S.rays) {
+    var bandF = portrait ? 0.06 : 0.1, ayS = portrait ? 0.5 : 0.6, S = getScene(L.def, ayS + (portrait ? 0.05 : 0.108) - bandF, bandF);   // painted once for the riding camera; a moving camera only shifts it
+    var sunK = V.sun = sunLeft(); bgEase = S.ease || 0; bgHz = S.hz;
+    fillView(st, dt);
+    V.hz = S.hz; V.band = S.band; V.camX = view.x; V.ppmRef = W / (portrait ? 10 : 15); V.vshift = clamp((view.y - (level.startY || 0)) * view.ppm * 0.25 + (view.ay - ayS) * H, -H * 0.6, H * 0.6); V.sunX = S.sunX; V.sunY = S.sunY;
+    ctx.save(); var bd4 = L.w4 ? call4('backdrop', ctx, V) : false; ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (!bd4) drawScene(S, V.camX, V.ppmRef, V.vshift);
+    if (S.rays && !bd4 && sunK > 0.03) {
       // god rays from the low sun, breathing slowly
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.3 * sin(clock * 0.35);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (0.55 + 0.3 * sin(clock * 0.35)) * sunK;
       ctx.drawImage(S.rays, sin(clock * 0.11) * W * 0.012, 0, W, H);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    drawWeather('back');
+    leapPart('sky');
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (st.stormIn && st.chaseX != null && S.dust) drawStorm(st, S.dust, 'far');
     drawTunnels();
     drawObjects(sim, 0);
     drawProps(st, dt);
+    if (RB.setpiece && RB.setpiece.back) RB.setpiece.back(ctx, { sx: sx, sy: sy, gy: groundY, p: view.ppm, W: W, H: H, t: clock, buggy: drawBuggy });      // the convoy beside the rider
     drawTerrain();
+    leapPart('face');
     if (L.sky) { drawChainBridges(); drawCloudDeck(S); }
     if (L.theme === 'mine') drawRails();
     if (L.under) drawDark(L.theme);
@@ -6026,10 +7249,13 @@
     if (level.gravityZones && level.gravityZones.length) drawGravityZones(level.gravityZones);
     drawTorches(dt);
     drawObjects(sim, 1);
+    objects4('back');
+    drawQuests();
     drawRocks(sim, dt);
     updateAtmo(dt); drawAtmo();
     var chase = st.chaseX != null && L.def.chase ? (L.def.chase.type === 'storm' ? 'storm' : 'raiders') : null;
     if (chase === 'raiders') drawRaiders(st);
+    if (chase === 'storm') drawStorm(st, S.dust, 'back');
     drawEnemies(session);
     var sf = session.fury;
     furyOn = !st.crashed && (!!st.fury || !!(sf && typeof sf === 'object' && sf.active));
@@ -6040,30 +7266,39 @@
     bp.colors = sts && sts.colors && typeof sts.colors === 'object' ? sts.colors : null;
     bp.fury = furyOn;
     if (furyK > 0.02) addLight(bikeW.ox, bikeW.oy + 0.5, 2.4 + 0.4 * sin(clock * 11), 0.55 * furyK, 3);
-    drawBike(ctx, vis, bp, view.ppm);
+    impactFrame();
+    paintBike(vis, bp);
     if (st.grapple) drawGrapple(st);
+    objects4('front');
+    if (L.sand) drawSand();
     emitFrame(st, dt, vis);
     emitV6(st, dt, vis);
     emitWind(dt);
     updateParticles(dt);
     drawParticles();
-    if (L.rain) drawRain();
-    if (typeof level.waterY === 'number') drawWater(level.waterY);
-    if (chase === 'storm') drawStorm(st);
+    if (L.rain && !(mod('renderWeather', 'raining') && RB.renderWeather.raining())) drawRain();
+    drawWeather('front');
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (typeof level.waterY === 'number') { drawWater(level.waterY); drawSunk(level.waterY, st, vis, bp); }
+    if (chase === 'storm') drawStorm(st, S.dust, 'front');
     // inside a tunnel the daylight goes; torches and fires then punch warm pools into the dark
     var tk = inTunnel(st.x) ? 1 : 0;
     tunnelK += (tk - tunnelK) * (dt > 0 ? 1 - Math.exp(-dt * 4) : 0);
     if (tunnelK > 0.02) { ctx.globalAlpha = tunnelK * 0.24; ctx.fillStyle = '#060302'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     drawLights();
+    drawFore();
+    leapPart('front');
     drawTexts();
     if (chase) drawChaseEdge(st, chase);
-    drawVignette(S.theme);
+    drawVignette(L.w4 && L.w4.grade ? L.def.theme : S.theme, L.w4 && L.w4.grade);
     drawHurt(st, dt);
     drawImpact(dt);
     drawFury();
-    if (bolt.f > 0.02) { ctx.globalAlpha = bolt.f * 0.34; ctx.fillStyle = '#cfe1ff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; bolt.f = dt > 0 ? bolt.f * Math.exp(-dt * 8) : bolt.f; }
+    if (bolt.f > 0.02 && !wst) { ctx.globalAlpha = bolt.f * 0.34; ctx.fillStyle = '#cfe1ff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; bolt.f = dt > 0 ? bolt.f * Math.exp(-dt * 8) : bolt.f; }
     if (flash > 0.01) { ctx.globalAlpha = min(1, flash * 0.5); ctx.fillStyle = 'rgb(' + flashCol + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash = dt > 0 ? flash * Math.exp(-dt * 7) : flash; }
     else if (flashCol !== '255,214,150') flashCol = '255,214,150';
+    var pim = mod('paint', 'impactFrame'); if (pim) { pim.impactFrame(ctx, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    cineBars();
   }
 
   // ------------------------------------------------------------------ attract backdrop (menus)
@@ -6074,7 +7309,7 @@
   function roadY(x) { return 0.55 * sin(x * 0.09) + 0.3 * sin(x * 0.23 + 1.3) + 0.1 * sin(x * 0.61 + 0.4); }
   function drawBackdrop(dt) {
     if (!ctx) return;
-    checkSize();
+    checkSize(); artTick();
     if (W < 2 || H < 2) return;
     dt = (dt > 0 && isFinite(dt)) ? min(dt, 0.1) : 0;
     flushSprites();
@@ -6124,7 +7359,7 @@
     }
     poly(0, P.ground); poly(1.5 * p, mix(P.ground, P.rock, 0.42)); poly(3.3 * p, mix(mix(P.ground, P.rock, 0.5), '#1a0c05', 0.45));
     for (i = 1; i < 7; i++) line(i * 0.48 * p, max(1, 0.04 * p), 'rgba(64,30,10,0.17)');
-    line(0.3 * p, 0.34 * p, 'rgba(0,0,0,0.1)'); line(0.1 * p, 0.2 * p, P.groundTop); line(0.03 * p, 0.06 * p, shade(P.groundTop, 0.4));
+    line(0.3 * p, 0.34 * p, 'rgba(34,14,30,0.1)'); line(0.1 * p, 0.2 * p, P.groundTop); line(0.03 * p, 0.06 * p, shade(P.groundTop, 0.4));
     for (m = floor(wx0 / 2.3); m * 2.3 < wx1; m++) {
       x = m * 2.3 + hash(m, 5) * 1.6;
       ctx.fillStyle = 'rgba(64,30,10,0.16)'; ctx.fillRect(sx(x), sy(roadY(x) - 0.5 - hash(m, 9) * 2.2), max(1, 0.035 * p), 0.48 * p);
@@ -6149,50 +7384,63 @@
 
   // ------------------------------------------------------------------ garage preview
   var pv = { key: '', bg: null, a: null, b: null };
+  // the garage: an old limestone workshop. Low sun through a high window on the left, dust in the light, tools as dark
+  // shapes on the wall, sand on the floor. The upper left stays calm (label), the bottom 22 css px are covered by a sill.
   function paintBay(c, w, h) {
-    var i, j, gr, fy = h * 0.8, cx = w * 0.5, u = max(1, min(w, h) / 220);
-    gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b0e13'); gr.addColorStop(0.62, '#161c25'); gr.addColorStop(0.63, '#0d1117'); gr.addColorStop(1, '#07090c');
-    c.fillStyle = gr; c.fillRect(0, 0, w, h);
-    // back wall panels
-    for (i = 0; i < 6; i++) {
-      var px = w * (i / 6), pw = w / 6;
-      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.12)'; c.fillRect(px, h * 0.08, pw - 2 * u, h * 0.54);
-      c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(px, h * 0.08, pw - 2 * u, u);
-      c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(px + 4 * u, h * 0.1, 2 * u, 2 * u); c.fillRect(px + pw - 8 * u, h * 0.1, 2 * u, 2 * u);
+    var i, k, fy = h * 0.8, cx = w * 0.5, u = max(1, min(w, h) / 220), hf = h * 0.66, col, x, y, gr;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.fillStyle = '#3b2420'; c.fillRect(0, 0, w, h);
+    // wall: umber planes, warmer where the sun falls, plum in the corners
+    for (i = 0; i < 420; i++) {
+      k = i * 3; x = hash(k, 1) * w; y = hash(k, 2) * hf * 1.02; var lt = clamp(1 - abs((x / w - 0.2) - (y / hf) * 0.5) * 2.6, 0, 1) * (y / hf > 0.12 ? 1 : 0.4);
+      col = hash(k, 3) < 0.25 ? '#4a2a34' : hash(k, 3) < 0.6 ? '#4d3024' : '#5e3c28'; col = mix(col, '#c98442', round(lt * 6) / 6 * 0.5); if (x > w * 0.72 || y < h * 0.12) col = mix(col, '#24141f', 0.5);
+      c.fillStyle = col; c.globalAlpha = 0.5; bru(c, x, y, (hash(k, 4) - 0.5) * 0.7, u * (18 + 40 * hash(k, 5)), u * (5 + 10 * hash(k, 6)), k);
     }
-    for (i = 0; i * 14 * u < w; i++) { c.fillStyle = i % 2 ? '#15171a' : '#b8891e'; c.fillRect(i * 14 * u, h * 0.585, 14 * u, 5 * u); }
-    c.fillStyle = 'rgba(255,138,42,0.75)'; c.fillRect(0, h * 0.045, w, 2 * u); c.fillStyle = 'rgba(255,138,42,0.12)'; c.fillRect(0, h * 0.02, w, 8 * u);
-    // hanging tools
-    c.strokeStyle = 'rgba(190,200,210,0.16)'; c.lineWidth = 3 * u; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(w * 0.1, h * 0.2); c.lineTo(w * 0.1, h * 0.42); c.moveTo(w * 0.15, h * 0.2); c.lineTo(w * 0.15, h * 0.36); c.moveTo(w * 0.87, h * 0.18); c.lineTo(w * 0.87, h * 0.4); c.stroke();
-    c.beginPath(); c.arc(w * 0.1, h * 0.19, 5 * u, 0.6, PI * 2 - 0.6); c.stroke(); c.beginPath(); c.arc(w * 0.87, h * 0.43, 6 * u, 0, TAU); c.stroke();
-    // overhead lamp cone
-    gr = c.createLinearGradient(0, 0, 0, fy); gr.addColorStop(0, 'rgba(98,241,255,0.16)'); gr.addColorStop(1, 'rgba(98,241,255,0)');
-    c.fillStyle = gr; c.beginPath(); c.moveTo(cx - w * 0.06, 0); c.lineTo(cx + w * 0.06, 0); c.lineTo(cx + w * 0.42, fy); c.lineTo(cx - w * 0.42, fy); c.closePath(); c.fill();
-    // hex-grid floor (squashed for perspective)
-    var top = h * 0.63, R = w / 15, sq = 0.4, row, col, hx, hy, a;
-    c.lineWidth = max(1, u * 0.9);
-    for (row = 0; row < 12; row++) {
-      hy = top + row * R * 1.5 * sq; if (hy > h + R) break;
-      c.strokeStyle = 'rgba(98,241,255,' + (0.05 + 0.2 * row / 9).toFixed(3) + ')'; c.beginPath();
-      for (col = -1; col < 11; col++) {
-        hx = col * R * 1.732 + (row % 2 ? R * 0.866 : 0);
-        for (j = 0; j <= 6; j++) { a = PI / 6 + j * PI / 3; if (j === 0) c.moveTo(hx + cos(a) * R, hy + sin(a) * R * sq); else c.lineTo(hx + cos(a) * R, hy + sin(a) * R * sq); }
-      }
-      c.stroke();
+    c.globalAlpha = 1;
+    // hewn stone joints, broken
+    for (i = 0; i < 60; i++) { k = i * 7 + 400; y = (1 + (hash(k, 1) * 7 | 0)) * hf / 8; x = hash(k, 2) * w; c.fillStyle = i % 3 ? 'rgba(28,14,24,0.42)' : 'rgba(255,214,150,0.12)'; bru(c, x, y + (i % 3 ? 0 : 1.6 * u), 0, u * (20 + 34 * hash(k, 3)), u * 1.6, k); if (i % 3 === 0) { c.fillStyle = 'rgba(28,14,24,0.4)'; bru(c, x, y, PI / 2, hf / 8, u * 1.5, k + 1); } }
+    // window high on the left edge with the low sun in it
+    c.fillStyle = '#1d1019'; c.fillRect(-2, h * 0.17, w * 0.085, h * 0.2); c.fillStyle = '#ffe2a0'; c.fillRect(-2, h * 0.185, w * 0.073, h * 0.17); c.fillStyle = '#fff6da'; bru(c, 0, h * 0.27, -0.2, w * 0.07, h * 0.08, 3);
+    c.fillStyle = '#1d1019'; c.fillRect(w * 0.032, h * 0.18, 2.4 * u, h * 0.18); c.fillRect(0, h * 0.265, w * 0.075, 2.2 * u); c.fillStyle = '#7a4c2c'; c.fillRect(-2, h * 0.368, w * 0.1, 4 * u);
+    // shelf and board with tool silhouettes (right and middle), each with one edge of light
+    function dark(fn) { c.save(); c.translate(1.4 * u, -1.1 * u); c.fillStyle = c.strokeStyle = 'rgba(232,160,92,0.5)'; fn(); c.restore(); c.fillStyle = c.strokeStyle = '#24141f'; fn(); }
+    dark(function () { c.beginPath(); c.moveTo(w * 0.62, h * 0.335); c.lineTo(w * 1.01, h * 0.328); c.lineTo(w * 1.01, h * 0.352); c.lineTo(w * 0.622, h * 0.356); c.fill(); });
+    dark(function () {
+      c.lineWidth = 4 * u; c.beginPath(); c.moveTo(w * 0.7, h * 0.4); c.lineTo(w * 0.695, h * 0.55); c.stroke(); c.beginPath(); c.arc(w * 0.7, h * 0.395, 5 * u, 0.9, PI * 2 - 0.2); c.stroke();                         // spanner
+      c.lineWidth = 3.4 * u; c.beginPath(); c.moveTo(w * 0.77, h * 0.42); c.lineTo(w * 0.775, h * 0.56); c.stroke(); c.fillRect(w * 0.77 - 9 * u, h * 0.385, 19 * u, 9 * u);                                     // hammer
+      c.beginPath(); c.moveTo(w * 0.83, h * 0.39); c.lineTo(w * 0.93, h * 0.4); c.lineTo(w * 0.925, h * 0.44); c.lineTo(w * 0.835, h * 0.415); c.fill(); c.lineWidth = 3 * u; c.beginPath(); c.arc(w * 0.945, h * 0.42, 6 * u, 0, TAU); c.stroke();   // saw
+    });
+    dark(function () { c.lineWidth = 3 * u; c.beginPath(); c.arc(w * 0.93, h * 0.235, 19 * u, 0, TAU); c.stroke(); c.lineWidth = u; for (var q = 0; q < 7; q++) { c.beginPath(); c.moveTo(w * 0.93, h * 0.235); c.lineTo(w * 0.93 + cos(q * 0.9) * 19 * u, h * 0.235 + sin(q * 0.9) * 19 * u); c.stroke(); } });      // an old wheel
+    dark(function () { for (var q = 0; q < 6; q++) { var bw = u * (8 + 7 * hash(q, 8)), bh = u * (12 + 15 * hash(q, 9)), bx = w * 0.64 + q * u * 17; c.beginPath(); c.moveTo(bx, h * 0.333); c.lineTo(bx + bw * 0.05, h * 0.333 - bh); c.lineTo(bx + bw * 0.4, h * 0.333 - bh - 3 * u); c.lineTo(bx + bw, h * 0.333 - bh * 0.96); c.lineTo(bx + bw * 0.97, h * 0.333); c.fill(); if (bx > w * 0.84) break; } });
+    // floor: worn boards under sand, light falling across it
+    c.fillStyle = '#5a3826'; c.beginPath(); c.moveTo(0, hf); c.lineTo(w, hf - 2 * u); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+    c.fillStyle = 'rgba(28,14,24,0.7)'; bru(c, -10, hf, 0, w * 1.1, 5 * u, 9);
+    for (i = 0; i < 260; i++) {
+      k = i * 5 + 900; x = hash(k, 1) * w * 1.1 - w * 0.05; y = hf + 3 * u + hash(k, 2) * (h - hf); var ll = clamp(1 - abs(x / w - 0.42) * 2, 0, 1);
+      col = hash(k, 3) < 0.3 ? '#40242a' : hash(k, 3) < 0.6 ? '#74482c' : '#8f5c34'; col = mix(col, '#e8ab60', round(ll * 5) / 5 * 0.42); c.fillStyle = col; c.globalAlpha = 0.5; bru(c, x, y, (hash(k, 4) - 0.5) * 0.12, u * (24 + 50 * hash(k, 5)), u * (3 + 7 * (y - hf) / (h - hf) + 3 * hash(k, 6)), k);
     }
-    // plinth
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.ellipse(cx, fy + 5 * u, w * 0.4, h * 0.075, 0, 0, TAU); c.fill();
-    c.fillStyle = '#1a212b'; c.beginPath(); c.ellipse(cx, fy, w * 0.38, h * 0.066, 0, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(98,241,255,0.7)'; c.lineWidth = 2 * u; c.beginPath(); c.ellipse(cx, fy, w * 0.38, h * 0.066, 0, 0, TAU); c.stroke();
-    c.strokeStyle = 'rgba(98,241,255,0.22)'; c.lineWidth = u; c.beginPath(); c.ellipse(cx, fy, w * 0.28, h * 0.048, 0, 0, TAU); c.stroke();
-    for (i = 0; i < 24; i++) { a = i * TAU / 24; c.fillStyle = i % 6 === 0 ? 'rgba(255,138,42,0.9)' : 'rgba(98,241,255,0.4)'; c.fillRect(cx + cos(a) * w * 0.345 - u, fy + sin(a) * h * 0.06 - u, 2 * u, 2 * u); }
+    c.globalAlpha = 1;
+    for (i = 0; i < 2; i++) for (k = 0; k < 3; k++) {          // sand drifts in both corners
+      c.fillStyle = k === 0 ? '#7d4c38' : k === 1 ? '#cf9652' : '#f0c882'; x = i ? w : 0; var d = i ? -1 : 1, q1 = 1 - k * 0.17;
+      c.beginPath(); c.moveTo(x, hf - h * 0.075 * q1); c.quadraticCurveTo(x + d * w * 0.09 * q1, hf - h * 0.01, x + d * w * (i ? 0.3 : 0.24) * q1, hf + h * 0.06 - k * u * 2); if (k < 2) { c.lineTo(x + d * w * 0.1, hf + h * 0.1); c.lineTo(x, hf + h * 0.11); } else c.quadraticCurveTo(x + d * w * 0.08, hf + h * 0.012, x, hf - h * 0.035); c.closePath(); c.fill();
+    }
+    // the shaft of sun with drawn edges
+    c.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 4; i++) { gr = c.createLinearGradient(0, h * 0.2, w * 0.7, fy); gr.addColorStop(0, 'rgba(255,196,110,0.16)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(0, h * (0.185 + i * 0.043)); c.lineTo(0, h * (0.215 + i * 0.043)); c.lineTo(w * (0.5 - i * 0.03), h * (0.96 + i * 0.01)); c.lineTo(w * (0.8 - i * 0.13), h * (0.84 + i * 0.04)); c.closePath(); c.fill(); }
+    c.globalCompositeOperation = 'source-over';
+    // low stand: a round slab of old timber with an iron band, cool shadow to the right
+    c.fillStyle = 'rgba(38,20,48,0.62)'; c.beginPath(); c.ellipse(cx + 12 * u, fy + 8 * u, w * 0.42, h * 0.075, 0, 0, TAU); c.fill();
+    c.fillStyle = '#2c1a20'; c.beginPath(); c.ellipse(cx, fy + 6 * u, w * 0.37, h * 0.062, 0, 0, TAU); c.fill();
+    c.fillStyle = '#8a5a36'; c.beginPath(); c.ellipse(cx, fy, w * 0.37, h * 0.06, 0, 0, TAU); c.fill();
+    c.save(); c.clip(); for (i = 0; i < 90; i++) { k = i * 5 + 1500; x = cx + (hash(k, 1) - 0.6) * w * 0.8; c.fillStyle = hash(k, 3) < 0.35 ? '#5f3a34' : hash(k, 3) < 0.7 ? '#a56f40' : '#d99c58'; c.globalAlpha = x > cx + w * 0.08 && hash(k, 3) > 0.7 ? 0.15 : 0.5; bru(c, x, fy + (hash(k, 2) - 0.5) * h * 0.12, 0, u * (26 + 40 * hash(k, 5)), u * 3.4, k); } c.globalAlpha = 1;
+    c.fillStyle = 'rgba(38,20,48,0.4)'; for (i = 0; i < 5; i++) bru(c, cx - w * 0.4, fy - h * 0.04 + i * h * 0.021, 0, w * 0.85, u * 1.2, i); c.restore();
+    c.strokeStyle = '#3a2630'; c.lineWidth = 2.4 * u; c.beginPath(); c.ellipse(cx, fy, w * 0.37, h * 0.06, 0, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,214,150,0.7)'; c.lineWidth = 1.3 * u; c.beginPath(); c.ellipse(cx, fy - 0.6 * u, w * 0.37, h * 0.06, 0, PI * 0.95, PI * 1.55); c.stroke();
   }
   function statsFor(loadout) {
     try { if (RB.parts && RB.parts.computeStats && loadout) return RB.parts.computeStats(loadout) || null; } catch (e) { /* fall through */ }
     return null;
   }
-  var PV_BIG = { luzzu_boat: 1, cattedrale_festa: 1, drago_chopper: 1, monociclo: 1, talpa_drill: 1, draisina_ghost: 1, jet_wing: 1, hover_frame: 1 };
+  var PV_BIG = { clockwork_steed: 1, time_frame: 1, luzzu_boat: 1, cattedrale_festa: 1, drago_chopper: 1, monociclo: 1, talpa_drill: 1, draisina_ghost: 1, jet_wing: 1, hover_frame: 1 };
   var pvPose = { x: 0, y: 0, angle: 0, wb: 1.08, r: 0.35, wa: [0, 0], t: 0, throttle: 0, speed: 0, rider: false, wear: null };
   function drawBikePreview(canvas, loadout, t) {
     if (!canvas || !canvas.getContext) return;
@@ -6209,13 +7457,12 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.drawImage(pv.bg, 0, 0);
     var stats = statsFor(loadout), vis = normVis(stats && stats.visual), r = clamp((stats && stats.wheelRadius) || 0.35, 0.2, 0.7),
-      wb = max(FRAME_WB[vis.frame] || 1.08, 2 * r + 0.22), huge = vis.frame === 'corsaro_rig' || vis.frame === 'veliero_sail' || vis.frame === 'elefante_exo' || vis.frame === 'biplane_frame' || vis.extra === 'glider' || vis.motor === 'propeller_motor',
-      big = huge || PV_BIG[vis.frame] || vis.weapon === 'saw_blades' || vis.frame === 'warrig_frame' || vis.frame === 'chopper_scrap' || vis.frame === 'knight_frame' || vis.frame === 'raider_frame' || vis.weapon === 'ram_spikes',
+      wb = max(FRAME_WB[vis.frame] || 1.08, 2 * r + 0.22), huge = vis.frame === 'corsaro_rig' || vis.frame === 'veliero_sail' || vis.frame === 'elefante_exo' || vis.frame === 'biplane_frame' || vis.frame === 'clockwork_steed' || vis.weapon === 'siege_ballista' || vis.weapon === 'clock_hands' || vis.extra === 'glider' || vis.motor === 'propeller_motor',
+      big = huge || PV_BIG[vis.frame] || vis.weapon === 'saw_blades' || vis.weapon === 'red_pen' || vis.weapon === 'prism_laser' || vis.frame === 'warrig_frame' || vis.frame === 'chopper_scrap' || vis.frame === 'knight_frame' || vis.frame === 'raider_frame' || vis.weapon === 'ram_spikes',
       sc = min(w / (wb + 2 * r + (huge ? 1.5 : big ? 1.15 : 0.85)), h / (huge ? 2.6 : big ? 2.25 : 1.95)), fy = h * 0.8, cx = w * 0.5, u = max(1, min(w, h) / 220),
       bob = sin(tt * 1.7) * 0.035, ac = c2d(pv.a), bcx = c2d(pv.b);
     // plinth pulse + shadow
-    c.fillStyle = 'rgba(98,241,255,' + (0.07 + 0.05 * sin(tt * 2.2)).toFixed(3) + ')'; c.beginPath(); c.ellipse(cx, fy, w * 0.33, h * 0.056, 0, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(cx, fy, sc * (wb / 2 + r) * (1 - bob * 2), h * 0.022, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(38,20,48,0.55)'; c.beginPath(); c.ellipse(cx, fy, sc * (wb / 2 + r) * (1 - bob * 2), h * 0.022, 0, 0, TAU); c.fill();
     pvPose.x = cx + 0.04 * sc; pvPose.y = fy - (r + 0.14 + bob) * sc; pvPose.angle = sin(tt * 0.9) * 0.022; pvPose.wb = wb; pvPose.r = r;
     pvPose.wa[0] = pvPose.wa[1] = -tt * 0.9; pvPose.t = tt; pvPose.throttle = 0.12; pvPose.rider = false;
     pvPose.upgrades = stats && stats.upgrades && typeof stats.upgrades === 'object' ? stats.upgrades : null;
@@ -6226,16 +7473,16 @@
       drawBike(ac, vis, pvPose, sc);
       // rim light: tinted silhouettes offset behind the bike
       bcx.setTransform(1, 0, 0, 1, 0, 0); bcx.globalCompositeOperation = 'source-over'; bcx.clearRect(0, 0, w, h); bcx.drawImage(pv.a, 0, 0);
-      bcx.globalCompositeOperation = 'source-in'; bcx.fillStyle = CYAN; bcx.fillRect(0, 0, w, h);
-      c.globalAlpha = 0.85; c.drawImage(pv.b, 1.6 * u, -1.6 * u);
-      bcx.fillStyle = ORANGE; bcx.fillRect(0, 0, w, h); bcx.globalCompositeOperation = 'source-over';
-      c.globalAlpha = 0.6; c.drawImage(pv.b, -1.4 * u, -0.8 * u);
+      bcx.globalCompositeOperation = 'source-in'; bcx.fillStyle = '#ffe0a0'; bcx.fillRect(0, 0, w, h);
+      c.globalAlpha = 0.9; c.drawImage(pv.b, -1.2 * u, -1.3 * u);
+      bcx.fillStyle = '#3f8a94'; bcx.fillRect(0, 0, w, h); bcx.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 0.45; c.drawImage(pv.b, 1.2 * u, 0.5 * u);
       c.globalAlpha = 1; c.drawImage(pv.a, 0, 0);
     } else drawBike(c, vis, pvPose, sc);
     // drifting dust motes in the lamp cone
     for (var i = 0; i < 7; i++) {
       var mx = cx + sin(tt * 0.3 + i * 2.4) * w * 0.3, my = ((hash(i, 3) + tt * (0.02 + hash(i, 5) * 0.03)) % 1) * fy;
-      c.fillStyle = 'rgba(200,245,255,' + (0.12 + 0.1 * sin(tt + i)).toFixed(3) + ')'; c.fillRect(mx, fy - my, 1.5 * u, 1.5 * u);
+      c.fillStyle = 'rgba(255,226,170,' + (0.22 + 0.16 * sin(tt + i)).toFixed(3) + ')'; c.fillRect(mx, fy - my, 1.5 * u, 1.5 * u);
     }
   }
 
@@ -6253,9 +7500,9 @@
     var cw = cv.clientWidth || root.innerWidth || 800, chh = cv.clientHeight || root.innerHeight || 450,
       nw = max(2, round(cw * DPR)), nh = max(2, round(chh * DPR));
     if (nw === W && nh === H && cv.width === nw && cv.height === nh) return;
-    cv.width = nw; cv.height = nh; W = nw; H = nh; portrait = H > W * 1.05; SPPM = 26 * DPR;
+    cv.width = nw; cv.height = nh; W = nw; H = nh; portrait = H > W * 1.05; SPPM = texPpm(26, 56);
     dropScenes(); freeCv(vigCv); vigCv = null; vigKey = ''; resetSprites(true); view.init = false;
-    if (L) { dropTiles(); L.tppm = 32 * DPR; L.waterGrad = null; }
+    if (L) { dropTiles(); L.tppm = texPpm(32, 54); L.waterGrad = null; prepGrade(L.def, L.night); }
   }
   function checkSize() {
     if (!cv) return;
@@ -6274,11 +7521,46 @@
     wire();
   }
 
+  // drawing helpers for the art modules. Pen functions (Bf … withPen) draw into the current pen (metres, y up):
+  // inside part()/eterno() that is the bike; elsewhere use kit.withPen(ctx, fn). l* = layer helpers (kit.layer(ctx, opts, fn)).
+  var kit = {
+    clamp: clamp, lerp: lerp, rng: rng, hash: hash, strHash: strHash, mix: mix, shade: shade, rgba: rgba, mk: mk, c2d: c2d, freeCv: freeCv, palOf: palOf,
+    Bf: Bf, B: B, T: T, Ci: Ci, El: El, Ri: Ri, Ar: Ar, Ln: Ln, Pg: Pg, Gl: Gl, Hz: Hz, Spring: Spring, Tx: Tx, textW: textW, withPen: withPen,
+    sprite: sprite, drawSprite: drawSprite, drawPlinth: drawPlinth, glowSprite: glowSprite, addLight: addLight, spawn: spawn, flameAt: flameAt, drawCloth: drawCloth,
+    zap: zap, gyro: gyro, ik: ik, wheel: wheel, partDt: partDt, FRAMES: FRAMES, coreFrame: coreFrame, lamp: lamp,
+    lRect: lRect, lLit: lLit, lPoly: lPoly, lDisc: lDisc, lLine: lLine, lRidge: lRidge, groundStrip: groundStrip, lHouse: lHouse, lDome: lDome, lBell: lBell, lChurch: lChurch, lBastion: lBastion,
+    lTower: lTower, lLuzzu: lLuzzu, lPalm: lPalm, lTree: lTree, lShip: lShip, lCrane: lCrane, lRock: lRock, lFire: lFire, lSmoke: lSmoke, lFort: lFort, lMosta: lMosta, skyline: skyline, townRow: townRow, scatter: scatter,
+    // paint a parallax strip with the l* helpers: o = {k (scale), w (canvas width px), h, by (ground line, design units), haze 0..1, hazeCol, seed, night}
+    layer: function (c, o, fn) {
+      var k = o.k || o.h / 300, pass, fires = []; dropTinted(); lAmb = o.amb || (o.night ? '#6d7fa6' : '#ffffff');
+      for (pass = -1; pass <= 1; pass++) {
+        c.setTransform(k, 0, 0, k, pass * o.w, 0); lc = c; lr = rng(o.seed || 1); LBY = o.by || 300; lHa = o.haze || 0; lHz = o.hazeCol || '#888888'; lNight = !!o.night; lDW = o.w / k; lK = k; lPass = pass; lFires = fires;
+        c.lineCap = 'butt'; c.lineJoin = 'round'; c.globalAlpha = 1; fn(lDW, lr, LBY);
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0); lc = null; lFires = null; dropTinted();
+      return fires;
+    }
+  };
+  V.kit = kit; V.sx = sx; V.sy = sy; V.groundY = groundY; V.groundAng = groundAng; V.inTunnel = inTunnel; V.shelter = shelter;
+
   RB.render = {
+    kit: kit,
     init: init,
     resize: resize,
     draw: draw,
-    drawBike: drawBike,
+// preload(level id or def, {max, done, keep}) → Promise: the pictures of this level (and the rider), e.g. from the map or the briefing
+    blast: blast,
+    preload: function (def, o) {
+      var pt = mod('paint', 'preload'), l, w = null; if (!pt) return null;
+      if (typeof def === 'string') def = RB.levels && RB.levels.get ? RB.levels.get(def) : null;
+      l = def ? artList(def, null, null).map(function (id) { return 'world/' + id; }) : [];
+      if (def && w4Theme(def) && RB.renderW4 && RB.renderW4.pictures) { try { w = RB.renderW4.pictures(def); } catch (e) { modErr('renderW4', 'pictures', e); } if (w) l = l.concat(w); }
+      if (def) { var w4t = w4Theme(def); prepGrade(def, w4t && w4t.night !== undefined ? w4t.night : themeOf(def) === 'night'); }
+      if (def && mod('renderPlaces', 'pictures')) l = l.concat(RB.renderPlaces.pictures(def));
+      if (def && RB.ui && RB.ui.radioWarm) RB.ui.radioWarm();
+      return pt.preload(l.concat(['bike']), o);
+    },
+    drawBike: drawBike, brush: { stroke: bru, field: brushField, blob: blob, twos: twos, sprite: paintSprite, rim: rimCol },
     drawBikePreview: drawBikePreview,
     drawBackdrop: drawBackdrop,
     floatText: floatText,
@@ -6287,6 +7569,7 @@
     wheelbase: FRAME_WB,
     // v2 hooks: punch(strength 0..1, cssColour?) = flash + speed lines + zoom kick + a blink of slow motion (big tricks, boss hits);
     // wind() = the wind the renderer currently shows {x, y} in m/s
+    cine: cine,
     punch: function (k, col) { k = clamp(+k || 1, 0, 1); bigHit(8 * k, 0.32 * k, '190,245,255', typeof col === 'string' ? col : CYAN, mode === 'play' ? 0.14 * k : 0); },
     wind: function () { return { x: wind.x, y: wind.y }; },
     // the world rectangle the camera shows right now (metres, y up) + pixels per metre (canvas pixels);

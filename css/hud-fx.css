@@ -1,0 +1,85 @@
+/* hud-fx.css — RB.hudFx: dodge-moment prompt, counter window, weather / time chips. Never takes touches. */
+#ui > .hfx-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; font-family: var(--f-ui); }
+.hfx-layer svg { display: block; width: 100%; height: 100%; }
+
+/* ---- dodge prompt */
+.hfx-cue { position: absolute; left: 0; top: 0; display: flex; align-items: center; visibility: hidden; opacity: 0; will-change: transform; --hfx: #ff8a1f; }
+.hfx-cue.on { visibility: visible; opacity: 1; }
+.hfx-ring { display: block; flex: none; width: 128px; height: 128px; margin: -18px -10px -18px -14px; }
+.hfx-word { position: relative; padding: 6px 16px 7px 12px; background: rgba(20, 9, 3, .93); border-left: 5px solid var(--hfx); border-radius: 0 6px 6px 0; }
+.hfx-word b { display: block; font-family: var(--f-title); font-weight: 400; font-size: clamp(27px, 4.4vw, 40px); line-height: 1; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 #000; }
+.hfx-word small { display: block; margin-top: 3px; font-family: var(--f-body); font-weight: 600; font-size: 13px; line-height: 1.1; color: #ffd9ae; white-space: nowrap; }
+.hfx-word small:empty { display: none; }
+.hfx-word kbd { display: none; position: absolute; right: -20px; top: -15px; min-width: 32px; height: 32px; padding: 0 6px; align-items: center; justify-content: center;
+  font: 400 19px/1 var(--f-ui); color: #1d0d04; background: #fff3dc; border: 2px solid #1d0d04; border-bottom-width: 5px; border-radius: 7px; }
+.hfx-cue.kbd.warn kbd, .hfx-cue.kbd.now kbd { display: flex; }
+.hfx-cue.warn .hfx-word { animation: hfxIn .18s cubic-bezier(.2, 1.4, .4, 1); }
+.hfx-cue.now { --hfx: #45f0ff; }
+.hfx-cue.now .hfx-word { background: #45f0ff; }
+.hfx-cue.now .hfx-word b { color: #00262c; text-shadow: none; }
+.hfx-cue.now .hfx-word small { color: #003a43; }
+.hfx-cue.ok { --hfx: #6df07a; } .hfx-cue.ok .hfx-word b { color: #a9ffb2; }
+.hfx-cue.perfect { --hfx: #ffd23e; } .hfx-cue.perfect .hfx-word b { color: #ffe58a; }
+.hfx-cue.fail { --hfx: #ff4a3a; } .hfx-cue.fail .hfx-word b { color: #ffb0a6; }
+.hfx-cue.ok .hfx-word, .hfx-cue.perfect .hfx-word { animation: hfxIn .2s cubic-bezier(.2, 1.5, .4, 1); }
+.hfx-cue.fail .hfx-word { animation: hfxShake .3s; }
+@keyframes hfxIn { from { transform: scale(.7); } }
+@keyframes hfxShake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* screen edge: brackets, so it reads as "attention" without tinting the road */
+.hfx-edge { position: absolute; inset: 0; opacity: 0; }
+.hfx-edge.warn, .hfx-edge.now, .hfx-edge.fail { opacity: 1; box-shadow: inset 0 0 0 3px #ff8a1f, inset 0 0 46px rgba(255, 120, 20, .42); }
+.hfx-edge.now { box-shadow: inset 0 0 0 6px #45f0ff, inset 0 0 60px rgba(69, 240, 255, .5); }
+.hfx-edge.fail { box-shadow: inset 0 0 0 5px #ff4a3a, inset 0 0 70px rgba(255, 50, 30, .5); }
+
+#ui .layer-toasts { transition: opacity .12s; }
+#ui.hfx-quiet .layer-toasts { opacity: .1; }
+
+
+/* ---- counter window */
+.boss-bar.hfx-open .bbar-track { box-shadow: 0 0 0 2px #ffd23e, 0 0 20px rgba(255, 210, 62, .85); }
+.hfx-counter { position: absolute; display: none; align-items: center; gap: 6px; transform: translate(-50%, calc(-100% - 5px)); padding: 4px 11px 8px 8px; border-radius: 5px;
+  background: #ffd23e; color: #2a1500; font-size: 15px; line-height: 1; white-space: nowrap; box-shadow: 0 2px 0 rgba(20, 9, 3, .8); }
+.hfx-counter.on { display: flex; animation: hfxCt .2s cubic-bezier(.2, 1.5, .4, 1); }
+.hfx-counter .hfx-ci { width: 19px; height: 19px; flex: none; }
+.hfx-counter b { font-weight: 400; } .hfx-counter em { font-style: normal; }
+.hfx-cb { display: none; position: absolute; left: 5px; right: 5px; bottom: 3px; height: 3px; border-radius: 2px; overflow: hidden; background: rgba(0, 0, 0, .28); text-decoration: none; }
+.hfx-cb s { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; text-decoration: none; }
+.hfx-counter .hfx-cb { display: block; }
+@keyframes hfxCt { from { transform: translate(-50%, -60%) scale(.8); } }
+
+/* ---- chips beside the wear icons */
+.hfx-chips { position: absolute; left: 150px; top: 100px; height: 26px; display: flex; gap: 5px; }
+.hfx-chip { position: relative; display: none; align-items: center; gap: 5px; min-width: 26px; padding: 0 5px; border-radius: 6px; background: rgba(20, 10, 5, .78); border: 1px solid currentColor; color: #d6e6f2; font-size: 12px; line-height: 1; white-space: nowrap; }
+.hfx-chip.on { display: flex; }
+.hfx-chip .hfx-ci { width: 17px; height: 17px; flex: none; }
+.hfx-chip .hfx-cl { display: none; font-weight: 400; color: #fff3dc; }
+.hfx-chip.open .hfx-cl { display: block; }
+.hfx-chip .hfx-cv { font-style: normal; }
+.hfx-w.k1 { opacity: .75; } .hfx-w.k3 { background: rgba(38, 56, 74, .88); }
+.hfx-t.slow { color: #b9a2ff; } .hfx-t.fast { color: #ff9a3a; }
+.hfx-t.golden { color: #2a1500; background: #ffd23e; border-color: #7a4b00; padding-bottom: 4px; }
+.hfx-t.golden .hfx-cl { color: inherit; } .hfx-t.golden .hfx-cv { min-width: 1.6em; text-align: right; } .hfx-t.golden .hfx-cb { display: block; }
+.hfx-tint { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
+.hfx-tint.slow { opacity: 1; box-shadow: inset 0 0 70px rgba(130, 96, 255, .42); }
+.hfx-tint.fast { opacity: 1; box-shadow: inset 0 0 70px rgba(255, 110, 20, .38); }
+.hfx-tint.golden { opacity: 1; box-shadow: inset 0 0 80px rgba(255, 205, 70, .5); }
+
+@media (orientation: portrait) {
+  .hfx-ring { width: 122px; height: 122px; margin: -16px -10px -16px -12px; }
+  .hfx-word { padding: 6px 12px 7px 11px; }
+  .hfx-word b { font-size: clamp(27px, 8.6vw, 40px); }
+  .hfx-cue.long .hfx-word b { font-size: clamp(22px, 6.3vw, 36px); }
+  .hfx-word kbd { right: -6px; top: -22px; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .hfx-ring { width: 94px; height: 94px; margin: -15px -6px -15px -10px; }
+  .hfx-word { padding-top: 4px; padding-bottom: 5px; }
+  .hfx-word b { font-size: 26px; } .hfx-word small { font-size: 12px; margin-top: 2px; }
+  .hfx-counter { font-size: 13px; }
+}
+@media (orientation: landscape) and (max-width: 800px) { .hfx-w.open .hfx-cl { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hfx-cue .hfx-word, .hfx-counter.on { animation: none; }
+  .hfx-tint { transition: none; }
+}

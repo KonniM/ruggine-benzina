@@ -1,0 +1,335 @@
+/* RUGGINE & BENZINA: garage, Officina, café menu frame, library frame.
+   Loads after ui-theme.css and uses its tokens. Feeling: garage = pride, café = warmth, library = awe.
+   Paint first; the few layout changes sit in their own media queries at the end of each part. */
+
+/* ================================================================ garage: the room */
+/* the level scene behind is only a mood, the bike is the star */
+.scr-garage::before { background: linear-gradient(168deg, rgba(58, 31, 20, .62), rgba(42, 16, 26, .8) 60%, rgba(28, 30, 38, .86)) !important; }
+
+/* ---------------------------------------------------------------- rack of slots: one iron strip, the chosen sign is yellow enamel */
+.scr-garage .slot-tab {
+  gap: 2px; padding: 5px 2px; border: 0; border-radius: var(--r-slab);
+  background: rgba(28, 23, 32, .72); color: var(--sand); box-shadow: inset 0 -2px 0 rgba(224, 178, 104, .2);
+  font-size: 11px; letter-spacing: 0; text-transform: none; line-height: 1.15;
+  transition: transform var(--d1) var(--ease-out);
+}
+.scr-garage .slot-tab .ico { color: var(--ottone); }
+.scr-garage .slot-tab.tab-repair { background: rgba(28, 23, 32, .72); color: var(--sand); }
+.scr-garage .slot-tab.on, .scr-garage .slot-tab.tab-repair.on {
+  background: var(--paint-enamel) center / 100% 100% var(--giallo); color: var(--ink-pietra);
+  border: 1px solid transparent; border-image: var(--kante-tinte) 16 / 12px / 2px stretch; box-shadow: none;
+}
+.scr-garage .slot-tab.on .ico { color: var(--ink-pietra); }
+/* something new: a brass corner; something broken: a red corner with an exclamation mark */
+.scr-garage .slot-tab .dot {
+  top: 0; right: 0; width: 13px; height: 13px; border-radius: 0; box-shadow: none; animation: none;
+  background: var(--ottone); clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.scr-garage .slot-tab.on .dot { background: var(--ruggine); }
+.scr-garage .slot-tab.alert .dot {
+  width: 18px; height: 18px; clip-path: none; background: var(--rosso); color: #fff;
+  font: 400 13px/18px var(--f-ui); text-align: center; border-radius: 0 var(--r-slab) 0 var(--r-slab);
+}
+.scr-garage .slot-tab.alert .dot::before { content: '!'; }
+
+/* ---------------------------------------------------------------- the stage with the bike */
+.scr-garage .bay-stage { border-radius: 0; background: linear-gradient(178deg, #3a2a26, #4a3020 55%, #2a1a1c); box-shadow: none; }
+.scr-garage .bay-stage::after {      /* dark painted frame around the picture */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border: 1px solid transparent; border-image: var(--kante-ferro) 16 / 12px / 0 stretch;
+}
+.scr-garage .bay-floor { height: 22px; opacity: 1; background: linear-gradient(180deg, var(--ottone) 0 2px, #3a2620 2px 9px, #281a1c 9px); }
+.scr-garage .bay-label { left: 10px; right: 10px; top: 8px; font-size: 13px; text-shadow: 0 1px 0 var(--ombra), 0 0 6px rgba(28, 12, 16, .9); }
+.scr-garage .bay-label .try { border-radius: var(--r-tag); background: var(--mare); color: #12292b; }
+.scr-garage .bay-label .cur { color: var(--calcare-hi); }
+/* the sign of the workshop is a street sign on the sill, no longer a sticker on the wheel */
+.scr-garage .bay-mode, .scr-garage .is-officina .bay-mode {
+  right: 10px; bottom: 3px; z-index: 1; padding: 0; transform: none; background: none; box-shadow: none;
+  font: 400 11px/16px var(--f-ui); letter-spacing: .04em; color: var(--sand);
+}
+.scr-garage .is-officina .bay-mode { color: var(--giallo); }
+
+/* ---------------------------------------------------------------- ratings: a groove, flat paint, ten notches */
+.scr-garage .rt-lbl { font-size: 12px; text-transform: none; color: var(--sand); }
+.scr-garage .rt-bar { border-radius: 1px; background: #1b1319; box-shadow: inset 0 0 0 1px rgba(224, 178, 104, .2); }
+.scr-garage .rt-bar::after { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #1b1319 calc(10% - 2px) 10%); }
+.scr-garage .rt-base { background: linear-gradient(180deg, #ffd277 0 32%, var(--giallo) 32% 72%, var(--ocra) 72%); }
+/* better: solid green that starts with a light line; worse: hatched red, so it also works without colour */
+.scr-garage .rt-delta.up { box-shadow: inset 2px 0 0 #f4ffe0; background: linear-gradient(180deg, #a9dc86 0 32%, #6fb457 32% 72%, #3f8a49 72%); }
+.scr-garage .rt-delta.down { background: repeating-linear-gradient(-55deg, #e2553c 0 3px, #5d1a14 3px 6px); }
+.scr-garage .rt-val { font-size: 13px; }
+
+.scr-garage .schip, .scr-garage .dchip { border-radius: var(--r-tag); }
+.scr-garage .schip { background: rgba(28, 19, 25, .66); color: var(--calcare-hi); }
+.scr-garage .schip .ico { color: var(--ottone); }
+.scr-garage .schip.warn { background: #6a2013; color: #ffe0d2; }
+.scr-garage .schip.hot { background: #6d3410; color: #ffe6c4; }
+.scr-garage .schip.hot .ico { color: #ffb56a; }
+.scr-garage .wear-chips .schip.wz .ico { color: inherit; }
+.scr-garage .wear-chips .schip.w1 { color: #ffd76a; }
+.scr-garage .wear-chips .schip.w2 { color: #ffb066; }
+.scr-garage .wear-chips .schip.w3 { background: #6a2013; color: #ffe0d2; }
+.scr-garage .dchip { font-size: 11.5px; line-height: 1.3; }
+.scr-garage .dchip.good { background: #28492c; color: #c9f2b2; }
+.scr-garage .dchip.bad { background: #5a2017; color: #ffcbb9; }
+.scr-garage .dchip.info { background: #22404a; color: #c7ecef; }
+.scr-garage .compat { border: 0; border-left: 5px solid var(--giallo); border-radius: 0; background: #4d3410; color: #ffe7b4; }
+
+/* ---------------------------------------------------------------- part cards: iron plates with a painted end that shows the state */
+.scr-garage .slot-head { font-size: 17px; text-transform: none; color: var(--calcare-hi); padding: 0 4px; }
+.scr-garage .slot-head b { font-weight: 400; }
+.scr-garage .slot-head .de { font-size: 12.5px; }
+.scr-garage .part-list { padding: 4px 6px 14px 4px; gap: 10px; }
+
+.scr-garage .pcard, .scr-garage .rcard {
+  --end: #6d5340; --wash: none;
+  padding-left: 20px; border: 1px solid transparent; border-radius: 0;
+  border-image: var(--kante-ferro) 16 / 12px / 3px stretch;
+  background: linear-gradient(90deg, var(--end) 0 8px, var(--ombra) 8px 10px, transparent 10px), var(--wash), var(--iron);
+  box-shadow: var(--lift); transition: none;
+}
+.scr-garage .pcard.owned { --end: var(--ottone); }
+.scr-garage .pcard.equipped { --end: #63a854; --wash: linear-gradient(rgba(38, 84, 52, .62), rgba(38, 84, 52, .62)); }
+.scr-garage .pcard.follia { --end: var(--t-follia); }
+.scr-garage .pcard.leggenda { --end: var(--t-leggenda); }
+.scr-garage .pcard.eterno { --end: var(--t-eterno); }
+.scr-garage .pcard.follia, .scr-garage .pcard.leggenda, .scr-garage .pcard.eterno, .scr-garage .pcard.trophy { box-shadow: var(--lift); }
+.scr-garage .pcard.sel { border-image-source: var(--kante-wahl); box-shadow: 0 0 0 1px var(--mare), var(--lift); }
+
+.scr-garage .pc-name { font-size: 16px; line-height: 1.15; color: var(--calcare-hi); }
+.scr-garage .pc-name-de { font-size: 12px; }
+.scr-garage .pc-desc { font-size: 13px; color: #f0dcbc; }
+.scr-garage .pc-desc .de { font-size: 12px; }
+.scr-garage .pc-tier { gap: 2px; }
+.scr-garage .pc-tier i { width: 5px; height: 13px; transform: none; background: rgba(20, 12, 16, .75); }
+.scr-garage .pc-tier i.on { background: linear-gradient(180deg, #ffd277 0 35%, var(--giallo) 35%); }
+.scr-garage .pc-tier i.t6.on { background: linear-gradient(180deg, #ff9a80 0 35%, #e2432b 35%); box-shadow: none; }
+.scr-garage .pc-price { font-size: 13px; color: var(--calcare-hi); }
+.scr-garage .pc-price .ico { width: 13px; height: 13px; color: var(--ottone); }
+.scr-garage .pc-trophy { color: var(--t-leggenda); }
+.scr-garage .pc-trophy .ico { filter: none; }
+.scr-garage .pc-w2, .scr-garage .pc-w3, .scr-garage .pc-w4 { padding: 1px 6px; border: 0; border-radius: var(--r-tag); font-size: 11px; }
+.scr-garage .pc-w2 { background: #2c4a26; color: #dff6c8; }
+.scr-garage .pc-w3 { background: #1f4a78; color: #e2f2ff; }
+.scr-garage .pc-w4 { background: #4a3480; color: #fbe9bd; }
+.scr-garage .pcard.w2, .scr-garage .pcard.w3, .scr-garage .pcard.w4 { background-image: linear-gradient(90deg, var(--end) 0 8px, var(--ombra) 8px 10px, transparent 10px), var(--wash), var(--paint-iron); }
+
+.scr-garage .pc-lv { padding: 2px 7px; border-radius: var(--r-tag); background: var(--calcare); color: var(--ink-pietra); box-shadow: none; text-shadow: none; }
+.scr-garage .pc-lv.follia { background: #a81e7f; color: #fff; }
+.scr-garage .pc-lv.leggenda { background: var(--t-leggenda); color: #3a2204; }
+.scr-garage .pc-lv.eterno { background: var(--t-eterno); color: #2a1050; }
+
+.scr-garage .pc-state { font-size: 13px; text-transform: none; text-shadow: none; }
+.scr-garage .pc-state.on { color: #bdeea4; }
+.scr-garage .pc-state.lock, .scr-garage .pc-state.lock.boss { color: #ffd3b4; }
+.scr-garage .pc-state.lock .lk-txt .de { font-size: 11.5px; }
+.scr-garage .pc-state.max { color: var(--calcare-hi); }
+.scr-garage .pc-state.max.follia { color: var(--t-follia); }
+.scr-garage .pc-state.max.leggenda { color: var(--t-leggenda); }
+.scr-garage .pc-state.max.eterno { color: var(--t-eterno); }
+.scr-garage .pc-need { font-size: 12px; color: var(--sand); }
+/* only a word in the foot: no empty 44 px row */
+.scr-garage .pc-foot:has(> .pc-state:only-child), .scr-garage .up-btn:has(> .pc-state:only-child) { min-height: 0; margin-top: 4px; }
+
+/* a part you have not found yet: a hole in the wall, but the hint stays readable */
+.scr-garage .pcard.mystery {
+  --end: #2a2230; opacity: 1; filter: none; box-shadow: none;
+  background: linear-gradient(90deg, var(--end) 0 8px, transparent 8px), repeating-linear-gradient(-55deg, #1e171d 0 14px, #231a1f 14px 28px);
+}
+.scr-garage .pcard.mystery .pc-head, .scr-garage .pcard.mystery .pc-desc { color: #a5958a; }
+.scr-garage .pcard.mystery .pc-name { color: #c0ae9e; }
+.scr-garage .pcard.mystery .pc-desc .de { color: #92a3a3; }
+.scr-garage .pcard.mystery .pc-foot { filter: none; justify-content: flex-start; }
+.scr-garage .pcard.mystery .pc-sil .ico { opacity: 1; color: #57484c; }
+
+/* ---------------------------------------------------------------- upgrade notches: brass, then madness, legend, eternity */
+.scr-garage .pc-up { border-top: 1px solid rgba(224, 178, 104, .24); }
+.scr-garage .up-pips { align-items: center; gap: 3px; }
+.scr-garage .up-pips.many { gap: 2px; }
+.scr-garage .up-pips i, .scr-garage .up-pips i.fo, .scr-garage .up-pips i.lg, .scr-garage .up-pips i.et {
+  height: 13px; border: 0; border-radius: 1px; transform: none; animation: none;
+  background: #1b1319; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt, var(--ottone)) 42%, transparent);
+}
+.scr-garage .up-pips i.fo { --pt: var(--t-follia); }
+.scr-garage .up-pips i.lg { --pt: var(--t-leggenda); }
+.scr-garage .up-pips i.et { --pt: var(--t-eterno); }
+.scr-garage .up-pips i.on { background: linear-gradient(180deg, #ffe0a0 0 32%, var(--ottone) 32% 74%, #9a6526 74%); box-shadow: none; }
+.scr-garage .up-pips i.on.fo { background: linear-gradient(180deg, #ffc0f4 0 32%, #e33fc0 32% 74%, #8d1a86 74%); box-shadow: none; }
+.scr-garage .up-pips i.on.lg { background: linear-gradient(180deg, #fff6cf 0 32%, #ffd257 32% 74%, #d08c17 74%); box-shadow: none; }
+.scr-garage .up-pips i.on.et { background: linear-gradient(180deg, #fff 0 32%, #cdb8ff 32% 74%, #7a55d8 74%); box-shadow: none; }
+.scr-garage .up-pips i.next, .scr-garage .up-pips i.next.fo, .scr-garage .up-pips i.next.lg, .scr-garage .up-pips i.next.et { height: 17px; box-shadow: inset 0 0 0 2px var(--mare); }
+.scr-garage .up-sep { filter: none; line-height: 13px; }
+.scr-garage .up-sep.lg { color: var(--t-leggenda); }
+.scr-garage .up-sep.et { color: var(--t-eterno); }
+.scr-garage .up-lv { font-size: 14px; color: var(--calcare-hi); text-shadow: none; }
+.scr-garage .up-lv.follia { color: var(--t-follia); text-shadow: none; }
+.scr-garage .up-lv.leggenda { color: var(--t-leggenda); text-shadow: none; }
+.scr-garage .up-lv.eterno { color: var(--t-eterno); text-shadow: none; }
+.scr-garage .up-lv small { font-size: 11px; }
+.scr-garage .up-lock { font-size: 12px; color: #ffd3b4; }
+.scr-garage .up-lock .de { font-size: 11px; }
+
+.scr-garage .btn-follia, .scr-garage .btn-leggenda, .scr-garage .btn-eterno {
+  background: var(--paint-enamel) center / 100% 100% var(--b); text-shadow: none; animation: none;
+  box-shadow: 0 5px 0 -1px rgba(42, 16, 26, .55);
+}
+.scr-garage .btn-follia { --b: #a81e7f; color: #fff; }
+.scr-garage .btn-leggenda { --b: var(--t-leggenda); color: #3a2204; border-image-source: var(--kante-tinte); }
+.scr-garage .btn-eterno { --b: var(--t-eterno); color: #240c48; border-image-source: var(--kante-tinte); }
+.scr-garage .btn-leggenda .de, .scr-garage .btn-eterno .de { color: inherit; }
+.scr-garage .btn-up.disabled { background: #3d3230; border-image-source: var(--kante-ferro); color: rgba(255, 238, 210, .72); box-shadow: none; }
+
+/* an upgrade lands like a stamp, drawn on twos; the light is a flat plane, not a glow */
+.scr-garage .pcard.upgraded, .scr-garage .pcard.follia-up, .scr-garage .pcard.leggenda-up, .scr-garage .pcard.eterno-up { animation: gHit .42s steps(5) 1; }
+.scr-garage .pcard.upgraded::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: var(--fl, #ffe0a0);
+  clip-path: polygon(0 62%, 24% 40%, 40% 52%, 62% 18%, 78% 30%, 100% 0, 100% 40%, 80% 62%, 58% 54%, 36% 88%, 18% 78%, 0 100%);
+  animation: gFlash .42s steps(5) 1;
+}
+.scr-garage .pcard.follia-up { --fl: #ff9df0; } .scr-garage .pcard.leggenda-up { --fl: #ffe27a; } .scr-garage .pcard.eterno-up { --fl: #ece2ff; }
+@keyframes gHit { 0% { transform: scale(1.03); } 50% { transform: scale(.99); } 100% { transform: none; } }
+@keyframes gFlash { 0% { opacity: .5; } 100% { opacity: 0; } }
+
+/* ---------------------------------------------------------------- repairs */
+.scr-garage .rcard.w1 { --end: var(--giallo); }
+.scr-garage .rcard.w2 { --end: var(--arancio); }
+.scr-garage .rcard.w3 { --end: #dc3f27; box-shadow: var(--lift); }
+.scr-garage .rcard.all, .scr-garage .rcard.emerg { --end: #63a854; --wash: linear-gradient(rgba(38, 84, 52, .62), rgba(38, 84, 52, .62)); }
+.scr-garage .rc-ico { border-radius: var(--r-tag); background: #1b1319; }
+.scr-garage .rc-name b { font-size: 16px; color: var(--calcare-hi); }
+.scr-garage .rc-name .de, .scr-garage .rc-fx .de { font-size: 12px; }
+.scr-garage .rc-note .de { font-size: 11.5px; }
+.scr-garage .rc-pct { font-size: 20px; color: var(--calcare-hi); }
+.scr-garage .rcard.w3 .rc-pct { color: #ffa792; }
+.scr-garage .rc-bar { position: relative; border-radius: 1px; background: #1b1319; box-shadow: inset 0 0 0 1px rgba(224, 178, 104, .2); }
+.scr-garage .rc-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #1b1319 calc(10% - 2px) 10%); }
+.scr-garage .rc-bar i { background: linear-gradient(180deg, #ffd277 0 32%, var(--giallo) 32% 72%, var(--ocra) 72%); }
+.scr-garage .rcard.w2 .rc-bar i { background: linear-gradient(180deg, #ffb070 0 32%, #e8762e 32% 72%, #a8481c 72%); }
+.scr-garage .rcard.w3 .rc-bar i { background: linear-gradient(180deg, #ff9a80 0 32%, #dc3f27 32% 72%, #8a1c10 72%); }
+
+/* ---------------------------------------------------------------- "you can only look here": a voice, so limestone */
+.scr-garage .vetrina-strip {
+  --sand: #3d2410; --muted: #5b3e22; --de: #1d4d5c;
+  padding: 12px 14px; border: 1px solid transparent; border-radius: 0; color: var(--ink-pietra);
+  border-image: var(--kante-pietra) 16 / 12px / 3px stretch; background: var(--slab); box-shadow: var(--lift);
+}
+.scr-garage .vetrina-strip .hazard.thin { filter: none; height: 7px; margin: 0 0 8px; }
+.scr-garage .vs-txt { font-size: 13px; }
+.scr-garage .vs-txt b { color: var(--ink-pietra); text-transform: none; font-size: 15px; }
+.scr-garage .vs-txt .de { font-size: 12px; }
+.scr-garage .vs-need { color: #8a3210; }
+
+/* the price in the question "Comprare?" */
+.buy-box b { font-size: 20px; }
+.buy-price { font-size: 28px; }
+.buy-price small { font-size: 13px; }
+
+/* ---------------------------------------------------------------- layout: phones upright. The bay was so tall that the parts had one card left */
+@media (orientation: portrait) {
+  .scr-garage .garage-body { gap: 8px; }
+  .scr-garage .slot-tabs { gap: 5px; padding: 2px 2px 4px; }
+  .scr-garage .slot-tab { min-width: 66px; padding-left: 7px; padding-right: 7px; }
+  .scr-garage .bay-stage { height: 21vh; }
+  .scr-garage .ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+  .scr-garage .rt-row { grid-template-columns: 1fr auto; grid-template-areas: 'l v' 'b b'; gap: 1px 6px; }
+  .scr-garage .rt-lbl { grid-area: l; line-height: 1.2; }
+  .scr-garage .rt-val { grid-area: v; line-height: 1.1; }
+  .scr-garage .rt-bar { grid-area: b; height: 8px; }
+  .scr-garage .stat-chips, .scr-garage .wear-chips { gap: 4px; margin-top: 6px; }
+  .scr-garage .schip { padding: 2px 6px; font-size: 11px; }
+}
+@media (orientation: portrait) and (min-height: 1000px) { .scr-garage .bay-stage { height: 30vh; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .scr-garage .pcard, .scr-garage .rcard { padding: 9px 11px 9px 19px; }
+  .scr-garage .ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+  .scr-garage .rt-row { grid-template-columns: 1fr auto; grid-template-areas: 'l v' 'b b'; gap: 1px 6px; }
+  .scr-garage .rt-lbl { grid-area: l; line-height: 1.2; }
+  .scr-garage .rt-val { grid-area: v; line-height: 1.1; }
+  .scr-garage .rt-bar { grid-area: b; height: 8px; }
+  .scr-garage .rt-lbl, .scr-garage .rt-val { font-size: 12px; }
+  .scr-garage .stat-chips, .scr-garage .wear-chips { gap: 4px; margin-top: 6px; }
+  .scr-garage .schip { padding: 2px 6px; font-size: 11px; }
+}
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) {
+  .scr-garage .garage-body { grid-template-columns: 92px minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+  .scr-garage .slot-tab { min-height: 64px; font-size: 12.5px; }
+  .scr-garage .rt-row { grid-template-columns: 104px 1fr 34px; }
+  .scr-garage .rt-lbl { font-size: 13.5px; }
+}
+
+/* ================================================================ café: the menu at the counter, warm lamp light */
+.cf-layer .cf-panel {
+  border-image-source: var(--kante-ferro);
+  background: linear-gradient(180deg, rgba(255, 157, 60, .2), rgba(255, 157, 60, 0) 46%), var(--iron);
+}
+.cf-layer .cf-btn { padding: 7px 12px; flex: none; }          /* never squeezed below its own text */
+.cf-layer .cf-row2 { flex: none; }
+.cf-layer .cf-row2 .cf-btn { flex: 1 1 0; min-width: 0; }
+.cf-layer .cf-words { flex: 1 1 auto; min-height: 0; }
+.cf-layer .cf-word { flex: none; }
+.cf-layer .st-help { text-shadow: none; }
+.cf-layer .cf-btn .st-help { font-size: 12px; opacity: 1; }
+.cf-layer .cf-sub { font-size: 12px; line-height: 1.25; opacity: 1; }
+/* one main action: the cortado. Leaving is quiet. */
+.cf-layer .cf-btn[data-cf="order"] { --b: var(--akz-nonna); color: var(--ink-pietra); border-image-source: var(--kante-tinte); padding-right: 52px; padding-left: 52px; }
+.cf-layer .cf-btn[data-cf="close"] { --b: var(--lamiera); color: #fff4e0; border-image-source: var(--kante-ferro); }
+.cf-layer .cf-btn[data-poor] { --b: #5a4438; color: #fff4e0; filter: none; border-image-source: var(--kante-ferro); }
+.cf-layer .cf-price {
+  top: 50%; right: 8px; transform: translateY(-50%); padding: 3px 7px; border: 0; border-radius: var(--r-tag);
+  background: var(--ink-pietra); color: #ffd58a; font-family: var(--f-ui); font-size: 14px; line-height: 1.2;
+}
+.cf-layer .cf-have { border: 0; border-left: 6px solid var(--akz-nonna); border-radius: 0; background: rgba(28, 16, 20, .55); }
+.cf-layer .cf-note {
+  border: 1px solid transparent; border-image: var(--kante-pietra) 16 / 12px / 3px stretch; border-radius: 0;
+  background: var(--slab); color: var(--ink-pietra); box-shadow: var(--lift);
+}
+.cf-layer .cf-note .st-help { color: #1d4d5c; }
+.cf-layer .cf-title b { font-weight: 400; text-shadow: 0 2px 0 rgba(42, 16, 26, .7), 0 0 10px rgba(42, 16, 26, .55); }
+.cf-layer .cf-title small { color: #fff3dc; opacity: 1; text-shadow: 0 1px 0 rgba(42, 16, 26, .8), 0 0 8px rgba(42, 16, 26, .8); }
+.cf-layer .cf-word { border: 0; border-radius: 0; border-left: 6px solid var(--akz-nonna); background: rgba(28, 16, 20, .55); }
+.cf-layer .cf-word:active { background: rgba(28, 16, 20, .85); }
+.cf-layer .cf-word small { font-size: 12px; opacity: .9; }
+.cf-layer .cf-q small { font-size: 13px; opacity: 1; color: var(--sand); }
+.cf-layer .cf-q b { color: var(--calcare-hi); }
+.cf-layer .cf-opt.right { --b: var(--verde); background: var(--paint-enamel) center / 100% 100% var(--verde); }
+.cf-layer .cf-opt.wrong { --b: var(--rosso); background: var(--paint-enamel) center / 100% 100% var(--rosso); }
+.cf-layer .cf-opt.right::before { content: '✓\00a0'; }
+.cf-layer .cf-opt.wrong::before { content: '✕\00a0'; }
+.cf-layer .cf-score { color: #ffd58a; }
+@media (orientation: landscape) and (min-height: 600px) { .cf-layer .cf-panel { bottom: auto; max-height: calc(100% - 82px); } }   /* only as tall as its content */
+@media (orientation: portrait) { .cf-layer .cf-title b { font-size: 18px; letter-spacing: .16em; line-height: 1.15; } }
+@media (max-height: 430px) {
+  .cf-layer .cf-panel .btn-sm { min-height: 44px; }
+  .cf-layer .cf-btn { padding: 5px 12px; }
+  /* low screens: music and leaving share a row, so the whole menu fits */
+  .cf-layer .cf-panel:has(> [data-cf="close"]) { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; grid-auto-rows: max-content; align-content: start; }   /* max-content: rows never lower than their text, the panel scrolls */
+  .cf-layer .cf-panel:has(> [data-cf="close"]) > * { grid-column: span 2; }
+  .cf-layer .cf-panel > [data-cf="music"], .cf-layer .cf-panel > [data-cf="close"] { grid-column: span 1; padding: 4px 8px; }
+}
+
+/* ================================================================ library: frames only, the room belongs to library.css */
+.lib .lib-speech, .lib .lib-card, .lib .lib-panel, .lib .lib-ask {
+  border: 1px solid transparent; border-radius: 0; border-image: var(--kante-pietra) 16 / 12px / 3px stretch;
+  background: var(--slab); box-shadow: 0 6px 0 -2px rgba(42, 16, 26, .5);
+}
+.lib .lib-face { border-radius: 0; }
+.lib .lib-b {
+  border: 1px solid transparent; border-radius: 0; border-image: var(--kante-pietra) 16 / 12px / 3px stretch;
+  background: var(--paint-enamel) center / 100% 100% #ecd6a8; box-shadow: 0 5px 0 -1px rgba(42, 16, 26, .55);
+}
+.lib .lib-b.main { border-image-source: var(--kante-tinte); background: var(--paint-enamel) center / 100% 100% var(--giallo); box-shadow: 0 5px 0 -1px rgba(42, 16, 26, .55); }
+.lib .lib-b:active { box-shadow: 0 2px 0 -1px rgba(42, 16, 26, .55); }
+.lib .lib-b.main .lib-h { color: #4a2c10; }
+.lib .lib-h { color: #55402a; }
+.lib .lib-bar { border: 0; border-radius: 1px; background: #1b1319; box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .5); }
+.lib .lib-bar i { background: linear-gradient(180deg, #ffd98a 0 32%, var(--akz-biblio) 32% 72%, #a86f20 72%); }
+.lib .lib-pts { border: 0; border-radius: var(--r-slab); background: rgba(28, 19, 25, .8); box-shadow: inset 0 0 0 1px var(--ferro-line); }
+.lib .lib-pts.on { background: var(--paint-enamel) center / 100% 100% var(--giallo); color: var(--ink-pietra); }
+.lib .lib-lv small { font-size: 11px; }
+.lib .lib-q, .lib .lib-ef, .lib .lib-why, .lib .lib-max, .lib .lib-rl, .lib .lib-bk, .lib .lib-o { border-radius: var(--r-tag); }
+.lib .lib-q { background: #fff8e6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scr-garage .pcard.upgraded, .scr-garage .pcard.follia-up, .scr-garage .pcard.leggenda-up, .scr-garage .pcard.eterno-up, .scr-garage .pcard.upgraded::after { animation: none; }
+  .scr-garage .slot-tab { transition: none; }
+}

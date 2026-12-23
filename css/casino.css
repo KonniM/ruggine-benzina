@@ -1,0 +1,156 @@
+/* casino.css — "Gioca al Nativos" (RB.casino): the games table in the café. Play money only.
+   Materials as in UI-DESIGN.md: iron = the surface you read on, enamel = what you press, limestone = the odds sheet.
+   The painted surfaces --cs-wood, --cs-sage, --cs-red, --cs-brown, --cs-green come from casino.js (flat colours before that). */
+.cs-layer {
+  position: fixed; inset: 0; z-index: 32; display: none; background: #5e3527; overflow: hidden;
+  pointer-events: auto; color: var(--cream, #fff1d6); font-family: var(--f-body, Rubik, sans-serif); font-size: 14px; line-height: 1.25;
+  --lamp: #ff9d3c; --iron: var(--ferro, #2a1b12);
+}
+.cs-layer.on { display: flex; flex-direction: column; }
+.cs-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cs-help { display: block; font-size: 11px; font-weight: 400; color: var(--de, #a9d8d4); text-transform: none; letter-spacing: 0; line-height: 1.2; }
+.cs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cs-layer button:focus-visible { outline: 3px solid var(--mare, #74ddd3); outline-offset: 2px; }
+
+.cs-head {
+  position: relative; flex: none; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  background: linear-gradient(rgba(24, 14, 8, .55), rgba(24, 14, 8, .35)), var(--cs-wood, #38222a) center / 100% 100%; border-bottom: 3px solid var(--lamp); box-shadow: 0 3px 10px rgba(36, 20, 31, .5);
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left));
+}
+.cs-ib { width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 20px; flex: none; }
+.cs-title { flex: 1; min-width: 0; text-shadow: 0 2px 0 rgba(24, 12, 16, .7); }
+.cs-title b { display: block; font-family: var(--f-title, 'Black Ops One', sans-serif); font-weight: 400; font-size: 18px; line-height: 1.1; color: #ffe2ae; }
+.cs-scrap { font-variant-numeric: tabular-nums; }
+
+.cs-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); gap: 8px; }
+.cs-stage { flex: 1 1 200px; min-height: 150px; }
+.v-card .cs-stage { touch-action: none; }
+.v-lobby .cs-stage { flex-basis: 150px; min-height: 124px; }
+.cs-panel {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; width: 100%; max-width: 480px; margin: 0 auto;
+  background: var(--grain-ferro, none), var(--iron); border: 1px solid var(--ferro-line, #8a6234); border-top: 3px solid var(--lamp); border-radius: 6px; box-shadow: 0 8px 20px rgba(24, 10, 16, .55);
+}
+.cs-panel > * { flex: none; }
+.cs-btn { width: 100%; }
+.cs-panel .btn .cs-help, .cs-paper .btn .cs-help { flex-basis: 100%; color: inherit; opacity: .85; font-family: var(--f-body, Rubik, sans-serif); }
+.cs-row { display: flex; gap: 8px; }
+.cs-row .cs-btn { flex: 1; }
+.cs-row.big .cs-btn { min-height: 54px; font-size: 16px; }
+
+.cs-fun { padding: 2px 2px 4px; font-size: 13px; }
+.cs-fun b, .cs-no b { font-weight: 600; }
+.cs-no { padding: 10px; border-radius: 4px; background: var(--ferro-hi, #3b281b); border-left: 5px solid var(--lamp); }
+.cs-hint { font-size: 12px; }
+.cs-lab b, .cs-rule p { margin: 0; font-weight: 600; }
+.cs-lab.mid { text-align: center; }
+
+/* what you press: painted enamel and wood signs, a thin cream line inside, a hard dark lower edge */
+.cs-panel .cs-game, .cs-bet, .cs-n {
+  color: #fff1d6; border: 0; border-radius: var(--r-sign, 6px); text-shadow: 0 1px 0 rgba(24, 10, 16, .8); cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(24, 12, 16, .55), inset 0 0 0 3px rgba(255, 226, 174, .45), 0 3px 0 #160c12;
+}
+.cs-panel .cs-game { width: 100%; min-height: 58px; padding: 4px 10px; justify-content: flex-start; flex-wrap: nowrap; text-align: left; gap: 10px; background: var(--cs-wood, #54322a) center / 100% 100%; }
+.cs-panel .cs-game.free { background: var(--cs-sage, #2c4a45) center / 100% 100%; }
+.cs-gt { min-width: 0; }
+.cs-gt b { display: block; font-weight: 400; font-size: 16px; }
+.cs-gt small { display: block; font-family: var(--f-body, Rubik, sans-serif); font-size: 12px; text-transform: none; letter-spacing: 0; color: #f6dcae; }
+.cs-gt .cs-help { display: none; }
+.cs-ico { flex: none; width: 48px; height: 48px; }
+
+.cs-bets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.cs-bets.three { grid-template-columns: repeat(3, 1fr); }
+.cs-bet { min-height: 48px; padding: 5px 6px; background: var(--cs-green, #294f45) center / 100% 100%; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.cs-bet .cs-help { color: #ffe9c4; }
+.cs-bet b { font-weight: 600; font-size: 14px; }
+.cs-bet small { font-size: 11px; color: #ffe2ae; }
+.cs-bet.red, .cs-n.red { background: var(--cs-red, #a8382b) center / 100% 100%; }
+.cs-bet.black, .cs-n.black { background: var(--cs-brown, #563227) center / 100% 100%; }
+.cs-bet.num { width: 100%; background: var(--cs-wood, #54322a) center / 100% 100%; }
+.cs-n.green { background: var(--cs-green, #376350) center / 100% 100%; }
+.cs-bet.on, .cs-n.on { box-shadow: inset 0 0 0 2px rgba(24, 12, 16, .55), inset 0 0 0 3px rgba(255, 226, 174, .8), 0 0 0 2px var(--iron), 0 0 0 5px var(--lamp); }
+.cs-bet:active, .cs-n:active, .cs-game:active { transform: translateY(2px); }
+.cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; padding: 3px; }
+.cs-n { min-height: 44px; font-weight: 700; font-size: 16px; padding: 0; }
+
+.cs-foot { display: flex; flex-direction: column; gap: 8px; }
+.v-roulette .cs-foot { position: sticky; bottom: -10px; margin: 0 -10px -10px; padding: 8px 10px 13px; background: var(--ferro-lo, #180e08); border-top: 1px solid var(--ferro-line, #8a6234); }
+.cs-stake { display: flex; align-items: center; gap: 8px; }
+.cs-stake > span { flex: 1; min-width: 0; }
+.cs-step { width: 46px; min-width: 46px; min-height: 44px; padding: 0; font-size: 22px; }
+.cs-amt { font-family: var(--f-ui, 'Russo One', sans-serif); font-weight: 400; font-size: 18px; color: #ffcf7e; min-width: 66px; text-align: center; font-variant-numeric: tabular-nums; }
+.cs-stake small { color: var(--sand, #ecd3a2); font-size: 12px; min-width: 50px; }
+
+.cs-pays { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px 10px; }
+.cs-pays > div { display: grid; grid-template-columns: 38px 1fr; column-gap: 7px; align-items: center; }
+.cs-pays canvas { width: 38px; height: 38px; grid-row: span 3; }
+.cs-pays b { font-weight: 600; font-size: 13px; }
+.cs-pays em { font-style: normal; font-size: 12px; color: #ffcf7e; }
+
+.cs-wait { text-align: center; padding: 10px; font-size: 18px; }
+.cs-call { display: flex; justify-content: center; gap: 2px 14px; text-align: center; font-size: 17px; flex-wrap: wrap; }
+.cs-call > b, .cs-call > .cs-help { flex-basis: 100%; }
+.cs-over { display: block; font-style: normal; font-size: 12px; font-weight: 600; color: #ff9a72; }
+.cs-w small { display: block; font-size: 11px; color: var(--sand, #ecd3a2); }
+.cs-res { padding: 8px; border-radius: 4px; text-align: center; background: var(--ferro-hi, #3b281b); }
+.cs-res b { font-size: 16px; }
+.cs-res.win { background: var(--cs-sage, #2c4a45) center / 100% 100%; }
+.cs-res.win .cs-help { color: #ffe9c4; }
+.cs-names { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; text-align: center; }
+.cs-names b { font-weight: 600; font-size: 13px; }
+.cs-q { padding: 8px 10px; border-radius: 4px; background: var(--ferro-hi, #3b281b); text-align: center; }
+.cs-q > small { display: block; color: var(--sand, #ecd3a2); font-size: 12px; }
+.cs-q > b { display: block; font-size: 20px; margin: 2px 0 6px; }
+.cs-q p { margin: 9px 0 0; }
+.cs-opts { display: flex; gap: 6px; }
+.cs-opt { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 4px; font-family: var(--f-body, Rubik, sans-serif); font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.cs-panel .cs-opt.btn:disabled { filter: none; opacity: 1; }
+.cs-panel .cs-opt.right { background: var(--verde, #2f7547); color: #fff1d6; }
+.cs-panel .cs-opt.wrong { background: var(--rosso, #b9341f); color: #fff1d6; }
+.cs-since { text-align: center; font-size: 12px; color: var(--sand, #ecd3a2); }
+
+/* the odds: a limestone slab with dark ink */
+.cs-sheet { position: absolute; inset: 0; display: none; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(36, 18, 28, .78); touch-action: pan-y; }
+.cs-layer.sheet .cs-sheet { display: block; }
+.cs-paper { max-width: 620px; margin: 0 auto; padding: 16px; border-radius: var(--r-slab, 4px); border-top: 5px solid var(--lamp); background: var(--grain-pietra, none), var(--calcare, #ead2a0); color: var(--ink-pietra, #2b1709); }
+.cs-paper .cs-help { color: #2f565c; font-size: 12px; margin-top: 2px; }
+.cs-paper h2 { margin: 0 0 8px; font-size: 20px; color: inherit; } .cs-paper h3 { margin: 0 0 4px; font-size: 16px; color: inherit; }
+.cs-paper p { margin: 0 0 8px; }
+.cs-paper section { padding: 10px 0; border-top: 1px solid rgba(74, 38, 17, .35); }
+.cs-edge { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 4px; background: rgba(74, 38, 17, .14); }
+.cs-edge b { font-size: 17px; white-space: nowrap; }
+
+/* landscape: the table on the left, the controls on the right */
+@media (min-aspect-ratio: 1/1) {
+  .cs-body { flex-direction: row; }
+  .cs-stage, .v-lobby .cs-stage { flex: 1 1 50%; min-height: 0; }
+  .cs-panel { flex: 0 0 min(50%, 440px); margin: 0; align-self: center; max-height: 100%; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 460px) {
+  .cs-head { padding-bottom: 4px; }
+  .cs-title .cs-help { display: none; }
+  .cs-panel { gap: 7px; padding: 8px; }
+  .v-lobby .cs-panel { display: grid; grid-template-columns: 1fr 1fr; }
+  .cs-fun, .cs-no, .cs-row { grid-column: 1 / -1; }
+  .cs-panel .cs-game { min-height: 68px; padding: 4px 7px; gap: 7px; }
+  .cs-ico { width: 40px; height: 40px; }
+  .cs-gt b { font-size: 12px; line-height: 1.1; } .cs-gt small { font-size: 11px; }
+  .cs-bet { min-height: 44px; }
+  .v-roulette .cs-foot { bottom: -8px; margin: 0 -8px -8px; padding: 6px 8px 10px; }
+  .cs-foot { gap: 6px; }
+  .cs-foot .btn-big { min-height: 46px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 720px) {
+  .cs-panel .cs-game { padding: 4px 5px; gap: 5px; }
+  .cs-ico { width: 34px; height: 34px; }
+  .cs-gt b { font-size: 11px; letter-spacing: 0; }
+  .cs-stake { gap: 5px; }
+  .cs-step { width: 44px; min-width: 44px; }
+  .cs-amt { min-width: 50px; font-size: 16px; }
+  .cs-stake small { min-width: 0; }
+}
+@media (max-width: 420px) {
+  .cs-title b { font-size: 15px; }
+  .cs-head { gap: 6px; }
+  .cs-scrap { padding: 0 9px; font-size: 14px; }
+}

@@ -23,6 +23,7 @@
     numeri:           { it: 'Numeri e prezzi',         de: 'Zahlen & Preise',            kind: 'vocab' },
     sottoterra:       { it: 'Sottoterra',              de: 'Unter der Erde',             kind: 'vocab', es: 'Bajo tierra' },
     cielo:            { it: 'Cielo',                   de: 'Himmel',                     kind: 'vocab', es: 'Cielo' },
+    epoche:           { it: 'Epoche',                  de: 'Zeit & Epochen',             kind: 'vocab', es: 'Épocas' },
     // 'manual': only asked on purpose (the Fruttivendolo near Nonna), never picked automatically for rides / crates
     frutta:           { it: 'Frutta',                  de: 'Obst',                       kind: 'vocab', es: 'Fruta', manual: true },
     articoli:         { it: 'Gli articoli',            de: 'Die Artikel',                kind: 'grammar' },
@@ -366,9 +367,10 @@
     return w;
   }
 
-  function pickFromList(list, exclude) {
+  // noGate: a lesson has just taught the whole list, so B1 entries are not held back
+  function pickFromList(list, exclude, noGate) {
     if (!list || !list.length) return null;
-    var t = now(), b1f = b1Factor(list);
+    var t = now(), b1f = noGate ? 1 : b1Factor(list);
     // don't flood the learner with new items: if many are in early learning, introduce fewer
     var fresh = 0;
     for (var i = 0; i < list.length; i++) { var e = getEntry(list[i].id); if (e && e.box <= 1) fresh++; }
@@ -691,16 +693,16 @@
     es: ['el', 'la', 'los', 'las'], es_ind: ['un', 'una', 'unos', 'unas'] };
   var ES_INDEF = { el: 'un', la: 'una', los: 'unos', las: 'unas' };
   var ART_TIP_ES = {
-    el: 'Maskulin Singular: el (auch vor femininen Wörtern mit betontem a-: el agua).', la: 'Feminin Singular: la.',
-    los: 'Maskulin Plural: los.', las: 'Feminin Plural: las.',
-    un: 'Unbestimmt, maskulin Singular: un (auch: un agua).', una: 'Unbestimmt, feminin Singular: una.',
-    unos: 'Unbestimmt, maskulin Plural: unos.', unas: 'Unbestimmt, feminin Plural: unas.'
+    el: 'Männliche Wörter haben „el“. Auch „agua“ hat „el“, weil es mit einem betonten a anfängt.', la: 'Weibliche Wörter haben „la“.',
+    los: 'Männliche Wörter haben in der Mehrzahl „los“.', las: 'Weibliche Wörter haben in der Mehrzahl „las“.',
+    un: '„Ein“ heißt vor einem männlichen Wort „un“.', una: '„Eine“ heißt vor einem weiblichen Wort „una“.',
+    unos: '„Einige“ heißt vor einem männlichen Wort „unos“.', unas: '„Einige“ heißt vor einem weiblichen Wort „unas“.'
   };
   var ART_TIP = {
-    il: 'Maskulin vor Konsonant: il.', lo: 'Maskulin vor z, s+Konsonant, gn, ps, y: lo.', la: 'Feminin vor Konsonant: la.',
-    "l'": "Vor Vokal wird il/lo/la zu l'.", i: 'Plural maskulin vor Konsonant: i.', gli: 'Plural maskulin vor Vokal, z, s+Konsonant: gli.',
-    le: 'Plural feminin: le.',
-    der: 'Maschile: der.', die: 'Femminile (e tutti i plurali): die.', das: 'Neutro: das.'
+    il: 'Männliche Wörter haben meistens „il“.', lo: 'Vor z, vor y und vor s mit noch einem Konsonanten haben männliche Wörter „lo“.', la: 'Weibliche Wörter haben „la“.',
+    "l'": "Vor einem Vokal steht l'.", i: 'Aus „il“ wird in der Mehrzahl „i“.', gli: 'Aus „lo“ und aus l\' bei männlichen Wörtern wird in der Mehrzahl „gli“.',
+    le: 'Weibliche Wörter haben in der Mehrzahl „le“.',
+    der: 'Questa parola è maschile, quindi vuole «der».', die: 'Questa parola è femminile o plurale, quindi vuole «die».', das: 'Questa parola è neutra, quindi vuole «das».'
   };
   var KIND_WEIGHTS = {             // by Leitner box: new / learning / known
     //          recog prod  listen spell article tf    pairs order
@@ -790,7 +792,7 @@
   // 3 partner words for a pairs exercise: distinct on both sides, no overlapping meanings
   function pairPartners(w, n) {
     var idx = wordsIdx();
-    var pool = (idx.byTopic[w.topic] && idx.byTopic[w.topic].length >= n + 2) ? idx.byTopic[w.topic] : idx.list;
+    var pool = packPool || ((idx.byTopic[w.topic] && idx.byTopic[w.topic].length >= n + 2) ? idx.byTopic[w.topic] : idx.list);
     var T = learnLang();
     var cand = shuffle(pool.filter(function (c) { return c.id !== w.id && isStr(c[T]); }));
     cand.sort(function (a, b) { return (getEntry(b.id) ? 1 : 0) - (getEntry(a.id) ? 1 : 0); });   // seen words first
@@ -976,19 +978,20 @@
     q.prompt = sentence; q.ask = ASK.grammar[T];
     if (T === 'de') {
       q.sub = help;
-      setExplain(q, filled, g.ex.it || g.ex.de || ('Giusto: «' + g.correct + '».'));
+      setExplain(q, filled, g.ex.it || g.ex.de || ('La risposta giusta è «' + g.correct + '».'));
     } else if (T === 'es') {
       // Spanish: the German translation is the help line. Tense items (indefinido / imperfecto) would be
       // given away by the German tense as little as by the Spanish context, so it stays visible.
       q.sub = help;
-      setExplain(q, filled, g.ex.de || ('Richtig: „' + g.correct + '“.'));
+      setExplain(q, filled, g.ex.de || ('Richtig ist „' + g.correct + '“.'));
     } else {
-      var exDe = g.ex.de || ('Richtig: „' + g.correct + '“.');
+      var exDe = g.ex.de || ('Richtig ist „' + g.correct + '“.');
       // imperfetto items: the German tense of the translation would give the answer away, so the
       // translation moves into the explanation and the subtitle states the actual choice instead.
-      var isImp = g.topic === 'imperfetto';
+      // (only when a passato prossimo is among the options: otherwise the translation gives nothing away)
+      var isImp = g.topic === 'imperfetto' && g.opts.some(function (o) { return /^((mi|ti|si|ci|vi)\s+)?(ho|hai|ha|abbiamo|avete|hanno|sono|sei|è|siamo|siete|c'è|ci sono)\s+\S+(to|ta|ti|te|so|sa|si|se)$/.test(o); });
       if (isImp && help) exDe = help + ' — ' + exDe;
-      q.sub = isImp ? 'Hintergrund/Gewohnheit (imperfetto) oder abgeschlossenes Ereignis (passato prossimo)?' : help;
+      q.sub = isImp ? 'Wie es früher war (imperfetto) oder was einmal passiert ist (passato prossimo)?' : help;
       setExplain(q, filled, exDe);
     }
     return q;
@@ -1060,6 +1063,178 @@
     return null;
   }
 
+  // ================================================================================== lesson pack of a level
+  // lessonPack(levelId): exactly what one level teaches AND asks, for the learned language:
+  //   { level, lang, helpLang, topic, grammar, words: [8–10 words, `pic` from the episode], rule: { id, title:{main,help},
+  //     when, how, ex:[3] } (texts keyed by the learned and the help language), items: [ids of the grammar exercises],
+  //     quiz: [one word question, one grammar question] }   — null for an unknown level.
+  // Words: the episode's own words first (RB.storyEpisodes[level].words), then new words of the topic, so that levels
+  // sharing a topic teach different ones; when the topic is used up, words that were answered wrongly come back.
+  // Those repeated words are fixed in the save when the level asks its first question, so every start has the same pack.
+  // Rule: RB.data.ruleOf[lang][level], one of RB.data.rules; without an entry the rules of the topic take turns in play order.
+  var PACK_N = 9;
+  var packPool = null;                    // pairs exercises draw their partners from here while a pack question is built
+  var packReview = { key: null, used: false };
+  var plans = { sig: '', byTopic: {}, order: [] };
+  function levelOrder() {
+    var L = RB.levels, out = [], seen = {};
+    if (!L) return out;
+    [L.list, L.world2, L.world3, L.world4, L.offroad, L.bonus].forEach(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (d) { if (d && d.id && !seen[d.id]) { seen[d.id] = 1; out.push(d); } });
+    });
+    return out;
+  }
+  function levelDef(id) {
+    var o = levelOrder();
+    for (var i = 0; i < o.length; i++) if (o[i].id === id) return o[i];
+    return null;
+  }
+  // the words an episode shows, as entries of the vocabulary
+  function episodeWords(def) {
+    var ep = RB.storyEpisodes && RB.storyEpisodes[def.id], idx = wordsIdx(), out = [];
+    ((ep && ep.words) || []).forEach(function (x) {
+      var key = x && typeof x === 'object' ? (x.id || x.it) : x, hit = idx.byId[key] || null;
+      for (var i = 0; i < idx.list.length; i++) {
+        var w = idx.list[i];
+        if (w.it === key && (!hit || (hit.topic !== def.topic && w.topic === def.topic))) hit = w;
+      }
+      if (hit && out.indexOf(hit) < 0) out.push(hit);
+    });
+    return out;
+  }
+  // { levelId: { own: [words], missing: n, before: [words taught earlier, oldest first] } } for all levels of one topic
+  function topicPlan(topic) {
+    var idx = wordsIdx(), sig = idx.list.length + '|' + Object.keys(RB.storyEpisodes || {}).length + '|' + levelOrder().length;
+    if (plans.sig !== sig) plans = { sig: sig, byTopic: {} };
+    if (plans.byTopic[topic]) return plans.byTopic[topic];
+    var list = idx.byTopic[topic] || [], levels = levelOrder().filter(function (d) { return d.topic === topic; });
+    var reserved = {}, plan = {}, taught = [];
+    levels.forEach(function (d) { episodeWords(d).forEach(function (w) { reserved[w.id] = 1; }); });
+    var free = list.filter(function (w) { return !reserved[w.id]; });
+    free = free.filter(function (w) { return w.lvl !== 'B1'; }).concat(free.filter(function (w) { return w.lvl === 'B1'; }));
+    levels.forEach(function (d) {
+      var own = episodeWords(d).slice(0, 10);
+      while (own.length < PACK_N && free.length) own.push(free.shift());
+      var before = taught.filter(function (w) { return own.indexOf(w) < 0; }), missing = Math.max(0, PACK_N - own.length);
+      plan[d.id] = { own: own, missing: missing, before: before };
+      own.concat(before.slice(0, missing)).forEach(function (w) { var at = taught.indexOf(w); if (at >= 0) taught.splice(at, 1); taught.push(w); });
+    });
+    return (plans.byTopic[topic] = plan);
+  }
+  function packWords(def, freeze) {
+    var p = topicPlan(def.topic)[def.id], idx = wordsIdx();
+    if (!p) return [];
+    if (!p.missing) return p.own.slice();
+    var store = RB.save && RB.save.packs, key = learnLang() + ':' + def.id;
+    var back = store && Array.isArray(store[key]) ? store[key].map(function (id) { return idx.byId[id]; }).filter(function (w) { return w && p.own.indexOf(w) < 0; }) : [];
+    if (back.length < p.missing) {
+      var pool = p.before.concat((idx.byTopic[def.topic] || []).filter(function (w) { return p.own.indexOf(w) < 0 && p.before.indexOf(w) < 0; }));
+      var rank = pool.map(function (w, i) {
+        var e = getEntry(w.id), ko = e ? e.ko | 0 : 0;
+        return { w: w, wrong: ko > 0 && (e.box | 0) < MASTERED_BOX ? ko - (e.box | 0) + 10 : 0, i: i };
+      });
+      rank.sort(function (a, b) { return b.wrong - a.wrong || a.i - b.i; });
+      rank.forEach(function (r) { if (back.length < p.missing && back.indexOf(r.w) < 0) back.push(r.w); });
+      if (freeze && RB.save) {
+        if (!store || typeof store !== 'object') store = RB.save.packs = {};
+        store[key] = back.map(function (w) { return w.id; });
+      }
+    }
+    return p.own.concat(back.slice(0, p.missing));
+  }
+  function packRule(def) {
+    var lang = learnLang(), topic = lang === 'it' ? def.grammar : deTopic(def.grammar), idx = gIdx();
+    var rules = ((RB.data && RB.data.rules) || []).filter(function (r) { return r && r.lang === lang && r.topic === topic; });
+    var at = levelOrder().filter(function (d) { return d.grammar === def.grammar; }).map(function (d) { return d.id; }).indexOf(def.id);
+    var want = ((RB.data && RB.data.ruleOf) || {})[lang], named = want ? rules.filter(function (r) { return r.id === want[def.id]; })[0] : null;
+    var r = named || (rules.length ? rules[Math.max(0, at) % rules.length] : null);
+    var items = r ? r.items.map(function (id) { return idx.byId[id]; }).filter(Boolean) : [];
+    if (!items.length) items = grammarList(def.grammar).slice();
+    return { rule: r, items: items };
+  }
+  // the bare pack (no copies, no sample questions): what the ride draws from
+  function packCore(def, freeze) {
+    var g = def.grammar ? packRule(def) : { rule: null, items: [] };
+    return { def: def, words: packWords(def, freeze), rule: g.rule, items: g.items };
+  }
+  function langText(t) {                    // [learned, help] → { it: …, de: … }
+    var o = {}; o[learnLang()] = t[0]; o[helpLang()] = t[1]; return o;
+  }
+  function lessonPack(levelId) {
+    var def = levelDef(levelId);
+    if (!def || !TOPICS[def.topic]) return null;
+    var core = packCore(def, false), r = core.rule, ep = RB.storyEpisodes && RB.storyEpisodes[levelId], pics = (ep && ep.pics) || {};
+    var words = core.words.map(function (w) {
+      var o = {}, k; for (k in w) o[k] = w[k];
+      var pic = w.pic || pics[w.it] || pics[w.id]; if (pic) o.pic = pic;
+      return o;
+    });
+    var quiz = [], i, q;
+    for (i = 0; i < core.words.length && !quiz.length; i++) { q = vocabQuestion(core.words[i], 'recog'); if (q && validQuestion(q)) quiz.push(q); }
+    for (i = 0; i < core.items.length; i++) { q = grammarQuestion(core.items[i], 'grammar'); if (q && validQuestion(q)) { quiz.push(q); break; } }
+    return {
+      level: levelId, lang: learnLang(), helpLang: helpLang(), topic: def.topic, grammar: def.grammar || null, words: words,
+      rule: r ? { id: r.id, title: { main: r.title[0], help: r.title[1] }, when: langText(r.when), how: langText(r.how), ex: r.ex.map(langText) } : null,
+      items: core.items.map(function (g) { return g.id; }), quiz: quiz
+    };
+  }
+  // the pack of the ride that is running now (or of opts.level); null for a random trip and outside a ride
+  function ridePack(opts, topic, gram) {
+    var ses = RB.game && RB.game.session, def = opts.level ? levelDef(opts.level) : (ses && ses.def && ses.def.id ? levelDef(ses.def.id) : null);
+    if (!def || (topic && def.topic !== topic) || (gram && def.grammar !== gram)) return null;
+    var pack = packCore(def, true), key = opts.level || ses;
+    if (packReview.key !== key) packReview = { key: key, used: false };
+    return pack.words.length ? pack : null;
+  }
+  function packVocab(words, kind, exclude) {
+    packPool = words;
+    try {
+      for (var tries = 0; tries < 6; tries++) {
+        var q = vocabQuestion(pickFromList(words, exclude, true), kind);
+        if (q) return q;
+      }
+    } finally { packPool = null; }
+    return null;
+  }
+  function packGrammar(items, kind) {
+    for (var tries = 0; tries < 4; tries++) {
+      var q = grammarQuestion(pickFromList(items, null, true), kind);
+      if (q) return q;
+    }
+    return null;
+  }
+  // one question per ride may come from a level that is already finished: something of its pack that is due again
+  function packReviewQuestion(pack) {
+    var L = (RB.save && RB.save.levels) || {}, t = now(), picks = [], weights = [];
+    var here = {}; pack.words.concat(pack.items).forEach(function (x) { here[x.id] = 1; });
+    levelOrder().forEach(function (d) {
+      if (d.id === pack.def.id || !L[d.id] || !L[d.id].done || !TOPICS[d.topic]) return;
+      var c = packCore(d, false);
+      c.words.concat(c.items).forEach(function (x) {
+        var e = getEntry(x.id);
+        if (!e || e.due > t || here[x.id] || recent.indexOf(sk(x.id)) >= 0) return;
+        here[x.id] = 1; picks.push({ item: x, words: c.words, isWord: c.words.indexOf(x) >= 0 });
+        weights.push(1 + (5 - clamp(e.box | 0, 0, 5)) * 1.2 + Math.min(6, (t - e.due) / HOUR));
+      });
+    });
+    var p = weightedPick(picks, weights), q = null;
+    if (!p) return null;
+    if (!p.isWord) return grammarQuestion(p.item);
+    packPool = p.words;
+    try { q = vocabQuestion(p.item); } finally { packPool = null; }
+    return q;
+  }
+  function packQuestion(pack, opts, topic, gram) {
+    var kind = opts.kind || null, q = null;
+    if (!opts.boss && !kind && topic && !packReview.used && rnd() < MIX.review) { q = packReviewQuestion(pack); if (q) { packReview.used = true; q.review = true; } }
+    if (q) return q;
+    var vocabFirst = topic && gram ? (kind ? kind !== 'grammar' : rnd() < MIX.vocab / (MIX.vocab + MIX.grammar)) : !!topic;
+    var gk = kind === 'order' ? 'order' : null;
+    if (vocabFirst) q = packVocab(pack.words, kind) || (pack.items.length ? packGrammar(pack.items) : null);
+    else q = (pack.items.length ? packGrammar(pack.items, gk) : null) || packVocab(pack.words, kind === 'grammar' ? null : kind);
+    return q;
+  }
+
   function anyVocabTopic() {
     // prefer topics the learner already started, otherwise the basics
     var started = AUTO_TOPICS.filter(function (t) {
@@ -1080,6 +1255,9 @@
     if (!topic && opts.grammar && TOPICS[opts.grammar] && TOPICS[opts.grammar].kind === 'vocab') topic = opts.grammar;
     // German / Spanish mode: topics of the German / Spanish grammar file are accepted as they are
     if (!gram && xIdx() && opts.grammar && xIdx().byTopic[opts.grammar]) gram = opts.grammar;
+    // during a ride (or with opts.level) everything comes from the lesson pack of that level
+    var pack = (topic || gram) ? ridePack(opts, topic, gram) : null, pq = pack ? packQuestion(pack, opts, topic, gram) : null;
+    if (pq) { remember(pq.itemId); if (opts.boss) pq.boss = true; return pq; }
     if (!topic && !gram) topic = anyVocabTopic();
     // German mode without German grammar data: vocabulary only
     if (gram && !grammarList(gram).length) { gram = null; if (!topic) topic = anyVocabTopic(); }
@@ -1208,11 +1386,11 @@
   }
 
   // ================================================================================== crates
-  function crateWord(topic) {
-    var idx = wordsIdx();
-    var list = (topic && idx.byTopic[topic] && idx.byTopic[topic].length) ? idx.byTopic[topic] : idx.list.filter(function (x) { return !isManualWord(x); });
+  function crateWord(topic, level) {
+    var idx = wordsIdx(), pack = topic ? ridePack({ level: level }, topic, null) : null;
+    var list = pack ? pack.words : (topic && idx.byTopic[topic] && idx.byTopic[topic].length) ? idx.byTopic[topic] : idx.list.filter(function (x) { return !isManualWord(x); });
     if (!list.length) return null;
-    var b1f = b1Factor(list);
+    var b1f = pack ? 1 : b1Factor(list);
     var unseenA2 = [], unseenB1 = [];
     for (var i = 0; i < list.length; i++) {
       if (getEntry(list[i].id)) continue;
@@ -1337,17 +1515,17 @@
     if (es) {
       return {
         topic: topic, title: { it: info.it, de: info.de },
-        intro: { de: 'Wichtige spanische Wörter zum Thema „' + info.de + '“. Sammle Wörterkisten im Level, um alle zu lernen!', it: '' },
+        intro: { de: 'Das sind wichtige spanische Wörter zum Thema „' + info.de + '“. Lies sie einmal laut, dann merkst du sie dir leichter.', it: '' },
         table: table, examples: examples,
-        tip: { de: 'Lerne Nomen immer mit Artikel (el freno, la cadena) – so merkst du dir gleich das Geschlecht.', it: '' }
+        tip: { de: 'Lern ein Nomen immer zusammen mit dem Artikel, zum Beispiel el freno (die Bremse) und la cadena (die Kette).', it: '' }
       };
     }
     return {
       topic: topic,
       title: { it: info.it, de: info.de },
-      intro: { de: 'Wichtige Wörter zum Thema „' + info.de + '“. Sammle Wörterkisten im Level, um alle zu lernen!', it: '' },
+      intro: { de: 'Das sind wichtige Wörter zum Thema „' + info.de + '“. Lies sie einmal laut, dann merkst du sie dir leichter.', it: '' },
       table: table, examples: examples,
-      tip: { de: 'Lerne Nomen immer mit Artikel (il freno, la catena) – so merkst du dir gleich das Geschlecht.', it: '' }
+      tip: { de: 'Lern ein Nomen immer zusammen mit dem Artikel, zum Beispiel il freno (die Bremse) und la catena (die Kette).', it: '' }
     };
   }
   // German mode: a lesson from RB.data.lessonsDe when present, otherwise example sentences of the
@@ -1367,16 +1545,16 @@
         title: { it: strOf(tp.title, 'it') || 'Grammatica tedesca', de: strOf(tp.title, 'de') || 'Deutsche Grammatik' },
         intro: { it: tp.it, de: '' }, table: [],
         examples: items.map(function (g) { return { it: g.q.it || '', de: fillBlank(g.q.de, g.correct) }; }),
-        tip: { it: 'In tedesco il verbo coniugato sta al secondo posto: «Heute fahre ich nach Gozo.»', de: '' }
+        tip: { it: isStr(tp.tip) ? tp.tip : 'In tedesco il verbo sta al secondo posto: Heute fahre ich nach Gozo (Oggi vado a Gozo).', de: '' }
       };
     }
     return {
       topic: topic,
       title: { it: 'Grammatica tedesca', de: 'Deutsche Grammatik' },
-      intro: { it: items.length ? 'Completa le frasi tedesche e metti le parole nel giusto ordine. Leggi gli esempi ad alta voce!' : 'Esercizi di grammatica tedesca non disponibili: esercitati con le parole.', de: '' },
+      intro: { it: items.length ? 'Leggi gli esempi ad alta voce, poi completa le frasi.' : 'Per questo tema non ci sono esercizi. Puoi esercitarti con le parole.', de: '' },
       table: [],
       examples: items.map(function (g) { return { it: g.q.it || '', de: fillBlank(g.q.de, g.correct) }; }),
-      tip: { it: 'In tedesco il verbo coniugato sta al secondo posto: «Heute fahre ich nach Gozo.»', de: '' }
+      tip: { it: 'In tedesco il verbo sta al secondo posto: Heute fahre ich nach Gozo (Oggi vado a Gozo).', de: '' }
     };
   }
   // Spanish mode: grammar lesson from RB.data.grammarEsTips (German rule summary) + example sentences of the
@@ -1389,10 +1567,10 @@
       topic: topic,
       title: { it: (tp && tp.title && tp.title.es) || 'Gramática española', de: (tp && tp.title && tp.title.de) || 'Spanische Grammatik',
         es: (tp && tp.title && tp.title.es) || 'Gramática española' },
-      intro: { de: tp && isStr(tp.de) ? tp.de : (items.length ? 'Ergänze die spanischen Sätze und bring die Wörter in die richtige Reihenfolge. Lies die Beispiele laut vor!' : 'Keine spanischen Grammatikübungen verfügbar: Übe mit den Wörtern.'), it: '' },
+      intro: { de: tp && isStr(tp.de) ? tp.de : (items.length ? 'Lies die Beispiele laut und ergänze dann die Sätze.' : 'Zu diesem Thema gibt es keine Übungen. Du kannst aber mit den Wörtern üben.'), it: '' },
       table: [],
       examples: items.map(function (g) { return { it: '', de: g.q.de || '', es: fillBlank(g.q.es, g.correct) }; }),
-      tip: { de: 'Im Spanischen fällt das Subjektpronomen meist weg: „Voy a Gozo“ = Ich fahre nach Gozo. Die Verbendung zeigt die Person.', it: '' }
+      tip: { de: tp && isStr(tp.tip) ? tp.tip : 'Das Wort „ich“ lässt du im Spanischen meistens weg: Voy a Gozo (Ich fahre nach Gozo).', it: '' }
     };
   }
   function lesson(topic) {
@@ -1420,7 +1598,7 @@
   var ES_VOCAB_NAME = { saluti: 'Saludos y charla', direzioni: 'Direcciones', veicolo: 'Bici, motor y taller', cibo: 'Comida y mercado',
     mare: 'Mar y playa', citta: 'Ciudad y edificios', tempo: 'Hora, tiempo y naturaleza', storia: 'Historia y templos',
     viaggio: 'Viaje y alojamiento', emozioni: 'Emociones y carácter', azione: 'Acción y movimiento', numeri: 'Números y precios',
-    sottoterra: 'Bajo tierra', cielo: 'Cielo', frutta: 'Fruta' };
+    sottoterra: 'Bajo tierra', cielo: 'Cielo', frutta: 'Fruta', epoche: 'Épocas' };
   function topicName(id) {
     var t = TOPICS[id];
     if (!t) return { it: id || '', de: id || '', es: id || '' };
@@ -1437,7 +1615,7 @@
       if (lang !== 'it') { try { var L = lesson(def.grammar); if (L && L.title && (L.title.it || L.title.de)) gName = { it: L.title.it || gName.it, de: L.title.de || gName.de, es: L.title.es || L.title.it || gName.es }; } catch (e) { /* keep */ } }
       out.grammar.push({ id: def.grammar, name: gName });
     }
-    var list = topic ? (idx.byTopic[topic] || []) : [];
+    var own = def.id ? levelDef(def.id) : null, list = topic ? (idx.byTopic[topic] || []) : [];
     var weak = [], fresh = [], rest = [];
     for (var i = 0; i < list.length; i++) {
       var e = getEntry(list[i].id);
@@ -1451,7 +1629,7 @@
     fresh.forEach(function (w) { if (pick.length < 8 && (w.lvl !== 'B1' || pick.length < 6)) pick.push(w); });
     rest.forEach(function (o) { if (pick.length < 6) pick.push(o.w); });
     weak.slice(4).forEach(function (o) { if (pick.length < 6) pick.push(o.w); });
-    out.words = pick.slice(0, 8);
+    out.words = own && own.topic === topic && topic ? packWords(own, false).slice(0, 8) : pick.slice(0, 8);    // a level shows the words of its lesson
     var prof = null;
     try { prof = RB.difficulty && RB.difficulty.profile ? RB.difficulty.profile() : null; } catch (e2) { prof = null; }
     var pct = Math.round(((prof && prof.quizPenalty) || 0.08) * 100), fatal = !!(prof && prof.quizInstant);
@@ -1641,13 +1819,13 @@
       { it: 'Ġużè: «Ti faccio un preventivo.»', de: 'Ġużè: „Ich mache dir einen Kostenvoranschlag.“' }
     ],
     trip: [
-      { it: 'Si va da Ġużè! Occhio ai pirati.', de: 'Auf zu Ġużè! Achtung vor den Piraten.' },
+      { it: 'Si va da Ġużè! Attenzione ai Corsari.', de: 'Auf zu Ġużè! Pass auf die Korsaren auf.' },
       { it: 'Non fermarti per nessun motivo!', de: 'Halt auf keinen Fall an!' }
     ],
     robbed: [
-      { it: 'I pirati ti hanno derubato!', de: 'Die Piraten haben dich ausgeraubt!' },
-      { it: 'I predoni scappano con il bottino!', de: 'Die Plünderer hauen mit der Beute ab!' },
-      { it: 'Maledetti Corsari della Ruggine!', de: 'Verfluchte Rost-Korsaren!' }
+      { it: 'I Corsari ti hanno derubato!', de: 'Die Korsaren haben dich ausgeraubt!' },
+      { it: 'I Corsari scappano con i rottami!', de: 'Die Korsaren hauen mit dem Schrott ab!' },
+      { it: 'Maledetti Corsari!', de: 'Verfluchte Korsaren!' }
     ],
     damage: [
       { it: 'Il motore fuma! Piano!', de: 'Der Motor raucht! Langsam!' }, { it: 'Colpito! Tieni duro!', de: 'Getroffen! Halt durch!' },
@@ -1823,6 +2001,7 @@
     autoTopics: AUTO_TOPICS.slice(),         // vocab topics the game may pick by itself (no "manual" frutta)
     grammarTopics: GRAMMAR_TOPICS.slice(),
     nextQuestion: nextQuestion,
+    lessonPack: lessonPack,
     answer: answer,
     grade: grade,
     practice: practice,
@@ -1877,7 +2056,7 @@
     },
     _voice: function (lang) { return lang ? synthState.voiceBy[langOf(lang)] : synthState.voice; },
     _pickVoice: pickVoice,
-    _resetSession: function () { recent = []; streak = 0; }
+    _resetSession: function () { recent = []; streak = 0; packReview = { key: null, used: false }; }
   };
 
   // browser-only setup (guarded so the file stays node-loadable)

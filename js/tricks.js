@@ -20,8 +20,28 @@
   var NEAR_DIST = 1.0;       // m clearance for "Sfiorato!" (barrels)
 
   // ------------------------------------------------------------------ definitions
+  // Spanish names and descriptions: id → [name, description]
+  var ES = {
+    backflip: ['Salto hacia atrás', 'No sueltes el gas en el aire: la bici gira hacia atrás. ¡Aterriza sobre las ruedas!'],
+    backflip2: ['Doble salto hacia atrás', 'Dos vueltas completas hacia atrás en un solo salto.'],
+    backflip3: ['Triple salto hacia atrás', '¡Tres vueltas hacia atrás! Solo para pilotos locos.'],
+    frontflip: ['Salto hacia delante', 'Mantén el freno en el aire: la bici gira hacia delante. ¡Es más difícil!'],
+    frontflip2: ['Doble salto hacia delante', 'Dos vueltas completas hacia delante en un solo salto.'],
+    frontflip3: ['Triple salto hacia delante', 'Tres vueltas hacia delante. ¡Nonna no quiere mirar!'],
+    impennata: ['Caballito', 'Ve solo sobre la rueda trasera: puntos por cada segundo.'],
+    stoppie: ['Invertido', 'Frena fuerte y ve solo sobre la rueda delantera: puntos por cada segundo.'],
+    gran_salto: ['Gran salto', 'Quédate en el aire más de un segundo.'],
+    volo_angelo: ['Vuelo del ángel', 'Quédate en el aire al menos dos segundos. ¡Como una gaviota!'],
+    atterraggio_perfetto: ['Aterrizaje perfecto', 'Aterriza con las dos ruedas, recto sobre el suelo.'],
+    mani_libere: ['Sin manos', 'No toques nada durante un salto de al menos un segundo.'],
+    sfiorato: ['¡Por los pelos!', 'Pasa a menos de un metro de un enemigo o de un barril.'],
+    schivata: ['¡Esquiva perfecta!', 'Esquiva (tecla Q o el botón con la flecha) justo cuando te alcanza un ataque.'],
+    abbattimento: ['Derribo en vuelo', 'Destruye a un enemigo en pleno vuelo.'],
+    super_corsaro: ['Supercorsario', '¡Salto hacia atrás y enemigo derribado en el mismo salto!'],
+    sahur: ['¡Sahur derrotado!', 'De noche, a veces, te persigue un tronco con bate. ¡Derríbalo!']
+  };
   function T(id, it, de, dit, dde, base, extra) {
-    var o = { id: id, name: { it: it, de: de }, desc: { it: dit, de: dde }, base: base };
+    var es = ES[id] || [it, dit], o = { id: id, name: { it: it, de: de, es: es[0] }, desc: { it: dit, de: dde, es: es[1] }, base: base };
     if (extra) for (var k in extra) o[k] = extra[k];
     return o;
   }
@@ -83,11 +103,11 @@
   for (var li = 0; li < LIST.length; li++) BY_ID[LIST[li].id] = LIST[li];
 
   var TEXT = {
-    combo: { it: 'Combo', de: 'Kombo' },
-    banked: { it: 'Incassato!', de: 'Kassiert!' },
-    lost: { it: 'Combo persa!', de: 'Kombo verloren!' },
-    badLanding: { it: 'Atterraggio sbagliato!', de: 'Schlechte Landung!' },
-    crash: { it: 'Che botta!', de: 'Was für ein Aufprall!' }
+    combo: { it: 'Combo', de: 'Kombo', es: 'Combo' },
+    banked: { it: 'Incassato!', de: 'Kassiert!', es: '¡A la saca!' },
+    lost: { it: 'Combo persa!', de: 'Kombo verloren!', es: '¡Combo perdido!' },
+    badLanding: { it: 'Atterraggio sbagliato!', de: 'Schlechte Landung!', es: '¡Mal aterrizaje!' },
+    crash: { it: 'Che botta!', de: 'Was für ein Aufprall!', es: '¡Menudo golpe!' }
   };
 
   // ------------------------------------------------------------------ helpers
@@ -116,6 +136,7 @@
 
     var tr = {
       sim: sim || null,
+      window: WINDOW + (sim && sim.stats && +sim.stats.comboAdd > 0 ? Math.min(1, +sim.stats.comboAdd) : 0),   // skill "Filo del discorso"
       combo: { count: 0, mult: 1, points: 0, timer: 0, tricks: [] },
       total: 0,        // banked points this ride
       best: 0,         // best banked combo this ride
@@ -169,6 +190,7 @@
         comboUses[id] = uses + 1;
       }
       if (pts <= 0) return null;
+      var lpS = st(); if (lpS && lpS.leap && lpS.leap.s === 1) pts *= 2;              // over the great leap every trick counts double
       // style tricks raise the multiplier and refresh the chain window; bonus tricks (big air,
       // perfect landing) only add points, so just flying far cannot keep a combo alive forever
       var counts = opts.count !== false && !def.bonus;
@@ -176,7 +198,7 @@
       if (counts) tr.combo.count++;
       tr.combo.points += pts;
       if (counts || def.hold) { styleSeq++; closing = false; }
-      if (counts || def.hold || fresh) tr.combo.timer = WINDOW;
+      if (counts || def.hold || fresh) tr.combo.timer = tr.window;
       else if (tr.combo.timer < 0.6) tr.combo.timer = 0.6;   // let the popup breathe before banking
       refreshComboView();
       tr.stats.tricks++;
@@ -415,7 +437,7 @@
       }
       if (!kind) return;
       tr.hold.time += dt;
-      if (tr.combo.points > 0) tr.combo.timer = WINDOW;    // chain stays alive while balancing
+      if (tr.combo.points > 0) tr.combo.timer = tr.window;    // chain stays alive while balancing
       var need = tr.hold.ticks + 1;
       if (tr.hold.time >= need) {
         tr.hold.ticks = need;
