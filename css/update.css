@@ -1,0 +1,18 @@
+/* the button for a new version (js/update.js): title and map only, under every window that opens there */
+#ui > .upd { position: absolute; z-index: 2; left: 57%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); display: none; align-items: center; gap: 9px; min-height: 46px; padding: 4px 14px 5px 11px; pointer-events: auto; text-align: left; white-space: nowrap; }
+#ui > .upd.on { display: flex; animation: upd-in .45s ease-out; }
+#ui > .upd svg { flex: none; width: 23px; height: 23px; }
+#ui > .upd b { display: block; font-size: 16px; line-height: 1.15; }
+#ui > .upd small { display: block; font: 600 11.5px/1.2 Rubik, system-ui, sans-serif; }
+#ui > .upd:disabled { opacity: .8; }
+#ui > .upd:active { transform: translate(-50%, 2px); }
+@keyframes upd-in { from { opacity: 0; margin-top: -30px; } to { opacity: 1; margin-top: 0; } }
+@media (orientation: portrait) { #ui > .upd { left: 50%; top: auto; bottom: max(16px, env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { #ui > .upd.on { animation: none; } }
+/* small screens held sideways: beside the logo there is no room on the title, below the menu there is */
+@media (orientation: landscape) and (max-width: 940px) {
+  #ui.s-title > .upd { left: auto; right: max(12px, env(safe-area-inset-right)); top: auto; bottom: 4px; min-height: 36px; padding: 1px 12px 2px 9px; transform: none; }
+  #ui.s-title > .upd:active { transform: translateY(2px); }
+  #ui.s-title > .upd b, #ui.s-title > .upd small { display: inline; } #ui.s-title > .upd small { margin-left: 7px; }
+  #ui:not(.s-title) > .upd { min-height: 40px; padding: 2px 11px 3px 9px; } #ui:not(.s-title) > .upd b { font-size: 14.5px; }
+}

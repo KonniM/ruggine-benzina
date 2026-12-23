@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/ui-ride.css?v=6">
 <link rel="stylesheet" href="css/ui-sound.css?v=1">
 <link rel="stylesheet" href="css/loading.css?v=1">
+<link rel="stylesheet" href="css/update.css?v=3">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -85,9 +86,10 @@
 <script src="js/library.js?v=2"></script>
 <script src="js/cinema.js?v=5"></script>
 <script src="js/quests.js?v=4"></script>
+<script src="js/update.js?v=2"></script>
 <script>
 {
-  try { RB.headphones.atStart(); RB.boot(); var b = document.getElementById('boot-msg'); if (b) b.remove(); }
+  try { RB.headphones.atStart(); RB.boot(); RB.update.start(); var b = document.getElementById('boot-msg'); if (b) b.remove(); }
   catch (e) { var b2 = document.getElementById('boot-msg'); if (b2) b2.textContent = 'Errore: ' + e.message; console.error(e); }
 }
 </script>
