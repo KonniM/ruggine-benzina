@@ -885,11 +885,10 @@
         try { s.tricks = RB.tricks.create(sim) || null; } catch (e2) { s.tricks = null; if (root.console) console.error('[tricks]', e2); }
       }
       if (RB.audio) { if (RB.audio.setEngine) RB.audio.setEngine(stats.sound); }
+      if (RB.italian && RB.italian.warm) { try { RB.italian.warm(); } catch (eW) { } }
       game.go('play', { levelId: def.id, kind: kind });
       if (RB.quests && RB.quests.rideStart) { try { RB.quests.rideStart(s); } catch (eQ) { if (root.console) console.error('[quests]', eQ); } }
       if (kind === 'level' && game._chapterStart(def)) game.cine(s, { x: sim.state.x + 9, y: sim.state.y + 7, zoom: 0.62, sec: 2.2 });
-      var ph = kind === 'trip' ? say('tripStart', ['trip', 'tripStart']) : say('start');
-      if (ph) game._later(0.6, function () { toast(ph, { kind: 'radio', speak: false }); });
     },
 
     pause: function (on) {
@@ -1476,13 +1475,9 @@
     });
     RB.bus.on('sign', function (e) {
       if (!live() || !e || !e.obj) return;
-      RB.ui && RB.ui.toast && RB.ui.toast(e.obj.it, e.obj.de, { kind: 'sign', speak: e.obj.it, es: e.obj.es });
+      RB.ui && RB.ui.toast && RB.ui.toast(e.obj.it, e.obj.de, { kind: 'sign', speak: false, es: e.obj.es });
     });
-    RB.bus.on('radio', function (e) {
-      if (!live() || !e || !e.line) return;
-      sfx('radio');
-      RB.ui && RB.ui.toast && RB.ui.toast(e.line.it, e.line.de, { kind: 'radio', speak: e.line.it, es: e.line.es, who: e.line.who });
-    });
+    // nobody talks during the ride: the 'radio' lines of the levels are not shown and not read out any more (the story tells what matters before and after)
     RB.bus.on('explode', function () { sfx('explode'); haptic(30); });
     RB.bus.on('boostpad', function () { sfx('boost'); });
     RB.bus.on('dodge', function () { sfx('boostsoft'); });          // v4 "Schivata!"
@@ -1575,7 +1570,7 @@
       var s = live(); if (!s || !e || !e.it || s._tauntT > 0) return;
       s._tauntT = 2.5;
       if (heard('taunt', 1)) return;
-      RB.ui && RB.ui.toast && RB.ui.toast(e.it, e.de, { kind: 'taunt', speak: e.it, es: e.es });
+      RB.ui && RB.ui.toast && RB.ui.toast(e.it, e.de, { kind: 'taunt', speak: false, es: e.es });
     });
 
     // ---- end of ride

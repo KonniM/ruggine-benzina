@@ -3638,7 +3638,7 @@
       if (t) { var tp = P(e); t.innerHTML = '<i>«' + esc(tp.main) + '»</i>' + deHud(tp.help); return; }
     }
     if (hud && hud.bossCardUntil > ui.clock) return;   // card still up: do not stack a toast on it
-    toast(e.it, e.de, { kind: 'taunt', speak: e.nospeak ? false : e.it, es: e.es, duration: 3.2 });
+    toast(e.it, e.de, { kind: 'taunt', speak: e.nospeak || !inBoss() ? false : e.it, es: e.es, duration: 3.2 });
   }
   function onBossPhase(e) {
     if (!hud) return;
@@ -3672,7 +3672,7 @@
   }
   function cookedToast(n, ph) {
     n = Math.max(1, Math.floor(num(n, 1)));
-    if (ph && ph.it) { toast(ph.it, (ph.de ? ph.de + ' ' : '') + '(' + inv().stew + '/' + stewMax() + ')', { kind: 'stew', speak: ph.it, es: ph.es ? ph.es + ' (' + inv().stew + '/' + stewMax() + ')' : null, duration: 5 }); return; }
+    if (ph && ph.it) { toast(ph.it, (ph.de ? ph.de + ' ' : '') + '(' + inv().stew + '/' + stewMax() + ')', { kind: 'stew', speak: false, es: ph.es ? ph.es + ' (' + inv().stew + '/' + stewMax() + ')' : null, duration: 5 }); return; }
     toast(n > 1 ? 'Nonna ha cucinato ' + n + ' porzioni di stuffat di jackfruit!' : 'Nonna ha cucinato lo stuffat di jackfruit!',
       'Nonna hat ' + (n > 1 ? n + ' Portionen Jackfruit-Eintopf' : 'ihren Jackfruit-Eintopf') + ' gekocht – vegan, ganz ohne Kaninchen! (' + inv().stew + '/' + stewMax() + ')',
       { kind: 'stew', speak: false, duration: 5, es: n > 1 ? '¡Nonna ha cocinado ' + n + ' raciones de guiso de jackfruit!' : '¡Nonna ha cocinado su guiso de jackfruit!' });
@@ -3696,7 +3696,6 @@
     releaseAll(); hideQuiz(); clearToasts();
     var lost = Math.max(0, Math.round(num(d.lost))), stewLost = d.stewLost === true ? 1 : Math.max(0, Math.round(num(d.stewLost)));
     var nothing = lost <= 0 && stewLost <= 0, fled = !!d.fled;
-    var rph = (d.phrase && d.phrase.it) ? d.phrase : { it: "Non importa, tesoro. L'importante è che stai bene!", de: 'Macht nichts, Schatz. Hauptsache, dir geht es gut!', es: 'No importa, cariño. ¡Lo importante es que estás bien!' };
     openOverlay('robbed',
       '<div class="ov-card plate accent scroll crash-card robbed-card">' +
         '<div class="hazard thin"></div>' +
@@ -3709,7 +3708,6 @@
           (lost > 0 ? '<span class="rl-item">−' + lost + ' ' + ico('gear') + '<small>' + lab('rottami', 'Schrott', 'chatarra') + '</small></span>' : '') +
           (stewLost > 0 ? '<span class="rl-item">−' + stewLost + ' ' + ico('pot') + '<small>' + lab('stuffat', learn() === 'de' ? 'Eintopf' : 'Nonnas Jackfruit-Eintopf', 'guiso') + '</small></span>' : '') +
           '<span class="rl-item keep">' + scrapNow() + ' ' + ico('gear') + '<small>' + lab('ti restano', 'bleiben dir', 'te quedan') + '</small></span></div>') +
-        '<div class="radio-bubble"><span class="rb-ico">' + ico('radio') + '</span><div><small>Radio</small><b>«' + esc(P(rph).main) + '»</b>' + de(P(rph).help) + '</div>' + sayPair(rph) + '</div>' +
         '<div class="crash-tip">' + ico('wrench') + '<span>' + lab('L\'officina resta chiusa finché non arrivi da Ġużè. Non fermarti e usa il boost!',
           'Die Werkstatt bleibt zu, bis du bei Ġużè ankommst. Nicht anhalten und den Boost nutzen!', 'El taller sigue cerrado hasta que llegues con Ġużè. ¡No te pares y usa el boost!') + '</span></div>' +
         '<div class="ov-btns">' +
@@ -4120,7 +4118,6 @@
         '<h2 class="crash-title">' + esc(PL(c.t)) + '</h2>' +
         '<div class="crash-why">' + lab(c) + '</div>' +
         rideSummary(s) +
-        (ph && ph.it ? '<div class="radio-bubble">' + '<span class="rb-ico">' + ico('radio') + '</span><div><small>Nonna Carmela</small><b>«' + esc(P(ph).main) + '»</b>' + de(P(ph).help) + '</div>' + sayPair(ph) + '</div>' : '') +
         '<div class="crash-tip">' + ico('wrench') + '<span>' + lab(c.tip, c.tipDe, c.tipEs) + '</span></div>' +
         (worn && !trip ? '<div class="crash-tip wear">' + ico(ZONE[ZONES.slice().sort(function (a, b) { return w[b] - w[a]; })[0]].ico) + '<span>' + lab('La bici è molto rovinata: passa dal meccanico!', 'Dein Rad ist stark beschädigt: Fahr zum Mechaniker!', 'La bici está muy dañada: ¡pasa por el mecánico!') + '</span></div>' : '') +
         cooked +
@@ -4131,7 +4128,6 @@
           '<button class="btn btn-metal" data-act="quit">' + ico('map') + ' ' + lab('Mappa', 'Karte', 'Mapa') + '</button>' +
         '</div>' +
       '</div>');
-    if (ph && ph.it) { var pp = P(ph); speak(pp.main, false, { lang: pp.mainLang, prio: PRIO_LOW }); }
   }
 
   // =================================================================== results

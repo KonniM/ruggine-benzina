@@ -104,10 +104,13 @@
     });
     return out;
   }
+  // every question compares its word with the whole vocabulary: the pieces of a text are worked out once and kept
+  var pieces = new Map();
+  function piecesOf(s) { var p = pieces.get(s); if (!p) { if (pieces.size > 12000) pieces.clear(); p = { n: norm(s), seg: segments(s), stem: stems(s) }; pieces.set(s, p); } return p; }
   function overlaps(a, b) {
-    var sa = segments(a), sb = segments(b), i, j;
+    var pa = piecesOf(a), pb = piecesOf(b), sa = pa.seg, sb = pb.seg, i, j;
     for (i = 0; i < sa.length; i++) for (j = 0; j < sb.length; j++) if (sa[i] === sb[j]) return true;
-    var ta = stems(a), tb = stems(b);
+    var ta = pa.stem, tb = pb.stem;
     for (var k in ta) if (tb[k]) return true;
     return false;
   }
@@ -424,6 +427,7 @@
     return !!confusable[a + '|' + b];
   }
 
+  function warm() { wordsIdx().list.forEach(function (w) { if (w.it) piecesOf(w.it); if (w.de) piecesOf(w.de); if (w.es) piecesOf(w.es); }); }       // while a level loads, not at its first gate
   function wordDistractors(w, side, n) {
     var idx = wordsIdx(), correctText = w[side] || '';
     var art = articleOf(correctText);
@@ -432,7 +436,7 @@
       var c = idx.list[i];
       if (c === w || c.id === w.id) continue;
       var text = c[side];
-      if (!isStr(text) || norm(text) === norm(correctText)) continue;
+      if (!isStr(text) || piecesOf(text).n === piecesOf(correctText).n) continue;
       if (overlaps(c.de, w.de) || overlaps(c.it, w.it) || (c.es && w.es && overlaps(c.es, w.es))) continue;
       if (isConfusable(c.id, w.id)) continue;
       var score = rnd() * 1.6;
@@ -2023,7 +2027,7 @@
     vocabTopics: VOCAB_TOPICS.slice(),
     autoTopics: AUTO_TOPICS.slice(),         // vocab topics the game may pick by itself (no "manual" frutta)
     grammarTopics: GRAMMAR_TOPICS.slice(),
-    nextQuestion: nextQuestion,
+    nextQuestion: nextQuestion, warm: warm,
     lessonPack: lessonPack,
     answer: answer,
     grade: grade,

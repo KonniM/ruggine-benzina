@@ -472,13 +472,7 @@
       t('Cerco lo zaino.', 'Ich suche den Rucksack.', 'Busco la mochila.'),
       ['Cerco il zaino.', 'Ich suche der Rucksack.', 'Busco el mochila.', ['«Zaino» comincia con la z, quindi si dice «lo zaino».', '„Zaino“ beginnt mit z, deshalb sagt man „lo zaino“.'], ['Nach „ich suche“ steht der Akkusativ: Aus „der“ wird „den“.', 'Dopo «ich suche» c\'è l\'accusativo: «der» diventa «den».'], ['«Mochila» es una palabra femenina, por eso se dice «la mochila».', '„Mochila“ ist feminin, deshalb sagt man „la mochila“.']],
       ['Cerco la zaino.', 'Ich suche das Rucksack.', 'Busco los mochila.', ['«Zaino» è una parola maschile, quindi non va bene «la».', '„Zaino“ ist maskulin, deshalb passt „la“ nicht.'], ['„Rucksack“ ist maskulin, deshalb passt „das“ nicht.', '«Rucksack» è una parola maschile, quindi non va bene «das».'], ['«Los» es para el plural, pero aquí buscas solo una mochila.', '„Los“ ist für den Plural, aber hier suchst du nur einen Rucksack.']],
-      l(['Maschile e con la z: *lo* zaino.', 'Maskulin und mit z: *lo* zaino.'], ['Es heißt *der* Rucksack, aber nach „ich suche“ sagst du *den* Rucksack.', 'Si dice *der* Rucksack, ma dopo «ich suche» dici *den* Rucksack.'], ['Femenino y singular: *la* mochila.', 'Feminin und Singular: *la* mochila.']))),
-    // while he rides we hear them, he does not
-    ride: [
-      { at: 0.15, who: 'guze', oneway: true, line: t('Campione, accendi la radio! Il cannone è puntato sul giardino di Nonna!', 'Champion, mach das Funkgerät an! Die Kanone zielt auf Nonnas Garten!', '¡Campeón, enciende la radio! ¡El cañón apunta al jardín de Nonna!') },
-      { at: 0.45, who: 'nonna', oneway: true, line: t('Ġużè, perché non risponde? Gli è successo qualcosa?', 'Ġużè, warum antwortet er denn nicht? Ist ihm etwas passiert?', 'Ġużè, ¿por qué no contesta? ¿Le ha pasado algo?') },
-      { at: 0.8, who: 'guze', oneway: true, line: t('No, ha solo spento la radio. Tu entra subito in casa, Nonna!', 'Nein, er hat nur das Funkgerät ausgeschaltet. Geh schnell ins Haus, Nonna!', 'No, solo ha apagado la radio. ¡Entra en casa, Nonna!') }
-    ]
+      l(['Maschile e con la z: *lo* zaino.', 'Maskulin und mit z: *lo* zaino.'], ['Es heißt *der* Rucksack, aber nach „ich suche“ sagst du *den* Rucksack.', 'Si dice *der* Rucksack, ma dopo «ich suche» dici *den* Rucksack.'], ['Femenino y singular: *la* mochila.', 'Feminin und Singular: *la* mochila.'])))
   };
 
   // =================================================================== 58 ARCA, I MOTORI · cielo · imperfetto · KEY EPISODE: Nonna's tree is destroyed because the radio was off; he says sorry

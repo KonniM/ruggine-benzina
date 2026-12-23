@@ -408,10 +408,13 @@
   var ART = new Map(), ARB = 0, NONE = { id: '', img: null, ready: false, failed: true, w: 0, h: 0, px: 0, py: 0 }, TNT = new Map();
   function index() { return RB.artIndex || {}; }
   function artLimit() { return num(api.artMemory, phone() ? 110 : 180) * 1048576; }
+  // Safari unpacks a picture only when it is drawn for the first time, and the page waits for it: so it is drawn once right after it has been loaded
+  var tiny = null;
+  function unpack(im) { if (!phone() || tiny === false) return; try { if (!tiny) tiny = cx(mk(2, 2)) || false; if (tiny) tiny.drawImage(im, 0, 0, 2, 2); } catch (e) { tiny = false; } }
   function load(id) {
     var e = ART.get(id), I, im; if (e) return e; I = index()[id]; if (!I) return NONE;
     e = { id: id, img: null, ready: false, failed: false, w: I[1], h: I[2], px: I[3], py: I[4], used: now(), b: 0, wait: [] }; ART.set(id, e);
-    function done(ok) { if (e.ready || e.failed) return; if (ART.get(id) !== e) ok = false; e.failed = !ok; if (ok) { e.b = (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * 4; ARB += e.b; e.img = im; e.ready = true; trim(id); } var q = e.wait; e.wait = []; q.forEach(function (f) { f(ok); }); }
+    function done(ok) { if (e.ready || e.failed) return; if (ART.get(id) !== e) ok = false; e.failed = !ok; if (ok) { e.b = (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * 4; ARB += e.b; e.img = im; e.ready = true; unpack(im); trim(id); } var q = e.wait; e.wait = []; q.forEach(function (f) { f(ok); }); }
     try {
       if (typeof Image === 'undefined') { e.failed = true; return e; }
       im = new Image(); im.decoding = 'async'; im.onload = function () { try { if (im.decode) im.decode().then(function () { done(true); }, function () { done(true); }); else done(true); } catch (x) { done(true); } }; im.onerror = function () { done(false); };

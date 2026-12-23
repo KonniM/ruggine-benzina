@@ -165,7 +165,32 @@
     if (!artWait || frameNo % 6) return;
     if (!mod('paint', 'art')) { artWait = null; return; }
     var k, e; for (k in artWait) { e = RB.paint.art('world/' + k); if (!e.ready && !e.failed) return; }
-    artWait = null; resetSprites(false); dropScenes(); dropTiles();
+    artWait = null; resetSprites(false); dropScenes(); dropTiles(); if (L) L.warm = undefined;
+  }
+  // Everything big that stands beside the road is painted before the ride starts. Unpacking and tinting a picture at the moment it comes into view costs 10 to 20 ms
+  // on a fast Mac and more on a phone, and the engine of Safari does it while the page waits: that was the stutter in front of every church and house.
+  function warmList() {
+    var q = [], seen = {}, objs = L.level.objects || [], x0 = L.level.startX || 0, i, o, k, sp, ONE = { barrel: 'barrel', trickramp: 'salta', rockfall: 'massi', jackfruit: 'jackfruit', stew: 'stew' };
+    function add(key, x, fn) { if (!seen[key]) { seen[key] = 1; q.push({ d: abs(x - x0), fn: fn }); } }
+    function deco(kind, v) { add('d|' + kind + '|' + v, o.x, function () { decoSprite(kind, v); }); }
+    for (i = 0; i < objs.length; i++) {
+      o = objs[i]; if (!o || typeof o.x !== 'number') continue;
+      if (o.type === 'deco') {
+        if (o._v == null) o._v = strHash(o.id == null ? o.x : o.id) % 8;
+        k = o.kind; if (L.w4 || DECO_FIRE[k] || DECO_FLAG[k] || SKYFX[k] || /^(officina|garage|cafe|nativo|nativos_cafe)$/.test(k)) continue;
+        if (!DECO[k] && DECO_ALIAS[k]) k = DECO_ALIAS[k]; if (DECO[k] && !SKYFX[k]) deco(k, o._v);
+      } else if (o.type === 'crate') { if (o._v == null) o._v = strHash(o.id == null ? o.x : o.id) % 2; (function (v, x) { add('crate' + v, x, function () { OBJ.crate(v); }); })(o._v, o.x); }
+      else if (ONE[o.type]) (function (n, x) { add(n, x, function () { OBJ[n](); }); })(ONE[o.type], o.x);
+    }
+    for (i = 0; i < L.ceils.length; i++) { sp = L.ceils[i]; if (sp.sty) (function (st, x) { add('wt' + st, x, function () { wallTile(st); }); add('hall' + st, x, function () { hallTile(st); }); })(sp.sty, sp.x0); }
+    add('finish', L.level.finishX || 0, function () { OBJ.finish(); });
+    return q.sort(function (a, b) { return a.d - b.d; });
+  }
+  function warmUp() {
+    var t, q = L.warm, first = q === undefined; if (artWait || q === null) return;       // the pictures are still on their way
+    if (first) { q = L.warm = warmList(); if (texts.length === 0) textPic({ text: '+2 ⚙ ♥ ★ ⚡ ✦ 🌱 🔥 Bravo!', col: '#ffd34d' }, round((portrait ? 17 : 20) * DPR)); }      // the browser looks for the fonts of these signs once (20 ms)
+    t = nowMs(); while (q.length && sprN < 100) { try { q.shift().fn(); } catch (e) { modErr('render', 'warm', e); } if (nowMs() - t > (first ? 300 : 4)) return; }      // all of it in the frame in which the level appears, the rest one by one
+    L.warm = null;
   }
   // light of the level: colour the pictures are multiplied with
   function ambient(th, night, under, P) {
@@ -5378,6 +5403,7 @@
     for (i = 0; i + 1 < a.length; i++) if (x >= a[i][0] - 1e-6 && x <= a[i + 1][0] + 1e-6) { var d = a[i + 1][0] - a[i][0]; v = max(v == null ? -1e9 : v, d > 1e-6 ? lerp(a[i][1], a[i + 1][1], (x - a[i][0]) / d) : max(a[i][1], a[i + 1][1])); }
     return v == null ? sp.y0 : v;
   }
+  function hallTile(sty) { return spr['hall_' + sty + '_a'] || artSprite('hall_' + sty + '_a', 'hall_' + sty, 40) || OBJ['hall_' + sty](); }
   function wallTile(sty) {       // world-aligned facade texture, MAS × MAS metres
     var hill = sty === 'cave' || sty === 'catacomb', key = 'wt_' + (hill ? 'hill' : sty === 'hangar' ? 'steel' : 'stone');
     if (spr[key]) return spr[key];
@@ -5522,7 +5548,7 @@
       for (m = 0; m < sp.low.length; m++) ctx.lineTo(m === 0 ? X0 : (m === sp.low.length - 1 ? X1 : sx(sp.low[m][0])), sy(sp.low[m][1] + 0.12));
       ctx.lineTo(X1, hb); ctx.closePath();
       ctx.fillStyle = L.cave; ctx.fill(); ctx.clip();
-      tile = spr['hall_' + sp.sty + '_a'] || artSprite('hall_' + sp.sty + '_a', 'hall_' + sp.sty, 40) || OBJ['hall_' + sp.sty]();
+      tile = hallTile(sp.sty);
       if (tile.ok) for (m = floor(max(sp.x0, wx0) / tile.w); m * tile.w < min(sp.x1, wx1); m++) {
         a = max(sp.x0, m * tile.w + 0.01); b = min(sp.x1, (m + 1) * tile.w - 0.01); y = max(lowAt(sp, a), lowAt(sp, b), lowAt(sp, (a + b) / 2)) + 0.05;
         X = floor(sx(m * tile.w)); Y = floor(sy(y)); e = min(1, max(0.02, (hb - Y) / (tile.h * p))); if (hb <= Y) continue;
@@ -5836,15 +5862,24 @@
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
+  // letters with an outline are slow to draw (up to 50 ms for a new line on a phone-like browser), so every line is painted once and then only copied
+  var textCv = new Map();
+  function textPic(t, fs) {
+    var k = fs + t.col + t.text, c = textCv.get(k), x, f = '800 ' + fs + 'px ' + FONT, old; if (c) return c;
+    c = mk(8, 8); x = c2d(c); if (!x) return null; x.font = f; var m = x.measureText(t.text), w = m && m.width > 0 ? m.width : t.text.length * fs * 0.6;
+    c.width = ceil(w + fs * 0.6); c.height = ceil(fs * 1.7); x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = fs * 0.22; x.strokeStyle = 'rgba(20,9,4,0.85)'; x.strokeText(t.text, c.width / 2, c.height / 2); x.fillStyle = t.col; x.fillText(t.text, c.width / 2, c.height / 2);
+    if (textCv.size > 24) { old = textCv.keys().next().value; freeCv(textCv.get(old)); textCv.delete(old); }
+    textCv.set(k, c); return c;
+  }
   function drawTexts() {
     if (!texts.length) return;
     var i, t, a, fs = round((portrait ? 17 : 20) * DPR);
-    ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (i = 0; i < texts.length; i++) {
       t = texts[i]; a = t.age < 0.12 ? t.age / 0.12 : clamp((1.5 - t.age) / 0.5, 0, 1);
       var X = clamp(sx(t.x), fs * 2, W - fs * 2), Y = sy(t.y + t.age * 1.3) - (1 - min(1, t.age / 0.12)) * fs * 0.5;
-      ctx.globalAlpha = a; ctx.lineWidth = fs * 0.22; ctx.strokeStyle = 'rgba(20,9,4,0.85)'; ctx.strokeText(t.text, X, Y);
-      ctx.fillStyle = t.col; ctx.fillText(t.text, X, Y);
+      var s = textPic(t, fs); if (!s) continue;
+      ctx.globalAlpha = a; ctx.drawImage(s, X - s.width / 2, Y - s.height / 2);
     }
     ctx.globalAlpha = 1;
   }
@@ -7237,6 +7272,7 @@
     if (mode !== 'play') { mode = 'play'; resetFx(); view.init = false; dropTiles(); L = null; }
     if (!L || L.level !== level) { govRide(); setLevel(level); if (!(cineS.on && cineS.t === 0)) cineS.on = false; L_at = frameNo; view.init = false; resetFx(); simRec.sim = null; rotateHint(); }
     cur.session = session; cur.sim = sim; cur.level = level; cur.stats = session.stats || null;
+    if (L.warm !== null) warmUp();
     tickSlow();
     var vis = normVis((session.stats && session.stats.visual) || fallbackVisual());
     clock += dt; frameNo++;
@@ -7682,7 +7718,6 @@
       if (def && w4Theme(def) && RB.renderW4 && RB.renderW4.pictures) { try { w = RB.renderW4.pictures(def); } catch (e) { modErr('renderW4', 'pictures', e); } if (w) l = l.concat(w); }
       if (def) { var w4t = w4Theme(def); prepGrade(def, w4t && w4t.night !== undefined ? w4t.night : themeOf(def) === 'night'); }
       if (def && mod('renderPlaces', 'pictures')) l = l.concat(RB.renderPlaces.pictures(def));
-      if (def && RB.ui && RB.ui.radioWarm) RB.ui.radioWarm();
       return pt.preload(l.concat(['bike']), o);
     },
     drawBike: drawBike, brush: { stroke: bru, field: brushField, blob: blob, twos: twos, sprite: paintSprite, rim: rimCol },
