@@ -161,11 +161,8 @@ button:focus-visible, [tabindex]:focus-visible {
 .logo-l2 { grid-column: 1; }
 .tagline { letter-spacing: .01em; color: var(--calcare-hi); text-shadow: 0 1px 3px rgba(20, 6, 0, .9); }
 .scr-title .de.tagline-de { color: #e2f0ec; text-shadow: 0 1px 3px rgba(20, 6, 0, .9); }
-.logo-block .hazard { height: 12px; }
-.logo-block .hazard::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 52px; height: 28px; transform: translate(-50%, -50%);
-  background: var(--eye) center / contain no-repeat;
-}
+/* no ornament between the name and the counters: a single eye there looked lost */
+.logo-block .hazard { display: none; }
 .title-stats { color: var(--calcare-hi); text-shadow: 0 1px 3px rgba(20, 6, 0, .9); }
 .title-stats .ico { color: var(--giallo); }
 .learn-chip { border: 0; border-radius: var(--r-sign); background: rgba(28, 16, 9, .88); box-shadow: inset 0 0 0 1px var(--ferro-line); }
@@ -189,15 +186,29 @@ button:focus-visible, [tabindex]:focus-visible {
   .scr-title .logo-block { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; }
   .scr-title .logo-block > * { flex: 0 0 100%; }
   .scr-title .logo-block > .logo, .scr-title .logo-block > .learn-chip, .scr-title .logo-block > .learn-chip-row, .scr-title .logo-block > .title-diff { flex: 0 1 auto; }
-  .scr-title .logo-block > .hazard { flex-basis: 78%; margin: 14px auto 10px; }
+  .scr-title .logo-block > .hazard { flex: 0 0 286px; margin: 4px 40px 0; }
+  .scr-title { justify-content: flex-start; }   /* the rider passes below the signs */
   .scr-title .tagline { margin-top: 8px; }
   .scr-title .status-strip.on-title { margin-top: 4px; }
+  .scr-title .logo-block > .learn-chip, .scr-title .logo-block > .learn-chip-row, .scr-title .logo-block > .title-diff { margin-bottom: 10px; }
   .scr-title .menu { gap: 9px; }
 }
 
 /* the greeting must not lie on the logo and the first sign */
 @media (orientation: landscape) {
+  /* logo and chips above, numbers on the road below: the rider passes between them */
+  .scr-title .logo-block { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; column-gap: 8px; }
+  .scr-title .logo-block > * { flex: 0 0 100%; }
+  .scr-title .logo-block > .learn-chip, .scr-title .logo-block > .learn-chip-row, .scr-title .logo-block > .title-diff { flex: 0 1 auto; }
   .s-title .layer-toasts { padding: 0 0 max(10px, env(safe-area-inset-bottom)) var(--pl); align-items: flex-start; justify-content: flex-end; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .scr-title .logo-block .hazard { display: block; flex: 0 0 100%; margin: 0; background: none; height: max(0px, 100vh - 284px); height: max(0px, 100dvh - 284px); }   /* the gap where the rider shows */
+  .scr-title .tagline { margin-top: 6px; }
+  .scr-title .logo-block > .title-diff, .scr-title .logo-block > .learn-chip { margin-top: 6px; }
+  .scr-title .logo-block { flex: 0 1 400px; }
+  .scr-title .status-strip.on-title { margin-top: 2px; }
 }
 
 /* chips at the top right need air between them */
@@ -293,3 +304,5 @@ button:focus-visible, [tabindex]:focus-visible {
   .btn, .toggle, .toggle i { transition: none; }
   .btn:active { transform: none; }
 }
+/* large screens: the title moves up, the rider keeps the road to himself */
+@media (min-width: 1000px) and (min-height: 620px) { .scr-title .title-grid { padding-bottom: 170px; } .scr-title .status-strip.on-title { margin-top: 12px; } }

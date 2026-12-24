@@ -272,7 +272,7 @@
       hour: 'dusk', rich: 1, ids: ['w4/ck_deep', 'w4/ck_dial', 'w4/ck_hour', 'w4/ck_min', 'w4/ck_hall', 'w4/ck_g1', 'w4/ck_g2', 'w4/ck_g3', 'in_iron'],
       pools: function (W, n) { return [{ x: W * 0.52, y: 290, r: n ? 400 : 560, a: 0.8, f: 0.8, always: 1 }, { x: W * 0.46, y: 604, r: n ? 330 : 600, a: 0.74, f: 0.36, always: 1 }]; },
       planes: [
-        function (k) { k.strip('w4/ck_deep', -90, 3.1); k.strip('w4/ck_hall', 560, 2.7, 0.55); }, function (k) { var x = k.W * 0.52, z = k.n ? 1.5 : 1.95; k.shade(x + 26, 300, 400 * z / 1.95, 330, '#2a1236', 0.1); k.a('w4/ck_dial', x, 268, z); [['w4/ck_hour', 5.2], ['w4/ck_min', 6.05]].forEach(function (q) { k.c.save(); k.c.translate(x, 268); k.c.rotate(q[1]); k.a(q[0], 0, 0, z * 0.8); k.c.restore(); }); if (!k.n) k.a('w4/ck_g2', k.W * 0.705, 236, 1.1); },
+        function (k) { k.strip('w4/ck_deep', -90, 3.1); k.strip('w4/ck_hall', 560, 3.2, 0.55); }, function (k) { var x = k.W * 0.52, z = k.n ? 1.5 : 1.95; k.shade(x + 26, 300, 400 * z / 1.95, 330, '#2a1236', 0.1); k.a('w4/ck_dial', x, 268, z); [['w4/ck_hour', 5.2], ['w4/ck_min', 6.05]].forEach(function (q) { k.c.save(); k.c.translate(x, 268); k.c.rotate(q[1]); k.a(q[0], 0, 0, z * 0.8); k.c.restore(); }); if (!k.n) k.a('w4/ck_g2', k.W * 0.705, 236, 1.1); },
         function (k) { var W = k.W; k.a('w4/ck_g1', W * 0.1, 520, 1.3); k.a('w4/ck_g3', W * (k.n ? 0.28 : 0.215), 396, 1.05); if (!k.n) { k.a('w4/ck_g1', W * 0.9, 480, 1.5); k.a('w4/ck_g2', W * 0.79, 560, 0.9); } }, function (k) { k.fill('in_iron', 590); }, function () { }
       ]
     },

@@ -129,19 +129,25 @@
   // They are only ever drawn into our cached canvases (strips, sprites, sky), tinted once to the light of the level, so a frame
   // costs the same as before. Until a picture is there (or without paint.js) the drawn version stays.
   var WART = { house: ['house_a', 'house_b', 'house_c', 'house_d', 'house_e', 'house_f'], cloud: ['cloud_a', 'cloud_b', 'cloud_c', 'cloud_d'] },
-    DART = { palm: 'palm', prickly_pear: 'prickly_pear', luzzu: 'luzzu', church: 'church', cart: 'cart', tower: 'tower', wreck: 'wreck', skull_rock: 'skull_rock', cactus: 'cactus', lamp: 'lamp', statue: 'statue', garrigue: 'garrigue', rubble_wall: 'rubble_wall', carob: 'carob', temple: 'temple' },
+    DART = { palm: 'palm', prickly_pear: 'prickly_pear', luzzu: 'luzzu', church: 'church', cart: 'cart', tower: 'tower', wreck: 'wreck', skull_rock: 'skull_rock', cactus: 'cactus', lamp: 'lamp', statue: 'statue', garrigue: 'garrigue', rubble_wall: 'rubble_wall', carob: 'carob', temple: 'temple', crane: 'crane', windmill: 'deco/mill' },
+    // moving pieces of a painted thing beside the road (blades, envelope, cloth): asked for together with it
+    DMORE = { windmill: ['deco/mill_blades'], propeller: ['deco/prop_blades'], balloon: ['deco/balloon_env'], windsock: ['deco/sock'] }, FLAGS = ['deco/pole', 'deco/cloth0', 'deco/cloth1', 'deco/cloth2'],
     artWait = null, artSeen = {}, tArt = {};
-  function hasArt(id) { return !!(RB.artIndex && RB.artIndex['world/' + id] && mod('paint', 'art')); }
+  // art-src/deco → img/deco: 60 units = 1 metre, foot at the pivot
+  ['mine_lamp', 'timber', 'minecart', 'stalagmite', 'crystal', 'fungus', 'bones', 'spiral_stone', 'gardjola', 'chain_post', 'balloon', 'balloon_env', 'lightning_rod', 'windsock', 'deck_gun', 'vent', 'rust_pipe', 'propeller', 'hangar_lamp', 'cone', 'lplate', 'traffic_light', 'cheese', 'blackboard', 'book_stack', 'school_desk', 'globe'].forEach(function (k) { DART[k] = 'deco/' + k; });
+  function aid(id) { return id.indexOf('/') < 0 ? 'world/' + id : id; }      // names without a folder are pictures of img/world
+  function hasArt(id) { return !!(RB.artIndex && RB.artIndex[aid(id)] && mod('paint', 'art')); }
   // picture or null; a missing one is remembered, and when it has arrived everything cached is painted again once
+  var artFor = null;      // 'scene' while the background is painted, 'tile' in the ground, 'all' at the start of a level
   function wart(id) {
     if (!hasArt(id)) return null;
-    var e = null; try { e = RB.paint.art('world/' + id); } catch (x) { modErr('paint', 'art', x); }
+    var e = null; try { e = RB.paint.art(aid(id)); } catch (x) { modErr('paint', 'art', x); }
     if (!e || e.failed) return null;
-    if (!e.ready) { if (!artWait) artWait = {}; artWait[id] = 1; return null; }
+    if (!e.ready) { if (!artWait) artWait = {}; artWait[id] = artWait[id] === 'all' ? 'all' : artFor || (lc ? 'scene' : 'sprite'); return null; }
     artSeen[id] = 1; return e;
   }
   // what a level needs: from its def (map, briefing) and, once it is built, from its objects and tunnels
-  function artList(def, o, ceils) {
+  function artList(def, o, ceils, sol) {
     var l = [], i, k, th = themeOf(def), under = !!UNDER_TH[th], w4 = w4Theme(def), night = th === 'night';
     function add(a) { for (var n = 0; n < a.length; n++) if (l.indexOf(a[n]) < 0) l.push(a[n]); }
     function tun(st) { add(['hall_' + st, st === 'cave' || st === 'catacomb' ? 'tile_rock' : st === 'hangar' ? 'tile_steel' : 'tile_stone']); }
@@ -152,20 +158,26 @@
       if (th === 'harbour' || th === 'coast' || th === 'cliffs') add(['luzzu', 'crane', 'ship']);
     }
     add(['tile_lime', 'sign_a', 'sign_b', 'sign_post']); add(BLA); if (def && def.boss) { add(['shut_wall']); k = def.boss.type || def.boss; if (k === 'boss_aaron') add(['learner_car', 'learner_wheel', 'morph_back', 'morph_mouse', 'morph_whirl', 'morph_tuft', 'morph_vest']); if (k === 'boss_francesco') add(['exam_back', 'exam_giant', 'exam_whirl', 'exam_sheet0', 'exam_sheet1', 'exam_sheet2', 'exam_ink']); }
-    for (i = 0; o && i < o.length; i++) { k = o[i].kind; k = DECO_ALIAS[k] || k; if (k === 'balcony') add(['front_a', 'front_b', 'front_c']); else if (DART[k]) add([DART[k]]); }
+    for (i = 0; o && i < o.length; i++) { k = o[i].kind; k = DECO_ALIAS[k] || k; if (k === 'balcony') add(['front_a', 'front_b', 'front_c']); else if (DART[k]) add([DART[k]]); if (DMORE[k]) add(DMORE[k]); }
+    if (o || (def && def.kind === 'trip')) add(FLAGS); if (night || th === 'city' || th === 'harbour') add(['deco/fire_pan']);
+    if (ceils) for (i = 0; i < ceils.length; i++) if (ceils[i].sty === 'fort') add([DART.gardjola]);
     if (ceils) for (i = 0; i < ceils.length; i++) { if (ceils[i].sty) tun(ceils[i].sty); }
     else if (under) tun('cave');
+    if (o) add(roadList(def, o, ceils, sol));
     return l.filter(hasArt);
   }
   // ask for everything at the start of a level, so that the pictures come in together and not one by one
-  function wantArt(level) { artList(L.def, level.objects, L.ceils).forEach(wart); }
+  function wantArt(level) { artFor = 'all'; try { artList(L.def, level.objects, L.ceils, level.solids).forEach(wart); } finally { artFor = null; } }
   // the first grade of a size costs about 30 ms, so its texture is made while the level loads
   function prepGrade(def, night) { var pt = mod('paint', 'prepare'); if (pt && W > 1 && H > 1) { try { pt.prepare(W, H, { world: (def && def.world) || 1, night: !!night }); } catch (x) { modErr('paint', 'prepare', x); } } }
   function artTick() {
     if (!artWait || frameNo % 6) return;
     if (!mod('paint', 'art')) { artWait = null; return; }
-    var k, e; for (k in artWait) { e = RB.paint.art('world/' + k); if (!e.ready && !e.failed) return; }
-    artWait = null; resetSprites(false); dropScenes(); dropTiles(); if (L) L.warm = undefined;
+    var k, e; for (k in artWait) { e = RB.paint.art(aid(k)); if (!e.ready && !e.failed) return; }
+    // painting everything again costs 50 to 170 ms on a fast Mac: only what the late picture belongs to is done again
+    var w = {}; for (k in artWait) w[artWait[k]] = 1;
+    artWait = null; if (w.all) resetSprites(false); else if (w.sprite) for (k in spr) if (!spr[k].art) { sprDead.push(spr[k].cv); delete spr[k]; sprN--; }
+    if (w.all || w.scene) dropScenes(); if (w.all || w.tile) dropTiles(); if (L && w.all) L.warm = undefined;
   }
   // Everything big that stands beside the road is painted before the ride starts. Unpacking and tinting a picture at the moment it comes into view costs 10 to 20 ms
   // on a fast Mac and more on a phone, and the engine of Safari does it while the page waits: that was the stutter in front of every church and house.
@@ -184,12 +196,52 @@
     }
     for (i = 0; i < L.ceils.length; i++) { sp = L.ceils[i]; if (sp.sty) (function (st, x) { add('wt' + st, x, function () { wallTile(st); }); add('hall' + st, x, function () { hallTile(st); }); })(sp.sty, sp.x0); }
     add('finish', L.level.finishX || 0, function () { OBJ.finish(); });
-    return q.sort(function (a, b) { return a.d - b.d; });
+    q.sort(function (a, b) { return a.d - b.d; }); return holding() ? q.concat(aheadList()) : q;
+  }
+  function holding() { try { return !!(RB.loading && RB.loading.holding()); } catch (e) { return false; } }
+  // Behind the loading picture there is time for everything the ride would otherwise paint when it comes into view:
+  //   the whole road is looked at once, piece by piece (signs, pickups, gates, drums, glows, the machines of world 4),
+  //   the ground is painted to the end. A piece of ground (8 m) costs as much as a whole picture of the ride (7 ms on a fast Mac): on a phone that was a late picture every 8 metres.
+  function aheadList() {
+    var q = [], lv = L.level, x0 = lv.startX || 0, x1 = (lv.finishX || 0) + 14, x, i;
+    q.push({ road: 1, fn: function () { for (var k = 0; k < GLOWC.length; k++) glowSprite(k); ['#ffd34d', CYAN].forEach(halo); OBJ.thistle(); if (L.trip) for (k = 0; k < 4; k++) OBJ.guze(k); } });
+    for (x = x0; x < x1; x += 18) (function (at) { q.push({ road: 1, fn: function () { lookAt(at); } }); })(x);
+    if (RB.bossArt && RB.bossArt.rehearse) try { RB.bossArt.rehearse(L.def, W / (portrait ? 13 : 22)).forEach(function (fn) { q.push({ road: 1, fn: fn }); }); } catch (e) { modErr('bossArt', 'rehearse', e); }
+    for (i = floor((x0 - 24) / TILE); i <= ceil(x1 / TILE) + 1; i++) (function (n) { q.push({ road: 1, fn: function () { if (!L.tiles[n] && L.bytes < tileRoom() * 0.92) putTile(n); } }); })(i);
+    q.push({ road: 1, fn: bikeAhead });
+    return q;
+  }
+  // the camera stands at x for a moment; nothing moves, nothing is simulated, the next picture starts afresh
+  function lookAt(x) {
+    var y = groundY(x), s = cur.sim, st = s && s.state, o = { x: view.x, y: view.y, ppm: view.ppm, init: view.init }; if (!s || !st) return;
+    if (y == null) y = groundY(x + 5); view.x = x; view.y = (y == null ? o.y : y) + 1; view.ppm = W / (portrait ? 12 : 19); frameDt = 0; fillView(st, 0);
+    ctx.save();
+    try { drawTunnels(); drawObjects(s, 0); drawProps(st, 0); drawTorches(0); drawObjects(s, 1); objects4('back'); drawQuests(); objects4('front'); }
+    finally { ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; nLights = 0; view.x = o.x; view.y = o.y; view.ppm = o.ppm; view.init = o.init; fillView(st, 0); }
+  }
+  // the rider's limbs are kept in the size of the screen: every size the riding camera uses
+  function bikeAhead() {
+    if (!riderArt()) return; var k, z = bScale, c = mk(4, 4), x = c2d(c); if (!x) return;
+    try { withPen(x, function () { for (k = 1; k < 6; k++) { bScale = 40 * Math.pow(1.4142, k - 0.5); RIDER.forEach(function (id) { rPic(id, 0, 0, 0, false); if (/thigh|shin|boot|arm/.test(id)) rPic(id, 0, 0, 0, true); }); } });
+      if (lastBike) for (k = 13; k < 40; k *= 1.2) { x.setTransform(1, 0, 0, 1, 0, 0); drawBike(x, lastBike[0], lastBike[1], W / k); }
+    } finally { bScale = z; }
+  }
+  // waits until the graphics chip has really finished what was painted ahead: otherwise it would still be busy with it during the first seconds of the ride
+  var fenceCv = null;
+  function fence(cvs) {
+    try { if (!fenceCv) fenceCv = mk(1, 1); var x = c2d(fenceCv); if (cvs && cvs.width) x.drawImage(cvs, 0, 0, 1, 1, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); } catch (e) { /* no matter */ }
   }
   function warmUp(ms) {
     var t, q = L.warm, first = q === undefined; if (artWait || q === null) return;       // the pictures are still on their way
     if (first) { q = L.warm = warmList(); if (texts.length === 0) textPic({ text: '+2 ⚙ ♥ ★ ⚡ ✦ 🌱 🔥 Bravo!', col: '#ffd34d' }, round((portrait ? 17 : 20) * DPR)); }      // the browser looks for the fonts of these signs once (20 ms)
-    t = nowMs(); while (q.length && sprN < 100) { try { q.shift().fn(); } catch (e) { modErr('render', 'warm', e); } if (nowMs() - t > (ms || (first ? 300 : 4))) return; }      // all of it in the frame in which the level appears, the rest one by one
+    var n = 0, hold = holding(); t = nowMs();
+    while (q.length) {      // all of it in the frame in which the level appears, the rest one by one
+      var e0 = q.shift(); if (!e0.road && sprN >= 100) continue;
+      try { e0.fn(); } catch (e) { modErr('render', 'warm', e); }
+      if (hold && e0.road && ++n % 4 === 0) fence(lastTile && lastTile.cv || cv);
+      if (nowMs() - t > (ms || (hold ? 60 : first ? 300 : 4))) return;
+    }
+    if (hold) fence(lastTile && lastTile.cv || cv);
     L.warm = null;
   }
   // light of the level: colour the pictures are multiplied with
@@ -213,14 +265,15 @@
     if (flip) { lc.save(); lc.translate(x + w, y - h); lc.scale(-1, 1); lc.drawImage(t, 0, 0, w, h); lc.restore(); } else lc.drawImage(t, x, y - h, w, h);
     return true;
   }
-  function lPicH(id, cx, y, h, flip) { var I = hasArt(id) && RB.artIndex['world/' + id], w; if (!I) return false; w = h * I[1] / I[2]; return lPic(id, cx - w * I[3] / I[1], y + h * (1 - I[4] / I[2]), w, h, flip); }
+  function lPicH(id, cx, y, h, flip) { var I = hasArt(id) && RB.artIndex[aid(id)], w; if (!I) return false; w = h * I[1] / I[2]; return lPic(id, cx - w * I[3] / I[1], y + h * (1 - I[4] / I[2]), w, h, flip); }
   function dropTinted() { for (var k in tArt) freeCv(tArt[k]); tArt = {}; }
   var lAmb = '#ffffff';
   // sprite from a picture: size in metres (20 units = 1 m, um overrides)
-  function artSprite(key, id, um) {
+  function artSprite(key, id, um, lit) {      // lit 0..1: how much of its own light it keeps (pickups and warning boards have to be seen at night too)
     var e = wart(id), c, th; if (!e) return null;
     th = L ? L.theme || L.def.theme : 'coast';
-    c = tinted(e, min(e.img.naturalWidth, e.w * 6), min(e.img.naturalHeight, e.h * 6), ambient(th, !!(L && L.night), !!(L && L.under), L ? L.P : DEF_PAL), '#000000', 0);
+    c = ambient(th, !!(L && L.night), !!(L && L.under), L ? L.P : DEF_PAL); if (lit) c = mix(c, '#ffffff', lit);
+    c = tinted(e, min(e.img.naturalWidth, e.w * 6), min(e.img.naturalHeight, e.h * 6), c, '#000000', 0);
     if (!c) return null; um = um || 20; sprN++;
     return (spr[key] = { cv: c, w: e.w / um, h: e.h / um, ax: e.px / um, ay: (e.h - e.py) / um, ok: true, art: true });
   }
@@ -276,7 +329,7 @@
   function dropTiles() {
     if (!L) return;
     for (var k in L.tiles) poolTile(L.tiles[k]);
-    L.tiles = {}; L.count = 0; L.retryAt = 0;
+    L.tiles = {}; L.count = 0; L.bytes = 0; L.retryAt = 0; lastTile = null;
   }
   function tileCanvas(w, h) {
     var c = tilePool.pop();
@@ -406,11 +459,20 @@
 
   // ------------------------------------------------------------------ level cache + ground lookup
   var TILE = 8, DEPTH = 7, PADX = 7;
+  function samePts(a, b) { if (!a || !b || a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1]) return false; return true; }
+  function sameRoad(a, b) {
+    var i, p = a && a.chunks, q = b && b.chunks; if (!p || !q || p.length !== q.length) return false;
+    for (i = 0; i < p.length; i++) if (!samePts(p[i].pts, q[i].pts)) return false;
+    p = a.solids || []; q = b.solids || []; if (p.length !== q.length) return false;
+    for (i = 0; i < p.length; i++) if (p[i].kind !== q[i].kind || !samePts(p[i].poly, q[i].poly)) return false;
+    return true;
+  }
   function setLevel(level) {
-    var def = (level && level.def) || {}, P = palOf(def);
+    var def = (level && level.def) || {}, P = palOf(def), keepT = null, tp = texPpm(32, 54);
+    if (L && !artWait && L.count && L.def === def && L.tppm === tp && sameRoad(L.level, level)) { keepT = { t: L.tiles, n: L.count, b: L.bytes }; L.tiles = {}; L.count = L.bytes = 0; }      // the same stage again: its ground is still there
     dropTiles();
     L = {
-      level: level, def: def, P: P, tiles: {}, count: 0, retryAt: 0, seed: (def.seed | 0) || 1, ci: 0,
+      level: level, def: def, P: P, tiles: keepT ? keepT.t : {}, count: keepT ? keepT.n : 0, bytes: keepT ? keepT.b : 0, retryAt: 0, seed: (def.seed | 0) || 1, ci: 0,
       tppm: texPpm(32, 54),
       deep: mix(mix(P.ground, P.rock, 0.55), '#0c0503', 0.56),
       g3: mix(mix(P.ground, P.rock, 0.5), '#1a0c05', 0.42),
@@ -546,6 +608,7 @@
     if (Yb - Yt < 1 || X1 < -2 || X0 > W + 2) return;
     plinthCols();
     if (Yb > H + 2) Yb = H + 2;
+    if (stoneArt(x0, x1, top, bot, 1)) return;
     ctx.fillStyle = L.stone; ctx.fillRect(X0, Yt, X1 - X0, Yb - Yt);
     ctx.fillStyle = L.stoneLo; ctx.fillRect(X1 - 0.18 * p, Yt, 0.18 * p, Yb - Yt);
     ctx.fillStyle = L.stoneJ;
@@ -655,7 +718,7 @@
         bru(c, x, gy - dp + (hash(hk, 7) - 0.5) * 0.36, sl + (hash(hk, 8) - 0.5) * 0.16, 1.1 + 1.7 * hash(hk, 9), 0.2 + 0.3 * hash(hk, 10), hk);
       }
     }
-    var lm = wart('tile_lime');
+    artFor = 'tile'; var lm = wart('tile_lime'); artFor = null;
     if (lm) limeBeds(c, lm, p, yBot, x0, x1); else {
     // hard light planes under the crust: slanting facets of sunlit earth, the plum shadow beside them
     for (m = floor((x0 - 2.5) / 2.1); m * 2.1 < x1 + 1; m++) {
@@ -829,10 +892,11 @@
         c.fillRect(-0.02, 0.42, el + 0.04, 0.04); c.fillStyle = 'rgba(20,9,3,0.55)'; c.fillRect(-0.02, -0.02, el + 0.04, 0.09);
       } else if (st === 'hangar') {
         c.fillStyle = '#23272c'; c.fillRect(-0.02, 0, el + 0.04, 0.3); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(-0.02, 0.25, el + 0.04, 0.05);
-        for (k = 0; k < el; k += 0.6) { c.fillStyle = (k / 0.6 | 0) % 2 ? '#d9a92e' : '#1b1a19'; c.fillRect(k, 0, 0.6, 0.1); }
+        if (!slabEdge(c, 'hazard', e0[0], el, 0.17)) for (k = 0; k < el; k += 0.6) { c.fillStyle = (k / 0.6 | 0) % 2 ? '#d9a92e' : '#1b1a19'; c.fillRect(k, 0, 0.6, 0.1); }
         c.fillStyle = '#8d949c'; for (k = 0.2; k < el; k += 0.6) c.fillRect(k, 0.16, 0.06, 0.06);
       } else {
         // hanging rock teeth
+        if (slabEdge(c, 'teeth', e0[0], el, 0)) { c.restore(); continue; }
         c.fillStyle = shade(rockCol(), -0.18);
         for (k = 0.1; k < el - 0.1; k += 0.3) {
           t = hash(((e0[0] + k) * 5) | 0, sd + 61); if (t < 0.4) continue;
@@ -843,6 +907,28 @@
       }
       c.restore();
     }
+  }
+
+  // a rounded outcrop of layered limestone (kind 'boulder'), painted into the clipped form: beds that follow the crown, each with a lit lip and a
+  // shadow under it, cool belly, open joints, sand and dry grass at the foot. Only ever painted into a tile of the ground
+  function paintMound(c, poly, bb, base, v) {
+    var w = bb.x1 - bb.x0, h = bb.y1 - bb.y0, n = poly.length, i, j, k, x, y, d, u, sl, T = [shade(base, -0.55), mix(shade(base, -0.34), '#5a3a6a', 0.25), mix(base, '#b8703c', 0.24), mix(base, '#f0c888', 0.3), shade(base, 0.34), shade(base, 0.6)], bed = 0.2;
+    function top(X) { var t = bb.y0, a, b, q; for (q = 0; q < n; q++) { a = poly[q]; b = poly[(q + 1) % n]; if ((X - a[0]) * (X - b[0]) <= 0 && a[0] !== b[0]) t = max(t, a[1] + (b[1] - a[1]) * (X - a[0]) / (b[0] - a[0])); } return t; }
+    c.fillStyle = T[2]; c.fillRect(bb.x0, bb.y0, w, h);
+    k = 260 + min(500, w * h * 90 | 0);
+    for (i = 0; i < k; i++) {
+      x = bb.x0 + hash(i, v + 301) * w; d = hash(i, v + 302); y = top(x); d *= y - bb.y0; sl = atan2(top(min(bb.x1, x + 0.3)) - top(max(bb.x0, x - 0.3)), 0.6); u = (x - bb.x0) / w;
+      j = d / bed % 1; j = 3.1 - u * 1.5 - d / h * 1.7 - sl * -1.1 + (j < 0.28 ? 1 : j > 0.8 ? -1.3 : 0) + (hash(i, v + 303) - 0.5) * 1.6;
+      c.fillStyle = T[clamp(round(j), 0, 5)]; c.globalAlpha = 0.5 + 0.4 * hash(i, v + 304); bru(c, x - 0.2, y - d, sl * (1 - 0.5 * d / h) + (hash(i, v + 305) - 0.5) * 0.24, 0.3 + 0.4 * hash(i, v + 306), 0.06 + 0.09 * hash(i, v + 307), i);
+    }
+    for (i = 0; i < w * 1.3; i++) {      // open joints between the blocks
+      x = bb.x0 + (0.1 + 0.8 * hash(i, v + 311)) * w; y = top(x) - 0.03 - hash(i, v + 312) * h * 0.3; c.fillStyle = T[0]; c.globalAlpha = 0.8; bru(c, x, y, -1.75 + 0.5 * hash(i, v + 313), 0.22 + 0.3 * hash(i, v + 314), 0.05, i + 40);
+      c.fillStyle = T[5]; c.globalAlpha = 0.6; bru(c, x + 0.05, y, -1.75 + 0.5 * hash(i, v + 313), 0.2 + 0.22 * hash(i, v + 314), 0.03, i + 70);
+    }
+    c.globalAlpha = 0.85; for (x = bb.x0; x < bb.x1; x += 0.24) { sl = atan2(top(min(bb.x1, x + 0.24)) - top(x), 0.24); u = (x - bb.x0) / w; if (hash(floor(x * 9), v + 321) < 0.16) continue; c.fillStyle = T[sl > -0.12 ? 5 : u < 0.8 ? 4 : 3]; bru(c, x, top(x) - 0.05, sl, 0.36, 0.09, floor(x * 9)); }
+    for (i = 0; i < w * 9; i++) { x = bb.x0 + hash(i, v + 331) * w; c.globalAlpha = 0.75; c.fillStyle = i % 3 ? mix(L.P.groundTop, '#8a5a50', 0.3) : L.P.groundTop; bru(c, x, bb.y0 + 0.13 + hash(i, v + 332) * 0.1, (hash(i, v + 333) - 0.5) * 0.3, 0.3 + 0.3 * hash(i, v + 334), 0.07, i); }
+    for (i = 0; i < w * 3; i++) { x = bb.x0 + (0.06 + 0.88 * hash(i, v + 341)) * w; c.globalAlpha = 0.8; c.fillStyle = i % 2 ? '#8f8a48' : '#5f6238'; for (j = 0; j < 3; j++) bru(c, x + j * 0.05, bb.y0 + 0.1 + (hash(i, 7) < 0.3 ? max(0, top(x) - bb.y0) * 0.5 : 0), 1.57 + (j - 1) * 0.4, 0.14 + 0.12 * hash(i + j, v + 342), 0.03, i + j); }
+    c.globalAlpha = 1; return 1;
   }
 
   function paintSolid(c, s) {
@@ -865,7 +951,9 @@
     }
     c.save(); path(); c.fillStyle = base; c.fill(); c.clip();
     var dk = 'rgba(40,18,6,0.22)', lt = 'rgba(255,240,205,0.14)';
-    if (kind === 'block' || kind === 'wall') {
+    var art = kind === 'boulder' ? paintMound(c, poly, bb, base, (s.v || 0) * 7) : solidArt(c, kind, poly, bb, base, ccw);
+    if (art) { /* painted: art-src/road */ }
+    else if (kind === 'block' || kind === 'wall') {
       var ch2 = kind === 'wall' ? 0.36 : 0.45, jw = kind === 'wall' ? 0.75 : 0.95;
       for (k = 0, y = bb.y0; y < bb.y1; y += ch2, k++) {
         c.fillStyle = dk; c.fillRect(bb.x0, y, w, 0.035);
@@ -926,8 +1014,8 @@
       c.fillStyle = 'rgba(30,14,5,0.2)'; c.beginPath(); c.moveTo(bb.x1, bb.y0); c.lineTo(bb.x1, bb.y1); c.lineTo(mx + w * 0.08, my); c.lineTo(mx - w * 0.1, bb.y0); c.closePath(); c.fill();
       c.strokeStyle = 'rgba(40,18,6,0.35)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(mx + w * 0.08, my); c.lineTo(mx - w * 0.15, my + h * 0.2); c.lineTo(mx - w * 0.3, my + h * 0.05); c.stroke();
     }
-    if (h > 0.35) brushField(c, bb.x0, bb.y0, bb.x1, bb.y1, { dx: 0.5, dy: 0.42, len: 0.9, w: 0.3, ang: kind === 'bridge' ? 1.5 : 0.5, jit: 0.9, cols: [shade(base, 0.22), mix(base, '#f0b060', 0.3), mix(base, '#4a2140', 0.35), mix(base, '#6a3a30', 0.35)], a: 0.34, den: 0.85, sd: 77 });
-    if (kind !== 'boulder' && h > 0.5) {
+    if (h > 0.35 && !art) brushField(c, bb.x0, bb.y0, bb.x1, bb.y1, { dx: 0.5, dy: 0.42, len: 0.9, w: 0.3, ang: kind === 'bridge' ? 1.5 : 0.5, jit: 0.9, cols: [shade(base, 0.22), mix(base, '#f0b060', 0.3), mix(base, '#4a2140', 0.35), mix(base, '#6a3a30', 0.35)], a: 0.34, den: 0.85, sd: 77 });
+    if (kind !== 'boulder' && h > 0.5 && art !== 2) {
       y = c.createLinearGradient(0, bb.y0, 0, bb.y1); y.addColorStop(0, 'rgba(24,10,3,0.3)'); y.addColorStop(0.45, 'rgba(24,10,3,0.04)'); y.addColorStop(1, 'rgba(255,240,205,0.12)');
       c.fillStyle = y; c.fillRect(bb.x0, bb.y0, w, h);
       if (kind === 'block' || kind === 'wall' || kind === 'rock' || kind === 'stairs' || kind === 'temple_stone') {     // chips and weather stains
@@ -938,7 +1026,7 @@
       }
     }
     c.restore();
-    c.lineJoin = 'round'; c.lineCap = 'round';
+    c.lineJoin = 'round'; c.lineCap = 'round'; if (kind === 'boulder') return;
     path(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(30,14,5,0.6)'; c.stroke();
     // top highlights (and hazard stripes on ramps)
     var hl = kind === 'ramp' ? '#d9a54a' : kind === 'bridge' ? '#a87a48' : kind === 'car_wreck' ? '#b0623a' : shade(base, 0.3);
@@ -947,7 +1035,7 @@
       var ny = (ccw ? -dx : dx) / len;
       if (ny < 0.25) continue;
       c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineWidth = 0.08; c.strokeStyle = hl; c.stroke();
-      if (kind === 'ramp' && len > 0.6) {
+      if (kind === 'ramp' && len > 0.6 && !art) {
         c.save(); c.translate(a[0], a[1]); c.rotate(atan2(dy, dx));
         var sgn = ccw ? 1 : -1;
         for (k = 0, x = 0.05; x < len - 0.2; x += 0.3, k++) { c.fillStyle = k % 2 ? '#1b1a19' : '#e8b62c'; c.fillRect(x, sgn > 0 ? 0.03 : -0.17, 0.3, 0.14); }
@@ -1189,7 +1277,8 @@
     drawSprite(OBJ.fan(), o.x, base, 0);
     X = sx(o.x); Y = sy(base + 0.98); a = t * 14 * f;
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.ellipse(X, Y, 1.3 * p, 0.09 * p, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-    for (k = 0; k < 2; k++) { bw = abs(cos(a + k * PI / 2)) * 1.25 * p; ctx.fillStyle = k ? '#8a5a3a' : '#a8703f'; ctx.fillRect(X - bw, Y - 0.05 * p, 2 * bw, 0.1 * p); }
+    if ((l = OBJ.rotor())) for (k = 0; k < 2; k++) { bw = max(0.04, abs(cos(a + k * PI / 2))) * 1.3 * p; ctx.drawImage(l.cv, X - bw, Y - 0.12 * p, 2 * bw, 0.24 * p); }
+    else for (k = 0; k < 2; k++) { bw = abs(cos(a + k * PI / 2)) * 1.25 * p; ctx.fillStyle = k ? '#8a5a3a' : '#a8703f'; ctx.fillRect(X - bw, Y - 0.05 * p, 2 * bw, 0.1 * p); }
     ctx.fillStyle = '#2b2d31'; ctx.fillRect(X - 0.12 * p, Y - 0.08 * p, 0.24 * p, 0.16 * p);
   }
   // world-3 deco that moves: chains off the edge, tethered balloons, spinning propellers, steam, windsocks, sparking rods
@@ -1203,19 +1292,21 @@
     if (dk === 'balloon') {
       drawSprite(decoSprite('balloon', 0), o.x, base, 0);
       bx = o.x + 0.6 * sin(t * 0.5 + o.x) + clamp(wind.v * 0.12, -1.2, 1.2); by = base + 5.2 + 0.35 * sin(t * 0.8 + o.x * 0.7);
-      ctx.strokeStyle = '#3a2a1e'; ctx.lineWidth = max(1, 0.035 * p); ctx.beginPath(); ctx.moveTo(sx(o.x), sy(base + 0.5));
-      ctx.quadraticCurveTo(sx((o.x + bx) / 2 + 0.3), sy(base + 2.2), sx(bx), sy(by)); ctx.stroke();
+      k = decoPart('deco/balloon_env'); if (k) by -= 3.5; ctx.strokeStyle = '#3a2a1e'; ctx.lineWidth = max(1, 0.035 * p); ctx.beginPath(); ctx.moveTo(sx(o.x), sy(base + (k ? 1.12 : 0.5)));
+      ctx.quadraticCurveTo(sx((o.x + bx) / 2 + 0.3), sy(k ? (base + by) / 2 + 0.4 : base + 2.2), sx(bx), sy(by)); ctx.stroke();
+      if (k) { drawSprite(k, bx, by, sin(t * 0.7 + o.x) * 0.05); return; }
       drawSprite(decoSprite('balloon_env', 0), bx, by, sin(t * 0.7 + o.x) * 0.05); return;
     }
     drawSprite(decoSprite(dk, o._v), o.x, base, rot, FLIPPABLE[dk] && (o._v & 1));
-    if (dk === 'propeller') {
+    if (dk === 'propeller' && (k = decoPart('deco/prop_blades'))) drawSprite(k, o.x, base + 4.85, -(t * 7 + o.x));
+    else if (dk === 'propeller') {
       X = sx(o.x); Y = sy(base + 4.85);
       ctx.save(); ctx.translate(X, Y); ctx.rotate(t * 7 + o.x);
       for (k = 0; k < 3; k++) { ctx.rotate(TAU / 3); ctx.fillStyle = '#7a3a1c'; ctx.fillRect(0.1 * p, -0.13 * p, 1.8 * p, 0.26 * p); ctx.fillStyle = '#a8562a'; ctx.fillRect(0.1 * p, -0.13 * p, 1.8 * p, 0.07 * p); }
       ctx.fillStyle = '#2b2d31'; ctx.beginPath(); ctx.arc(0, 0, 0.22 * p, 0, TAU); ctx.fill(); ctx.restore();
     } else if (dk === 'vent') {
       if (frameDt > 0 && Math.random() < frameDt * 7) spawn(0, o.x + rnd(-0.2, 0.2), base + 1.4, wind.v * 0.15 + rnd(-0.3, 0.3), rnd(1.2, 2.4), rnd(0.9, 1.6), rnd(0.1, 0.18), '#e6e9ec', -0.3, 1.2, 0.7, false, 0.45);
-    } else if (dk === 'windsock') drawCloth(o.x + 0.05, base + 3.5, 1.3, 0.4, '#ff7a1a', '#f4f1e8', o.x, 0.55);
+    } else if (dk === 'windsock') { if (!drawFlag('deco/sock', o.x + 0.06, base + 3.5, 1.4, 0.48, o.x, 0.24)) drawCloth(o.x + 0.05, base + 3.5, 1.3, 0.4, '#ff7a1a', '#f4f1e8', o.x, 0.55); }
     else if (dk === 'lightning_rod' && L.stormy) {
       var ph = (t * 0.6 + hash(o._v, 3) * 3) % 3;
       if (ph < 0.22) {
@@ -1226,6 +1317,15 @@
       }
     }
   }
+  // the painted ground stays as long as there is room for it (a whole stage is 45 to 100 MB)
+  var lastTile = null;
+  function tileRoom() { return (onPhone() ? 130 : 220) * 1048576; }
+  function putTile(i) {
+    var t = buildTile(i); if (!t) { tileFail(); return null; }
+    t.b = t.cv ? t.cv.width * t.cv.height * 4 : 0; L.bytes += t.b; L.tiles[i] = t; L.count++; lastTile = t; return t;
+  }
+  function takeTile(k) { L.bytes -= L.tiles[k].b || 0; poolTile(L.tiles[k]); delete L.tiles[k]; L.count--; }
+  function sceneOn() { var a = RB.story, b = RB.storyLevels; try { return !!(a && a.playing && a.playing() || b && b.playing && b.playing()); } catch (e) { return false; } }
   function drawTerrain() {
     if (!L) return;
     var p = view.ppm, wx0 = view.x - (W * view.ax + view.ox) / p - 0.5, wx1 = wx0 + W / p + 1,
@@ -1236,9 +1336,7 @@
       t = L.tiles[i];
       if (!t) {
         if (frameNo < L.retryAt) continue;
-        t = buildTile(i);
-        if (!t) { tileFail(); continue; }
-        L.tiles[i] = t; L.count++; built++;
+        t = putTile(i); if (!t) continue; built++;
       }
       if (t.empty) continue;
       var dx = floor(sx(t.x0)), dy = floor(sy(t.yTop)), dw = ceil(TILE * p) + 1, dh = ceil((t.yTop - t.yBot) * p) + 1;
@@ -1251,21 +1349,23 @@
     }
     if (hung) hangRock(hk, wx0, wx1, false);
     if (!built && !L.tiles[i1 + 1] && frameNo >= L.retryAt) {
-      t = buildTile(i1 + 1);
-      if (t) { L.tiles[i1 + 1] = t; L.count++; } else tileFail();
+      putTile(i1 + 1);
     }
     // keep what is on screen plus a margin (the view spans more tiles when zoomed out at speed)
     var keep = (i1 - i0) / 2 + 3;
-    if (L.count > 2 * keep + 3) {
+    // a scene in the middle of the ride needs up to 250 MB for its own rooms and heads, and the canvases of a page may hold 384 MB on an iPhone: the ground outside the picture makes room for it
+    if (L.bytes > 40 * 1048576 && onPhone() && sceneOn()) { for (k in L.tiles) if (abs(k - (i0 + i1) / 2) > keep) takeTile(k); while (tilePool.length > 2) freeCv(tilePool.pop()); }
+    if (L.count > 2 * keep + 3 && L.bytes > tileRoom()) {
       var mid = (i0 + i1) / 2;
-      for (k in L.tiles) if (abs(k - mid) > keep) { poolTile(L.tiles[k]); delete L.tiles[k]; L.count--; }
+      for (k in L.tiles) if (mid - k > keep) takeTile(k);      // first what lies behind the rider
+      if (L.bytes > tileRoom()) for (k in L.tiles) if (k - mid > keep) { takeTile(k); if (L.bytes < tileRoom() * 0.9) break; }
     }
   }
   // a tile could not get a 2D context: free every cache that can be rebuilt and try again shortly
   function tileFail() {
     var k, mid = view.x / TILE;
     L.retryAt = frameNo + 20;
-    for (k in L.tiles) if (abs(k - mid) > 3) { poolTile(L.tiles[k]); delete L.tiles[k]; L.count--; }
+    for (k in L.tiles) if (abs(k - mid) > 3) takeTile(k);
     while (tilePool.length > 2) tilePool.pop();
     resetSprites(false);
   }
@@ -1328,7 +1428,7 @@
     for (k in STARTER_VIS) o[k] = (typeof s[k] === 'string' && s[k]) ? s[k] : STARTER_VIS[k];
     var w4 = RB.renderW4;
     if (!FRAME_WB[o.frame] && w4 && w4.wheelbase && w4.wheelbase[o.frame]) FRAME_WB[o.frame] = w4.wheelbase[o.frame];
-    if (!FRAME_WB[o.frame]) o.frame = 'citybike_olive';
+    if (!FRAME_WB[o.frame]) o.frame = 'citybike_olive'; o.parts = s.parts || null;
     visIn = v || null; visOut = o;
     return o;
   }
@@ -1453,6 +1553,7 @@
     ut = ut > 0 ? ut : 0; ub = ub > 0 ? ub : 0;
     g.save(); g.translate(x, y); g.rotate(ang);
     if (wob > 0.02) { g.translate(wob * 0.014, 0); g.scale(1 + wob * 0.04, 1 - wob * 0.1); }   // buckled rim: an egg that rolls
+    if (cog && fPic('p_cog', 0, 0, 0, r / 0.35, r / 0.35)) { if (brake === 'disc' || brake === 'hydraulic' || ub > 0) { Ri(0, 0, r * 0.42, 0.045, HEAT[ub]); g.setLineDash([0.02, 0.045]); Ri(0, 0, r * 0.42, 0.02, '#5d6066'); g.setLineDash([]); } g.restore(); return; }
     if (cog) {
       // brass gear: square teeth all round, a dark tyre band inside them
       g.fillStyle = tc('tires', '#9a6f24'); g.beginPath();
@@ -1840,7 +1941,18 @@
     coreFrame(G, shade(c, -0.35), '#1d2a3a', '#3a2518', '#55585e');
     lamp(G, '#2b2d31');
   };
+  // a painted body of a frame (art-src/tune/frames.js), 300 units = 1 m; false = not there (yet), then the pen draws it
+  function fPic(id, x, y, a, sx, sy) {
+    var c = tHas(id) ? tuArt(id) : null; if (!c) return false;
+    g.save(); g.translate(x || 0, y || 0); if (a) g.rotate(a); g.scale((sx || 1) / 300, -(sy || 1) / 300); g.drawImage(c, -c.tpx, -c.tpy, c.tw, c.th); g.restore(); return true;
+  }
+  function festaLights(G) {
+    var hw = G.hw, ax = -hw, ay = 1.16, bx = G.ht[0], by = G.ht[1] + 0.14, i, t2, x, y, ph = floor(bT * 3);
+    g.strokeStyle = '#2a1a22'; g.lineWidth = 0.009; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - 0.24, bx, by); g.stroke();
+    for (i = 0; i < 8; i++) { t2 = (i + 0.5) / 8; x = lerp(ax, bx, t2); y = lerp(ay, by, t2) - sin(t2 * PI) * 0.12; Ci(x, y - 0.02, 0.026, '#3a1c24'); Ci(x, y - 0.022, 0.02, FESTA[(i + ph) % 5]); Ci(x - 0.006, y - 0.016, 0.007, '#fff6e0'); }
+  }
   FRAMES.cattedrale_festa = function (G, vis) {
+    if (fPic('f_cattedrale')) { coreFrame(G, '#8a6a4a', '#5f4a36', '#3a1c14', '#77736b'); festaLights(G); pennant(-G.hw, 1.2, 0.26, 0.13, '#f4f1e8', '#c62828', 3); lamp(G, '#55585e'); return; }
     var st0 = tc('frame', G.col), sd = shade(st0, -0.22), hw = G.hw, i, ph = floor(bT * 3), x, y, t2;
     Ci(0.06, 0.5, 0.16, '#b3261e'); Ar(0.06, 0.5, 0.16, 0.2, 2.9, 0.012, '#7a1a14'); Bf(0.04, 0.64, 0.04, 0.08, st0); Ci(0.06, 0.74, 0.02, '#d8b04a');
     B(-hw - 0.08, 0.06, 0.17, 0.92, st0); Pg([-hw - 0.1, 0.98, -hw + 0.005, 1.12, -hw + 0.11, 0.98], sd); Bf(-hw - 0.03, 0.74, 0.07, 0.1, '#3a2a1f'); Ci(-hw + 0.005, 0.77, 0.028, '#d8b04a');
@@ -1888,6 +2000,10 @@
   };
   FRAMES.veliero_sail = function (G, vis) {
     var c = tc('frame', G.col), hw = G.hw, m = -hw + 0.18, belly = clamp((bWind - bVx) * 0.02, -0.24, 0.24), i;
+    if (fPic('f_veliero')) {
+      pennant(m, 1.98, 0.3, 0.12, '#c62828', '#f4f1e8', 4); g.save(); g.translate(m, 1.82); g.transform(1, 0, -belly * 0.5, 1, 0, 0); fPic('f_sail', 0, 0, 0, 1 - abs(belly) * 0.35, 1); g.restore();
+      coreFrame(G, shade(c, -0.25), shade(c, -0.45), '#5a1a14', '#55585e'); lamp(G, '#3a2a1f'); return;
+    }
     // mast + square sail that bellies with the apparent wind
     T(m, 0.5, m, 1.92, 0.05, '#5a3a22');
     Ln([m, 1.9, hw + 0.3, 0.8], 0.008, '#2a1c14'); Ln([m, 1.9, -hw - 0.34, 0.84], 0.008, '#2a1c14');
@@ -1906,6 +2022,12 @@
   };
   FRAMES.monociclo = function (G, vis) {
     var c = tc('frame', G.col), hw = G.hw, r = G.r, rx = hw + r + 0.1, ry = 0.72, cy = 0.3, i, a, k;
+    if (fPic('f_monociclo', 0, 0, 0, rx / 1.22)) {
+      g.setLineDash([0.035, 0.175]); g.lineDashOffset = bWa0 * r; g.lineCap = 'round'; g.strokeStyle = '#ffe9a8'; g.lineWidth = 0.034; g.beginPath(); g.ellipse(0, cy, rx, ry, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
+      coreFrame(G, c, shade(c, -0.35), '#1d1d1f', '#9aa0a6'); g.globalAlpha = 0.25 + 0.2 * sin(bT * 7); Ci(-0.05, 0.28, 0.1, '#7dff9a'); g.globalAlpha = 1;
+      for (k = 0; k < 3; k++) { a = bT * (5 + k) + k * 2.1; Ci(-0.05 + cos(a) * 0.19 * cos(k * PI / 3) - sin(a) * 0.06 * sin(k * PI / 3), 0.28 + cos(a) * 0.19 * sin(k * PI / 3) + sin(a) * 0.06 * cos(k * PI / 3), 0.018, '#eaffd8'); }
+      return;
+    }
     // the giant hoop (behind the rider) with studs that roll with the wheels
     g.beginPath(); g.ellipse(0, cy, rx, ry, 0, 0, TAU); g.strokeStyle = '#26282d'; g.lineWidth = 0.1; g.stroke();
     g.strokeStyle = c; g.lineWidth = 0.045; g.stroke();
@@ -1924,6 +2046,11 @@
   };
   FRAMES.talpa_drill = function (G, vis) {
     var c = tc('frame', G.col), hw = G.hw, i, x0 = hw - 0.02, spin = bT * (3 + abs(bSpd) * 0.5 + bThr * 5), u, x, hh;
+    if (fPic('f_talpa')) {
+      fPic('f_drill', hw, 0.4); g.save(); g.beginPath(); g.moveTo(hw, 0.64); g.lineTo(hw + 0.65, 0.4); g.lineTo(hw, 0.16); g.closePath(); g.clip(); g.strokeStyle = 'rgba(42,20,30,0.5)'; g.lineWidth = 0.03; g.beginPath();
+      for (i = 0; i < 5; i++) { u = (((i / 5 + spin * 0.2) % 1) + 1) % 1; x = hw + u * 0.62; g.moveTo(x, 0.64); g.lineTo(x + 0.1, 0.16); } g.stroke(); g.restore();
+      coreFrame(G, shade(c, -0.2), shade(c, -0.4), '#2a1c14', '#55585e'); lamp(G, '#2b2d31'); return;
+    }
     // armoured capsule body with rivets
     B(-hw - 0.12, 0.12, 2 * hw - 0.02, 0.36, c); Ci(-hw - 0.12, 0.3, 0.18, c);
     Bf(-hw - 0.1, 0.42, 2 * hw - 0.05, 0.04, shade(c, 0.2)); Bf(-hw - 0.1, 0.13, 2 * hw - 0.05, 0.04, shade(c, -0.3));
@@ -1951,6 +2078,10 @@
       g.globalAlpha = (1 - ph) * 0.28; El(-hw - 0.2 - ph * 0.7, 0.4 + ph * 0.35 + sin(bT * 3 + i) * 0.05, 0.14 * (1 - ph * 0.4), 0.05, 0.2, glow);
     }
     g.globalAlpha = 1;
+    if (tHas('f_draisina') && tuArt('f_draisina')) {
+      T(bR[0], bR[1], -hw + 0.1, 0.2, 0.05, c); T(bF[0], bF[1], hw - 0.1, 0.2, 0.05, c); fPic('f_draisina'); fPic('f_lever', 0.08, 0.79, a);
+      coreFrame(G, c, shade(c, -0.3), '#1d1b18', '#55585e'); g.globalAlpha = 0.2 + 0.12 * sin(bT * 5); Ci(-0.81, 0.99, 0.15, glow); g.globalAlpha = 1; return;
+    }
     // rail bogie deck + pump handle see-saw
     T(bR[0], bR[1], -hw + 0.1, 0.2, 0.05, c); T(bF[0], bF[1], hw - 0.1, 0.2, 0.05, c);
     B(-hw - 0.14, 0.17, 2 * hw + 0.28, 0.08, '#4a3a2e'); Bf(-hw - 0.14, 0.17, 2 * hw + 0.28, 0.02, '#2a1c14');
@@ -1967,6 +2098,12 @@
   };
   FRAMES.elefante_exo = function (G, vis) {
     var iron = tc('frame', G.col), d = shade(iron, -0.3), bn = '#c9c2b0', hw = G.hw, i, x, sx0 = hw + 0.04, sy0 = 0.74;
+    if (tHas('f_elefante') && tuArt('f_elefante')) {
+      T(-hw + 0.05, 0.62, bR[0], bR[1], 0.11, d); T(hw - 0.12, 0.66, bF[0], bF[1], 0.11, d);
+      var s9 = sin(bT * 3) * 0.2 + clamp(bSpd * 0.012, -0.3, 0.3), x9 = sx0 + 0.17, y9 = sy0 - 0.05, a9 = 0.12;
+      for (i = 0; i < 6; i++) { fPic('f_trunk', x9, y9, a9, 1.15 - i * 0.12, 1); x9 += sin(a9) * 0.076; y9 -= cos(a9) * 0.076; a9 += 0.07 + s9 * 0.32; }
+      fPic('f_elefante'); coreFrame(G, iron, d, '#3a1c14', '#55585e'); if (bFury) Gl(sx0 + 0.07, sy0 + 0.01, 0.03, 0.03, '#ff3a1a'); return;
+    }
     // legs to the axles, ribs hanging from the spine
     T(-hw + 0.05, 0.62, bR[0], bR[1], 0.11, d); T(hw - 0.12, 0.66, bF[0], bF[1], 0.11, d);
     for (i = 0; i < 5; i++) { x = -0.44 + i * 0.17; Ln([x, 0.78 - i * 0.004, x + 0.12, 0.5, x + 0.05, 0.16], 0.03, iron); }
@@ -2046,8 +2183,101 @@
   }
 
   function skinPic(e, x, y) { g.save(); g.translate(x, y); g.scale(1 / 300, -1 / 300); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); }
+  // ---- painted single parts (art-src/tune/parts.js): the part itself, or the first part of its kind; false = no picture (yet), then the pen draws
+  var bParts = null;
+  function pPic(slot, def, x, y, a, sx, sy) { var id = bParts && bParts[slot]; return fPic('p_' + (id && tHas('p_' + id) ? id : def), x, y, a, sx, sy); }
+  function isPart(slot, id) { return !!bParts && bParts[slot] === id; }
+  function motorPic(G, m, pose) {
+    var ex = G.eng[0], ey = G.eng[1], hw = G.hw, i, sh, zf, zx, zy;
+    if (m === 'gokart_electric') {
+      if (!tHas('p_motor_gokart')) return false; sh = isPart('motor', 'motor_brushless') ? 0.04 : 0.045;
+      Ln([ex - 0.12, ey + sh, bR[0], bR[1] + 0.07], 0.016, '#2b2024'); Ln([ex - 0.12, ey - sh, bR[0], bR[1] - 0.07], 0.016, '#2b2024'); Ri(bR[0], bR[1], 0.07, 0.016, '#9aa0a6');
+      if (!pPic('motor', 'motor_gokart', ex, ey)) return false; bExh[0] = ex + 0.15; bExh[1] = ey; return true;
+    }
+    if (m === 'twostroke') {
+      if (!tHas('p_motor_twostroke')) return false; T(-hw + 0.08, ey - 0.04, ex - 0.24, ey - 0.15, 0.045, '#8d9096'); T(-hw - 0.06, ey - 0.04, -hw + 0.1, ey - 0.04, 0.07, '#3a3032'); Ci(-hw - 0.075, ey - 0.04, 0.024, '#150c12');
+      if (!pPic('motor', 'motor_twostroke', ex, ey)) return false; bExh[0] = -hw - 0.08; bExh[1] = ey - 0.04; return true;
+    }
+    if (m === 'vtwin') {
+      if (!tHas('p_motor_vtwin')) return false; Ln([ex + 0.14, ey + 0.2, ex + 0.23, ey + 0.02, ex + 0.05, ey - 0.15, -hw - 0.2, ey - 0.13], 0.056, '#5d6066'); Ln([ex + 0.14, ey + 0.21, ex + 0.225, ey + 0.03, ex + 0.05, ey - 0.14, -hw - 0.2, ey - 0.12], 0.03, '#d6d4c8');
+      Ln([ex - 0.1, ey + 0.18, ex - 0.21, ey, -hw - 0.24, ey - 0.05], 0.056, '#4c4a50'); Ln([ex - 0.1, ey + 0.19, ex - 0.205, ey + 0.01, -hw - 0.24, ey - 0.04], 0.028, '#b9b6aa'); Bf(-hw - 0.27, ey - 0.08, 0.06, 0.06, '#1b1b1d'); Bf(-hw - 0.23, ey - 0.16, 0.06, 0.06, '#1b1b1d');
+      if (!pPic('motor', 'motor_vtwin', ex, ey)) return false; bExh[0] = -hw - 0.27; bExh[1] = ey - 0.09; return true;
+    }
+    if (m === 'supercharged_v8') {
+      sh = sin(bT * 55) * 0.004 * (0.3 + bThr); if (!pPic('motor', 'motor_v8', ex, ey + sh)) return false;
+      if (bThr > 0.55 || pose.boosting) for (i = 0; i < 4; i++) {
+        zf = 0.07 + 0.05 * sin(bT * 43 + i * 2) + (pose.boosting ? 0.1 : 0); zx = ex - 0.3 + i * 0.07 + (i ? 0 : 0.067); zy = ey + (i ? 0.24 : 0.19); sh = isPart('motor', 'motor_atomico');
+        Pg([zx - 0.02, zy - 0.01, zx - 0.05 - zf * 0.75, zy + 0.03 + zf, zx + 0.015, zy + 0.02], sh ? '#4ff08a' : '#ff7a1a'); Pg([zx - 0.01, zy, zx - 0.035 - zf * 0.4, zy + 0.02 + zf * 0.55, zx + 0.01, zy + 0.015], sh ? '#eaffea' : '#ffe9a8');
+      }
+      bExh[0] = ex - 0.33; bExh[1] = ey + 0.27; bMot[1] = ey + 0.2; return true;
+    }
+    return false;
+  }
+  function energyPic(G, e) {
+    var K = G.rack;
+    if (e === 'fuel_tank_big') {
+      var st = G.st, ht = G.ht, mx = (st[0] + ht[0]) / 2 + 0.03, my = (st[1] + ht[1]) / 2 - 0.02; Ln([mx - 0.05, my - 0.03, G.eng[0], G.eng[1] + 0.1], 0.016, '#2a1a20');
+      return pPic('energy', 'energy_tank_big', mx, my, atan2(ht[1] - st[1], ht[0] - st[0]));
+    }
+    if (e === 'lithium_pack') return !!bParts && bParts.energy !== 'energy_lithium' && tHas('p_' + bParts.energy) && pPic('energy', 'energy_lithium_xl', K[0], K[1]);
+    return e === 'hybrid_cell' && pPic('energy', 'energy_hybrid', K[0], K[1]);
+  }
+  function armorPic(G, k, miss) {
+    var bb = G.bb, hb = G.hb, ht = G.ht, r = G.r, mx = (bb[0] + hb[0]) / 2, i, aa, c, e, x;
+    if (k === 'scrap_plates') {
+      if (!pPic('armor', 'armor_scrap', mx, 0.26, 0, 1.08, 1.08)) return false; x = isPart('armor', 'armor_shutters'); c = x ? '#2f7550' : '#8a5a34'; e = x ? '#96cc8c' : '#d8a06a';
+      if (miss < 2) { Pg([bR[0] - 0.3, bR[1] + r + 0.11, bR[0] - 0.27, bR[1] + r + 0.04, bR[0] + 0.12, bR[1] + r + 0.06, bR[0] + 0.14, bR[1] + r + 0.13], c); Ln([bR[0] - 0.3, bR[1] + r + 0.11, bR[0] + 0.14, bR[1] + r + 0.13], 0.014, e); }
+      if (miss < 1) { Pg([ht[0] + 0.05, ht[1] + 0.08, ht[0] + 0.15, ht[1] + 0.02, ht[0] + 0.17, hb[1] - 0.1, ht[0] + 0.08, hb[1] - 0.14], x ? '#3a8a5c' : '#8a6a4a'); Ln([ht[0] + 0.05, ht[1] + 0.08, ht[0] + 0.15, ht[1] + 0.02], 0.014, e); for (i = 0; i < 3 && x; i++) Ln([ht[0] + 0.07, ht[1] + 0.02 - i * 0.07, ht[0] + 0.145, ht[1] - 0.02 - i * 0.07], 0.012, '#12261f'); }
+      return true;
+    }
+    if (k === 'full_armor') {
+      if (!tHas('p_armor_full') || !tuArt('p_armor_full') && !isPart('armor', 'armor_luzzu')) return false; x = isPart('armor', 'armor_luzzu'); c = x ? '#2a5cae' : '#5a616a'; e = x ? '#f2c230' : '#b9b6a8';
+      if (miss < 2) { Pg([bR[0] - 0.34, bR[1] + r + 0.13, bR[0] - 0.3, bR[1] + r + 0.03, bR[0] + 0.16, bR[1] + r + 0.03, bR[0] + 0.2, bR[1] + r + 0.16], c); Ln([bR[0] - 0.34, bR[1] + r + 0.13, bR[0] + 0.2, bR[1] + r + 0.16], 0.02, e); if (x) Ln([bR[0] - 0.33, bR[1] + r + 0.1, bR[0] + 0.19, bR[1] + r + 0.13], 0.016, '#c23a2a'); }
+      if (!pPic('armor', 'armor_full', mx - 0.1, 0.13, 0, 1.35, 1.3)) return false;
+      if (miss < 1) { Pg([ht[0] - 0.02, ht[1] + 0.11, ht[0] + 0.17, ht[1] + 0.02, bF[0] + 0.1, bF[1] + r + 0.11, bF[0] - 0.03, bF[1] + r + 0.07, hb[0] - 0.02, hb[1] - 0.05], c); Ln([ht[0] - 0.02, ht[1] + 0.11, ht[0] + 0.17, ht[1] + 0.02], 0.02, e); if (x) Ln([ht[0] - 0.02, ht[1] + 0.08, ht[0] + 0.165, ht[1] - 0.01], 0.016, '#c23a2a'); Gl(ht[0] + 0.08, ht[1] - 0.09, 0.07, 0.018, ORANGE); }
+      return true;
+    }
+    if (k !== 'bone_armor' || !pPic('armor', 'armor_ossa', mx, 0.26, 0, 1.15, 1.15)) return false;
+    if (miss < 2) for (i = 0; i < 3; i++) { aa = 0.5 + i * 0.5; bone(bR[0] + cos(aa) * (r + 0.06), bR[1] + sin(aa) * (r + 0.06), bR[0] + cos(aa + 0.45) * (r + 0.08), bR[1] + sin(aa + 0.45) * (r + 0.08), 0.03, i % 2 ? '#d8c6a0' : '#ecdcb4'); }
+    if (miss < 1) { fPic('p_skull', ht[0] + 0.1, ht[1] - 0.05, 0, 1.15, 1.15); if (bFury) { Gl(ht[0] + 0.1, ht[1] - 0.055, 0.025, 0.025, '#ff3a1a'); Gl(ht[0] + 0.168, ht[1] - 0.05, 0.022, 0.025, '#ff3a1a'); } }
+    return true;
+  }
+  function extraPic(G, k, pose) {
+    var ht = G.ht, K = G.rack, x, y, i, ph;
+    if (k === 'instructor_paddle') { if (!tHas('p_extra_paletta')) return false; B(K[0] - 0.05, K[1], 0.1, 0.07, '#3a3e44'); return pPic('extra', 'extra_paletta', K[0], K[1] + 0.05, 0.14 + sin(bT * 11) * 0.02 * min(1, bSpd / 6 || 0) + sin(bT * 2.1) * 0.02); }
+    if (k === 'nitro_tank') { x = bR[0] + 0.04; y = bR[1] + G.r * 0.6; Ln([x + 0.25, y + 0.045, G.eng[0] - 0.05, G.eng[1] + 0.12, G.eng[0], G.eng[1] + 0.05], 0.016, '#c9b89a'); return pPic('extra', 'extra_nitro', x, y); }
+    if (k === 'magnet') {
+      if (!tHas('p_extra_magnet')) return false; x = ht[0] + 0.24; y = ht[1] + 0.24; T(ht[0] + 0.02, ht[1] + 0.04, x - 0.08, y, 0.03, '#55585e'); if (!pPic('extra', 'extra_magnet', x, y)) return false;
+      ph = (bT * 1.6) % 1; g.globalAlpha = 1 - ph; Ar(x + 0.12, y, 0.05 + ph * 0.14, -0.9, 0.9, 0.014, CYAN); g.globalAlpha = 1; return true;
+    }
+    if (k === 'horn') return pPic('extra', 'extra_horn', G.grip[0], G.grip[1]);
+    if (k === 'stew_pot') {
+      if (!tHas('p_extra_stewpot')) return false; x = bR[0] - 0.3; y = bR[1] + G.r * 0.55 + 0.1 + abs(sin(bT * 6)) * 0.008;
+      Ln([K[0] - 0.12, K[1], x - 0.12, y + 0.08], 0.02, '#4a2c24'); Ln([K[0] + 0.02, K[1], x + 0.12, y + 0.08], 0.02, '#4a2c24'); if (!pPic('extra', 'extra_stewpot', x, y)) return false;
+      for (i = 0; i < 3; i++) { ph = (bT * 0.8 + i / 3) % 1; g.globalAlpha = (1 - ph) * 0.42; Ci(x - 0.05 + i * 0.05 + sin(bT * 3 + i) * 0.03 - ph * 0.12, y + 0.2 + ph * 0.3, 0.03 + ph * 0.045, '#f1ead8'); } g.globalAlpha = 1; return true;
+    }
+    if (k !== 'grapple_hook' || !tHas('p_extra_rampino')) return false;
+    x = ht[0] + 0.05; y = ht[1] + 0.12; T(ht[0] + 0.02, ht[1] + 0.03, x, y, 0.034, '#2b2d31'); if (!bGrap) fPic('p_hook', x + 0.16, y + 0.087, 0.5); if (!pPic('extra', 'extra_rampino', x, y, 0.5)) return false;
+    var cx = lerp(G.bb[0], G.st[0], 0.45) + 0.08, cy = lerp(G.bb[1], G.st[1], 0.45); Ln([cx + 0.09, cy + 0.04, G.hb[0], G.hb[1] + 0.05, x - 0.08, y - 0.03], 0.018, '#6a5a50'); fPic('p_coil', cx, cy, 0, 1.05, 1.05); return true;
+  }
+  function weaponPic(G, k, pose) {
+    var f = pose.fire || 0, ht = G.ht, mx = ht[0] + 0.1, my = ht[1] + 0.16, pl, py, px;
+    if (k === 'red_pen') {
+      if (!tHas('p_weapon_penna')) return false; pl = 0.2 * f; py = my - 0.02; px = mx - 0.3 + pl;
+      T(ht[0] + 0.02, ht[1] + 0.04, mx - 0.06, py, 0.035, '#2b2d31'); T(G.hb[0] + 0.02, G.hb[1] + 0.06, mx + 0.1, py, 0.028, '#2b2d31');
+      if (f > 0) { g.globalAlpha = f; g.strokeStyle = '#ff3b30'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(px + 0.75, py - 0.16); g.quadraticCurveTo(px + 1.35, py - 0.26, px + 1.3, py + 0.02); g.quadraticCurveTo(px + 1.26, py + 0.22, px + 0.95, py + 0.2); g.stroke(); g.globalAlpha = 1; }
+      if (!pPic('weapon', 'weapon_penna', px, py, -0.05 + sin(bT * 9) * 0.004, 1.3, 1.45)) return false; Ri(mx - 0.06, py - 0.01, 0.088, 0.02, '#6a5a50'); Ri(mx + 0.1, py - 0.018, 0.084, 0.02, '#6a5a50'); return true;
+    }
+    if (k !== 'pastizzi_cannon' || !tHas('p_weapon_pastizzi')) return false;
+    T(ht[0] + 0.02, ht[1] + 0.05, mx, my, 0.036, '#2b2d31'); if (!pPic('weapon', 'weapon_pastizzi', mx - f * 0.04, my - f * 0.02)) return false;
+    if (f > 0) { g.globalAlpha = f; Ci(mx + 0.23, my + 0.16, 0.05 + 0.09 * f, '#ffe9a8'); if (isPart('weapon', 'weapon_pastizzi_double')) Ci(mx + 0.27, my + 0.06, 0.05 + 0.07 * f, '#ffe9a8'); g.globalAlpha = 1; } return true;
+  }
+  // what the mounted parts need, for the list of the ride
+  var TMORE = { frame_veliero: ['f_veliero', 'f_sail'], frame_talpa: ['f_talpa', 'f_drill'], frame_elefante: ['f_elefante', 'f_trunk'], frame_draisina: ['f_draisina', 'f_lever'], frame_monociclo: ['f_monociclo'], frame_biplano: ['f_biplano'], frame_antigrav: ['f_antigrav'], frame_cattedrale: ['f_cattedrale'], weapon_seghe: ['p_saw'], weapon_penna_rossa: ['p_weapon_penna'], armor_ossa: ['p_skull'], extra_rampino: ['p_hook', 'p_coil'], tires_cog: ['p_cog'] };
+  function partPics(ids) { var l = [], k; for (k in ids || {}) ['p_' + ids[k]].concat(TMORE[ids[k]] || []).forEach(function (i) { if (tHas(i)) l.push('tune/' + i); }); return l; }
   function energyPart(G, vis) {
     var e = vis.energy, K = G.rack, x = K[0], y = K[1], i;
+    if (energyPic(G, e)) return;
     if (e === 'storm_battery') { stormJar(G); return; }
     if (e === 'fuel_tank_big') {
       var st = G.st, ht = G.ht, mx = (st[0] + ht[0]) / 2 + 0.03, my = (st[1] + ht[1]) / 2 - 0.02;
@@ -2095,6 +2325,7 @@
     var m = vis.motor, e = G.eng, ex = e[0], ey = e[1], hw = G.hw, r = G.r, i, thr = bThr;
     bExh[0] = -hw; bExh[1] = 0.1; bMot[0] = ex; bMot[1] = ey;
     if (m === 'propeller_motor' || m === 'arca_core') { skyMotor(G, m, pose); return; }
+    if (motorPic(G, m, pose)) return;
     if (m === 'friction_dc') {
       // black DC motor on a bracket, roller pressed against the front tyre
       var th = 2.45, mx = bF[0] + cos(th) * (r + 0.062), my = bF[1] + sin(th) * (r + 0.062);
@@ -2293,6 +2524,7 @@
     if (miss) armorStub(ht[0] + 0.05, ht[1] - 0.02);
     if (miss > 1) armorStub(bR[0] - 0.1, bR[1] + r + 0.04);
     if (k === 'lightning_armor') { lightningArmor(G, miss); return; }
+    if (armorPic(G, k === 'chain_armor' || k === 'knight_plate' || k === 'spiked_cage' || k === 'scrap_plates' || k === 'bone_armor' ? k : 'full_armor', miss)) return;
     if (k === 'knight_plate') {
       var s1 = '#c3c8d0', s2 = '#8e939c', gd = '#d8b04a';
       if (miss < 2) {
@@ -2394,6 +2626,7 @@
 
   function extraPart(G, vis, pose) {
     var k = vis.extra, ht = G.ht, hb = G.hb, gx = G.grip[0], gy = G.grip[1], r = G.r;
+    if (extraPic(G, k, pose)) return;
     if (k === 'glider' || k === 'grapple_hook') { skyExtra(G, k, pose); return; }
     if (k === 'instructor_paddle') {
       // the instructor's paddle, stuck upright in a clamp on the rack; it wobbles with the ride
@@ -2471,7 +2704,7 @@
   }
 
   function sawBlade(x, y, R, a0, c) {
-    var i, a;
+    var i, a; if (fPic('p_saw', x, y, a0, R / 0.193, R / 0.193)) return;
     g.fillStyle = c; g.beginPath();
     for (i = 0; i < 14; i++) { a = a0 + i * TAU / 14; g.lineTo(x + cos(a) * R, y + sin(a) * R); g.lineTo(x + cos(a + 0.2) * R * 0.82, y + sin(a + 0.2) * R * 0.82); }
     g.closePath(); g.fill();
@@ -2483,6 +2716,7 @@
     var k = vis.weapon, ht = G.ht, hb = G.hb, r = G.r, f = pose.fire || 0, mx = ht[0] + 0.1, my = ht[1] + 0.16, i, a;
     if (!k || k === 'none') return;
     if (k === 'sky_harpoon' || k === 'thunder_cannon' || k === 'rust_missiles') { skyWeapon(G, k, pose); return; }
+    if (weaponPic(G, k, pose)) return;
     if (k === 'ram_spikes') {
       var ax = bF[0] + r + 0.1, ay = bF[1];
       T(hb[0] + 0.02, hb[1] - 0.04, ax, ay + 0.18, 0.035, '#2b2d31'); T(bF[0], bF[1], ax, ay - 0.02, 0.035, '#2b2d31');
@@ -2566,9 +2800,9 @@
         g.stroke(); g.globalAlpha = 1;
       } else { g.globalAlpha = 0.5 + 0.5 * sin(bT * 31); Ci(mx + 0.4, my + 0.03, 0.02, CYAN); g.globalAlpha = 1; }
     } else if (k === 'tesla_coil') {
-      B(mx - 0.08, my - 0.02, 0.16, 0.06, '#2b2d31');
+      if (!pPic('weapon', 'weapon_tesla', mx, my)) { B(mx - 0.08, my - 0.02, 0.16, 0.06, '#2b2d31');
       for (i = 0; i < 5; i++) Bf(mx - 0.045 + (i % 2) * 0.005, my + 0.045 + i * 0.035, 0.09, 0.02, '#c9772e');
-      El(mx, my + 0.26, 0.09, 0.04, 0, '#c9ccd2'); El(mx - 0.02, my + 0.27, 0.04, 0.012, 0, '#ffffff');
+      El(mx, my + 0.26, 0.09, 0.04, 0, '#c9ccd2'); El(mx - 0.02, my + 0.27, 0.04, 0.012, 0, '#ffffff'); }
       g.strokeStyle = f > 0 ? '#eaffff' : CYAN; g.lineWidth = 0.012 + f * 0.012; g.globalAlpha = 0.45 + 0.55 * abs(sin(bT * 31)); g.beginPath();
       for (i = 0; i < (f > 0 ? 3 : 1); i++) {
         a = bT * 17 + i * 2.1;
@@ -2610,7 +2844,94 @@
   // ------------------------------------------------------------------ v6 upgrade looks (level 0 = untouched)
   // 1..5 tuned, 6..10 "Follia": each slot gets visibly crazier
   var LIGHTS = ['#62f1ff', '#ff3bd0', '#7dff9a', '#ffd34d'];
+  // ---- painted upgrades (art-src/tune/up.js, glory.js): five parts per slot, each one on its place on the bike. Every level replaces one part:
+  // 1-5 steel, 6-10 red copper, 11-15 gold, 16-20 violet enamel. Cells [x, y, w, h, pivot x, pivot y] in 1/300 m, a row of 68 per material
+  var TU = { lug: [0, 0, 56, 40, 28, 20], pipe: [56, 0, 136, 40, 129, 22], turbo: [192, 0, 66, 66, 32, 34], cell: [258, 0, 32, 66, 16, 4], rim: [290, 0, 142, 58, 71, 118], petal: [432, 0, 56, 48, 28, 46], coil: [488, 0, 50, 26, 25, 13], scale: [538, 0, 52, 56, 25, 12], shell: [590, 0, 22, 46, 11, 22], flag: [612, 0, 82, 40, 77, 20], knob: [694, 0, 30, 30, 14, 14] };
+  var TG = { wingA: [0, 0, 166, 158, 152, 146], wingB: [166, 0, 196, 188, 182, 176], sun: [0, 158, 76, 76, 38, 38], ribbon: [80, 190, 156, 32, 151, 17] };
+  function tHas(id) { return !!(RB.artIndex && RB.artIndex['tune/' + id] && mod('paint', 'art')); }
+  function upArt() { return tHas('up'); }
+  // the picture near its size on the screen, kept (see rPic); null while it loads
+  function tuArt(id) {
+    var e = RB.paint.art('tune/' + id), st, k, c, q; if (!e || !e.ready || !e.img) return null;
+    st = clamp(Math.ceil(Math.log(bScale / 40) * 2.885), 0, 8); k = 'tune/' + id + st; c = bArt[k];
+    if (!c) { q = min(e.img.naturalWidth / e.w, 0.2 * Math.pow(1.4142, st)); c = tinted(e, e.w * q, e.h * q, null, null, 0); if (!c) return null; c.tq = q; c.tpx = e.px; c.tpy = e.py; c.tw = e.w; c.th = e.h; bArt[k] = c; bArtN++; }
+    return c;
+  }
+  function tCell(c, b, row, x, y, a, sx, sy) {
+    if (!c) return; var q = c.tq; g.save(); g.translate(x, y); if (a) g.rotate(a); g.scale(sx / 300, -sy / 300);
+    g.drawImage(c, b[0] * q, (b[1] + row * 68) * q, b[2] * q, b[3] * q, -b[4], -b[5], b[2], b[3]); g.restore();
+  }
+  function tLv(s) { var v = bU ? +bU[s] : 0; return v > 0 ? min(20, floor(v)) : 0; }
+  function tRow(l, i) { return l > i ? floor((l - 1 - i) / 5) : -1; }                 // material of part i at level l, -1 = not there yet
+  function tuneFrame(G, c) {
+    var l = tLv('frame'), a = atan2(G.ht[1] - G.st[1], G.ht[0] - G.st[0]), b = atan2(G.hb[1] - G.bb[1], G.hb[0] - G.bb[0]), i, r, P = [[G.bb, G.hb, 0.66, b], [G.st, G.ht, 0.74, a], [G.bb, G.hb, 0.3, b], [G.st, G.ht, 0.3, a], [G.st, G.bb, 0.42, atan2(G.st[1] - G.bb[1], G.st[0] - G.bb[0])]], k = clamp(G.th / 0.062, 0.9, 1.35);
+    for (i = 0; i < 5; i++) { r = tRow(l, i); if (r >= 0) tCell(c, TU.lug, r, lerp(P[i][0][0], P[i][1][0], P[i][2]), lerp(P[i][0][1], P[i][1][1], P[i][2]), P[i][3], k, k); }
+  }
+  function tuneMotor(G, c) {
+    var l = tLv('motor'), mx = bMot[0] - 0.05, my = bMot[1] - 0.02, i, r, a, k, x, y, hot = bThr > 0.45 || bBoost || bFury, fl; nPipes = 0;
+    for (i = 4; i >= 0; i--) {
+      r = tRow(l, i); if (r < 0) continue; a = -0.2 - i * 0.115; k = 1 - i * 0.045; x = mx - 0.418 * k * cos(a); y = my + i * 0.03 - 0.418 * k * sin(a);
+      if (hot) {
+        fl = (0.05 + 0.007 * l) * (0.75 + 0.35 * sin(bT * 37 + i * 2.3)) + (bFury ? 0.1 : 0) + (bBoost ? 0.05 : 0);
+        Pg([x + 0.01, y - 0.03, x - fl * 1.5, y + fl * 0.75, x + 0.02, y + 0.03], 'rgba(255,122,26,0.85)'); Pg([x + 0.01, y - 0.016, x - fl * 0.8, y + fl * 0.4, x + 0.01, y + 0.016], '#ffe9a8');
+      }
+      tCell(c, TU.pipe, r, mx, my + i * 0.03, a, k, k);
+    }
+    for (i = 0; i < 5; i++) if (tRow(l, i) >= 0) { a = -0.2 - i * 0.115; k = 1 - i * 0.045; pipeT[nPipes * 2] = mx - 0.418 * k * cos(a); pipeT[nPipes * 2 + 1] = my + i * 0.03 - 0.418 * k * sin(a); nPipes++; }
+    if (l >= 6) tCell(c, TU.turbo, floor((l - 1) / 5), bMot[0] + 0.12, bMot[1] + 0.11, 0, 0.8 + (l % 5) * 0.03, 0.8 + (l % 5) * 0.03);
+  }
+  function tuneEnergy(G, c) {
+    var l = tLv('energy'), K = G.rack, i, r; T(K[0] - 0.19, K[1] - 0.012, K[0] + 0.19, K[1] - 0.012, 0.026, '#3a2c30'); Ln([K[0] - 0.18, K[1] - 0.005, K[0] + 0.18, K[1] - 0.005], 0.007, '#b9a58a');
+    for (i = 0; i < 5; i++) { r = tRow(l, i); if (r >= 0) tCell(c, TU.cell, r, K[0] - 0.16 + i * 0.08, K[1] - 0.02, 0, 0.9, 0.78); }
+  }
+  function tuneWheel(c, w, r, ang, hub, track) {
+    var l = tLv('tires'), i, m, k = r / 0.35 * (track ? 0.66 : 1);
+    for (i = 0; i < 5; i++) { m = tRow(l, i); if (m >= 0) tCell(c, TU.rim, m, w[0], w[1], ang + i * TAU / 5, k, k); }
+    l = tLv('brakes'); if (hub) return; k *= track ? 1.1 : 0.98;
+    if (l) Ci(w[0], w[1], 0.05 * k, '#2a1a24');
+    for (i = 0; i < 5; i++) { m = tRow(l, i); if (m >= 0) tCell(c, TU.petal, m, w[0], w[1], ang + 0.63 + i * TAU / 5, k, k); }
+    if (l) tCell(c, TU.knob, tRow(l, 0), w[0], w[1], 0, k, k);
+  }
+  function tuneSusp(G, c) {
+    var l = tLv('suspension'), i, k, r, x1, y1, x2, y2, a, z;
+    for (k = 0; k < 2; k++) {
+      if (k) { x1 = G.shock[0]; y1 = G.shock[1]; x2 = lerp(G.bb[0], bR[0], 0.62); y2 = lerp(G.bb[1], bR[1], 0.62); } else { x1 = lerp(G.hb[0], bF[0], 0.04); y1 = lerp(G.hb[1], bF[1], 0.04); x2 = lerp(G.hb[0], bF[0], 0.6); y2 = lerp(G.hb[1], bF[1], 0.6); }
+      a = atan2(y1 - y2, x1 - x2) - PI / 2; z = sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2)) / 5; if (z < 0.022) continue; T(x1, y1, x2, y2, 0.05, '#33262c'); Ln([x1 - 0.012, y1, x2 - 0.012, y2], 0.012, '#8d8276');
+      for (i = 4; i >= 0; i--) { r = tRow(l, i); if (r >= 0) tCell(c, TU.coil, r, lerp(x1, x2, (i + 0.5) / 5), lerp(y1, y2, (i + 0.5) / 5), a, 1.02, min(1.7, z / 0.034)); }
+    }
+  }
+  function tuneArmor(G, c) {
+    var l = tLv('armor'), i, r, a, q = G.r + 0.125;
+    g.lineCap = 'round'; for (i = 0; i < 2; i++) { r = i ? bF : bR; g.strokeStyle = '#2a1a20'; g.lineWidth = 0.05; g.beginPath(); g.arc(r[0], r[1], q, i ? 0.66 : 1, i ? 2.05 : 2.75); g.stroke(); g.strokeStyle = '#a08a72'; g.lineWidth = 0.012; g.beginPath(); g.arc(r[0], r[1], q + 0.016, i ? 0.66 : 1, i ? 2.05 : 2.75); g.stroke(); }
+    for (i = 4; i >= 0; i--) { r = tRow(l, i); if (r < 0) continue; a = 1.12 + i * 0.36; tCell(c, TU.scale, r, bR[0] + cos(a) * q, bR[1] + sin(a) * q, a - PI / 2, 1.24, 0.9); a = 0.75 + i * 0.3; tCell(c, TU.scale, r, bF[0] + cos(a) * (q - 0.01), bF[1] + sin(a) * (q - 0.01), a - PI / 2, 1.04, 0.74); }
+  }
+  function tuneWeapon(G, vis, c, pose) {
+    var l = tLv('weapon'), k = vis.weapon, f = pose.fire || 0, mx = G.ht[0] + 0.1, my = G.ht[1] + 0.16, i, r, x, y, fs; if (!k || k === 'none') return;
+    if (k === 'ram_spikes') { for (i = 0; i < 5; i++) { r = tRow(l, i); if (r >= 0) tCell(c, TU.shell, r, bF[0] + G.r + 0.22, bF[1] + 0.27 - i * 0.085, -PI / 2, 1.25, 1.7); } return; }
+    Ln([mx - 0.09, my + 0.005, mx - 0.03, my - 0.03, mx + 0.09, my - 0.045, mx + 0.21, my - 0.03, mx + 0.27, my + 0.005], 0.026, '#4a2c24');
+    for (i = 0; i < 5; i++) { r = tRow(l, i); if (r >= 0) { x = mx - 0.05 + i * 0.07; y = my - 0.05 - 0.03 * sin(PI * (i + 0.5) / 5); tCell(c, TU.shell, r, x, y, (2 - i) * 0.1, 1.2, 1.05); } }
+    if (f > 0) { fs = 0.06 + 0.01 * l; x = mx + 0.33; g.globalAlpha = f; Pg([x, my + 0.04 + fs * 0.5, x + fs * 1.6, my + 0.04, x, my + 0.04 - fs * 0.5, x + fs * 0.5, my + 0.04], '#ffe9a8'); g.globalAlpha = 1; }
+  }
+  function tuneExtra(G, c) {
+    var l = tLv('extra'), x = G.rack[0] - 0.2, y = G.rack[1], i, r, k; T(x, y - 0.02, x - 0.03, y + 0.74, 0.02, '#4a2c24'); Ln([x - 0.005, y, x - 0.034, y + 0.72], 0.006, '#d8a872');
+    for (i = 0; i < 5; i++) { r = tRow(l, i); if (r < 0) continue; k = 0.86 - i * 0.07; tCell(c, TU.flag, r, x - 0.028 + i * 0.004, y + 0.67 - i * 0.105, 0.1 + 0.1 * sin(bT * 5.2 - i * 0.8), k, k * (0.9 + 0.12 * sin(bT * 7.4 - i))); }
+    tCell(c, TU.knob, tRow(l, 0), x - 0.03, y + 0.75, 0, 0.6, 0.6);
+  }
+  // behind the bike: the wing at the saddle (14+: gold, 18+: violet), silk ribbons (17+); in front: the sun badge under the saddle (16+)
+  function tMax() { var i, m = 0; for (i = 0; i < UPG_SLOTS.length; i++) m = max(m, tLv(UPG_SLOTS[i])); return m; }
+  function tuneBack(G) {
+    var m = bU ? tMax() : 0, c, x, y, f, k; if (m < 14 || !tHas('glory')) return; c = tuArt('glory'); x = G.rack[0] + 0.14; y = G.rack[1] + 0.1; f = 0.07 * sin(bT * 2.6) + clamp(-bSpd * 0.004, -0.12, 0.12);
+    if (m >= 17) { tCell(c, TG.ribbon, 0, x - 0.26, y - 0.08, 0.22 + 0.12 * sin(bT * 4.4), 1.15, 0.9 + 0.2 * sin(bT * 6)); if (m >= 19) tCell(c, TG.ribbon, 0, x - 0.26, y - 0.1, 0.42 + 0.13 * sin(bT * 4.1 + 1), 1, 0.9 + 0.2 * sin(bT * 5.6 + 2)); }
+    k = m >= 18 ? 1.12 + (m - 18) * 0.09 : 1.08 + (m - 14) * 0.06; tCell(c, m >= 18 ? TG.wingB : TG.wingA, 0, x, y, f, k, k);
+  }
+  function tuneSun(G) { var m = tMax(); if (m >= 16 && tHas('glory')) tCell(tuArt('glory'), TG.sun, 0, G.ht[0] + 0.02, G.ht[1] - 0.06, 0, 0.62 + (m - 16) * 0.07, 0.62 + (m - 16) * 0.07); }
+  // the pictures the bike of this save needs (RB.render.preload)
+  function tunePics() {
+    var s = statsFor(RB.save && RB.save.loadout), u = s && s.upgrades, m = 0, k; for (k in u || {}) m = max(m, +u[k] || 0);
+    return (m > 0 && tHas('up') ? ['tune/up'] : []).concat(m >= 14 && tHas('glory') ? ['tune/glory'] : [], partPics(s && s.visual && s.visual.parts));
+  }
   function upgFrame(G, u) {
+    if (upArt()) return tuneFrame(G, tuArt('up'));
     var bb = G.bb, st = G.st, ht = G.ht, hb = G.hb, th = G.th, c = tc('frame', G.col), d = shade(c, -0.3), i, n, t2, x, y;
     var lu = u > 5 ? 5 : u;
     // welded gussets at the joints + a doubler bar under the top tube
@@ -2648,6 +2969,7 @@
   var pipeT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // up to 5 extra pipe tips (x,y) for the emitter
   var nPipes = 0;
   function upgMotor(G, u, pose) {
+    if (upArt()) return tuneMotor(G, tuArt('up'));
     var mx = bMot[0], my = bMot[1], np = min(5, 1 + ceil(u / 2)), k, x1, y1, x2, y2, hot = bThr > 0.45 || bBoost || bFury;
     nPipes = 0;
     for (k = 0; k < np; k++) {
@@ -2672,6 +2994,7 @@
     }
   }
   function upgEnergy(G, u) {
+    if (upArt()) return tuneEnergy(G, tuArt('up'));
     var K = G.rack, i, n = min(5, floor(u / 2)), x, y, gc = tc('energy', CYAN), pu = 0.5 + 0.5 * sin(bT * 4);
     Gl(K[0] - 0.02, K[1] + 0.02, 0.04, 0.02, gc);
     for (i = 0; i < n; i++) {
@@ -2682,6 +3005,7 @@
     if (u >= 8) { g.strokeStyle = gc; g.lineWidth = 0.01; g.globalAlpha = 0.5 + 0.4 * pu; g.beginPath(); g.moveTo(K[0] - 0.2, K[1] + 0.2); g.quadraticCurveTo(K[0], K[1] + 0.45, G.eng[0], G.eng[1] + 0.15); g.stroke(); g.globalAlpha = 1; }
   }
   function upgSusp(G, u) {
+    if (upArt()) return tuneSusp(G, tuArt('up'));
     var hb = G.hb, fx = bF[0], fy = bF[1], wd = 0.045 + 0.005 * min(u, 8), sc = u >= 6 ? '#ff6a2a' : u >= 3 ? '#d8402c' : '#e2b93b', lw = 0.01 + u * 0.0008;
     Spring(lerp(hb[0], fx, 0.08) + 0.03, lerp(hb[1], fy, 0.08), lerp(hb[0], fx, 0.55) + 0.03, lerp(hb[1], fy, 0.55), wd, 4 + (u >> 1), lw, sc);
     if (u >= 2) {
@@ -2692,6 +3016,7 @@
     }
   }
   function upgArmor(G, u) {
+    if (upArt()) return tuneArmor(G, tuArt('up'));
     var r = G.r, ht = G.ht, bb = G.bb, hb = G.hb, i, n = min(u, 5), x, y, sl, sp2 = u >= 9 ? '#ffb347' : '#d5d0c2';
     for (i = 0; i < n; i++) {
       x = bR[0] - 0.28 + i * 0.1; y = bR[1] + r + 0.16 + (i & 1) * 0.02;
@@ -2710,6 +3035,7 @@
     }
   }
   function upgWeapon(G, vis, u, pose) {
+    if (upArt()) return tuneWeapon(G, vis, tuArt('up'), pose);
     var k = vis.weapon, f = pose.fire || 0, ht = G.ht, mx = ht[0] + 0.1, my = ht[1] + 0.16, i, L = 0.3 + 0.03 * u, nb, y;
     if (!k || k === 'none') return;
     if (k === 'ram_spikes') {
@@ -2733,6 +3059,7 @@
     }
   }
   function upgExtra(G, u) {
+    if (upArt()) return tuneExtra(G, tuArt('up'));
     var x = G.rack[0] - 0.05, y = G.rack[1] + 0.35, k, a;
     g.globalAlpha = 0.18 + 0.02 * u + 0.08 * sin(bT * 5); Ri(x, y, 0.07 + 0.008 * u, 0.012, u >= 6 ? '#ff3bd0' : '#ffd34d'); g.globalAlpha = 1;
     if (u >= 6) for (k = 0; k < u - 4; k++) { a = bT * 4 + k * TAU / (u - 4); Ci(x + cos(a) * 0.16, y + sin(a) * 0.09, 0.017, LIGHTS[k & 3]); }
@@ -2755,7 +3082,7 @@
   function rPic(id, x, y, a, far, sx0, sy0) {
     var e = RB.paint.art('bike/' + id), st = clamp(Math.ceil(Math.log(bScale / 40) * 2.885), 0, 8), k = id + st + (far ? 'f' : ''), c = bArt[k], q;
     if (!e.img) return;
-    if (!c) { if (bArtN > 60) { for (q in bArt) freeCv(bArt[q]); bArt = {}; bArtN = 0; } q = min(e.img.naturalWidth / e.w, 0.6 * Math.pow(1.4142, st)); c = bArt[k] = tinted(e, e.w * q, e.h * q, far ? '#8d7690' : null, '#3a1f3f', far ? 0.16 : 0); bArtN++; }
+    if (!c) { if (bArtN > 100) { for (q in bArt) freeCv(bArt[q]); bArt = {}; bArtN = 0; } q = min(e.img.naturalWidth / e.w, 0.6 * Math.pow(1.4142, st)); c = bArt[k] = tinted(e, e.w * q, e.h * q, far ? '#8d7690' : null, '#3a1f3f', far ? 0.16 : 0); bArtN++; }
     if (!c) return;
     g.save(); g.translate(x, y); g.rotate(a); g.scale((sx0 || 1) / 100, -(sy0 || 1) / 100); g.drawImage(c, -e.px, -e.py, e.w, e.h); g.restore();
   }
@@ -2801,6 +3128,7 @@
   // ghost biplane: two fabric wings with N-struts and crossed wires, a faint green glow (no national markings)
   FRAMES.biplane_frame = function (G, vis) {
     var c = tc('frame', G.col), d = shade(c, -0.25), hw = G.hw, ht = G.ht, wl = 0.3, wu = 1.5, gl = 0.16 + 0.08 * sin(bT * 2.3), i, x;
+    if (fPic('f_biplano')) { coreFrame(G, c, d, '#3a2518', '#55585e'); Gl(ht[0] + 0.42, ht[1] - 0.1, 0.03, 0.05, '#c8ffd8'); return; }
     function wing(x0, x1, y, col) { Pg([x0, y, x0 + 0.06, y + 0.055, x1 - 0.12, y + 0.07, x1, y + 0.025, x1 - 0.02, y - 0.02, x0 + 0.04, y - 0.025], col); }
     g.globalAlpha = gl; Ln([-0.62, wu + 0.02, 0.34, wu + 0.04], 0.16, '#8dffb0'); Ln([-0.5, wl + 0.02, 0.44, wl + 0.04], 0.14, '#8dffb0'); g.globalAlpha = 1;
     Pg([-hw - 0.1, 0.5, -hw - 0.3, 0.88, -hw - 0.15, 0.9, -hw + 0.12, 0.55], d);
@@ -2829,6 +3157,7 @@
     for (i = 0; i < 3; i++) {
       b = 0.03 * sin(bT * 3 + i * 2.1);
       var px = [-hw + 0.1, -0.12, ht[0] - 0.1][i], py = [0.46, 0.06, 0.36][i] + b + 0.05;
+      if (fPic('f_antigrav', px, py - 0.04, 0, 1, 1)) continue;
       Pg([px - 0.17, py, px + 0.15, py + 0.02, px + 0.12, py - 0.1, px - 0.14, py - 0.11], i === 1 ? d : c);
       Gl(px - 0.14, py - 0.105, 0.26, 0.018, CYAN);
     }
@@ -2990,7 +3319,7 @@
   }
   function leggenda(G, pose) {
     var i, s, lv, mx = 0, hw = G.hw, r = G.r, t = bT, fk, a, k, sx0, sy0;
-    for (i = 0; i < UPG_SLOTS.length; i++) { s = UPG_SLOTS[i]; lv = ULX(s); if (lv >= 11) { legSlot(G, s); if (lv > mx) mx = lv; } }
+    for (i = 0; i < UPG_SLOTS.length; i++) { s = UPG_SLOTS[i]; lv = ULX(s); if (lv >= 11) { if (!upArt()) legSlot(G, s); if (lv > mx) mx = lv; } }
     if (mx < 12) return;
     // 12: a warm golden aura (one cached glow sprite, additive)
     var go = g.globalCompositeOperation, gs = glowSprite(4);
@@ -2999,6 +3328,7 @@
       g.drawImage(gs, -hw - r - 0.45, -r - 0.35, 2 * (hw + r + 0.45), 1.9 + r);
       g.globalAlpha = 1; g.globalCompositeOperation = go;
     }
+    if (upArt()) return tuneSun(G);
     if (mx < 13) return;
     // 13: lightning arcs jumping between parts of the bike
     fk = floor(t * 12);
@@ -3025,7 +3355,7 @@
   var W4_KIND = { fusion_cell: 1, quantum_motor: 1, eternity_engine: 1, chain_brake: 1, knight_armor: 1, nonna_bot: 1, rewind_watch: 1, siege_ballista: 1, prism_laser: 1, clock_hands: 1 };
   // ETERNO (upgrade levels 16..20): RB.renderW4.eterno(ctx, slot, level, o) per slot, then once with slot 'all' and the top level
   function eterno4(G, vis, pose) {
-    if (!mod('renderW4', 'eterno')) return;
+    if (upArt() || !mod('renderW4', 'eterno')) return;
     var i, lv, mx = 0;
     for (i = 0; i <= UPG_SLOTS.length; i++) {
       lv = i < UPG_SLOTS.length ? min(20, floor(+bU[UPG_SLOTS[i]] || 0)) : mx;
@@ -3044,10 +3374,10 @@
     bT = pose.t || 0; bThr = pose.throttle || 0; bAng = pose.angle || 0; bSpd = pose.speed || 0;
     bU = (pose.upgrades && typeof pose.upgrades === 'object') ? pose.upgrades : null;
     bCols = (pose.colors && typeof pose.colors === 'object') ? pose.colors : null;
-    bFury = !!pose.fury; bBoost = !!pose.boosting; bWind = isFinite(pose.wind) ? +pose.wind : 0;
+    bParts = vis.parts || null; bFury = !!pose.fury; bBoost = !!pose.boosting; bWind = isFinite(pose.wind) ? +pose.wind : 0;
     bVx = isFinite(pose.vx) ? +pose.vx : bSpd * cos(bAng); bWa0 = isFinite(wa0) ? wa0 : 0;
     bBrake = !!pose.braking; bGrap = !!pose.grapple;
-    var uT = UL('tires'), uB = UL('brakes');
+    var tUp = bU && upArt(), uT = tUp ? 0 : UL('tires'), uB = tUp ? 0 : UL('brakes');
     var rider = pose.rider !== false, crashed = !!pose.crashed;
     var ca = wa0 * 0.45, nfx, nfy, ffx, ffy;
     if (G.pedals) { nfx = G.bb[0] + cos(ca) * 0.165; nfy = G.bb[1] + sin(ca) * 0.165; ffx = G.bb[0] - cos(ca) * 0.165; ffy = G.bb[1] - sin(ca) * 0.165; }
@@ -3064,6 +3394,7 @@
 
     bPic = rider && riderArt();
     if (vis.extra === 'wings') wingPart(G, pose, true);
+    if (tUp) tuneBack(G);
     if (rider) legPart(hipx + 0.03, hipy + 0.01, ffx, ffy, true);
     if (G.pedals) { T(G.bb[0], G.bb[1], ffx, ffy, 0.024, '#77736b'); Bf(ffx - 0.055, ffy - 0.014, 0.11, 0.028, '#2a2a2a'); }
     var wr = pose.wear || null, wWh = wr ? clamp(+wr.wheels || 0, 0, 1) : 0, wFr = wr ? clamp(+wr.frame || 0, 0, 1) : 0, wMo = wr ? clamp(+wr.motor || 0, 0, 1) : 0;
@@ -3073,6 +3404,7 @@
       wheel(bR[0], bR[1], r, wa0, vis.tires, vis.brakes, vis.motor === 'hub_electric', wWh > 0.25 ? wWh : 0, uT, uB);
       wheel(bF[0], bF[1], r, wa1, vis.tires, vis.brakes, false, wWh > 0.55 ? wWh * 0.7 : 0, uT, uB);
     }
+    if (tUp && (tLv('tires') || tLv('brakes'))) { var tC = tuArt('up'); tuneWheel(tC, bR, r, wa0, vis.motor === 'hub_electric', vis.tires === 'tracks'); tuneWheel(tC, bF, r, vis.tires === 'tracks' ? wa0 : wa1, false, vis.tires === 'tracks'); }
     if (FRAMES[G.kind]) FRAMES[G.kind](G, vis); else part4('frame', G.kind, G, vis, pose);
     var u = UL('frame'); if (u) upgFrame(G, u);
     if (!part4('suspension', vis.suspension === 'maglev_susp' ? vis.suspension : '', G, vis, pose)) fork(G, vis);
@@ -3135,6 +3467,7 @@
     Bf(-0.135, -0.115, 0.03, 0.08, '#b9aa85');
     g.restore(); }
     armPart(shx, shy, hgx, hgy, false);
+    if (pose.cat) pose.cat(g, G.rack, vis.energy, bT);      // the cat of the skill tree sits on the luggage rack (skills.js)
   }
 
   /* drawBike(ctx, visual, pose, scale)
@@ -3421,7 +3754,7 @@
     lc.restore();
   }
   function lLamp(x, s) {
-    if (!lNight && lPicH('lamp', x, LBY, 60 * s)) return;
+    if (lPicH('lamp', x, LBY, 60 * s)) { if (lNight) { lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = 0.6; lc.drawImage(glowSprite(0), x - 24 * s, LBY - 74 * s, 48 * s, 48 * s); lc.globalAlpha = 0.9; lc.drawImage(glowSprite(4), x - 7 * s, LBY - 57 * s, 14 * s, 14 * s); lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over'; } return; }
     lRect(x - 1 * s, LBY - 44 * s, 2 * s, 44 * s, '#2a2a2a'); lRect(x - 2.5 * s, LBY - 6 * s, 5 * s, 6 * s, '#2a2a2a');
     lRect(x - 4 * s, LBY - 53 * s, 8 * s, 9 * s, '#2a2a2a');
     if (lNight) { lc.fillStyle = 'rgba(255,205,120,0.16)'; lc.beginPath(); lc.arc(x, LBY - 48 * s, 26 * s, 0, TAU); lc.fill(); lc.beginPath(); lc.arc(x, LBY - 48 * s, 13 * s, 0, TAU); lc.fill(); }
@@ -3989,7 +4322,7 @@
     for (i = 0; i < S.wisps.length; i++) {
       wp = S.wisps[i]; span = W + wp[2] * 2;
       x = (wp[0] + t * wp[4] * DPR - camX * ppmRef * 0.012) % span; if (x < 0) x += span;
-      ctx.beginPath(); ctx.ellipse(x - wp[2], wp[1] + vshift * 0.01, wp[2], wp[3], 0, 0, TAU); ctx.fill();
+      span = wp[1] + vshift * 0.01; bru(ctx, x - wp[2] * 2, span, 0.02, wp[2] * 2, wp[3] * 1.3, i + 3); bru(ctx, x - wp[2] * 1.5, span + wp[3], -0.02, wp[2] * 1.7, wp[3] * 0.8, i + 9); bru(ctx, x - wp[2] * 1.7, span - wp[3] * 0.9, 0.01, wp[2] * 0.9, wp[3] * 0.6, i + 17);
     }
     ctx.globalAlpha = 1;
   }
@@ -4015,17 +4348,16 @@
 
   // ---- massive set pieces (same layer design space)
   function lFire(x, y, s) {
+    if (lPicH('deco/fire_pan', x, y - 3 * s, 19 * s)) { if (lFires && lPass === 0 && lFires.length < 14) lFires.push([x * lK, (y - 4 * s) * lK, max(1, s * lK)]); return; }
     lc.fillStyle = '#e0521a'; lc.beginPath(); lc.moveTo(x - 3 * s, y); lc.lineTo(x - 1.6 * s, y - 6 * s); lc.lineTo(x - 0.3 * s, y - 3.4 * s); lc.lineTo(x + 1.2 * s, y - 9 * s); lc.lineTo(x + 3 * s, y); lc.closePath(); lc.fill();
     lc.fillStyle = '#ffb347'; lc.beginPath(); lc.moveTo(x - 1.8 * s, y); lc.lineTo(x - 0.4 * s, y - 4 * s); lc.lineTo(x + 0.9 * s, y - 5.6 * s); lc.lineTo(x + 1.9 * s, y); lc.closePath(); lc.fill();
     lc.fillStyle = '#ffe9a8'; lc.fillRect(x - 0.7 * s, y - 2.2 * s, 1.5 * s, 2.2 * s);
     if (lFires && lPass === 0 && lFires.length < 14) lFires.push([x * lK, (y - 4 * s) * lK, max(1, s * lK)]);
   }
   function lSmoke(x, y, s) {
-    lc.globalAlpha = 0.2;
-    for (var i = 0; i < 7; i++) lBlob(x + i * i * 0.9 * s, y - i * 7.5 * s, (3.4 + i * 1.7) * s, '#3a1c30');
+    for (var i = 0, h = halo('#4a3448'), r; i < 13; i++) { r = (4 + i * 1.25) * s; lc.globalAlpha = 0.34 - i * 0.02; lc.drawImage(h, x + (i * i * 0.27 + (i % 3 - 1) * 1.6) * s - r * 1.3, y - i * 3.8 * s - r, r * 2.6, r * 2); }      // soft puffs that thin out with the wind
     lc.globalAlpha = 1;
   }
-  function lBurnWreck(x, s, c) { lSmoke(x + 21 * s, LBY - 22 * s, s); lWreck(x, s, c); lFire(x + 20 * s, LBY - 15 * s, s * 1.25); lFire(x + 33 * s, LBY - 9 * s, s * 0.7); }
   // raider fort grown into a bastion: scrap palisade, scaffold towers with war banners, fire baskets, portcullis
   function lFort(x, w, h, c) {
     var b = h * 0.2, top = LBY - h, i, px, ph, rust = ['#7d3b1e', '#5c4630', '#6b3a1e', '#3d4046'];
@@ -4137,11 +4469,10 @@
     } else if (li === 1) {
       if (theme === 'city' || theme === 'night') lFort(D * 0.52, 190, 66, bc);
       if (theme === 'harbour') { lFort(D * 0.08, 170, 58, mix(P.ground, P.mid, 0.4)); lWarRig(D * 0.55, 0.62); }
-      if (theme === 'desert' || theme === 'storm') { lWarRig(D * 0.22, 0.95); lBurnWreck(D * 0.66, 1.3, '#5c4630'); lBurnWreck(D * 0.88, 1.0, '#7d3b1e'); }
+      if (theme === 'desert' || theme === 'storm') lWarRig(D * 0.22, 0.95);
       if (theme === 'temple') lGgantija(D * 0.42, tags.gozo ? 1.15 : 0.9, rock);
-      if (theme === 'cliffs') { lBurnWreck(D * 0.5, 1.2, '#6b3a1e'); if (tags.gozo) lGgantija(D * 0.1, 0.7, rock); }
-      if (theme === 'coast' && tags.fire) lBurnWreck(D * 0.44, 1.1, '#7d3b1e');
-    } else if (theme !== 'temple' && (tags.fire || theme === 'desert' || theme === 'storm')) lBurnWreck(D * 0.3, 1.7, '#6b3a1e');
+      if (theme === 'cliffs' && tags.gozo) lGgantija(D * 0.1, 0.7, rock);
+    }
   }
 
   // underground backdrop: a dark rock vault instead of the sky, crystal/lamp specks that twinkle (S.stars),
@@ -4214,7 +4545,7 @@
     if (s) { s.used = frameNo; return s; }
     for (k in scenes) { n++; if (!old || scenes[k].used < scenes[old].used) old = k; }
     if (n >= 2 && old) { freeScene(scenes[old]); delete scenes[old]; }
-    s = scenes[key] = buildScene(def, hzFrac, band); s.used = frameNo;
+    artFor = 'scene'; try { s = scenes[key] = buildScene(def, hzFrac, band); } finally { artFor = null; } s.used = frameNo;
     return s;
   }
   function freeScene(S) {
@@ -4294,8 +4625,11 @@
     else if (under) buildUnderSky(S, c, P, rnd, hz);
     else if (night) {
       for (i = 0; i < 150; i++) {
-        var stx = rnd() * W, sty = rnd() * hz * 0.85, ss = (rnd() < 0.15 ? 2 : 1) * DPR;
-        c.fillStyle = 'rgba(255,244,220,' + (0.25 + rnd() * 0.65).toFixed(2) + ')'; c.fillRect(stx, sty, ss, ss);
+        var stx = rnd() * W, sty = rnd() * hz * 0.85, ss = (rnd() < 0.15 ? 2 : 1) * DPR, sa = 0.25 + rnd() * 0.65, sk = hash(i, 44);
+        // dabs of light, some warm and some cool; the big ones have a soft glow and a short cross of brush strokes
+        c.save(); c.translate(stx, sty); c.rotate(sk * 3); c.globalAlpha = sa; c.fillStyle = sk < 0.25 ? '#ffd9a0' : sk < 0.5 ? '#c8d8ff' : '#fff4dc'; c.beginPath(); c.ellipse(0, 0, ss * 0.75, ss * 0.5, 0, 0, TAU); c.fill();
+        if (ss > DPR * 1.5) { c.rotate(-sk * 3 + 0.2); c.globalAlpha = sa * 0.45; for (var sj = 0; sj < 2; sj++) { c.beginPath(); c.ellipse(0, 0, ss * (sj ? 1.5 : 2.4), ss * 0.16, sj * 1.57, 0, TAU); c.fill(); } c.globalAlpha = sa * 0.35; c.drawImage(glowSprite(4), -ss * 3, -ss * 3, ss * 6, ss * 6); }
+        c.restore();
         if (i < 10) S.stars.push([stx, sty]);
       }
     }
@@ -4473,7 +4807,8 @@
     if (S.night || S.under) {
       for (i = 0; i < S.stars.length; i++) {
         ctx.globalAlpha = 0.35 + 0.65 * abs(sin(t * (1.3 + i * 0.37) + i));
-        ctx.fillStyle = S.under ? S.speck : '#fff6dc'; ctx.fillRect(S.stars[i][0] - DPR, S.stars[i][1] - DPR, 3 * DPR, 3 * DPR);
+        if (!S.under) { ctx.drawImage(halo('#fff6dc'), S.stars[i][0] - 5 * DPR, S.stars[i][1] - 5 * DPR, 10 * DPR, 10 * DPR); ctx.drawImage(halo('#ffffff'), S.stars[i][0] - 2 * DPR, S.stars[i][1] - 2 * DPR, 4 * DPR, 4 * DPR); continue; }
+        ctx.fillStyle = S.speck; ctx.fillRect(S.stars[i][0] - DPR, S.stars[i][1] - DPR, 3 * DPR, 3 * DPR);
       }
       ctx.globalAlpha = 1;
     }
@@ -4497,15 +4832,15 @@
       if (!l.below && y < hz + l.off * S.band - l.byPx) y = round(hz + l.off * S.band - l.byPx);
       drawStrip(l, off, y);
       if (l.fires && l.fires.length) {
-        // painted fires flicker: two additive blobs each
+        // painted fires flicker: two soft additive glows each
         ctx.globalCompositeOperation = 'lighter';
         for (var fi = 0; fi < l.fires.length; fi++) {
           var fr = l.fires[fi], fx = fr[0] - off, fk;
           if (fx < -60) fx += l.w;
           if (fx < -60 || fx > W + 60) continue;
           fk = 0.6 + 0.4 * sin(t * 11 + fr[0]) * sin(t * 7.3 + fr[1]);
-          ctx.globalAlpha = 0.22 + 0.2 * fk; ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.arc(fx, y + fr[1], fr[2] * (5 + 2.5 * fk), 0, TAU); ctx.fill();
-          ctx.globalAlpha = 0.5 * fk; ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.arc(fx, y + fr[1] - fr[2] * 2 * fk, fr[2] * 2.2, 0, TAU); ctx.fill();
+          var gs = glowSprite(0), gr = fr[2] * (12 + 3 * fk); ctx.globalAlpha = 0.34 + 0.22 * fk; ctx.drawImage(gs, fx - gr, y + fr[1] - gr, 2 * gr, 2 * gr);
+          gr = fr[2] * (4.2 + 1.2 * fk); ctx.globalAlpha = 0.4 + 0.3 * fk; ctx.drawImage(glowSprite(4), fx - gr, y + fr[1] - fr[2] * fk - gr, 2 * gr, 2 * gr);
         }
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }
@@ -4811,10 +5146,24 @@
   } };
   // live glows of the underground props: [dx, dy, radius, alpha, glow colour index]
   var UNDER_GLOW = { mine_lamp: [0.62, 2.1, 3.4, 0.55, 0], crystal: [0, 0.9, 2.8, 0.5, 1], fungus: [0.1, 0.9, 2.4, 0.45, 2], spiral_stone: [0, 1.0, 2.4, 0.35, 3] };
+  // a painted moving piece (blades, envelope, cloth, flag pole), 60 units = 1 metre; null until it is there
+  function decoPart(id) { var k = 'a|' + id; return spr[k] || (hasArt(id) ? artSprite(k, id, 60) : null); }
+  // the writing on the painted blackboard: chalk in the language that is learned, once per sprite
+  function chalk(s) {
+    var c = c2d(s.cv), k = s.cv.width / s.w, ln = '', i; if (!c) return; try { ln = RB.italian.learn(); } catch (e) { ln = ''; }
+    c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.9; c.setTransform(k, 0, 0, -k, s.ax * k, (s.h - s.ay) * k); c.lineCap = 'round'; c.lineJoin = 'round';
+    withPen(c, function () {
+      Tx('A B C', -0.62, 2.3, 0.34, '#ece8d8'); Tx(ln === 'de' ? 'der  die  das' : ln === 'es' ? 'el  la  los' : 'il  lo  la', 0, 1.8, 0.36, '#f8ecb8'); Ln([-1.0, 1.55, -0.2, 1.57, 1.0, 1.55], 0.03, 'rgba(240,150,130,0.85)');
+      Ln([-1.05, 1.32, -0.85, 1.38, -0.7, 1.3, -0.5, 1.37, -0.3, 1.31, -0.05, 1.36], 0.022, 'rgba(242,240,230,0.7)'); Ln([0.75, 2.2, 0.85, 2.12, 1.08, 2.42], 0.035, '#f09080');
+      c.globalAlpha = 0.5; for (i = 0; i < 60; i++) Bf(-1.15 + hash(i, 61) * 2.3, 1.45 + hash(i, 62) * 1.05, 0.03 + hash(i, 63) * 0.05, 0.014, '#33503f');      // dry chalk leaves gaps
+    });
+    c.restore();
+  }
   function decoSprite(kind, variant) {
-    var d = DECO[kind] || DECO.prickly_pear, key = 'd|' + kind + '|' + variant;
+    var d = DECO[kind] || DECO.prickly_pear, a = DART[kind], own = a && a.indexOf('/') > 0, key = 'd|' + kind + '|' + (own ? 0 : variant);
     if (spr[key]) return spr[key];
-    var as = kind === 'balcony' ? artSprite(key, 'front_' + 'abc'.charAt(variant % 3), 14.2) : DART[kind] && hasArt(DART[kind]) ? artSprite(key, DART[kind], RB.artIndex['world/' + DART[kind]][1] / (d.w * 1.08)) : null; if (as) return as;
+    var as = kind === 'balcony' ? artSprite(key, 'front_' + 'abc'.charAt(variant % 3), 14.2) : a && hasArt(a) ? artSprite(key, a, own ? 60 : RB.artIndex['world/' + a][1] / (d.w * 1.08)) : null;
+    if (as && kind === 'blackboard') chalk(as); if (as) return as;
     return sprite(key, d.w, d.h, d.ax, d.ay, kind === 'balcony'
       ? function () { pBalcony(BALC[variant % BALC.length], limes(L ? L.P : DEF_PAL, variant)); }
       : d.paint);
@@ -5116,6 +5465,132 @@
     }
     return x;
   }
+  // ---- painted things on the road (art-src/road → img/road). Every one of them keeps its drawn version above as a stand-in while a picture is missing.
+  // name: [picture, units per metre, own light]; a list of pictures = one per kind
+  var ROAD = { barrel: ['barrel', 50, 0.35], stew: ['stew', 50, 1], jackfruit: ['jackfruit', 50, 1], thistle: ['thistle', 50, 0], drum: ['drum', 50, 0.2], torch: ['torch', 50, 0.3], lantern: ['lantern', 50, 0.7], hlamp: ['hlamp', 50, 0.4],
+      salta: ['salta', 40, 0.5], massi: ['massi', 40, 0.6], finish: ['finish', 40, 0.4], officina: ['officina', 40, 0.3] },
+    ROADX = { deck: ['deck', 40, 0.1], bare: ['bare', 40, 0], gravel: ['gravel', 40, 0], mud: ['mud', 40, 0], turf: ['turf', 40, 0], teeth: ['teeth', 40, 0], hdoor: ['hdoor', 40, 0], hpost: ['hpost', 40, 0.2], vent: ['vent', 40, 0], rotor: ['rotor', 40, 0.3], chev: ['chev', 40, 1], sock: ['sock', 40, 0.4], sockpole: ['sockpole', 40, 0], cap: ['cap', 40, 0], lip: ['lip', 30, 0], oil: ['oil', 40, 0.3], wreck: ['wreck', 40, 0.2], ramp: ['ramp', 40, 0.2], hazard: ['hazard', 50, 0.3], stone: ['stone_a', 32, 1] },
+    ROADV = { fuel: [{ petrol: 'fuel_p', hybrid: 'fuel_h' }, 'fuel_b', 50, 1, 'fuel|'], crate: [['crate_a', 'crate_q'], 'crate_q', 50, 1, 'crate|'], rock: [['rock0', 'rock1'], 'rock1', 50, 0.2, 'rock|'], gear: [['gear0', 'gear1', 'gear2'], 'gear2', 50, 1, 'scrap|'],
+      boost: [['boost_o', 'boost_c'], 'boost_c', 50, 0.6, 'boost|'], spike: [['spike0', 'spike1'], 'spike1', 60, 0.7, 'spike|'], guze: [['guze0', 'guze1', 'guze2', 'guze3'], 'guze0', 65, 0.4, 'guze|'] },
+    GUZE_W = [0, 1, 2, 3, 2, 1],
+    ROADO = { scrap: ['gear0', 'gear1', 'gear2'], fuel: ['fuel_p', 'fuel_b', 'fuel_h'], crate: ['crate_a', 'crate_q'], barrel: ['barrel'], stew: ['stew'], jackfruit: ['jackfruit'], trickramp: ['salta', 'chev'], rockfall: ['massi', 'rock0', 'rock1'], windzone: ['sock', 'sockpole'], oil: ['oil'], spikes: ['spike0', 'spike1'],
+      boost: ['boost_o', 'boost_c'], nativos_cafe: ['cafe'], cafe: ['cafe'], nativo: ['cafe'], officina: ['officina'], garage: ['officina'], trip: ['officina', 'guze0', 'guze1', 'guze2', 'guze3'],
+      hangar: ['hlamp', 'hazard', 'hdoor', 'hpost', 'vent'], gate: ['lantern'], fort: ['lantern'], cave: ['torch', 'lip', 'teeth', 'turf'], catacomb: ['torch', 'lip', 'teeth', 'turf'],
+      sf_mud: ['mud'], sf_rock: ['bare'], sf_gravel: ['gravel'], fan: ['fan', 'rotor'], bridge: ['deck'], car_wreck: ['wreck'], ramp: ['ramp', 'hazard'], temple_stone: ['stone_a'], rock: ['stone_a'], boulder: ['stone_a'], block: ['stone_a'] };
+  ROADO.boostpad = ROADO.turbo = ROADO.rampa_turbo = ROADO.boost;
+  (function () {
+    Object.keys(ROAD).forEach(function (n) { var old = OBJ[n], r = ROAD[n]; OBJ[n] = function () { return spr[n] || artSprite(n, 'road/' + r[0], r[1], r[2]) || old(); }; });
+    Object.keys(ROADX).forEach(function (n) { var r = ROADX[n], key = 'rd_' + n; OBJ[n] = function () { return spr[key] || artSprite(key, 'road/' + r[0], r[1], r[2]); }; });      // null while it is missing
+    Object.keys(ROADV).forEach(function (n) { var r = ROADV[n], old = OBJ[n]; OBJ[n] = function (v) { return spr[r[4] + v] || artSprite(r[4] + v, 'road/' + (r[0][v] || r[1]), r[2], r[3]) || (old ? old(v) : null); }; });
+    var scrap = OBJ.scrap; OBJ.scrap = function (v) { return OBJ.gear(v >= 4 ? 2 : v >= 2 ? 1 : 0) || scrap(v); };
+  })();
+  // the pictures of this group a level really uses
+  function roadList(def, o, ceils, sol) {
+    var l = ['finish', 'thistle', 'drum', 'cap'], i, wall = def && def.kind === 'trip';
+    function add(k) { var a = ROADO.hasOwnProperty(k) && ROADO[k]; for (var n = 0; a && n < a.length; n++) if (l.indexOf(a[n]) < 0) l.push(a[n]); }
+    if (wall) add('trip');
+    for (i = 0; i < o.length; i++) if (o[i]) { add(o[i].type); if (o[i].type === 'surface') add(o[i].kind === 'mud' || o[i].kind === 'rock' ? 'sf_' + o[i].kind : 'sf_gravel'); if (o[i].fan) add('fan'); if (o[i].type === 'nativos_cafe') wall = true; if (o[i].type === 'deco') { add(o[i].kind); if ((DGND[o[i].kind] || DGND[DECO_ALIAS[o[i].kind]] || [0, 0])[1] === 2) wall = true; } }
+    for (i = 0; ceils && i < ceils.length; i++) add(ceils[i].sty);
+    for (i = 0; sol && i < sol.length; i++) if (sol[i]) add(sol[i].kind || 'rock');
+    l = l.map(function (n) { return 'road/' + n; }); if (wall) l.push('tile_stone'); return l;
+  }
+  // a ledge of cut stone from x0 to x1, its upper edge at y
+  function capStrip(x0, x1, y, k) {
+    var s = OBJ.cap(), p = view.ppm, x, w, a; if (!s) return false;
+    for (x = max(x0, x0 + floor((V.wx0 - x0) / (s.w * k)) * s.w * k); x < x1 && x < V.wx1; x += w) { w = min(s.w * k, x1 - x); a = w / (s.w * k); ctx.drawImage(s.cv, 0, 0, max(1, s.cv.width * a), s.cv.height, sx(x), sy(y), w * p + 0.5, s.h * k * p); }
+    return true;
+  }
+  // a block of the painted wall with its ledge: plinths under houses, battlements
+  function stoneArt(x0, x1, top, bot, k) {
+    var s = wallTile('gate'), p = view.ppm, X = sx(x0), Y = sy(top), w = (x1 - x0) * p, h = (top - bot) * p; if (!s.art || !OBJ.cap()) return false;
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Y, w, h); ctx.clip(); fillWall(s, x0, x1, bot, top);
+    ctx.fillStyle = 'rgba(40,16,34,0.3)'; ctx.fillRect(X + w - 0.16 * p, Y, 0.16 * p, h); ctx.restore();
+    return capStrip(x0 - 0.07 * k, x1 + 0.07 * k, top + 0.05, k);
+  }
+  var FLID = ['boss/fl0', 'boss/fl1', 'boss/fl2', 'boss/fl3', 'boss/fl4', 'boss/fl5'];
+  function flameArt(wx, wy, s, seed) {      // the painted flame of the bosses (always loaded), leaning with the wind
+    var e, n = floor(twos() + abs(seed) * 7), p = view.ppm, w = s * p * 0.4, h = s * p * 1.12;
+    if (!RB.artIndex || !RB.artIndex['boss/fl0'] || !mod('paint', 'art')) return false;
+    e = RB.paint.art(FLID[n % 6]); if (!e || !e.ready || !e.img) return false;
+    ctx.save(); ctx.transform(floor(abs(seed)) & 1 ? -1 : 1, 0, -clamp(wind.v * 0.04, -0.6, 0.6), 1, sx(wx), sy(wy)); ctx.drawImage(e.img, -w * 1.75, -h * 1.22, w * 3.5, h * 1.24); ctx.restore();
+    return true;
+  }
+  // boulders at the mouth of a cave: d = 1 the cave lies on the right of x0
+  function lipArt(x0, d, top, bot) {
+    var s = OBJ.lip(), p = view.ppm, k; if (!s) return false;
+    k = (top - bot) / 6; ctx.save(); ctx.translate(sx(x0), sy(top)); ctx.scale(d, 1);
+    ctx.drawImage(s.cv, -s.ax * p, -(s.h - s.ay) * k * p, s.w * p, s.h * k * p); ctx.restore(); return true;
+  }
+  // a painted strip along the straight line from (xa, ya) to (xb, yb); its pattern is fixed to the world
+  function stripSeg(s, xa, ya, xb, yb) {
+    var p = view.ppm, x = xa, u, w, q = s.cv.width / s.w; if (sx(xb) < 0 || sx(xa) > W) return;
+    ctx.save(); ctx.transform(1, (ya - yb) / (xb - xa), 0, 1, sx(xa), sy(ya));
+    while (x < xb - 0.002) { u = pmod(x, s.w); w = min(s.w - u, xb - x); if (w < 0.002) w = 0.002; ctx.drawImage(s.cv, u * q, 0, max(1, w * q), s.cv.height, (x - xa) * p, -(s.h - s.ay) * p, w * p + 0.6, s.h * p); x += w; }
+    ctx.restore();
+  }
+  function surfArt(name, a, b, o) {      // the strip on the road between a and b, thinning out at both ends of the zone
+    var s = OBJ[name](), x, e, ya, yb; if (!s) return false;
+    for (x = a, ya = groundY(a); x < b; x = e, ya = yb) { e = min(b, (floor(x / 0.4 + 0.001) + 1) * 0.4); yb = groundY(e); if (ya != null && yb != null) { ctx.globalAlpha = clamp((o.w / 2 - abs((x + e) / 2 - o.x)) / 1.3, 0.08, 1); stripSeg(s, x, ya, e, yb); } }
+    ctx.globalAlpha = 1; return true;
+  }
+  // the lower edge of a roof slab, in its own coordinates (x along the edge, y up into the stone); up = how high the picture's top line lies
+  function slabEdge(c, name, wx, el, up) {
+    var s, was = artFor, x = 0, u, w, q; artFor = 'tile'; try { s = OBJ[name](); } finally { artFor = was; } if (!s) return false;
+    q = s.cv.width / s.w; c.save(); c.scale(1, -1);
+    while (x < el - 0.002) { u = pmod(wx + x, s.w); w = max(0.002, min(s.w - u, el - x)); c.drawImage(s.cv, u * q, 0, max(1, w * q), s.cv.height, x, -(s.h - s.ay) - up, w + 0.01, s.h); x += w; }
+    c.restore(); return true;
+  }
+  function oilArt(x, w) {      // follows the road in eight pieces
+    var s = OBJ.oil(), p = view.ppm, i, a, ga, gb, st = w / 8, cw; if (!s) return false; cw = s.cv.width / 8;
+    for (i = 0; i < 8; i++) {
+      a = x - w / 2 + i * st; ga = groundY(a); gb = groundY(a + st); if (ga == null || gb == null) continue;
+      ctx.save(); ctx.transform(1, (ga - gb) / st, 0, 1, sx(a), sy(ga)); ctx.drawImage(s.cv, i * cw, 0, cw, s.cv.height, 0, -(s.h - s.ay) * p, st * p + 0.6, s.h * p); ctx.restore();
+    }
+    return true;
+  }
+  // ---- bodies the wheels ride over, painted into the tile of the ground. The path of the collision is already the clip, c is in metres with y up. 0 = not painted, 1 = stone, 2 = finished
+  var WRECK_K = [0, 1.55, 2.4, 3.25, 4.5];
+  function solidArt(c, kind, poly, bb, base, ccw) {
+    var s, i, k, w = bb.x1 - bb.x0, h = bb.y1 - bb.y0, f = hash(floor(bb.x0 * 3), 41) < 0.5, u, n = poly.length, xs, x, was = artFor;
+    function pic(sp, x0, x1, H, a, b) {      // the part a..b (metres in the picture) between x0 and x1, H = what one metre of height becomes
+      var q = sp.cv.width / sp.w; c.save(); c.translate(x0, bb.y0); c.scale(1, -1); c.drawImage(sp.cv, (a + sp.ax) * q, 0, (b - a) * q, sp.cv.height, 0, -(sp.h - sp.ay) * H, x1 - x0 + 0.01, sp.h * H); c.restore();
+    }
+    artFor = 'tile';
+    try {
+      if (kind === 'car_wreck') {
+        if (!(s = OBJ.wreck()) || w < 1) return 0; if (n !== 5) { pic(s, bb.x0, bb.x1, h / 0.98, 0, 4.5); return 2; }
+        xs = poly.map(function (q) { return q[0]; }).sort(function (a, b) { return a - b; });
+        c.save(); if (f) { c.translate(bb.x0 + bb.x1, 0); c.scale(-1, 1); xs = xs.map(function (q) { return bb.x0 + bb.x1 - q; }).reverse(); }
+        for (i = 0; i < 4; i++) if (xs[i + 1] > xs[i]) pic(s, xs[i], xs[i + 1], h / 0.96, WRECK_K[i], WRECK_K[i + 1]);
+        c.restore(); return 2;
+      }
+      if (kind === 'bridge') {      // a leaning beam: the picture leans with it
+        if (n !== 4 || abs(poly[3][0] - poly[0][0]) > 0.02 || w < 0.5 || !(s = OBJ.deck())) return 0;
+        c.save(); c.transform(1, (poly[2][1] - poly[3][1]) / (poly[2][0] - poly[3][0]), 0, 1, poly[3][0], poly[3][1]); if (f) { c.translate(poly[2][0] - poly[3][0], 0); c.scale(-1, 1); }
+        k = abs(poly[3][1] - poly[0][1]) / 0.32; c.scale(1, -1); c.drawImage(s.cv, 0, -(s.h - s.ay) * k, abs(poly[2][0] - poly[3][0]) + 0.01, s.h * k); c.restore(); return 2;
+      }
+      if (kind === 'ramp') {
+        if (!(s = OBJ.ramp()) || !(u = OBJ.hazard())) return 0;
+        for (i = 1, k = poly[0]; i < n; i++) if (poly[i][1] > k[1]) k = poly[i];
+        c.save(); if (k[0] < (bb.x0 + bb.x1) / 2) { c.translate(bb.x0 + bb.x1, 0); c.scale(-1, 1); } pic(s, bb.x0, bb.x1, h / 0.82, 0, 2.31); c.restore();
+        for (i = 0; i < n; i++) {
+          var a = poly[i], b = poly[(i + 1) % n], t; if ((ccw ? a[0] - b[0] : b[0] - a[0]) < 0.1) continue; if (a[0] > b[0]) { t = a; a = b; b = t; }
+          t = Math.hypot(b[0] - a[0], b[1] - a[1]); c.save(); c.translate(a[0], a[1]); c.rotate(atan2(b[1] - a[1], b[0] - a[0])); c.scale(1, -1);
+          for (x = 0; x < t; x += u.w) c.drawImage(u.cv, x, 0.02, u.w + 0.01, 0.17); c.restore();
+        }
+        return 2;
+      }
+      if (kind === 'temple_stone' || kind === 'rock' || kind === 'boulder' || kind === 'block') {
+        if (!(s = OBJ.stone())) return 0;
+        k = clamp(h / 1, 0.7, 2); c.fillStyle = shade(base, 0.3); c.fillRect(bb.x0, bb.y0, w, h); c.save(); c.globalCompositeOperation = 'multiply';
+        for (x = bb.x0 - hash(floor(bb.x0 * 3), 43) * 3 * k, i = 0; x < bb.x1; x += s.w * k, i++) for (u = bb.y1; u > bb.y0; u -= s.h * k) {
+          c.save(); c.translate(x + (i & 1 ? s.w * k : 0), u); c.scale(i & 1 ? -1 : 1, -1); c.drawImage(s.cv, 0, 0, s.w * k, s.h * k + 0.01); c.restore();
+        }
+        c.restore(); return 1;
+      }
+    } finally { artFor = was; }
+    return 0;
+  }
   // the mechanic's garage at the end of a trip: limestone hall, rusty roof, open roller door, painted sign
   function pOfficina() {
     var P = L ? L.P : DEF_PAL, wall = mix(P.ground, '#f0dfb5', 0.5), w2 = shade(wall, -0.1), i, j, x, cols = ['#b3261e', '#2a66c0', '#d8b04a', '#5d8a45'];
@@ -5228,16 +5703,16 @@
     }
   }
   // thin single-line capitals for the sign (unit box 0..0.62 wide, 0..1 high)
-  var GLY = { N: [0, 0, 0, 1, 0, 1, 0.62, 0, 0.62, 0, 0.62, 1], A: [0, 0, 0.31, 1, 0.31, 1, 0.62, 0, 0.12, 0.38, 0.5, 0.38],
+  var GLY = { S: [0.62, 0.84, 0.46, 1, 0.46, 1, 0.16, 1, 0.16, 1, 0, 0.85, 0, 0.85, 0, 0.66, 0, 0.66, 0.16, 0.53, 0.16, 0.53, 0.46, 0.47, 0.46, 0.47, 0.62, 0.34, 0.62, 0.34, 0.62, 0.15, 0.62, 0.15, 0.46, 0, 0.46, 0, 0.16, 0, 0.16, 0, 0, 0.16], N: [0, 0, 0, 1, 0, 1, 0.62, 0, 0.62, 0, 0.62, 1], A: [0, 0, 0.31, 1, 0.31, 1, 0.62, 0, 0.12, 0.38, 0.5, 0.38],
     T: [0, 1, 0.62, 1, 0.31, 1, 0.31, 0], I: [0.08, 0, 0.08, 1], V: [0, 1, 0.31, 0, 0.31, 0, 0.62, 1] };
-  var GLW = { N: 0.62, A: 0.62, T: 0.62, I: 0.16, V: 0.62, O: 0.74 };
+  var GLW = { N: 0.62, A: 0.62, T: 0.62, I: 0.16, V: 0.62, O: 0.74, S: 0.62 };
   function drawCafe(x, base) {
-    var p = view.ppm, X = sx(x), s = spr.cafe || sprite('cafe', 7.4, 8.3, 3.4, 0.1, pCafe), t = clock, i, k, a, h = 0.4, lx, word = 'NATIVO', ch;
+    var p = view.ppm, X = sx(x), s = spr.cafe || artSprite('cafe', 'road/cafe', 40) || sprite('cafe', 7.4, 8.3, 3.4, 0.1, pCafe), t = clock, i, k, a, h = 0.4, lx, word = 'NATIVOS', ch;
     if (X < -6 * p || X > W + 6 * p) return;
     drawSprite(s, x, base, 0);
     addLight(x + 0.6, base + 1.6, L.night ? 4.6 : 3.0, L.night ? 0.5 : 0.2, 0);
-    // sign: little green circle logo with a thin "N", then N A T I V O spaced wide, and a small "Coffee"
-    ctx.save(); ctx.translate(sx(x), sy(base)); ctx.scale(p, -p);
+    // sign: little green circle logo with a thin "N", then N A T I V O spaced wide, and a small "Coffee" (the painted house has it on the wall)
+    if (!s.art) { ctx.save(); ctx.translate(sx(x), sy(base)); ctx.scale(p, -p);
     ctx.fillStyle = '#6f9e7e'; ctx.beginPath(); ctx.arc(-2.38, 3.21, 0.27, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#f4efe0'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.arc(-2.38, 3.21, 0.23, 0, TAU); ctx.stroke();
     ctx.strokeStyle = CAFE_BROWN; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 0.028; ctx.beginPath();
@@ -5253,7 +5728,7 @@
     ctx.stroke();
     ctx.scale(1, -1); ctx.font = CAFE_FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = CAFE_BROWN;
     ctx.save(); ctx.translate(1.62, -3.12); ctx.scale(0.0021, 0.0021); ctx.fillText('Coffee', 0, 0); ctx.restore();
-    ctx.restore(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.restore(); } ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // steam curling up from the cup on the table
     ctx.fillStyle = '#fff8ec';
     for (k = 0; k < 3; k++) {
@@ -5296,6 +5771,7 @@
   }
   // flickering flame standing on (wx, wy), s = height in metres; leans with the wind
   function flameAt(wx, wy, s, seed) {
+    if (flameArt(wx, wy, s, seed)) return;
     var p = view.ppm, X = sx(wx), Y = sy(wy), t = twos() / 12, a = sin(t * 13 + seed) * 0.5 + sin(t * 23 + seed * 2.1) * 0.5,
       h = s * p * (0.85 + 0.2 * a), w = s * p * 0.3, lean = clamp(wind.v * 0.04, -0.6, 0.6) * h + a * w * 0.3, k;
     for (k = 0; k < 2; k++) {
@@ -5326,8 +5802,23 @@
     }
   }
   var BANNER = [['#8e1f18', '#1b1a19'], ['#f4f1e8', '#cf142b'], ['#121114', '#d8a52b']];
+  // painted cloth (len x h metres) that bends in the wind: ten upright slices of the picture along a line that sags when the wind is weak.
+  // up = how much of the picture lies above the fastening point (metres). false = picture not there
+  function drawFlag(id, wx, wy, len, h, seed, up) {
+    var s = decoPart(id), p = view.ppm, w = wind.v, n = 10, i, k, a, x = sx(wx), y = sy(wy), dir = w < 0 ? -1 : 1, str = clamp(abs(w) / 6, 0.12, 1), t = clock, sp = 3.2 + abs(w) * 0.8, d = len * p / n, sw, c, q, on;
+    if (!s || !s.ok) return false; sw = s.cv.width / n; on = L && L.night ? 0.3 : 0.2; up = (up || 0) * p;
+    ctx.save(); ctx.fillStyle = '#1d1230';
+    for (i = 0; i < n; i++) {
+      k = (i + 0.5) / n; q = cos(t * sp - i * 0.75 + seed); a = (1 - str) * 0.95 * (0.35 + 0.75 * k) + q * (0.1 + 0.26 * k) * (0.5 + 0.5 * str); c = cos(a); a = sin(a);
+      ctx.save(); ctx.transform(dir * c, a, -a * 0.3 * dir, 1, x, y); ctx.drawImage(s.cv, i * sw, 0, sw, s.cv.height, 0, -up, d + 0.8, h * p);
+      if (q > 0 && i < n - 1) { ctx.globalAlpha = on * q * (0.4 + k); ctx.fillRect(0, h * p * 0.04 - up + (up ? h * p * 0.18 : 0), d, h * p * (up ? 0.56 : 0.9)); ctx.globalAlpha = 1; }      // the side of a fold that turns away from the light
+      ctx.restore(); x += dir * c * d; y += a * d;
+    }
+    ctx.restore(); return true;
+  }
   function drawBanner(x, base, hgt, v) {
-    var p = view.ppm, b = BANNER[v % 3];
+    var p = view.ppm, b = BANNER[v % 3], pl = decoPart('deco/pole');
+    if (pl && drawFlag('deco/cloth' + v % 3, x + 0.05, base + hgt - 0.06, 1.9, 1.15, x, 0)) { drawSprite(pl, x, base + hgt - 3.6, 0); return; }
     ctx.fillStyle = '#3a2e26'; ctx.fillRect(sx(x) - 0.05 * p, sy(base + hgt), 0.1 * p, hgt * p + 2);
     ctx.fillStyle = '#c9c2b0'; ctx.fillRect(sx(x) - 0.09 * p, sy(base + hgt + 0.12), 0.18 * p, 0.12 * p);
     drawCloth(x, base + hgt - 0.08, 1.7, 0.95, b[0], b[1], x, 0.4);
@@ -5366,11 +5857,12 @@
     if (X < -8 * p || X > W + 8 * p) return;
     if (o._gPh) drawPlinth(o._gP0, o._gP1, o._gB + 0.02, o._gPb, 5);
     drawSprite(OBJ.officina(), o.x, o.y - 0.06, 0);
-    drawCloth(o.x + 3.37, o.y + 7.85, 1.5, 0.9, '#f4f1e8', '#cf142b', 3, 0.15);
+    if (!drawFlag('deco/cloth1', o.x + 3.37, o.y + 7.85, 1.55, 0.95, 3, 0)) drawCloth(o.x + 3.37, o.y + 7.85, 1.5, 0.9, '#f4f1e8', '#cf142b', 3, 0.15);
     addLight(o.x - 2.1, o.y + 1.2, 4.2, L.night ? 0.5 : 0.28, 0);
     if (dt > 0 && Math.random() < dt * 5) spawn(0, o.x + 2.45, o.y + 6.15, wind.v * 0.4 + rnd(-0.2, 0.2), rnd(0.6, 1.2), rnd(1.4, 2.2), rnd(0.12, 0.2), '#2a2420', -0.4, 0.6, 0.35, false, 0.4);
     // Guze the mechanic waves you in
     near = abs((st ? st.x : o.x) - o.x) < 30;
+    a = OBJ.guze(near ? GUZE_W[floor(t * 9) % 6] : 0); if (a) { drawSprite(a, o.x + 0.62, o.y - 0.02, 0); return; }
     a = near ? 1.25 + sin(t * 7) * 0.5 : -1.2;
     ctx.save(); ctx.translate(sx(o.x + 0.62), sy(o.y)); ctx.scale(p, -p);
     withPen(ctx, function () {
@@ -5424,6 +5916,7 @@
     var p = view.ppm, x, n = max(1, round((x1 - x0 + gap) / (w + gap))), st = (x1 - x0 + gap) / n;
     for (x = 0; x < n; x++) {
       var X = sx(x0 + x * st), Wd = (st - gap) * p;
+      if (X + Wd < 0 || X > W || stoneArt(x0 + x * st, x0 + (x + 1) * st - gap, y + h, y - 0.02, 0.6)) continue;
       ctx.fillStyle = L.stone; ctx.fillRect(X, sy(y + h), Wd, h * p + 1); ctx.fillStyle = L.stoneHi; ctx.fillRect(X, sy(y + h), Wd, max(1, 0.09 * p));
       ctx.fillStyle = L.stoneLo; ctx.fillRect(X + Wd - 0.16 * p, sy(y + h), 0.16 * p, h * p + 1);
     }
@@ -5438,7 +5931,7 @@
       // main wall with a string course and battlements
       ctx.save(); ctx.beginPath(); ctx.rect(sx(x0 - 0.2), sy(top), (x1 - x0 + 0.4) * p, (top - lo) * p); ctx.clip(); fillWall(s, x0 - 0.2, x1 + 0.2, lo, top); ctx.restore();
       merlons(x0 + (fort ? 0 : 0.5), x1 - (fort ? 0 : 0.5), top - 0.02, fort ? 1.5 : 0.85, fort ? 0.7 : 0.55, fort ? 0.6 : 0.8);
-      ctx.fillStyle = L.stoneHi; ctx.fillRect(sx(x0 - 0.2), sy(top - 0.25), (x1 - x0 + 0.4) * p, 0.2 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(x0 - 0.2), sy(top - 0.45), (x1 - x0 + 0.4) * p, 0.07 * p);
+      if (!capStrip(x0 - 0.2, x1 + 0.2, top - 0.2, 1)) ctx.fillStyle = L.stoneHi, ctx.fillRect(sx(x0 - 0.2), sy(top - 0.25), (x1 - x0 + 0.4) * p, 0.2 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(x0 - 0.2), sy(top - 0.45), (x1 - x0 + 0.4) * p, 0.07 * p);
       // end towers (gate) or battered scarps (fort), standing on the road's edge
       for (i = 0; i < 2; i++) {
         var gy = min(i ? g1 : g0, groundY(i ? x1 + tw : x0 - tw) == null ? 1e9 : groundY(i ? x1 + tw : x0 - tw)) - 0.5, xi = i ? x1 - 0.15 : x0 + 0.15, xo = i ? x1 + tw : x0 - tw, dir = i ? 1 : -1;
@@ -5450,7 +5943,7 @@
         ctx.fillStyle = 'rgba(20,9,3,0.28)'; ctx.fillRect(sx(i ? xi : xi - 0.35), sy(tH), 0.35 * p, (tH - gy) * p);
         ctx.restore();
         merlons(min(xi, xo), max(xi, xo), tH - 0.02, 0.6, 0.4, 0.6);
-        ctx.fillStyle = L.stoneHi; ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.2), (abs(xi - xo) + 0.16) * p, 0.18 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.38), (abs(xi - xo) + 0.16) * p, 0.07 * p);
+        if (!capStrip(min(xi, xo) - 0.1, max(xi, xo) + 0.1, tH - 0.12, 1)) ctx.fillStyle = L.stoneHi, ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.2), (abs(xi - xo) + 0.16) * p, 0.18 * p); ctx.fillStyle = L.stoneJ; ctx.fillRect(sx(min(xi, xo) - 0.08), sy(tH - 0.38), (abs(xi - xo) + 0.16) * p, 0.07 * p);
         if (L.sand) {                       // sand has drifted against the foot of the wall
           t = xo + dir * bat; w = groundY(t); if (w != null) for (m = 0; m < 3; m++) {
             ctx.fillStyle = m === 0 ? mix(L.P.groundTop, '#8a4a3c', 0.45) : m === 1 ? mix(L.P.groundTop, '#f3d08c', 0.4) : shade(L.P.groundTop, 0.4); y = 1 - m * 0.13;
@@ -5460,7 +5953,7 @@
         x = (xi + xo) / 2; y = lowAt(sp, i ? x1 : x0);
         if (!fort) { ctx.fillStyle = '#1a0f0a'; ctx.fillRect(sx(x) - 0.07 * p, sy(y + 1.6), 0.14 * p, 0.95 * p); ctx.fillRect(sx(x) - 0.2 * p, sy(y + 1.2), 0.4 * p, 0.14 * p);
           drawSprite(OBJ.lantern(), x, (i ? g1 : g0) + 2.5, 0); addLight(x, (i ? g1 : g0) + 2.35, 2.6, L.night ? 0.5 : 0.22, 0);
-          if (!i) drawCloth(sx ? x : x, tH + 2.3, 1.5, 0.75, '#f4f1e8', '#cf142b', 5, 0.2), (ctx.fillStyle = '#4a3a2e', ctx.fillRect(sx(x) - 0.04 * p, sy(tH + 2.4), 0.08 * p, 2 * p)); }
+          if (!i) drawFlag('deco/cloth1', x, tH + 2.35, 1.5, 0.9, 5, 0) || drawCloth(x, tH + 2.3, 1.5, 0.75, '#f4f1e8', '#cf142b', 5, 0.2), (ctx.fillStyle = '#4a3a2e', ctx.fillRect(sx(x) - 0.04 * p, sy(tH + 2.4), 0.08 * p, 2 * p)); }
         else if (!i) drawSprite(decoSprite('gardjola', 1), x0 - tw + 0.3, tH - 0.25, 0);
       }
       if (fort) for (m = ceil((x0 + 4) / 8); m * 8 < x1 - 3; m++) {            // gun embrasures
@@ -5478,11 +5971,13 @@
       ctx.restore(); ctx.lineWidth = max(1.5, 0.12 * p); ctx.strokeStyle = shade(c0, -0.45); ctx.stroke(); ctx.restore();
       for (m = ceil((x0 + 2) / 6); m * 6 < x1 - 2; m++) {            // roof vents + number panels
         X0 = sx(m * 6); if (X0 < -2 * p || X0 > W + 2 * p) continue;
+        if ((t = OBJ.vent())) { drawSprite(t, m * 6, base + rise, 0); continue; }
         ctx.fillStyle = shade(c0, -0.35); ctx.fillRect(X0 - 0.5 * p, sy(base + rise + 0.6), p, 0.62 * p); ctx.fillStyle = shade(c0, 0.2); ctx.fillRect(X0 - 0.62 * p, sy(base + rise + 0.72), 1.24 * p, 0.14 * p);
       }
       for (i = 0; i < 2; i++) {                                         // slid-open doors + hazard posts
         x = i ? x1 - 0.1 : x0 - 1.7; t = (i ? g1 : g0) - 0.4; y = lowAt(sp, i ? x1 : x0) + 0.25; if (sx(x + 2) < 0 || sx(x) > W) continue;
-        ctx.save(); ctx.beginPath(); ctx.rect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.clip(); fillWall(s, x, x + 1.8, t, y); ctx.fillStyle = 'rgba(34,14,30,0.12)'; ctx.fillRect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.restore();
+        if ((s = OBJ.hdoor()) && (w = OBJ.hpost())) { ctx.drawImage(s.cv, sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.drawImage(w.cv, sx(i ? x1 - 0.28 : x0 - 0.02), sy(max(t + 4.6, y)), 0.3 * p, (max(t + 4.6, y) - t) * p); continue; }
+        s = wallTile(st); ctx.save(); ctx.beginPath(); ctx.rect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.clip(); fillWall(s, x, x + 1.8, t, y); ctx.fillStyle = 'rgba(34,14,30,0.12)'; ctx.fillRect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.restore();
         ctx.strokeStyle = shade(c0, -0.5); ctx.lineWidth = max(1.5, 0.1 * p); ctx.strokeRect(sx(x), sy(y), 1.8 * p, (y - t) * p); ctx.beginPath(); ctx.moveTo(sx(x), sy(y)); ctx.lineTo(sx(x + 1.8), sy(t)); ctx.stroke();
         for (m = 0; m < 9; m++) { ctx.fillStyle = m % 2 ? '#1b1a19' : '#d9a92e'; ctx.fillRect(sx(i ? x1 - 0.28 : x0 - 0.02), sy(t + 0.4 + (m + 1) * 0.5), 0.3 * p, 0.5 * p + 1); }
       }
@@ -5504,7 +5999,10 @@
       var fd = L.fade || (L.fade = fadeSprite(L.P.skyTop)); X0 = sx(x0 - 6); ctx.clip(); ctx.drawImage(fd, X0, sy(y1 + up), (x1 - x0 + 12) * p, (up - 0.5) * p);
     } else { ctx.lineWidth = max(1, 0.07 * p); ctx.strokeStyle = shade(rockCol(), -0.3); ctx.globalAlpha = 0.7; ctx.stroke(); }
     ctx.restore(); ctx.globalAlpha = 1;
-    if (!L.under) for (m = 0; m < 2; m++) {                 // turf on the crest
+    if (!L.under && (t = OBJ.turf())) {                     // painted turf on the crest
+      x = x0 - 0.9; y = rf[0][1] + 0.1;
+      for (i = 0; i <= rf.length + 1; i += 2) { m = i < rf.length; X1 = m ? rf[i][0] : x1 + 0.9; Y = m ? rf[i][1] + up * (0.5 + 0.5 * hash((rf[i][0] * 3) | 0, sd)) : rf[rf.length - 1][1] + 0.1; if (X1 > x + 0.01) { stripSeg(t, x, y, X1, Y); x = X1; } y = Y; if (!m) break; }
+    } else if (!L.under) for (m = 0; m < 2; m++) {          // turf on the crest
       ctx.beginPath(); ctx.moveTo(sx(x0 - 0.9), sy(rf[0][1] + 0.1));
       for (i = 0; i < rf.length; i += 2) ctx.lineTo(sx(rf[i][0]), sy(rf[i][1] + up * (0.5 + 0.5 * hash((rf[i][0] * 3) | 0, sd))));
       ctx.lineTo(sx(x1 + 0.9), sy(rf[rf.length - 1][1] + 0.1));
@@ -5519,7 +6017,8 @@
   // ragged rock lip over the hard edge of a cave mouth (d = direction into the cave), a dark shadow behind it
   function caveMouth(sp, x0, d, seed) {
     var top = lowAt(sp, x0) + 0.25, g0 = groundY(x0), n = 7, k, j, y, w, c1, p = view.ppm;
-    if (g0 == null || sx(x0) < -3 * p || sx(x0) > W + 3 * p) return;
+    if (g0 == null || sx(x0) < -6 * p || sx(x0) > W + 6 * p) return;
+    if (lipArt(x0, d, top, g0 - 0.5)) return;
     c1 = shade(rockCol(), L.under ? -0.12 : -0.08); g0 -= 0.5;
     for (k = 0; k < 3; k++) {
       ctx.beginPath(); ctx.moveTo(sx(x0 - d * 0.5), sy(top)); ctx.lineTo(sx(x0 + d * (2.1 - k * 0.3)), sy(top));
@@ -5721,7 +6220,7 @@
   }
   function drawAtmo() {
     var i, th, dv, p = view.ppm, t = clock, k, gy, a, X, Y, rx, col;
-    for (i = 0; i < thistles.length; i++) { th = thistles[i]; if (th.on) { ctx.save(); ctx.translate(sx(th.x), sy(th.y)); ctx.rotate(-th.rot); k = th.r / 0.5 * p; var s = OBJ.thistle(); if (s.ok) ctx.drawImage(s.cv, -0.6 * k, -0.6 * k, 1.2 * k, 1.2 * k); ctx.restore(); } }
+    for (i = 0; i < thistles.length; i++) { th = thistles[i]; if (th.on) { ctx.save(); ctx.translate(sx(th.x), sy(th.y)); ctx.rotate(-th.rot); k = th.r / 0.5 * p; var s = OBJ.thistle(); if (s.ok) ctx.drawImage(s.cv, -s.w / 2 * k, -s.h / 2 * k, s.w * k, s.h * k); ctx.restore(); } }
     for (i = 0; i < devils.length; i++) {
       dv = devils[i]; if (!dv.on) continue;
       gy = groundY(dv.x); if (gy == null) continue;
@@ -5760,7 +6259,7 @@
       }
       if (r._rv == null) r._rv = (i + ((r.x * 3) | 0)) & 1;
       var s = OBJ.rock(r._rv), ang = typeof r.angle === 'number' ? r.angle : typeof r.rot === 'number' ? r.rot : clock * 3 + i, k = rr / 0.5 * p;
-      if (s.ok) { ctx.save(); ctx.translate(X, sy(r.y)); ctx.rotate(-ang); ctx.drawImage(s.cv, -0.65 * k, -0.65 * k, 1.3 * k, 1.3 * k); ctx.restore(); }
+      if (s.ok) { ctx.save(); ctx.translate(X, sy(r.y)); ctx.rotate(-ang); ctx.drawImage(s.cv, -s.w / 2 * k, -s.h / 2 * k, s.w * k, s.h * k); ctx.restore(); }
       if (dt > 0 && (r.vy == null || r.vy < -2) && Math.random() < dt * 18) spawn(0, r.x + rnd(-rr, rr), r.y + rr * 0.5, rnd(-0.4, 0.4), rnd(0, 1), rnd(0.4, 0.8), rnd(0.08, 0.16), dustCol(), 0.5, 1.5, 0.4, false, 0.4);
     }
   }
@@ -6355,7 +6854,7 @@
   } };
   UNDER_GLOW.hangar_lamp = [0.75, 3.2, 4.4, 0.5, 0];
   OBJ.fan = function () {
-    return spr.fan || sprite('fan', 3.4, 2.0, 1.7, 0.85, function () {
+    return spr.fan || artSprite('fan', 'road/fan', 40, 0.2) || sprite('fan', 3.4, 2.0, 1.7, 0.85, function () {
       Pg([-1.4, 0, 1.4, 0, 0.6, -0.65, -0.6, -0.65], '#4a3428'); Bf(-0.2, -0.8, 0.4, 0.2, '#2b2d31');
       for (var i = 0; i < 4; i++) Ci(-1.0 + i * 0.66, -0.15, 0.05, '#d8c9a8');
       B(-1.55, 0, 3.1, 0.75, '#6a3a22'); Bf(-1.55, 0.6, 3.1, 0.15, '#8a4a2a'); Bf(-1.55, 0, 3.1, 0.1, '#3a2418');
@@ -6389,7 +6888,7 @@
   var DGND = { blackboard: [1.15, 1], book_stack: [0.55, 1], school_desk: [0.95, 1], globe: [0.42, 0], cone: [0.32, 1], lplate: [0.22, 0], traffic_light: [0.24, 0], cheese: [0.72, 1], palm: [0.25, 0], prickly_pear: [0.8, 0], cactus: [0.22, 0], lamp: [0.2, 0], skull_rock: [1.2, 0], drum: [0.34, 0], flag: [0.1, 0],
     garrigue: [0.9, 0], carob: [0.4, 0], rubble_wall: [1.9, 1],
     luzzu: [1.8, 1], cart: [0.85, 1], wreck: [1.8, 1],
-    statue: [0.78, 2], balcony: [2.25, 2], church: [4.3, 2], tower: [2.05, 2], windmill: [2.35, 2], temple: [3.6, 2],
+    statue: [0.78, 2], balcony: [2.25, 2], church: [4.3, 2], tower: [2.05, 2], windmill: [2.85, 2], temple: [3.6, 2],
     officina: [6.3, 2], garage: [6.3, 2], nativos_cafe: [3.1, 2], nativo: [3.1, 2], cafe: [3.1, 2],
     gardjola: [1.2, 2], chain_post: [0.2, 0], balloon: [0.55, 0], crane: [1.0, 0], lightning_rod: [0.4, 0], windsock: [0.25, 0], deck_gun: [1.2, 1],
     vent: [0.45, 0], rust_pipe: [1.9, 1], propeller: [0.45, 0], hangar_lamp: [0.2, 0],
@@ -6472,6 +6971,7 @@
       ya = surfY(x - 0.12, a, y0, x0); yb = surfY(x + 0.12, a, y0, x0); if (ya == null || yb == null) continue;
       y = (ya + yb) / 2; u = atan2(yb - ya, 0.24); c = cos(u); s = sin(u);
       ph = (t * 2.4 - ((k / 2) | 0) * 0.17) % 1; if (ph < 0) ph += 1;
+      if ((i = OBJ.boost(k & 1))) { u = atan2(yb - ya, 0.24); ctx.globalAlpha = 1; drawSprite(i, x, y, u); if (ph < 0.35) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.85 * (1 - ph / 0.42); drawSprite(i, x, y, u); ctx.globalCompositeOperation = 'source-over'; } continue; }
       ctx.globalAlpha = ph < 0.35 ? 1 : 0.85;
       ctx.fillStyle = ph < 0.12 ? '#fff4d6' : (k & 1 ? (ph < 0.35 ? CYAN : '#1f8fa0') : (ph < 0.35 ? ORANGE : '#b8501a'));
       ctx.beginPath();
@@ -6500,17 +7000,18 @@
   function drawSurface(o, wx0, wx1, t) {
     var p = view.ppm, a = max(o.x - o.w / 2, wx0 - 2), b = min(o.x + o.w / 2, wx1 + 2), xx, gy, k, n, h, seed = (o.x * 7) | 0;
     if (!(b > a)) return;
+    var sa = surfArt(o.kind === 'mud' ? 'mud' : o.kind === 'rock' ? 'bare' : 'gravel', a, b, o); if (sa && o.kind !== 'mud') return;
     if (o.kind === 'mud') {
-      n = max(2, ceil((b - a) / 0.5)); ctx.beginPath();
+      if (!sa) { n = max(2, ceil((b - a) / 0.5)); ctx.beginPath();
       for (k = 0; k <= n; k++) { xx = a + (b - a) * k / n; gy = groundY(xx); if (gy == null) continue; ctx[k ? 'lineTo' : 'moveTo'](sx(xx), sy(gy + 0.07 + 0.025 * sin(xx * 2.3 + t * 0.8))); }
       for (k = n; k >= 0; k--) { xx = a + (b - a) * k / n; gy = groundY(xx); if (gy != null) ctx.lineTo(sx(xx), sy(gy - 0.32)); }
       ctx.closePath(); ctx.fillStyle = 'rgba(58,36,18,0.94)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(170,140,100,' + (0.35 + 0.1 * sin(t * 1.7 + o.x)).toFixed(2) + ')'; ctx.lineWidth = max(1, 1.2 * DPR); ctx.stroke();
+      ctx.strokeStyle = 'rgba(170,140,100,' + (0.35 + 0.1 * sin(t * 1.7 + o.x)).toFixed(2) + ')'; ctx.lineWidth = max(1, 1.2 * DPR); ctx.stroke(); }
       for (k = floor(a / 0.9); k * 0.9 < b; k++) {
         h = hash(k, seed); if (h > 0.5) continue;
         xx = k * 0.9 + h * 0.8; gy = groundY(xx); if (gy == null) continue;
         var ph = (t * (0.5 + h) + h * 7) % 1;
-        ctx.fillStyle = 'rgba(120,84,48,0.7)'; ctx.fillRect(sx(xx - 0.12), sy(gy + 0.02), 0.24 * p, max(1, 0.05 * p));
+        if (!sa) ctx.fillStyle = 'rgba(120,84,48,0.7)', ctx.fillRect(sx(xx - 0.12), sy(gy + 0.02), 0.24 * p, max(1, 0.05 * p));
         if (ph < 0.3) { ctx.strokeStyle = 'rgba(190,160,120,' + (0.6 * (1 - ph / 0.3)).toFixed(2) + ')'; ctx.lineWidth = max(1, DPR); ctx.beginPath(); ctx.arc(sx(xx), sy(gy + 0.07), (0.04 + ph * 0.25) * p, PI, TAU); ctx.stroke(); }
       }
       return;
@@ -6525,7 +7026,9 @@
       } else {
         var sz = 0.05 + hash(k, seed + 5) * 0.09;
         ctx.fillStyle = h < 0.33 ? 'rgba(226,206,160,0.95)' : h < 0.66 ? 'rgba(160,130,92,0.95)' : 'rgba(110,86,60,0.95)';
-        ctx.fillRect(sx(xx - sz / 2), sy(gy + sz * 0.7), sz * p, sz * 0.8 * p);
+        // a chip of stone: four uneven corners, no two alike
+        var px = sx(xx), py = sy(gy + 0.01), q1 = sz * p * (0.7 + h * 0.5), q2 = sz * p * (1.3 - h * 0.7);
+        ctx.beginPath(); ctx.moveTo(px - q1, py); ctx.lineTo(px - q1 * 0.5, py - q2 * 0.8); ctx.lineTo(px + q2 * 0.4, py - q2); ctx.lineTo(px + q1 * 0.9, py - q2 * 0.25); ctx.lineTo(px + q1 * 0.6, py + 1); ctx.closePath(); ctx.fill();
       }
     }
   }
@@ -6581,10 +7084,13 @@
           if (UNDER_GLOW[dk]) { var ug = UNDER_GLOW[dk], ugx = FLIPPABLE[dk] && (o._v & 1) ? -ug[0] : ug[0]; addLight(o.x + ugx, base + ug[1], ug[2], ug[3] * (0.85 + 0.15 * sin(t * 2.3 + o.x)), ug[4]); }
           if (dk === 'traffic_light') {            // green, amber, red
             k = (t * 0.4 + o._v * 0.7) % 3; k = k < 1.35 ? 0 : k < 1.65 ? 1 : 2; Y = base + 2.77 + k * 0.52; X = k === 0 ? '#3dff7a' : k === 1 ? '#ffc93a' : '#ff3b30';
-            s = 0.75 * p; ctx.drawImage(halo(X), sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s); ctx.fillStyle = X; ctx.beginPath(); ctx.arc(sx(o.x), sy(Y), 0.165 * p, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(sx(o.x - 0.05), sy(Y + 0.06), 0.05 * p, 0, TAU); ctx.fill();
+            s = 0.75 * p; ctx.drawImage(halo(X), sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s);
+            if (decoSprite(dk, 0).art) { gy = halo(X); s = 0.27 * p; ctx.drawImage(gy, sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s); ctx.drawImage(gy, sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s); ctx.drawImage(gy, sx(o.x) - s, sy(Y) - s, 2 * s, 2 * s); gy = halo('#ffffff'); s = 0.1 * p; ctx.drawImage(gy, sx(o.x - 0.05) - s, sy(Y + 0.06) - s, 2 * s, 2 * s); break; }
+            ctx.fillStyle = X; ctx.beginPath(); ctx.arc(sx(o.x), sy(Y), 0.165 * p, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(sx(o.x - 0.05), sy(Y + 0.06), 0.05 * p, 0, TAU); ctx.fill();
           }
           if (DECO_BURN[o.kind]) { flameAt(o.x - 0.3, base + 1.3, 1.3, o.x); flameAt(o.x + 0.9, base + 0.8, 0.8, o.x + 2); addLight(o.x, base + 1.6, L.night ? 5 : 3, L.night ? 0.5 : 0.22, 0); }
-          if (dk === 'windmill') {
+          if (dk === 'windmill' && (k = decoPart('deco/mill_blades'))) drawSprite(k, o.x, base + 6.0, -(spin + o.x));
+          else if (dk === 'windmill') {
             ctx.save(); ctx.translate(sx(o.x), sy(base + 6.0)); ctx.rotate(spin + o.x);
             for (k = 0; k < 6; k++) { ctx.rotate(TAU / 6); ctx.fillStyle = '#3a2a1a'; ctx.fillRect(0, -0.04 * p, 2.7 * p, 0.08 * p); ctx.fillStyle = '#e4d9c0'; ctx.fillRect(0.95 * p, 0.04 * p, 1.65 * p, 0.42 * p); }
             ctx.restore();
@@ -6646,6 +7152,10 @@
           // "SALTA!" board on a pole plus three pulsing chevrons pointing up the ramp
           base = poleBase(o.x, 0.22, o.y);
           drawSprite(OBJ.salta(), o.x, base, 0);
+          if ((s = OBJ.chev())) {
+            for (k = 0; k < 3; k++) { X = (t * 2.4 - k * 0.33) % 1; if (X < 0) X += 1; ctx.globalAlpha = X < 0.4 ? 1 : 0.4; X = k * 0.5 - 0.27; drawSprite(s, o.x + 0.2 + X * 0.752, base + 4.55 + X * 0.659, 0.72); }
+            ctx.globalAlpha = 1; break;
+          }
           ctx.save(); ctx.translate(sx(o.x + 0.2), sy(base + 4.55)); ctx.rotate(-0.72); ctx.scale(p, -p);
           withPen(ctx, function () {
             for (var q = 0; q < 3; q++) {
@@ -6659,8 +7169,9 @@
           ctx.restore();
           break;
         case 'rockfall':
-          s = max(1, o.w || 4); gy = groundY(o.x - s / 2 - 1.2);
-          if (gy != null) drawSprite(OBJ.massi(), o.x - s / 2 - 1.2, poleBase(o.x - s / 2 - 1.2, 0.2, gy), 0);
+          s = max(1, o.w || 4);
+          if (o._mx == null) { o._mx = o.x - s / 2 - 1.2; for (k = 0; k < objs.length; k++) if (objs[k] && objs[k].type === 'sign' && abs(objs[k].x - o._mx) < 2.7 && groundY(objs[k].x - 2.8) != null) { o._mx = objs[k].x - 2.8; break; } }      // not in front of a road sign
+          gy = groundY(o._mx); if (gy != null) drawSprite(OBJ.massi(), o._mx, poleBase(o._mx, 0.2, gy), 0);
           gy = groundY(o.x);
           if (gy != null && !o.triggered && !o.dead) {
             // grit trickling down where the rocks will come from
@@ -6682,7 +7193,10 @@
           }
           ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'round';
           zx = o.x - (zd[0] >= 0 ? 1 : -1) * (s / 2 + 0.6); gy = groundY(zx);
-          if (gy != null) {
+          if (gy != null && (s = OBJ.sock()) && OBJ.sockpole()) {
+            drawSprite(OBJ.sockpole(), zx, poleBase(zx, 0.18, gy), 0); zl = atan2(zd[1], zd[0]); if (zd[0] < 0) zl -= PI;
+            drawSprite(s, zx, gy + 3.2, zl + sin(t * 9 + o.x) * 0.08, zd[0] < 0);
+          } else if (gy != null) {
             ctx.fillStyle = '#4a4a4c'; ctx.fillRect(sx(zx) - 0.04 * p, sy(gy + 3.3), 0.08 * p, 3.3 * p + 2);
             // the sock points along the blast, whatever the level wind does
             ctx.save(); ctx.translate(sx(zx), sy(gy + 3.2)); ctx.rotate(-atan2(zd[1], zd[0]) + sin(t * 9 + o.x) * 0.08); ctx.scale(p, -p);
@@ -6698,12 +7212,12 @@
           break;
         case 'finish':
           if (o._gB == null) o._gB = gateBase(o.x, 2.75, 0.3, o.y);
-          gateFeet(o.x, 2.75, 0.3, o._gB, '#3d4046');
+          gateFeet(o.x, 2.75, 0.3, o._gB, OBJ.finish().art ? (plinthCols(), L.stoneLo) : '#3d4046');
           drawSprite(OBJ.finish(), o.x, o._gB, 0);
           break;
         case 'surface': drawSurface(o, wx0, wx1, t); break;
         case 'oil':
-          s = max(0.5, o.w || 2);
+          s = max(0.5, o.w || 2); if (oilArt(o.x, s)) break;
           ctx.beginPath(); var any = false, xx;
           for (k = 0; k <= 8; k++) { xx = o.x - s / 2 + s * k / 8; gy = groundY(xx); if (gy == null) continue; if (!any) { ctx.moveTo(sx(xx), sy(gy + 0.05 * sin(k / 8 * PI))); any = true; } else ctx.lineTo(sx(xx), sy(gy + 0.05 * sin(k / 8 * PI))); }
           for (k = 8; k >= 0; k--) { xx = o.x - s / 2 + s * k / 8; gy = groundY(xx); if (gy == null) continue; ctx.lineTo(sx(xx), sy(gy - 0.05)); }
@@ -6715,6 +7229,7 @@
           break;
         case 'spikes':
           s = max(0.5, o.w || 2); k = max(2, floor(s / 0.26));
+          if (OBJ.spike(0) && OBJ.spike(1)) { for (X = 0; X < k; X++) { Y = o.x - s / 2 + (X + 0.5) * s / k; gy = groundY(Y); if (gy != null) drawSprite(OBJ.spike(X & 1), Y, gy, groundAng(Y)); } break; }
           ctx.fillStyle = '#b9b3a6'; ctx.beginPath();
           for (var q2 = 0; q2 < k; q2++) {
             xx = o.x - s / 2 + (q2 + 0.5) * s / k; gy = groundY(xx); if (gy == null) continue;
@@ -7163,7 +7678,9 @@
     if (st.leap && st.leap.s === 1 && q) { u = clamp(q.k, 0, 1); return 0.86 * clamp(u / 0.2, 0, 1) * clamp((1 - u) / 0.2, 0, 1); }
     return st.stormIn ? 0.5 * clamp(st.stormIn.k || 0, 0, 1) : 0;
   }
+  var lastBike = null;
   function paintBike(vis, bp) {
+    lastBike = [vis, bp];
     var p = view.ppm, w = ceil(7.4 * p), h = ceil(6.6 * p), ac, bc, x0 = bp.x, y0 = bp.y, ox, oy, d, tc2, i, k;
     if (lowQ || w > 1800 || h > 1600) { drawBike(ctx, vis, bp, p); return; }
     w = (w >> 5 << 5) + 32; h = (h >> 5 << 5) + 32;
@@ -7334,6 +7851,7 @@
     bp.upgrades = sts && sts.upgrades && typeof sts.upgrades === 'object' ? sts.upgrades : null;
     bp.colors = sts && sts.colors && typeof sts.colors === 'object' ? sts.colors : null;
     bp.fury = furyOn;
+    bp.cat = RB.skills && RB.skills.ride && RB.skills.ride.cat && !st.crashed ? RB.skills.ride.cat : null;
     if (furyK > 0.02) addLight(bikeW.ox, bikeW.oy + 0.5, 2.4 + 0.4 * sin(clock * 11), 0.55 * furyK, 3);
     impactFrame();
     paintBike(vis, bp);
@@ -7390,8 +7908,8 @@
     updateWind(null, BACK_WIND, dt);
     portrait = H > W * 1.05;
     var P = palOf(BACK_DEF), p, i, n = 0, x, m, step = 22 * DPR;
-    view.ax = portrait ? 0.42 : 0.36; view.ay = portrait ? 0.74 : 0.8; view.ppm = p = W / (portrait ? 10.5 : 17);
-    view.x = bd.x; view.y = 0; view.ox = view.oy = 0; view.init = false;
+    view.ax = portrait ? 0.42 : 0.36; view.ay = portrait ? 0.87 : 0.832; view.ppm = p = W / (portrait ? 10.5 : 17);
+    view.x = bd.x; view.y = 0.88 * roadY(bd.x); view.ox = view.oy = 0; view.init = false;   // the view goes along with the road, so the signs of the title never hide the rider
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     var S = getScene(BACK_DEF, view.ay - 0.13, 0.12);
     drawScene(S, bd.x, p, 0);
@@ -7715,14 +8233,35 @@
     blast: blast,
     // loading.js: goes on painting what stands beside the road, about ms per call → true when all of it is there
     warm: function (ms) { if (!ctx || !L || mode !== 'play') return !ctx; if (L.warm !== null) warmUp(ms); return L.warm === null && !artWait; },
+    // everything the ride can ask for, foes, boss and flames included. The road is built once to see what stands beside it and through which halls it leads.
+    pictures: function (def) {
+      var l = RB.render.preload(def, { list: true }) || [], lv = null, o, c = [], B = RB.bossArt; if (!def) return l;
+      try { lv = RB.levels.build(def); } catch (e) { lv = null; }
+      if (lv) {
+        (lv.features || []).forEach(function (f) { if (f.type === 'tunnel') c.push({ sty: TUN_STY[f.style] ? f.style : 'cave' }); });
+        if ((lv.solids || []).some(function (s) { return s && (s.ceiling === true || /ceil|roof|tunnel|catacomb|cave|vault|wall/.test(String(s.kind || ''))); })) c.push({ sty: /^(arca|tempesta)$/.test(themeOf(def)) ? 'hangar' : 'fort' }, { sty: 'cave' });
+        if (UNDER_TH[themeOf(def)]) c.push({ sty: 'cave' });
+        o = artList(def, lv.objects, c, lv.solids); l = l.concat(o.map(aid));
+        if (w4Theme(def)) (lv.objects || []).forEach(function (q) { if (q && q.type === 'deco' && q.kind && q.kind !== 'hourglass') { l.push('w4/dc_' + q.kind + '*'); if (q.kind === 'holo_palm') l.push('w4/pc_palm'); } });
+      }
+      o = statsFor(RB.save && RB.save.loadout); o = o && o.visual;
+      if (o && RB.renderW4 && RB.renderW4.bikePictures) l = l.concat(RB.renderW4.bikePictures(Object.keys(o).map(function (k) { return o[k]; })));
+      if (B) l = l.concat(['boss/fl*', 'boss/fj*', 'boss/it*', 'road', 'hit'],      // things that are thrown: anybody may throw them
+        RB.loading && RB.loading.foes ? RB.loading.foes(def) : []);
+      try { o = RB.difficulty && RB.difficulty.profile && RB.difficulty.profile(); if (o && o.tungtung) l = l.concat(['special/tung*', 'special/nx*', 'sets/n_sky', 'sets/n_dune', 'sets/ct_far', 'sets/ct_far_lit', 'sets/ct_mid', 'sets/ct_mid_lit', 'stage/moon']); } catch (e) { modErr('difficulty', 'profile', e); }      // the same list as in js/enemies.js
+      return l;
+    },
     preload: function (def, o) {
       var pt = mod('paint', 'preload'), l, w = null; if (!pt) return null;
       if (typeof def === 'string') def = RB.levels && RB.levels.get ? RB.levels.get(def) : null;
-      l = def ? artList(def, null, null).map(function (id) { return 'world/' + id; }) : [];
+      l = def ? artList(def, null, null).map(aid) : [];
       if (def && w4Theme(def) && RB.renderW4 && RB.renderW4.pictures) { try { w = RB.renderW4.pictures(def); } catch (e) { modErr('renderW4', 'pictures', e); } if (w) l = l.concat(w); }
       if (def) { var w4t = w4Theme(def); prepGrade(def, w4t && w4t.night !== undefined ? w4t.night : themeOf(def) === 'night'); }
       if (def && mod('renderPlaces', 'pictures')) l = l.concat(RB.renderPlaces.pictures(def));
-      return pt.preload(l.concat(['bike']), o);
+      if (def && RB.skills && RB.skills.ride && RB.skills.ride.pictures) l = l.concat(RB.skills.ride.pictures());
+      l = l.concat(['bike'], tunePics()); if (def && mod('quests', 'ridePics')) { try { l = l.concat(RB.quests.ridePics(def.id)); } catch (e) { modErr('quests', 'ridePics', e); } }
+      if (o && o.list) return l;
+      return pt.preload(l, o);
     },
     drawBike: drawBike, brush: { stroke: bru, field: brushField, blob: blob, twos: twos, sprite: paintSprite, rim: rimCol },
     drawBikePreview: drawBikePreview,
@@ -7735,7 +8274,7 @@
     // wind() = the wind the renderer currently shows {x, y} in m/s
     cine: cine,
     // picture quality right now: {q 0 best … 5, scale, w, h, cap: ms per frame of a slow display}
-    quality: function (q) { if (q !== undefined) { gov.hold = q < 0 ? -1 : min(QMAX, q | 0); if (q >= 0) setQ(q); } return { q: gov.q, scale: RS, w: cv ? cv.width : 0, h: cv ? cv.height : 0, cap: gov.cap, need: gov.need, good: gov.good }; },
+    quality: function (q) { if (q !== undefined) { gov.hold = q < 0 ? -1 : min(QMAX, q | 0); if (q >= 0) setQ(q); } return { q: gov.q, scale: RS, w: cv ? cv.width : 0, h: cv ? cv.height : 0, cap: gov.cap, need: gov.need, good: gov.good, groundMB: L ? round(L.bytes / 1048576) : 0, tiles: L ? L.count : 0 }; },
     punch: function (k, col) { k = clamp(+k || 1, 0, 1); bigHit(8 * k, 0.32 * k, '190,245,255', typeof col === 'string' ? col : CYAN, mode === 'play' ? 0.14 * k : 0); },
     wind: function () { return { x: wind.x, y: wind.y }; },
     // the world rectangle the camera shows right now (metres, y up) + pixels per metre (canvas pixels);

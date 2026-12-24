@@ -41,7 +41,7 @@
   function artOf(k) { var A = RB.paint && RB.paint.art, r; if (!A || DENSE) return null; try { r = A(artId(k)); } catch (e) { return null; } return r && r.ready && r.img && (r.img.width || r.img.naturalWidth) ? r.img : null; }
   function artId(key) { return 'boss/' + key.replace(/[^A-Za-z0-9]+/g, '_') + (MIR < 0 ? '_m' : ''); }
   var FNO = 0, WV = false;
-  function sweep() { for (var k in sprites) if (sprites[k].art && FNO - sprites[k].f > 400) delete sprites[k]; order = order.filter(function (q, i) { return sprites[q] && order.indexOf(q) === i; }); }      // let go of pictures that are no longer drawn
+  function sweep() { var P = RB.paint, hold = !!(P && P.holding && P.holding()); if (!hold) for (var k in sprites) if (sprites[k].art && FNO - sprites[k].f > 400) delete sprites[k]; order = order.filter(function (q, i) { return sprites[q] && order.indexOf(q) === i; }); }      // let go of pictures that are no longer drawn
   var sprites = {}, order = [], grain = null, glowSp = {}, tmp = null;
   function mk(w, h) {
     var d = root.document, cv;
@@ -112,12 +112,13 @@
   }
   // bake(key, [x0,y0,x1,y1], paint, opt) → sprite. opt: rim, rimC, grain, light, line (outline width in m, 0 = none), s (scale factor)
   function bake(key, box, paint, o) {
-    var k = key + '|' + SC + (MIR < 0 ? 'm' : ''), sp = sprites[k], cv, c, og, oga, ocur = cur, ofl = FL, orec = REC, pad, w, h, i, S, a, d;
+    // a painted picture is the same at every zoom: one entry (its silhouettes for the light edge used to be cut out again at every zoom step, in the middle of the fight)
+    var ka = key + '|a' + (MIR < 0 ? 'm' : ''), k = key + '|' + SC + (MIR < 0 ? 'm' : ''), sp = sprites[ka] || sprites[k], cv, c, og, oga, ocur = cur, ofl = FL, orec = REC, pad, w, h, i, S, a, d;
     if (sp && !cur) sp.live = true;
-    if (sp && sp.art) { sp.f = FNO; if ((a = artOf(key))) { sp.cv = a; return sp; } delete sprites[k]; sp = null; }      // ask every time: the picture memory may have released it, and asking marks it as used
+    if (sp && sp.art) { sp.f = FNO; if ((a = artOf(key))) { sp.cv = a; return sp; } delete sprites[ka]; sp = sprites[k] || null; }      // ask every time: the picture memory may have released it, and asking marks it as used
     if (sp && (sp.n = (sp.n || 0) + 1) % 30) return sp;      // a painted fallback looks every 30 uses whether the picture has arrived
     pad = 0.14; w = box[2] - box[0] + 2 * pad; h = box[3] - box[1] + 2 * pad;
-    if ((a = artOf(key))) { sp = { cv: a, art: true, f: FNO, x: box[0] - pad, y: box[3] + pad, w: w, h: h, tint: {}, k: k }; if (!sprites[k]) order.push(k); return (sprites[k] = sp); }
+    if ((a = artOf(key))) { sp = { cv: a, art: true, f: FNO, x: box[0] - pad, y: box[3] + pad, w: w, h: h, tint: {}, k: ka, ts: max(SC, 84) }; return (sprites[ka] = sp); }
     if (sp) return sp;
     o = o || {}; S = SC * (o.s || 1); if (DENSE) S = min(S, 2040 / max(w, h)); w *= S; h *= S;
     cv = mk(w, h); c = cx2(cv);
@@ -154,7 +155,7 @@
   function tinted(sp, c) {
     var t = sp.tint[c], w, h, x;
     if (t) return t;
-    w = max(1, ceil((sp.art ? sp.w * SC : sp.cv.width) / 2)); h = max(1, ceil((sp.art ? sp.h * SC : sp.cv.height) / 2)); t = mk(w, h); x = cx2(t);
+    w = max(1, ceil((sp.art ? sp.w * sp.ts : sp.cv.width) / 2)); h = max(1, ceil((sp.art ? sp.h * sp.ts : sp.cv.height) / 2)); t = mk(w, h); x = cx2(t);
     x.drawImage(sp.cv, 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = c; x.fillRect(0, 0, w, h);
     return (sp.tint[c] = t);
   }
@@ -164,13 +165,14 @@
     var moved = x || y || rot || s;
     if (!sp) return;
     if (moved) { g.save(); g.translate(x || 0, y || 0); if (rot) g.rotate(rot); if (s) g.scale(s, sy || s); }
+    if (SEEN) SEEN[sp.k] = sp;
     if (REC && REC.n < 60 && g.getTransform) REC[REC.n++] = [sp, g.getTransform()];
     al(1); blit(sp.cv, sp.x, sp.y, sp.w, sp.h);
     if (FL > 0.01) { al(FL); blit(tinted(sp, '#fff4dc'), sp.x, sp.y, sp.w, sp.h); al(1); }
     if (moved) g.restore();
   }
   function faint(k, fn) { var o = GA, r = REC; GA *= k; REC = null; fn(); GA = o; REC = r; al(1); }      // see-through sprites, not part of the aura
-  var REC = null;
+  var REC = null, SEEN = null;
   function aura(rec, c, a, d) {                              // rec: matrices noted last frame, made relative to last frame's base
     var i, j, m, r, an, t, B = g.getTransform && g.getTransform(), n = rec.n, o = rec.base, det, sp;
     if (!B || !o || !n || !g.setTransform) return;
@@ -187,7 +189,7 @@
     g.restore();
   }
   function rimmed(sp, c, k) {                                 // silhouette in one colour with gaps
-    var key = c + 'r' + k, t = sp.tint[key], s = tinted(sp, c), x; if (t) return t;
+    var key = c + 'r' + k, t = sp.tint[key], s, x; if (t) return t; s = tinted(sp, c);
     t = mk(s.width, s.height); x = cx2(t); x.drawImage(s, 0, 0);
     if (getHoles() && x.createPattern) { x.globalCompositeOperation = 'destination-out'; x.fillStyle = x.createPattern(holesT, 'repeat'); x.save(); x.translate(k * 71, k * 37); x.fillRect(-k * 71, -k * 37, t.width, t.height); x.restore(); }
     return (sp.tint[key] = t);
@@ -414,7 +416,8 @@
   }
   function eye(x, y, w, h, c, a) { glow(x, y, w * 3.4, h * 4.2, c, a); E(x, y, w * 0.5, h * 0.5, sh(c, 0.45)); E(x, y, w * 0.24, h * 0.26, '#fffbe6'); }
   function arcFx(x0, y0, x1, y1, w, c, seed) {               // a flickering electric arc
-    var i, n = 6, a = [x0, y0], f = floor(T * 24) + seed;
+    var i, n = 6, a = [x0, y0], f = floor(T * 24) + seed, q = c === GOLD || c === EMBER || DENSE || !RB.paint || !RB.paint.art ? null : RB.paint.art('hit/bolt_' + (f % 2 ? 'b' : 'a')), l;
+    if (q && q.ready && q.img) { l = sqrt((x0 - x1) * (x0 - x1) + (y0 - y1) * (y0 - y1)) / 340; g.save(); al(1); g.translate(x1, y1); g.rotate(atan2(y0 - y1, x0 - x1) - PI / 2); g.scale((f % 4 > 1 ? -1 : 1) * max(l, 0.006 + w * 0.1), -l); g.drawImage(q.img, -q.px, -q.py, q.w, q.h); g.restore(); return; }      // the painted lightning
     for (i = 1; i < n; i++) a.push(lerp(x0, x1, i / n) + (rnd(f + i * 3.1) - 0.5) * 0.4, lerp(y0, y1, i / n) + (rnd(f + i * 7.7) - 0.5) * 0.4);
     a.push(x1, y1); al(0.35); L(a, w * 4, c); al(1); L(a, w, '#ffffff');
   }
@@ -2714,6 +2717,35 @@
     biplane: function (ctx, x, y, s, idx, t, ghost, rot) { if (!ctx || !root.document || typeof plane !== 'function') return false; begin(ctx, null, { t: t }); scale(ctx, null); ctx.save(); ctx.lineCap = 'round'; plane(x, y, s, idx, ghost, rot, 0); ctx.restore(); return true; },
     // paint a boss once into a dummy canvas, so its sprites exist before the fight starts (call it when the level loads)
     warm: function (type, ppm, dpr) { var cv = mk(8, 8), c = cx2(cv), k = num(ppm, 40) * num(dpr, 1); if (!c || !DRAW[type]) return false; c.setTransform(k, 0, 0, -k, 0, 0); return draw(c, { type: type, boss: true, x: 0, y: 0, dir: -1, hp: 1, hpMax: 1, phase: 1, phases: 3, st: 'idle', tm: 1, seq: 0, hasStone: true, wheel: 0 }, { t: 0 }); },
+    // behind the loading picture: every pose of the boss and the enemies of a stage once into a dummy canvas, then the coloured silhouettes of all parts (light edge, dodge
+    // warning, opening, hit). They used to be cut out in the first second of the fight, at the first warning and at the first hit: up to 370 canvases. Returns small jobs.
+    rehearse: function (def, ppm) {
+      var jobs = [], cv, c, t = def && def.boss && (def.boss.type || def.boss), en = def && def.enemies || [], types = {}, k, D = { boss: {}, foe: {} }, bd, i;
+      if (!root.document || !def) return jobs; for (k in sprites) if (sprites[k].art) delete sprites[k];      // the last stage's
+      cv = mk(8, 8); c = cx2(cv); if (!c) return jobs; var ZOOM = [], km = num(ppm, 60); [0.4, 0.55, 0.7, 0.85, 1].forEach(function (q) { var a = km * q, b = a <= 40 ? 40 : a <= 60 ? 60 : a <= 84 ? 84 : a <= 112 ? 112 : 140; if (ZOOM.indexOf(b) < 0) ZOOM.push(b); });      // the few parts that are still drawn in code exist once per zoom step
+      function pose(type, o, v) { ZOOM.forEach(function (z) { pose1(type, o, v, z - 1); }); }
+      function pose1(type, o, v, k) { c.setTransform(k, 0, 0, -k, 0, 0); var e = { type: type, boss: type !== 'automa', x: 0, y: 0, dir: -1, hp: 1, hpMax: 1, phase: 1, phases: 3, st: 'idle', tm: 1, seq: 0, hasStone: true, wheel: 0, spring: 0.5, look: { gi: 0, hat: 0, phase: 0 } }, q; for (q in o) e[q] = o[q]; draw(c, e, v); }
+      function tints(set, list) { Object.keys(set).forEach(function (n) { jobs.push(function () { if (set[n].art) list.forEach(function (l) { if (l === '#fff4dc') tinted(set[n], l); else { rimmed(set[n], l, 0); rimmed(set[n], l, 1); delete set[n].tint[l]; } }); }); }); }
+      function seen(set, fn) { return function () { SEEN = set; try { fn(); } finally { SEEN = null; } }; }
+      function later(set, list) { jobs.push(function () { var n = jobs.length; tints(set, list); jobs.splice(n).forEach(function (f) { f(); }); }); }
+      t = t && !/^boss_/.test(t) && DRAW['boss_' + t] ? 'boss_' + t : t;
+      if (t && DRAW[t]) {
+        bd = RB.enemies && RB.enemies.info && RB.enemies.info(t) || {};
+        for (i = 1; i <= num(bd.phases, 3); i++) (function (ph) {
+          var at = bd.attacks && bd.attacks[ph - 1] || [], hp = 1 - (ph - 1) * 0.3;
+          jobs.push(seen(D.boss, function () {
+            pose(t, { phase: ph, phases: num(bd.phases, 3), hp: hp }, { t: 1 }); pose(t, { phase: ph, st: 'stun', hp: hp - 0.1 }, { t: 1 }); pose(t, { phase: ph, st: 'intro', hp: hp }, { t: 1 });
+            at.concat(bd.sig ? [bd.sig] : []).forEach(function (id) { pose(t, { phase: ph, st: 'idle', hp: hp }, { t: 1, na: id, wu: 1 }); pose(t, { phase: ph, st: 'atk', hp: hp, atk: { id: id, t: 0.3 } }, { t: 1, na: id, wu: 0 }); });
+          }));
+        })(i);
+        later(D.boss, [RIMC[t] || '#ffdf9e', '#ffd23a', ACC[t] || '#4fe9ff', '#fff4dc']);
+      }
+      en.forEach(function (e) { if (e && e.type) types[e.type] = 1; });
+      if (types.automa) { D.automa = {}; jobs.push(seen(D.automa, function () { ['idle', 'lunge', 'flat'].forEach(function (st) { pose('automa', { st: st }, { t: 1 }); }); pose('automa', { flash: 0.1 }, { t: 1 }); })); later(D.automa, ['#ffdf9e', '#fff4dc']); }
+      Object.keys(types).forEach(function (n) { if (n === 'automa' || !FOE[n] && !HID[n]) return; jobs.push(seen(D.foe, function () { for (var q = 0; q < 4; q++) for (var h = 0; h < 4; h++) { c.setTransform(km, 0, 0, -km, 0, 0); RB.bossArt.foe(c, { type: n, x: 0, y: 0, dir: 1, hp: h === 1 ? 0.2 : 1, hpMax: 1, st: 'idle', cd: 9, slot: q, lT: 0.3, flash: h ? 0 : 0.1, look: { gi: q, hat: [0, 1, 2, 4][h], phase: 0 } }, 1, {}); } })); });
+      if (en.length) later(D.foe, ['#fff4dc']);
+      return jobs;
+    },
     clear: function () { sprites = {}; order = []; },
     // offline only (art-src/boss): paint with the dense brush at a fixed resolution and hand out every part that was baked
     offline: function (fn, ppm) { DENSE = fn || null; FSC = ppm || 0; sprites = {}; order = []; },

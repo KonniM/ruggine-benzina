@@ -1606,7 +1606,11 @@
   }
   // v12: the underside of the map — Malta di Sotto. Dark rock, the island outline seen from below, and the
   // tunnels between the levels glowing like rust veins (static SVG + one CSS pulse: cheap on iPhone).
+  // painted backgrounds of the maps (art-src/icon/maps.js); without them the old drawing stays
+  function mapPic(id) { var e = RB.artIndex && RB.artIndex['icon/' + id]; return e && RB.paint && RB.paint.artBase !== undefined ? RB.paint.artBase + e[0] + '?v=' + e[5] : ''; }
+  function artIco(id, old) { var e = RB.artIndex && RB.artIndex[id]; return e && RB.paint && RB.paint.artBase !== undefined ? '<img class="art-ic" alt="" src="' + RB.paint.artBase + e[0] + '?v=' + e[5] + '">' : ico(old); }
   function mapSVGUnder(list) {
+    var pic = mapPic('map_under');
     var islands = [smoothClosed(MALTA), smoothClosed(GOZO), smoothClosed(COMINO)];
     var r = (RB.util && RB.util.rng) ? RB.util.rng(4521) : Math.random;
     var specks = '', i;
@@ -1638,11 +1642,12 @@
         '<radialGradient id="uCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff6a2a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
       '<rect width="100" height="100" rx="2.5" fill="url(#uRock)"/>' +
+      (pic ? '<image href="' + pic + '" width="100" height="100" preserveAspectRatio="none"/>' :
       '<g fill="#3a2a22" opacity=".7">' + specks + '</g>' +
       '<g fill="none" stroke="#4a2a1c" stroke-width=".35" opacity=".8">' + veins + '</g>' +
       '<g class="under-isl" fill="#1c1412" stroke="#6a3a22" stroke-width=".45" stroke-dasharray="1.2 .8">' + islands.map(function (d2) { return '<path d="' + d2 + '"/>'; }).join('') + '</g>' +
       '<circle cx="82" cy="72" r="9" fill="url(#uCore)"/>' +
-      '<path d="' + spiral + '" transform="translate(82 72)" fill="none" stroke="#b5482a" stroke-width=".45" opacity=".75"/>' +
+      '<path d="' + spiral + '" transform="translate(82 72)" fill="none" stroke="#b5482a" stroke-width=".45" opacity=".75"/>') +
       '<g class="map-labels">' +
         '<text x="50" y="8.6" class="lbl-island lbl-under">' + PL('MALTA DI SOTTO', 'MALTA VON UNTEN', 'MALTA DE ABAJO') + '</text>' +
         '<text x="19.5" y="40" class="lbl-small lbl-under2">' + PL('roccia', 'Fels', 'roca') + ' · Gozo</text>' +
@@ -1655,6 +1660,7 @@
   // world 3: the sky map — Malta torn into floating chunks above the clouds, the Arca looming in the corner,
   // chain lines between the levels (static SVG + one slow CSS drift: cheap on iPhone)
   function mapSVGSky(list) {
+    var pic = mapPic('map_sky'), rockPic = mapPic('sky_rock');
     var r = (RB.util && RB.util.rng) ? RB.util.rng(7731) : Math.random;
     var clouds = '', chunks = '', i;
     for (i = 0; i < 16; i++) {
@@ -1665,6 +1671,7 @@
     list.forEach(function (l, k) {
       var pp = posOf(l); if (!pp) return;
       var w2 = 5.5 + (k % 3) * 1.2, x = pp.x, y = pp.y + 1.2;
+      if (rockPic) { chunks += '<image href="' + rockPic + '" x="' + (-w2 * 1.12).toFixed(2) + '" y="' + (-w2 * 0.2).toFixed(2) + '" width="' + (w2 * 2.24).toFixed(2) + '" height="' + (w2 * 1.5).toFixed(2) + '" transform="translate(' + x + ' ' + y.toFixed(1) + ')' + (k % 2 ? ' scale(-1 1)' : '') + '"/>'; return; }
       chunks += '<path class="sk-rock" d="M' + (x - w2).toFixed(1) + ' ' + y.toFixed(1) + 'L' + (x + w2).toFixed(1) + ' ' + y.toFixed(1) +
         'L' + (x + w2 * 0.45).toFixed(1) + ' ' + (y + 3.2).toFixed(1) + 'L' + (x + 0.6).toFixed(1) + ' ' + (y + 6.4 + (k % 2) * 1.5).toFixed(1) +
         'L' + (x - w2 * 0.5).toFixed(1) + ' ' + (y + 3.6).toFixed(1) + 'Z"/>' +
@@ -1684,10 +1691,11 @@
         '<radialGradient id="skySun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
       '<rect width="100" height="100" rx="2.5" fill="url(#skyG)"/>' +
+      (pic ? '<image href="' + pic + '" width="100" height="100" preserveAspectRatio="none"/>' :
       '<circle cx="16" cy="16" r="13" fill="url(#skySun)"/>' +
       '<g class="sk-arca"><path d="M62 9 L98 6 L98 20 L90 24 L70 24 L60 17Z"/><path d="M72 6v-3M80 5v-4M88 5v-3" stroke-width=".8"/>' +
         '<circle cx="84" cy="15" r="2" class="sk-core"/></g>' +
-      '<g class="sk-clouds far">' + clouds + '</g>' +
+      '<g class="sk-clouds far">' + clouds + '</g>') +
       '<g class="sk-chunks">' + chunks + '</g>' +
       '<g class="map-labels">' +
         '<text x="50" y="96" class="lbl-island lbl-sky">' + esc(PL('Malta nel Cielo', 'Malta im Himmel', 'Malta en el Cielo').toUpperCase()) + '</text>' +
@@ -1699,6 +1707,7 @@
   // world 4: a broken map — the island seen through a clock face, split into three ages (1565 / 3000 / the clock).
   // The bands follow the levels' own map positions, so they always lie under the right chapter.
   function mapSVGTime(list) {
+    var pic = mapPic('map_time');
     var r = (RB.util && RB.util.rng) ? RB.util.rng(1565) : Math.random, i, k;
     var SKIN = { assedio: 'tmSepia', futuro: 'tmNeon', orologio: 'tmClock' };
     var LBL = { assedio: ['1565', '1565', '1565'], futuro: ['3000', '3000', '3000'], orologio: ['L\'ora che non esiste', 'Die Stunde, die es nicht gibt', 'La hora que no existe'] };
@@ -1748,7 +1757,7 @@
         '<linearGradient id="tmSepia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c79a5c"/><stop offset="1" stop-color="#6b431f"/></linearGradient>' +
         '<linearGradient id="tmNeon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#161043"/><stop offset=".6" stop-color="#3a1470"/><stop offset="1" stop-color="#0a3b5e"/></linearGradient>' +
         '<radialGradient id="tmClock" cx="50%" cy="60%" r="80%"><stop offset="0" stop-color="#5a4420"/><stop offset=".6" stop-color="#241a2c"/><stop offset="1" stop-color="#0c0914"/></radialGradient>' + clips + '</defs>' +
-      '<rect width="100" height="100" rx="2.5" fill="#0c0914"/>' + body +
+      '<rect width="100" height="100" rx="2.5" fill="#0c0914"/>' + (pic ? '<image href="' + pic + '" width="100" height="100" preserveAspectRatio="none"/>' : body) +
       '<g class="tm-face" fill="none"><circle cx="50" cy="50" r="47.6"/><circle cx="50" cy="50" r="36.8"/><path d="' + ticks + '"/></g><g class="tm-num">' + nums + '</g>' +
       '<g class="tm-hands"><path class="tm-h1" d="M49.4 54L50 27L50.6 54Z"/><path class="tm-h2" d="M49.6 56L50 14L50.4 56Z"/><circle cx="50" cy="50" r="1.5"/></g>' +
       '<g class="tm-cracks" fill="none">' + cracks + '</g>' +
@@ -1881,7 +1890,7 @@
     var st = fvState() || {};
     var per = st.perStew || 3, jf = num(st.jackfruit), ptsPer = st.ptsPer || 4, pts = num(st.pts), tier = clamp(st.tier || 1, 1, 3);
     var fruit = '', pips = '', i;
-    for (i = 0; i < per; i++) fruit += '<i class="fv-fruit' + (i < jf ? ' on' : '') + '">' + ico('jack') + '</i>';
+    for (i = 0; i < per; i++) fruit += '<i class="fv-fruit' + (i < jf ? ' on' : '') + '">' + artIco('special/fruit', 'jack') + '</i>';
     for (i = 0; i < ptsPer; i++) pips += '<i class="' + (i < pts ? 'on' : '') + '"></i>';
     var potT = P('Frutta per lo stuffat', 'Obst für den Eintopf', 'Fruta para el guiso');
     var nextT = P('Prossimo frutto: ' + pts + '/' + ptsPer + ' punti', 'Nächstes Obst: ' + pts + '/' + ptsPer + ' Punkte', 'Próxima fruta: ' + pts + '/' + ptsPer + ' puntos');
@@ -1891,7 +1900,7 @@
       '<div class="fv-pot-row"><span class="fv-fruits">' + fruit + '</span><b class="fv-jf">' + jf + '<small>/' + per + '</small></b></div>' +
       '<div class="fv-pts" aria-label="' + esc(nextT.main) + '">' + pips + '</div>' +
       '<small class="fv-ptxt">' + esc(nextT.main) + '</small>' + de(nextT.help) +
-      '<div class="fv-stew' + (num(st.stew) > 0 ? ' has' : '') + '">' + ico('pot') + '<span>' + esc(stewT.main) + de(stewT.help) + '</span></div>' +
+      '<div class="fv-stew' + (num(st.stew) > 0 ? ' has' : '') + '">' + artIco('stage/kettle', 'pot') + '<span>' + esc(stewT.main) + de(stewT.help) + '</span></div>' +
       '</div>';
     var nt = st.nextTier || null, tiers = '';
     for (var t = 1; t <= 3; t++) {
@@ -1935,9 +1944,9 @@
     fv.el.innerHTML =
       '<div class="fv-bg" aria-hidden="true"><div class="fv-awning"></div><div class="fv-crates"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div></div>' +
       '<div class="fv-head">' +
-        '<span class="fv-logo">' + ico('jack') + '</span>' +
+        '<span class="fv-logo">' + artIco('special/fruit', 'jack') + '</span>' +
         '<span class="fv-title"><b>' + esc(String(nm.main).toUpperCase()) + '</b><small>' + esc(sub.main) + '</small>' + de(sub.help, 'fv-sub-de') + '</span>' +
-        '<span class="scrap-chip fv-scrap">' + ico('pot') + '<b>' + num((fvState() || {}).stew) + '</b></span>' +
+        '<span class="scrap-chip fv-scrap">' + artIco('stage/kettle', 'pot') + '<b>' + num((fvState() || {}).stew) + '</b></span>' +
         '<button class="btn btn-metal fv-x" data-act="fv-close" aria-label="' + esc(backT.main) + '">' + ico('cross') + '</button>' +
       '</div>' +
       '<div class="fv-note" aria-live="polite"></div>' +

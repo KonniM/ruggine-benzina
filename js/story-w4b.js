@@ -51,7 +51,7 @@
         line: t('La prego, faccia ripartire gli orologi! Mia sorella è bloccata sulla sua nave.', 'Bitte lassen Sie die Uhren wieder laufen! Meine Schwester sitzt auf ihrem Schiff fest.', '¡Por favor, ponga en marcha los relojes! Mi hermana está atrapada en su barco.') },
       // the great moment: the night of 1565, a huge moon over the harbour, a boy as small as a match on the quay, far out his mother's ship
       { voice: true, type: 'wide', size: 'ews', angle: 'low', focus: 'deep', move: 'pull', why: 'the boy alone under the moon', set: 'mare', time: 'night', score: 'grief', who: 'orologiaio', expr: 'sad',
-        chars: [p('gan', -0.45, 'right', 'sad', 0.6, 'idle', { s: 0.8 })], props: [{ id: 'ferry', x: 0.3, s: 1.2, go: { x: 0.5 } }],
+        chars: [p('gan', -0.45, 'right', 'sad', 0.6, 'idle', { s: 0.8 })], props: [{ id: 'ferry', x: 0.3, y: 0.28, s: 1.6, on: 1, go: { x: 0.5 } }],
         line: t('Non ancora. Da bambino sono arrivato al porto un\'ora in ritardo, e mia madre era già partita.', 'Noch nicht. Als Kind kam ich eine Stunde zu spät zum Hafen, und meine Mutter war schon weg.', 'Todavía no. De niño llegué al puerto una hora tarde, y mi madre ya se había ido.'),
         who2: 'orologiaio', line2: t('Finché non ritrovo quell\'ora, il tempo resta fermo.', 'Solange ich diese Stunde nicht zurückhabe, bleibt die Zeit stehen.', 'Hasta que no recupere esa hora, el tiempo seguirá parado.') },
       { type: 'two', size: 'cowboy', angle: 'eye', move: 'static', why: 'the truth', chars: [p('rider', -0.44, 'orologiaio', 'determined', 0.5, 'reach'), p('orologiaio', 0.46, 'rider', 'sad', 0.4)], who: 'rider',
@@ -122,11 +122,11 @@
         line: t('Purtroppo no. Conosco novemila ricette, ma lui dice sempre che manca qualcosa.', 'Leider nie. Ich kenne neuntausend Rezepte, aber er sagt immer, dass etwas fehlt.', 'Por desgracia, no. Conozco nueve mil recetas, pero él siempre dice que falta algo.') },
       { type: 'medium', size: 'mcu', angle: 'eye', move: 'static', score: 'mystery', who: 'rider', expr: 'worried', k: 0.4, why: 'where is he now', chars: [p('rider', -0.2, 'right', 'worried', 0.4)],
         line: t('Mi dispiace per Lei. Dov\'è andato adesso?', 'Das tut mir leid für Sie. Wo ist er denn jetzt?', 'Lo siento por usted. ¿Adónde ha ido ahora?') },
-      { type: 'wide', size: 'ews', angle: 'low', focus: 'deep', move: 'static', who: 'n3000', voice: true, expr: 'happy', why: 'the door to our time', chars: [p('rider', -0.6, 'right', 'determined', 0.4, 'idle', { s: 0.4 })], props: [{ id: '🚪', x: 0.5, s: 4, on: 1 }],
+      { type: 'wide', size: 'ews', angle: 'low', focus: 'deep', move: 'static', who: 'n3000', voice: true, expr: 'happy', why: 'the door to our time', chars: [p('rider', -0.6, 'right', 'determined', 0.4, 'idle', { s: 0.4 })], props: [{ id: 'gatewall', x: 0.45, y: 0, s: 6.4, on: 1 }, { id: '🚪', x: 0.45, s: 6.4, on: 1 }],
         line: t('È andato nel tuo tempo, da quella porta. Ma prima devi mangiare tutto!', 'Er ist durch die Tür da in deine Zeit gegangen. Zuerst wird hier aber gegessen!', 'Se fue por esa puerta, a tu época. ¡Pero primero tienes que comértelo todo!') },
       { type: 'close', size: 'cu', focus: 'shallow', move: 'static', score: 'silence', who: 'rider', expr: 'determined', k: 0.5, why: 'he stands up to her', chars: [p('rider', -0.1, 'right', 'determined', 0.5)],
         line: t('Allora assaggi Lei qualcosa: ho qui lo stufato della mia Nonna!', 'Dann probieren Sie doch auch mal etwas: Ich habe hier den Eintopf von meiner Nonna!', 'Entonces pruebe usted algo también: ¡aquí tengo el estofado de mi Nonna!'),
-        out: { shape: 'bar', x: 0.6, y: 0.4, s: 0.1, dir: 'left', colour: '#7df9ff', kind: 'look', sound: 'data_ok' } },
+        out: { shape: 'bar', x: 0.99, y: 0.5, s: 0.1, dir: 'left', colour: '#7df9ff', kind: 'look', sound: 'data_ok' } },
       // ---------------- the lesson, after the film
       { type: 'words', who: 'guze', expr: 'happy' },
       { type: 'rule', who: 'guze', expr: 'happy',
@@ -222,14 +222,14 @@
       // a hall as high as a mountain, wheels as big as houses turn, the rider a dot on a narrow bridge
       { type: 'wide', size: 'ews', vista: 'clock', angle: 'low', focus: 'deep', move: 'tiltup', d: 3.8, why: 'wheels as big as houses',
         'in': { kind: 'sound', shape: 'spot', own: true, x: 0.5, y: 0.5, s: 0.1, dir: 'still', sound: 'tick_inside' },
-        chars: [p('rider', -0.6, 'up', 'shocked', 0.5, 'idle', { s: 0.35 })], props: [{ id: 'gear', on: 1, x: 0.35, y: 0.3, s: 4 }] },
-      { type: 'wide', size: 'ws', angle: 'low', move: 'static', who: 'rider', expr: 'worried', k: 0.5, why: 'no way through', chars: [p('rider', -0.4, 'right', 'worried', 0.5)], props: [{ id: 'gear', on: 1, x: 0.45, y: 0.15, s: 2.4 }],
+        chars: [p('rider', -0.6, 'up', 'shocked', 0.5, 'idle', { s: 0.35 })], props: [{ id: 'gear', on: 1, x: 0.5, y: 0, s: 7 }] },
+      { type: 'wide', size: 'ws', angle: 'low', move: 'static', who: 'rider', expr: 'worried', k: 0.5, why: 'no way through', chars: [p('rider', -0.4, 'right', 'worried', 0.5)], props: [{ id: 'gear', on: 1, x: 0.5, y: 0, s: 6 }],
         line: t('Come faccio a passare di qui? Gli ingranaggi girano troppo veloci!', 'Wie soll ich hier denn durchkommen? Die Zahnräder drehen sich viel zu schnell!', '¿Cómo paso por aquí? ¡Las ruedas giran demasiado rápido!') },
       { type: 'medium', size: 'ms', angle: 'eye', move: 'static', who: 'rottame', expr: 'proud', k: 0.6, hit: 'metal', why: 'the Scrap King is here', chars: [p('rottame', 0.15, 'left', 'proud', 0.6, 'hips', { enter: 'right' })],
         line: t('Ti aiutiamo noi! Ġużè ci ha svegliati tutti con la radio.', 'Wir helfen dir! Ġużè hat uns alle über Funk geweckt.', '¡Te ayudamos nosotros! Ġużè nos ha despertado a todos por radio.') },
       // the great moment: three small figures hang on to a wheel as big as a house, and it stops
       { type: 'wide', size: 'ws', angle: 'low', focus: 'deep', move: 'push', shake: 0.3, hit: 'braam', who: 'rottame', voice: true, expr: 'determined', why: 'three friends stop the giant wheel',
-        chars: [p('rottame', -0.05, 'right', 'determined', 0.7, 'reach', { s: 1 }), p('cavaliere', 0.3, 'right', 'determined', 0.7, 'reach', { s: 1 }), p('capitano', 0.65, 'left', 'determined', 0.7, 'reach', { s: 1 })], props: [{ id: 'gear', x: 0.35, y: 0.3, s: 4 }],
+        chars: [p('rottame', -0.05, 'right', 'determined', 0.7, 'reach', { s: 1 }), p('cavaliere', 0.3, 'right', 'determined', 0.7, 'reach', { s: 1 }), p('capitano', 0.65, 'left', 'determined', 0.7, 'reach', { s: 1 })], props: [{ id: 'gear', on: 1, x: 0.3, y: 0, s: 9 }],
         line: t('Io tengo la ruota grande, il Cavaliere la molla e il Capitano il pendolo!', 'Ich halte das große Rad fest, der Ritter die Feder und der Kapitän das Pendel!', '¡Yo sujeto la rueda grande, el Caballero el muelle y el Capitán el péndulo!') },
       { type: 'wide', size: 'ws', angle: 'eye', move: 'static', who: 'rider', expr: 'happy', k: 0.6, why: 'he thanks them', chars: [p('rider', -0.45, 'capitano', 'happy', 0.6), p('capitano', 0.35, 'rider', 'determined', 0.6, 'reach')],
         line: t('Siete fantastici, grazie! Quanto tempo resistete?', 'Ihr seid die Besten, danke! Wie lange schafft ihr das?', '¡Sois los mejores, gracias! ¿Cuánto tiempo aguantáis?'),
@@ -278,7 +278,7 @@
       // the great moment: a desert under glass, a pillar of sand falls out of the sky, the rider tiny on the dune
       { type: 'wide', size: 'ews', vista: 'dunes', angle: 'low', focus: 'deep', move: 'tiltdown', weather: 'dust', d: 4.2, why: 'a desert inside a glass',
         'in': { kind: 'sound', shape: 'spot', own: true, x: 0.5, y: 0.5, s: 0.1, dir: 'still', sound: 'trickle' },
-        ride: { from: -0.6, to: -0.3 }, props: [{ id: 'hourglass', on: 1, x: 0.45, y: 0.1, s: 3.2 }] },
+        ride: { from: -0.6, to: -0.3 }, props: [{ id: 'hourglass', on: 1, x: 0.45, y: 0, s: 8 }] },
       { type: 'wide', size: 'ws', vista: 'dunes', angle: 'low', focus: 'deep', move: 'static', weather: 'dust', ride: 1, who: 'rider', voice: true, expr: 'shocked', why: 'he rides through the sand',
         line: t('Ġużè, sono dentro una clessidra enorme! Mi senti ancora?', 'Ġużè, ich bin in einer riesigen Sanduhr! Hörst du mich noch?', 'Ġużè, ¡estoy dentro de un reloj de arena enorme! ¿Me oyes todavía?'),
         who2: 'v_guze', line2: t('Sì, ma molto piano, campione. Che cosa vedi?', 'Ja, aber nur noch ganz leise, Champion. Was siehst du denn da?', 'Sí, pero muy bajito, campeón. ¿Qué ves?') },
@@ -403,7 +403,7 @@
       // the great moment: a small golden light goes from hand to hand in front of the black clock
       { type: 'wide', size: 'ws', angle: 'eye', focus: 'deep', move: 'push', weather: 'ash', score: 'home', who: 'rider', voice: true, expr: 'happy', why: 'he gives his hour away', chars: [p('rider', -0.15, 'orologiaio', 'happy', 0.4, 'reach', { s: 1 }), p('orologiaio', 0.15, 'rider', 'shocked', 0.4, 'reach', { s: 1 })], props: [{ id: '🟡', x: 0, y: 0.25, s: 0.3, on: 1 }],
         line: t('Ti regalo la mia ora. Così vedi anche tu che lei è tornata alle due.', 'Ich schenke dir meine Stunde. Dann siehst du selbst, dass sie um zwei zurückgekommen ist.', 'Te regalo mi hora. Así verás tú mismo que ella volvió a las dos.') },
-      { type: 'medium', size: 'ms', angle: 'low', move: 'static', score: 'dread', shake: 0.4, sfx: 'windup', weather: 'ash', who: 'orologiaio', expr: 'scared', k: 0.6, why: 'the clock obeys nobody', chars: [p('orologiaio', 0.15, 'left', 'scared', 0.6)], props: [{ id: 'gear', x: 0.6, y: 0.4, s: 1.8, on: 1 }],
+      { type: 'medium', size: 'ms', angle: 'low', move: 'static', score: 'dread', shake: 0.4, sfx: 'windup', weather: 'ash', who: 'orologiaio', expr: 'scared', k: 0.6, why: 'the clock obeys nobody', chars: [p('orologiaio', 0.15, 'left', 'scared', 0.6)], props: [],
         line: t('Non funziona! Questo orologio del diavolo non mi ascolta più, si ferma sempre all\'una.', 'Das geht nicht! Diese Teufelsuhr hört nicht mehr auf mich, sie bleibt immer bei eins stehen.', '¡No funciona! Este reloj del diablo ya no me obedece, siempre se para en la una.') },
       { type: 'wide', size: 'ws', angle: 'ground', focus: 'deep', move: 'static', score: 'silence', who: 'rider', expr: 'determined', k: 0.8, why: 'him against the clock', chars: [p('rider', -0.4, 'right', 'determined', 0.8, 'fist')], props: [{ id: 'bike', x: 0, s: 0.9 }],
         line: t('Allora ci penso io! E poi vai da tua madre, il tuo piatto è ancora caldo.', 'Dann kümmere ich mich darum! Danach gehst du zu deiner Mutter, dein Teller ist noch warm.', '¡Entonces me encargo yo! Y después vas con tu madre, tu plato todavía está caliente.') },

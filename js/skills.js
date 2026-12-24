@@ -454,6 +454,8 @@
      start(session)          core.js, when a ride begins (keeps the learned ranks for this ride)
      tick(session, dt, rdt)  core.js, after enemies and tricks (dt = game seconds, rdt = real seconds)
      draw(ctx, view)         render.js, world metres, y up, behind the bike
+     cat(ctx, rack, …)       render.js, while it paints the bike: the cat on the luggage rack
+     pictures()              render.js, before the ride: the painted pictures of the learned abilities (img/skill, art-src/skill)
    Nothing learned = nothing runs. Enemies are reached through the small helpers of enemies.js (hit, bossHit, take, bolt,
    boom, still), so armour, phases and rewards stay in one place. No ability moves the bike over a level or its gates. */
 (function () {
@@ -499,6 +501,7 @@
     S = s; X = {}; any = false; bits.length = 0; fx.length = 0;
     K.nodes.forEach(function (n) { var r = K.rank(n.id); if (r > 0) { X[n.id] = r; if (n.tier > 4 || n.branch === 'cielo' || n.branch === 'isola') any = true; } });
     U = { fly: 1.5, cat: 1, paw: 0, spin: 0, air: false, wave: 0, bees: 0, star: 0, birds: rk('merlo'), trailX: null, still: false, brace: false, giant: false, last: null, festa: null };
+    mine = any ? pictures() : []; touch(); if (rk('onda_parole')) { try { letters(); } catch (e) { /* the wave comes without letters */ } }
   }
 
   // ------------------------------------------------------------------ what happens when
@@ -659,99 +662,118 @@
     star: function (o, m) { if (o.e && !o.e.dead) { strike(o.e, 40, 0.004); m.boom(o.x, o.y, 1.4, 'fire'); } else burst(o.x, o.y + 0.2, 6, ['#fff0c0', '#ffd34d'], 4); sfx('softland'); }
   };
 
-  // ------------------------------------------------------------------ painting (metres, y up)
-  var g = null;
-  function P(a, c) { g.fillStyle = c; g.beginPath(); g.moveTo(a[0], a[1]); for (var i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]); g.closePath(); g.fill(); }
-  function C(x, y, r, c, ry) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry || r, 0, 0, TAU); g.fill(); }
-  function L(a, w, c) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); for (var i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]); g.stroke(); }
-  function star(x, y, r, a, c) { var p = [], i, q; for (i = 0; i < 10; i++) { q = a + i * TAU / 10; p.push(x + cos(q) * r * (i & 1 ? 0.45 : 1), y + sin(q) * r * (i & 1 ? 0.45 : 1)); } P(p, c); }
-  function flame(x, y, w, h, t, s) {
-    var a = sin(t * 9 + s) * w * 0.35, f = 0.85 + 0.15 * sin(t * 13 + s * 2);
-    P([x - w, y, x - w * 0.7, y + h * 0.42, x + a, y + h * f, x + w * 0.75, y + h * 0.38, x + w, y], '#e0421a');
-    P([x - w * 0.6, y, x - w * 0.35, y + h * 0.36, x + a * 0.7, y + h * 0.68 * f, x + w * 0.45, y + h * 0.3, x + w * 0.6, y], '#ff9a2a'); P([x - w * 0.3, y, x + a * 0.4, y + h * 0.4 * f, x + w * 0.3, y], '#ffe9a8');
+  // ------------------------------------------------------------------ painting (metres, y up): only finished pictures, art-src/skill → img/skill. What is not loaded is not drawn.
+  var g = null, FL6 = ['boss/fl0', 'boss/fl1', 'boss/fl2', 'boss/fl3', 'boss/fl4', 'boss/fl5'];
+  var BASE = ['st_white', 'st_gold', 'st_fire', 'st_blue', 'st_teal', 'st_lilac', 'glow_gold', 'glow_blue', 'glow_dark'], NEED = {
+    pioggia: ['coin'], onda_parole: ['ring_gold'], drago: ['dragon_head', 'dragon_jaw', 'dragon_wing', 'dragon_page', 'dragon_page2', 'boss/fj0', 'boss/fj1', 'boss/fj2', 'boss/fj3'], occhio: ['ring_gold'], onda: ['spike0', 'spike1', 'spike2'], fermo: ['clock', 'clock_hand'],
+    calamita: ['coin', 'drop'], gomme: FL6, mosca: ['fly_body', 'fly_wing'], martello: ['hammer'], colazione: ['heart'], coperchio: ['lid'], fenice: ['phoenix_body', 'phoenix_wing'].concat(FL6), doppio: ['ring_lilac'], rete: ['net'], cometa: ['comet'].concat(FL6), stelle: ['star'],
+    api: ['bee0', 'bee1'], miele: ['drop'], merlo: ['bird_body', 'bird_wing', 'bird_wing_far'], gatto: ['cat_body', 'cat_head', 'cat_tail', 'cat_paw', 'cat_scarf', 'shard'], capre: ['goat0', 'goat0_f', 'goat0_h', 'goat1', 'goat1_f', 'goat1_h', 'goat2', 'goat2_f', 'goat2_h'], gigante: ['hand', 'hand_arm']
+  };
+  // the pictures of the learned abilities (render.js loads them before the ride)
+  function pictures() {
+    var l = []; K.nodes.forEach(function (n) { if (K.rank(n.id) > 0 && (n.tier > 4 || n.branch === 'cielo' || n.branch === 'isola')) (l.length ? [] : BASE).concat(NEED[n.id] || []).forEach(function (i) { i = i.indexOf('/') < 0 ? 'skill/' + i : i; if (l.indexOf(i) < 0) l.push(i); }); });
+    return l;
   }
-  function letter(ch, x, y, h, c) { g.save(); g.translate(x, y); g.scale(h / 40, -h / 40); g.font = '800 40px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(60,20,10,.8)'; g.strokeText(ch, 0, 0); g.fillStyle = c; g.fillText(ch, 0, 0); g.restore(); }
+  function touch() { if (RB.paint && RB.paint.art) for (var i = 0; i < mine.length; i++) RB.paint.art(mine[i]); }      // asks for them and keeps them out of the memory trim
+  var mine = [], beat = 0;
+  // one picture: joint at (x, y), k = metres per unit, rot turns like ctx.rotate; sx, sy = stretch
+  function pic(id, x, y, k, rot, sx, sy, a) {
+    var e = RB.paint && RB.paint.art ? RB.paint.art('skill/' + id) : null; if (!e || !e.ready || !e.img) return false;
+    g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(k * (sx === undefined ? 1 : sx), -k * (sy === undefined ? 1 : sy)); if (a !== undefined) g.globalAlpha *= a; g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); return true;
+  }
+  // a brush stroke of light: thin tail at (x0, y0), bright head at (x1, y1), w = its width
+  function stroke(c, x0, y0, x1, y1, w, a) { var dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy); if (l > 0.01) pic('st_' + c, x1, y1, 1, Math.atan2(dy, dx), l / 196, w / 18, a); }
+  function glow(c, x, y, rx, ry, a) { pic('glow_' + c, x, y, 1, 0, rx / 62, ry / 62, a); }
+  function flame(x, y, w, h, t, s, a) { if (RB.bossArt && RB.bossArt.fire) RB.bossArt.fire(g, x, y, w, h, t, s, a); }
+  var TONE = { '#ff5a4a': 'fire', '#ff6a1a': 'fire', '#ff7a3a': 'fire', '#ff8a3a': 'fire', '#74ddd3': 'teal', '#a9e4ff': 'blue', '#5fb3e6': 'blue', '#fff6dc': 'white', '#fff0c0': 'white' };
+  function toneOf(c) { return TONE[c] || 'gold'; }
+  function rough(i) { i = sin(i * 127.1 + 3.7) * 43758.5; return i - Math.floor(i); }      // the same crooked number for the same stroke
   function fade(o, a) { return max(0, min(1, (o.life - o.t) / (a || 0.3))); }
-  var ABC = 'aèbcdefghiùlmnòpqrstuvz';
+  // the letters of the wave of words: painted once into one sheet when the ride starts
+  var ABC = 'aèbcdefghiùlmnòpqrstuvz', CELL = 96, sheet = null;
+  function letters() {
+    if (sheet || !root.document || !root.document.createElement) return; var c = root.document.createElement('canvas'), x, i, j, X, Y; c.width = CELL * 8; c.height = CELL * 3; x = c.getContext && c.getContext('2d'); if (!x || !x.fillText) return;
+    x.font = '800 62px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    for (i = 0; i < 22; i++) {
+      X = (i % 8 + 0.5) * CELL; Y = (Math.floor(i / 8) + 0.5) * CELL; x.save(); x.beginPath(); x.rect(X - CELL / 2, Y - CELL / 2, CELL, CELL); x.clip(); x.translate(X, Y); x.rotate((rough(i) - 0.5) * 0.3); x.strokeStyle = '#3a1430'; for (j = 0; j < 5; j++) { x.globalAlpha = 0.13; x.lineWidth = 20 - j * 3.4; x.strokeText(ABC[i], 1.5, 2.5); }
+      x.globalAlpha = 1; x.fillStyle = i % 3 ? '#c98f58' : '#3f7fae'; x.fillText(ABC[i], 1.6, 2.4); x.fillStyle = i % 3 ? '#fbe6bc' : '#a5dcf6'; x.fillText(ABC[i], 0, 0); x.restore();
+    }
+    x.globalCompositeOperation = 'source-atop'; if (RB.paint && RB.paint.dab) for (i = 0; i < 260; i++) RB.paint.dab(x, rough(i) * c.width, rough(i + 400) * c.height, 16 + 22 * rough(i + 9), 3 + 4 * rough(i + 5), -0.7 + (rough(i + 70) - 0.5) * 0.6, ['#fffdf0', '#d98a4a', '#8a4a50'][i % 3], 0.34, i % 5);
+    sheet = c;
+  }
+  function wingbeat(t, v) { return sin(t * v); }
   var DRAW = {
-    words: function (o) { var i, a, n = 22, u = o.t / o.life; for (i = 0; i < n; i++) { a = i / n * TAU + o.t * 0.8; g.globalAlpha = 1 - u * u; letter(ABC[i], o.x + cos(a) * o.r, o.y + sin(a) * o.r * 0.55 + 0.6, 0.95 + (i % 3) * 0.25, i % 3 ? '#fff6dc' : '#8fd0f6'); } },
-    dragon: function (o, t) {
-      if (o.pts.length < 6) return; var i, n = o.pts.length / 2, a = fade(o, 0.8), x, y, w, nx, ny, d; g.globalAlpha = a;
-      for (i = n - 2; i >= 1; i -= 2) {              // the body: one torn page behind the other
-        x = o.pts[i * 2] - i * 0.16; y = o.pts[i * 2 + 1] + sin(t * 7 - i * 0.5) * 0.18; w = 0.62 * (1 - i / n * 0.75); nx = sin(t * 5 + i) * 0.12;
-        P([x - w * 0.9, y - w * 0.6 + nx, x + w * 0.5, y - w * 0.75, x + w * 0.9, y + w * 0.6 - nx, x - w * 0.5, y + w * 0.8], '#6b3a24'); P([x - w * 0.75, y - w * 0.45 + nx, x + w * 0.42, y - w * 0.6, x + w * 0.74, y + w * 0.5 - nx, x - w * 0.42, y + w * 0.66], i % 4 === 1 ? '#f8ecc8' : '#e8d3a0');
-        L([x - w * 0.4, y + w * 0.2, x + w * 0.4, y + w * 0.05], 0.04, '#a5825a'); L([x - w * 0.4, y - w * 0.08, x + w * 0.35, y - w * 0.22], 0.04, '#a5825a');
-      }
-      x = o.x; y = o.y; d = sin(t * 11) * 0.5;       // wings, then the head
-      P([x - 0.9, y + 0.2, x - 2.4, y + 1.6 + d, x - 1.7, y + 0.7 + d * 0.4, x - 2.9, y + 0.8 + d, x - 1.5, y], '#d8bb82'); P([x - 0.7, y + 0.2, x - 1.4, y + 2 + d, x - 1.1, y + 0.9, x - 2, y + 1.5 + d, x - 1.2, y], '#fff6dc');
-      P([x - 0.8, y - 0.42, x - 0.6, y + 0.6, x + 0.3, y + 0.62, x + 1.3, y + 0.16, x + 1.25, y - 0.05, x + 0.4, y - 0.12, x + 1, y - 0.4, x + 0.2, y - 0.6], '#6b3a24'); P([x - 0.68, y - 0.3, x - 0.5, y + 0.48, x + 0.26, y + 0.5, x + 1.15, y + 0.12, x + 0.3, y - 0.05, x + 0.1, y - 0.45], '#f8ecc8');
-      P([x - 0.5, y + 0.5, x - 1, y + 1.15, x - 0.15, y + 0.6], '#cf5f22'); P([x - 0.05, y + 0.55, x - 0.4, y + 1.1, x + 0.22, y + 0.56], '#cf5f22'); C(x + 0.18, y + 0.27, 0.12, '#2b1709'); C(x + 0.21, y + 0.3, 0.05, '#ffd34d');
-      if (o.fire && o.aim) { var ex = o.aim.x - x - 1.1, ey = mid(o.aim) - y, k; for (k = 0; k < 7; k++) { d = ((t * 3 + k / 7) % 1); g.globalAlpha = a * (1 - d * 0.7); C(x + 1.1 + ex * d, y + ey * d + sin(t * 20 + k) * 0.1, 0.16 + d * 0.5, d < 0.3 ? '#ffe9a8' : d < 0.65 ? '#ff9a2a' : '#e0421a'); } }
+    words: function (o) {
+      var i, a, n = 22, u = o.t / o.life, h; pic('ring_gold', o.x, o.y + 0.6, 1, o.t * 0.2, o.r / 122, o.r * 0.55 / 122, 0.8 * (1 - u * u)); if (!sheet) return; g.globalAlpha = 1 - u * u;
+      for (i = 0; i < n; i++) { a = i / n * TAU + o.t * 0.8; h = (0.95 + (i % 3) * 0.25) * 1.5; g.save(); g.translate(o.x + cos(a) * o.r, o.y + sin(a) * o.r * 0.55 + 0.6); g.scale(1, -1); g.drawImage(sheet, i % 8 * CELL, Math.floor(i / 8) * CELL, CELL, CELL, -h / 2, -h / 2, h, h); g.restore(); }
     },
-    eye: function (o, t) { var s = st(), u = min(1, o.t * 5) * fade(o, 0.2), i; g.globalAlpha = 0.75 * u; for (i = 0; i < 12; i++) { var a = i / 12 * TAU + t * 0.4; L([s.x + cos(a) * 2.2, s.y + 0.5 + sin(a) * 2.2, s.x + cos(a) * 2.75, s.y + 0.5 + sin(a) * 2.75], 0.09, '#f6e6c1'); } g.globalAlpha = 0.18 * u; C(s.x, s.y + 0.5, 2.2, '#f0a63a'); },
-    quake: function (o) { var u = o.t / o.life, i, x, h, y; g.globalAlpha = 1 - u * 0.8; for (i = -5; i <= 5; i++) { if (!i) continue; x = o.x + i * (0.5 + 1.0 * min(1, u * 2.2)); y = ground(x, o.y); h = sin(min(1, u * 1.6) * Math.PI) * (1.9 - abs(i) * 0.2); P([x - 0.42, y - 0.1, x - 0.2, y + h * 0.8, x + 0.12, y + h, x + 0.45, y - 0.1], '#6b4028'); P([x - 0.3, y - 0.1, x - 0.15, y + h * 0.68, x + 0.05, y + h * 0.84, x + 0.12, y - 0.1], '#d6a25c'); } },
-    gust: function (o, t) { var s = st(), i, y, x; g.globalAlpha = fade(o, 0.5) * 0.8; for (i = 0; i < 6; i++) { y = s.y - 0.3 + i * 0.32; x = s.x - 1.2 - ((t * 9 + i * 1.7) % 3); L([x, y, x - 1.6, y + 0.06, x - 2.2, y + 0.02], 0.06, i % 2 ? '#e4d8ff' : '#ffffff'); } },
-    comet: function (o, t) { var y = o.y || 0; C(o.x, y + 0.7, 0.95, '#e0421a'); C(o.x + 0.12, y + 0.7, 0.65, '#ff9a2a'); C(o.x + 0.25, y + 0.72, 0.36, '#fff0c0'); for (var i = 1; i < 6; i++) flame(o.x - i * 0.55, y, 0.42 - i * 0.04, 1.7 - i * 0.24, t, i); },
-    fire: function (o, t) { g.globalAlpha = fade(o, 0.5) * 0.92; flame(o.x - 0.35, o.y, 0.34, 0.85, t, o.seed); flame(o.x + 0.35, o.y, 0.4, 1.1, t, o.seed + 2); },
-    star: function (o) { var u = (o.t - o.wait) / 0.75; if (u < 0) return; var x = o.x - 9 * (1 - u), y = (o.y || st().y) + 13 * (1 - u); g.globalAlpha = 0.5; P([x - 3.4, y + 4.9, x - 0.25, y - 0.1, x + 0.2, y + 0.25], '#ffd98a'); g.globalAlpha = 1; star(x, y, 0.55, u * 6, '#ffb02a'); star(x, y, 0.32, u * 6, '#fff6d8'); },
-    net: function (o) { var u = min(1, o.t * 5), i; g.globalAlpha = fade(o, 0.4) * 0.9; for (i = -3; i <= 3; i++) { L([o.x + i * 0.55 * u, o.y - 0.9 + abs(i) * 0.12, o.x + i * 0.42 * u, o.y + 0.1], 0.06, '#e4d8ff'); } for (i = 0; i < 3; i++) L([o.x - 1.7 * u, o.y - 0.45 + i * 0.25, o.x, o.y - 0.85 + i * 0.3, o.x + 1.7 * u, o.y - 0.45 + i * 0.25], 0.06, '#cbb8f0'); },
-    bees: function (o, t) { for (var i = 0; i < 9; i++) { var x = o.x + sin(t * 8 + i * 2.1) * 0.75, y = o.y + cos(t * 7 + i * 1.7) * 0.55; g.globalAlpha = fade(o); C(x - 0.02, y + 0.12, 0.09, '#fff6dc', 0.13); C(x, y, 0.13, '#3a2212', 0.1); C(x + 0.03, y, 0.08, '#f2b430', 0.09); } },
-    pull: function (o) { var s = st(), u = o.t / o.life; g.globalAlpha = 1 - u; var x = o.x + (s.x - o.x) * u, y = o.y + (s.y + 0.4 - o.y) * u; L([x, y, (x + s.x) / 2, (y + s.y) / 2 + 0.35, s.x, s.y + 0.4], 0.07, '#d8e6ff'); C(x, y, 0.17, o.gold ? '#ffd34d' : '#e0552a'); },
-    lid: function (o, t) { var u = o.t / o.life, s = st(); g.save(); g.globalAlpha = fade(o); g.translate(s.x + 1.1 + u * 1.2, s.y + 0.8 + sin(u * Math.PI) * 1.4); g.rotate(1.3 - u * 5); C(0, 0, 0.85, '#4a3a3a', 0.24); C(0, 0.05, 0.8, '#b9c2c4', 0.2); C(-0.2, 0.09, 0.4, '#eef4f2', 0.08); C(0, 0.3, 0.14, '#7a2a1a'); g.restore(); },
-    push: function (o) { var u = o.t / o.life, i; g.globalAlpha = 1 - u; for (i = 0; i < 3; i++) { g.strokeStyle = i ? '#cbb8f0' : '#ffffff'; g.lineWidth = 0.1; g.beginPath(); g.ellipse(o.x, o.y - i * 0.35 - u * 0.8, 0.5 + u * 1.3 + i * 0.1, 0.14 + u * 0.2, 0, 0, TAU); g.stroke(); } },
+    dragon: function (o, t) {
+      if (o.pts.length < 6) return; var i, n = o.pts.length / 2, a = fade(o, 0.8), x = o.x, y = o.y, w, d = wingbeat(t, 7.5); g.globalAlpha = a;
+      pic('dragon_wing', x - 0.35, y + 0.35, 0.0098, -0.42 + d * 0.34, 1, 1 - d * 0.12);                                      // far wing, body, near wing, head
+      for (i = n - 2; i >= 1; i -= 2) { w = 0.74 * (1 - i / n * 0.72); pic(i % 4 === 1 ? 'dragon_page' : 'dragon_page2', o.pts[i * 2] - i * 0.16, o.pts[i * 2 + 1] + sin(t * 7 - i * 0.5) * 0.18, w * 0.0172, sin(t * 5 + i) * 0.16 + cos(t * 7 - i * 0.5) * 0.2); }
+      pic('dragon_wing', x - 0.72, y + 0.12, 0.0112, d * 0.38, 1, 1 - d * 0.12); w = o.fire && o.aim ? 0.36 + sin(t * 24) * 0.04 : 0.05 + 0.04 * sin(t * 2.3);
+      pic('dragon_jaw', x - 0.12, y - 0.24, 0.0102, -w); pic('dragon_head', x, y, 0.0104, w * 0.28);
+      if (o.fire && o.aim && RB.bossArt && RB.bossArt.breath) RB.bossArt.breath(g, x + 0.95, y - 0.12, o.aim.x, mid(o.aim), 0.62, t, 3, 0.96);
+    },
+    eye: function (o, t) { var s = st(), u = min(1, o.t * 5) * fade(o, 0.2), i, a, r, y = s.y + 0.5; glow('gold', s.x, y, 3, 3, 0.34 * u); pic('ring_gold', s.x, y, 2.2 / 122, t * 0.25, 1, 1, 0.8 * u); for (i = 0; i < 12; i++) { a = i / 12 * TAU + t * 0.4; r = 2.62 + rough(i) * 0.4; stroke('gold', s.x + cos(a) * (r + 0.55 + 0.4 * rough(i + 5)), y + sin(a) * (r + 0.55 + 0.4 * rough(i + 5)), s.x + cos(a) * r, y + sin(a) * r, 0.12, 0.85 * u); } },
+    quake: function (o) { var u = o.t / o.life, i, x, h; g.globalAlpha = min(1, 2.4 - u * 2.2); for (i = -5; i <= 5; i++) { if (!i) continue; x = o.x + i * (0.5 + 1.0 * min(1, u * 2.2)); h = sin(min(1, u * 1.6) * Math.PI) * (1.9 - abs(i) * 0.2); if (h > 0.03) pic('spike' + (i + 6) % 3, x, ground(x, o.y) - 0.06, 0.0102, -i * 0.05, i % 2 ? 1 : -0.86, h / 1.78); } },
+    gust: function (o, t) { var s = st(), i, y, x, a = fade(o, 0.5); for (i = 0; i < 6; i++) { y = s.y - 0.3 + i * 0.32; x = s.x - 1.2 - ((t * 9 + i * 1.7) % 3); stroke(i % 2 ? 'lilac' : 'white', x - 2.1 - rough(i) * 0.7, y + 0.04, x, y, 0.1 + 0.07 * rough(i + 3), 0.8 * a); } },
+    comet: function (o, t) { var y = o.y || 0, i; for (i = 5; i > 0; i--) flame(o.x - i * 0.55, y, 0.46 - i * 0.04, 1.7 - i * 0.24, t, i); glow('gold', o.x, y + 0.7, 2, 1.7, 0.7); pic('comet', o.x + 0.1, y + 0.72 + sin(t * 30) * 0.03, 0.0118, 0, 1, sin(t * 26) > 0 ? 1 : -1); },
+    fire: function (o, t) { var a = fade(o, 0.5) * 0.95; flame(o.x - 0.35, o.y, 0.34, 0.9, t, o.seed, a); flame(o.x + 0.35, o.y, 0.4, 1.15, t, o.seed + 2, a); },
+    star: function (o) { var u = (o.t - o.wait) / 0.75; if (u < 0) return; var x = o.x - 9 * (1 - u), y = (o.y || st().y) + 13 * (1 - u); stroke('gold', x - 3.3, y + 4.75, x, y, 0.72, 0.85); glow('gold', x, y, 1.25, 1.25, 0.9); pic('star', x, y, 0.0098, u * 6); },
+    net: function (o) { var u = min(1, o.t * 5); pic('net', o.x, o.y - 0.55, 0.0102, 0, 0.3 + 0.7 * u, 1.5 - 0.5 * u + 0.1 * sin(o.t * 22) * fade(o, 0.7), fade(o, 0.4) * u); },
+    bees: function (o, t) { var a = fade(o), i, x; for (i = 0; i < 9; i++) { x = cos(t * 8 + i * 2.1); pic('bee' + ((Math.floor(t * 24) + i) & 1), o.x + sin(t * 8 + i * 2.1) * 0.75, o.y + cos(t * 7 + i * 1.7) * 0.55, 0.0033, sin(t * 7 + i) * 0.25, x < 0 ? -1 : 1, 1, a); } },
+    pull: function (o) { var s = st(), u = o.t / o.life, x = o.x + (s.x - o.x) * u, y = o.y + (s.y + 0.4 - o.y) * u, a = 1 - u * u; stroke('white', o.x, o.y, x, y, 0.13, a); stroke('blue', s.x, s.y + 0.4, x, y, 0.06, a * 0.45); pic(o.gold ? 'coin' : 'drop', x, y, 0.0066, u * 5, 1, 1, a); },
+    lid: function (o, t) { var u = o.t / o.life, s = st(), x = s.x + 1.1 + u * 1.2, y = s.y + 0.8 + sin(u * Math.PI) * 1.4; if (u < 0.3) glow('gold', s.x + 1.1, s.y + 0.8, 1.1, 1.1, 0.9 * (1 - u / 0.3)); pic('lid', x, y, 0.0094, 1.3 - u * 5, 1, 1, fade(o)); },
+    push: function (o) {      // a hard breath of air under the wheels: strokes fanning out downwards, one flat ring
+      var u = o.t / o.life, e = 1 - (1 - u) * (1 - u), i, a, r, f = 1 - u * u; glow('blue', o.x, o.y - 0.15, 1.5 + e * 0.8, 0.5, 0.7 * f); pic('ring_lilac', o.x, o.y - 0.12, 1, 0, (0.6 + e * 1.3) / 122, (0.16 + e * 0.2) / 122, 0.8 * f);
+      for (i = 0; i < 11; i++) { a = (i - 5) * 0.23 + (rough(i) - 0.5) * 0.12; r = 0.35 + e * (1.15 + rough(i + 4) * 0.55); stroke(i % 3 ? 'white' : 'lilac', o.x + sin(a) * r * 0.35 + (i - 5) * 0.1, o.y - cos(a) * r * 0.3, o.x + sin(a) * r + (i - 5) * 0.1, o.y - cos(a) * r, 0.11 - u * 0.05, 0.65 * f); }
+    },
     phoenix: function (o, t) {
-      var s = st(), u = min(1, o.t * 2.4), a = fade(o, 0.6), d = sin(t * 9) * 0.35, k; g.globalAlpha = a * 0.92; g.save(); g.translate(s.x, s.y + 0.5); g.scale(u, u);
-      for (k = -1; k < 2; k += 2) { P([0, 0, k * 1.3, 1.5 + d, k * 3.1, 2.5 + d, k * 2.7, 1.5 + d, k * 3.3, 1.2 + d, k * 2.3, 0.6, k * 2.6, 0.1, k * 1.2, -0.2], '#d8401a'); P([0, 0.1, k * 1.2, 1.2 + d, k * 2.4, 1.9 + d, k * 1.9, 0.9, k * 1.1, 0.1], '#ff9a2a'); P([0, 0.2, k * 0.9, 0.9 + d, k * 1.5, 1.1 + d, k * 0.9, 0.2], '#ffe9a8'); }
-      P([-0.35, 0, -0.2, 1.7, 0.1, 2.15, 0.75, 1.9, 0.35, 1.6, 0.4, 0], '#ff9a2a'); P([-0.1, 2, -0.5, 2.7, 0, 2.3, 0.05, 2.8, 0.2, 2.15], '#ffd34d'); C(0.2, 1.88, 0.07, '#2b1709'); g.restore(); for (k = -2; k < 3; k++) flame(s.x + k * 0.6, ground(s.x + k * 0.6, s.y - 0.6), 0.36, 1.2, t, k);
+      var s = st(), u = min(1, o.t * 2.4), a = fade(o, 0.6), d = wingbeat(t, 9), k; glow('gold', s.x, s.y + 1.3, 4.2 * u, 3.4 * u, 0.75 * a); g.save(); g.globalAlpha = a; g.translate(s.x, s.y + 0.5); g.scale(u, u);
+      for (k = -1; k < 2; k += 2) pic('phoenix_wing', k * 0.14, 0.62, 0.0098, k * (d * 0.17 - 0.08), k, 1 + d * 0.08); pic('phoenix_body', 0, 0.42, 0.0112, sin(t * 3) * 0.03); g.restore(); for (k = -2; k < 3; k++) flame(s.x + k * 0.6, ground(s.x + k * 0.6, s.y - 0.6), 0.36, 1.2, t, k + 3, a);
     },
     hammer: function (o) {
-      var u = min(1, o.t / 0.7), y = o.y + 14 * (1 - u * u) + (o.t > 0.7 ? sin(min(1, (o.t - 0.7) * 5) * Math.PI) * 0.5 : 0); g.globalAlpha = o.t > 0.7 ? fade(o, 0.25) : 1;
-      if (u < 1) { g.globalAlpha = 0.35 * u; C(o.x, o.y, 1.9 * u, '#2a101a', 0.22); g.globalAlpha = 1; }
-      P([o.x + 0.2, y + 1.6, o.x + 0.6, y + 1.7, o.x + 1.5, y + 6.2, o.x + 1.05, y + 6.3], '#6b3a24'); P([o.x + 0.3, y + 1.6, o.x + 0.45, y + 1.65, o.x + 1.32, y + 6.2, o.x + 1.15, y + 6.2], '#c98a4a');
-      P([o.x - 1.75, y, o.x + 1.6, y - 0.05, o.x + 1.8, y + 1.75, o.x - 1.6, y + 1.9], '#2b1c20'); P([o.x - 1.6, y + 0.15, o.x + 1.45, y + 0.1, o.x + 1.62, y + 1.6, o.x - 1.45, y + 1.74], '#77716c'); P([o.x - 1.5, y + 1.15, o.x + 1.56, y + 1.05, o.x + 1.62, y + 1.6, o.x - 1.45, y + 1.74], '#b8b0a2'); P([o.x - 1.6, y + 0.15, o.x - 0.9, y + 0.13, o.x - 0.8, y + 1.7, o.x - 1.45, y + 1.74], '#c9843c');
+      var u = min(1, o.t / 0.7), y = o.y + 14 * (1 - u * u) + (o.t > 0.7 ? sin(min(1, (o.t - 0.7) * 5) * Math.PI) * 0.5 : 0); if (u < 1) glow('dark', o.x, o.y, 2.6 * u, 0.42, 0.8 * u);
+      if (u < 1 && u > 0.2) { stroke('fire', o.x - 1.3, y + 6.5, o.x - 1.5, y + 0.6, 0.3, 0.5 * u); stroke('gold', o.x + 1.4, y + 7.4, o.x + 1.5, y + 0.8, 0.24, 0.5 * u); } pic('hammer', o.x, y, 0.0098, 0.3 * (1 - u * u), 1, 1, o.t > 0.7 ? fade(o, 0.25) : 1);
     },
-    bird: function (o, t) { var d = sin(t * 16) * 0.8, x = o.x, y = o.y + 0.3; P([x - 0.2, y, x - 1.2, y + 0.7 + d, x - 2.1, y + 0.2 + d, x - 0.8, y - 0.2], '#254a78'); P([x + 0.1, y, x + 0.7, y + 0.9 + d, x + 1.5, y + 0.6 + d, x + 0.6, y - 0.2], '#2f64a0'); P([x - 0.9, y - 0.15, x - 1.7, y - 0.35, x - 0.8, y + 0.18, x + 0.4, y + 0.42, x + 0.95, y + 0.1, x + 0.3, y - 0.35], '#3f7cbc'); P([x - 0.5, y - 0.1, x + 0.5, y - 0.18, x + 0.2, y - 0.34, x - 0.4, y - 0.26], '#8fc0e6'); P([x + 0.85, y + 0.2, x + 1.35, y + 0.05, x + 0.85, y - 0.02], '#e8a23a'); C(x + 0.58, y + 0.16, 0.06, '#1c1014'); },
+    bird: function (o, t) { var d = wingbeat(t, 14), x = o.x, y = o.y + 0.3 + d * 0.05; pic('bird_wing_far', x + 0.42, y + 0.12, 0.0102, -0.5 + d * 0.62, 1, 1); pic('bird_body', x, y, 0.0104, 0.05 + d * 0.03); pic('bird_wing', x + 0.16, y + 0.1, 0.0108, d * 0.66, 1, 1 - d * 0.08); },
     goat: function (o, t) {
-      if (o.y == null) return; var x = o.x, y = o.y, r = t * 15 + o.i * 1.7, k, c = ['#f1e6d0', '#c89a6a', '#efe0c0', '#8a5f42', '#e6d2ac', '#b98a5e'][o.i], b = abs(sin(r)) * 0.14; g.globalAlpha = fade(o, 0.5); y += b;
-      for (k = 0; k < 4; k++) { var lx = x - 0.42 + k * 0.28, a = sin(r + (k & 1 ? 2.6 : 0) + (k > 1 ? 0.6 : 0)) * 0.28; L([lx, y + 0.5, lx + a * 0.5, y + 0.25, lx + a, y - b + 0.02], 0.1, '#4a2f22'); }
-      P([x - 0.72, y + 0.5, x - 0.66, y + 0.92, x + 0.3, y + 0.98, x + 0.62, y + 0.76, x + 0.45, y + 0.46, x - 0.3, y + 0.4], '#4a2f22'); P([x - 0.64, y + 0.54, x - 0.58, y + 0.87, x + 0.28, y + 0.92, x + 0.5, y + 0.74, x + 0.38, y + 0.52, x - 0.3, y + 0.47], c); P([x - 0.58, y + 0.87, x + 0.28, y + 0.92, x + 0.4, y + 0.82, x - 0.5, y + 0.76], '#fff3d8');
-      P([x + 0.4, y + 0.72, x + 0.52, y + 1.2, x + 0.8, y + 1.26, x + 1.08, y + 1.02, x + 0.98, y + 0.9, x + 0.7, y + 0.86, x + 0.62, y + 0.66], '#4a2f22'); P([x + 0.46, y + 0.76, x + 0.57, y + 1.14, x + 0.78, y + 1.2, x + 1, y + 1.02, x + 0.68, y + 0.92], c); L([x + 0.62, y + 1.2, x + 0.5, y + 1.46, x + 0.28, y + 1.5], 0.08, '#6b4a30'); P([x + 0.88, y + 0.9, x + 0.92, y + 0.68, x + 0.8, y + 0.88], '#fff3d8'); C(x + 0.78, y + 1.08, 0.04, '#1c1014'); P([x - 0.66, y + 0.86, x - 0.86, y + 1.06, x - 0.6, y + 0.94], c);
+      if (o.y == null) return; var x = o.x, r = t * 13 + o.i * 1.7, b = abs(sin(r * 0.5)) * 0.16, y = o.y + b, id = 'goat' + o.i % 3, k = o.i > 2 ? 0.0092 : 0.0102, tilt = cos(r) * 0.07, p = [[-0.44, 0.02, '_h', 0.5], [0.3, 0.02, '_f', 2.0], [-0.52, 0, '_h', 0], [0.22, 0, '_f', 2.6]], i, q, f = k / 0.01; g.globalAlpha = fade(o, 0.5); if (o.hop < 0.5) glow('dark', x, o.y + 0.02, 0.95, 0.1, 0.45);
+      for (i = 0; i < 4; i++) { q = p[i]; pic(id + q[2], x + q[0] * f, y + (0.59 + q[1] + q[0] * tilt) * f, k, sin(r + q[3]) * 0.72 + (i & 1 ? 0.12 : -0.05)); if (i === 1) pic(id, x, y + 0.62 * f, k, tilt); }
     },
-    firework: function (o) { var u = (o.t - o.wait) / 1; if (u < 0) return; var i, a, r = 3.2 * (1 - Math.pow(1 - u, 3)); g.globalAlpha = 1 - u * u; for (i = 0; i < 16; i++) { a = i / 16 * TAU; var q = r * (i & 1 ? 0.62 : 1), x = o.x + cos(a) * q, y = o.y + sin(a) * q - u * u * 1.2; L([o.x + cos(a) * q * 0.55, o.y + sin(a) * q * 0.55 - u * u * 0.6, x, y], 0.08, o.c[i & 1]); C(x, y, 0.13, '#fff6d8'); } },
-    clock: function (o, t) { var s = st(), a = min(1, o.t * 4) * fade(o, 0.5), i, q, y = s.y + 2; g.globalAlpha = 0.16 * a; C(s.x, y, 6.2, '#cfe6ff'); g.globalAlpha = 0.8 * a; for (i = 0; i < 12; i++) { q = i / 12 * TAU; L([s.x + cos(q) * 5.4, y + sin(q) * 5.4, s.x + cos(q) * (i % 3 ? 5.9 : 6.3), y + sin(q) * (i % 3 ? 5.9 : 6.3)], i % 3 ? 0.1 : 0.18, '#f6e6c1'); } q = Math.PI / 2 - o.t / o.life * TAU; L([s.x, y, s.x + cos(q) * 4.6, y + sin(q) * 4.6], 0.14, '#ffd98a'); L([s.x, y, s.x, y + 3], 0.18, '#f6e6c1'); C(s.x, y, 0.22, '#c9843c'); },
+    firework: function (o) { var u = o.t - o.wait, i, a, b, q, r, x, y, f; if (u < 0) return; r = 3.2 * (1 - Math.pow(1 - u, 3)); f = 1 - u * u; if (u < 0.4) glow('gold', o.x, o.y, 2.2, 2.2, 1 - u / 0.4); for (i = 0; i < 18; i++) { b = rough(i + o.x); a = (i + b * 0.7) / 18 * TAU; q = r * (i & 1 ? 0.62 : 1) * (0.82 + 0.3 * b); x = o.x + cos(a) * q; y = o.y + sin(a) * q - u * u * 1.2; stroke(toneOf(o.c[i & 1]), o.x + cos(a) * q * (0.25 + 0.4 * u), o.y + sin(a) * q * (0.25 + 0.4 * u) - u * u * 0.4, x, y, 0.2 - 0.06 * u, f); } },
+    clock: function (o, t) { var s = st(), a = min(1, o.t * 4) * fade(o, 0.5), y = s.y + 2, q = Math.PI / 2 - o.t / o.life * TAU; pic('clock', s.x, y, 6.2 / 312, 0, 1, 1, 0.92 * a); pic('clock_hand', s.x, y, 0.0125, 0, 1.25, 1, a); pic('clock_hand', s.x, y, 0.0181, q - Math.PI / 2, 0.8, 1, a); },
     hand: function (o) {
-      var u = min(1, o.t), y = o.y + 15 * (1 - u * u * u), x = o.x, i, f; g.globalAlpha = o.t > 1.5 ? fade(o, 0.7) : 1; if (o.t > 1.5) y += (o.t - 1.5) * 6; if (u < 1) { g.globalAlpha = 0.4 * u; C(x, o.y, 4.5 * u, '#2a101a', 0.4); g.globalAlpha = 1; }
-      P([x - 1.7, y + 2.4, x - 1.4, y + 16, x + 1.7, y + 16, x + 1.9, y + 2.3], '#7a5334'); P([x - 1.4, y + 2.4, x - 1.1, y + 16, x + 0.7, y + 16, x + 0.6, y + 2.3], '#d9b476'); P([x - 1.75, y + 5, x + 1.95, y + 4.8, x + 1.95, y + 5.7, x - 1.72, y + 5.9], '#b5472a'); P([x - 1.7, y + 5.5, x + 1.95, y + 5.3, x + 1.95, y + 5.7, x - 1.72, y + 5.9], '#ef9a54');
-      P([x - 2.9, y + 0.5, x - 2.6, y + 2.2, x - 1.5, y + 3.2, x + 1.9, y + 3.1, x + 2.8, y + 2, x + 2.9, y + 0.4], '#7a5334'); P([x - 2.6, y + 0.7, x - 2.35, y + 2, x - 1.4, y + 2.9, x + 1.5, y + 2.8, x + 1.9, y + 0.6], '#d9b476'); P([x - 2.4, y + 1.7, x - 1.4, y + 2.9, x + 1.5, y + 2.8, x + 1.1, y + 2.3, x - 1.2, y + 2.4], '#f6dfab');
-      for (i = 0; i < 4; i++) { f = x - 2.3 + i * 1.5; P([f - 0.7, y, f - 0.75, y + 1.2, f + 0.6, y + 1.25, f + 0.68, y], '#7a5334'); P([f - 0.55, y + 0.12, f - 0.6, y + 1.1, f + 0.3, y + 1.15, f + 0.36, y + 0.1], '#e3c188'); P([f - 0.4, y + 0.1, f - 0.4, y + 0.42, f + 0.2, y + 0.42, f + 0.24, y + 0.1], '#f6e6c1'); }
-      P([x + 2.5, y + 1.9, x + 3.9, y + 1.2, x + 4.1, y + 0.2, x + 3.3, y + 0.1, x + 2.4, y + 0.7], '#7a5334'); P([x + 2.5, y + 1.7, x + 3.7, y + 1.1, x + 3.8, y + 0.35, x + 3.2, y + 0.3, x + 2.4, y + 0.9], '#d9b476');
+      var u = min(1, o.t), y = o.y + 15 * (1 - u * u * u), x = o.x, a = o.t > 1.5 ? fade(o, 0.7) : 1; if (o.t > 1.5) y += (o.t - 1.5) * 6; if (u < 1) glow('dark', x, o.y, 5.4 * u, 0.6, 0.85 * u);
+      pic('hand_arm', x + 0.05, y + 4.28, 0.0098, 0, 1, 1.06, a); pic('hand', x, y, 0.0098, 0, 1, o.t > 1 && o.t < 1.12 ? 0.94 : 1, a);
     }
   };
   function drawBit(b) {
-    g.globalAlpha = max(0, min(1, (b.life - b.t) * 3)); var x = b.x, y = b.y, r = b.s;
-    if (b.k === 'coin') { var w = abs(cos(b.r)); C(x, y, r * max(0.2, w), '#8a5410', r); C(x, y + 0.02, r * 0.78 * max(0.2, w), '#ffd34d', r * 0.78); }
-    else if (b.k === 'heart') { C(x - r * 0.42, y + r * 0.3, r * 0.52, b.c); C(x + r * 0.42, y + r * 0.3, r * 0.52, b.c); P([x - r * 0.9, y + r * 0.12, x, y - r, x + r * 0.9, y + r * 0.12], b.c); }
-    else if (b.k === 'spark') L([x, y, x - b.vx * 0.05, y - b.vy * 0.05], r, b.c); else if (b.k === 'shard') { g.save(); g.translate(x, y); g.rotate(b.r); P([-r, -r * 0.5, r * 0.8, -r * 0.7, r, r * 0.6, -r * 0.6, r * 0.7], b.c); g.restore(); } else C(x, y, r, b.c);
+    var x = b.x, y = b.y, r = b.s; g.globalAlpha = max(0, min(1, (b.life - b.t) * 3));
+    if (b.k === 'coin') pic('coin', x, y, r / 29, 0.2 * sin(b.r * 0.7), max(0.16, abs(cos(b.r))), 1); else if (b.k === 'heart') pic('heart', x, y, r / 27 * (1 + 0.1 * sin(b.t * 14)), 0);
+    else if (b.k === 'spark') stroke(toneOf(b.c), x - b.vx * 0.075, y - b.vy * 0.075, x, y, r * 1.7); else if (b.k === 'shard') pic('shard', x, y, r / 27, b.r); else pic('drop', x, y, r / 19, 0);
   }
-  function drawCat(q, t) {
-    var a = U.paw > 0 ? sin((0.45 - U.paw) / 0.45 * Math.PI) : 0, tail = sin(t * 3) * 0.12; g.save(); g.translate(q.x, q.y); g.rotate(q.angle); g.translate(-0.92, 0.42); g.globalAlpha = 1;
-    P([-0.42, 0, 0.36, 0, 0.36, -0.07, -0.42, -0.07], '#4a2f22');                                       // the rack
-    L([-0.2, 0.1, -0.5, 0.18, -0.55 + tail, 0.5, -0.4 + tail, 0.66], 0.09, '#4a2414'); L([-0.2, 0.1, -0.5, 0.18, -0.55 + tail, 0.5, -0.4 + tail, 0.66], 0.05, '#e8862e');
-    P([-0.3, 0, -0.26, 0.36, -0.02, 0.56, 0.22, 0.36, 0.24, 0], '#4a2414'); P([-0.24, 0.03, -0.2, 0.34, -0.02, 0.5, 0.16, 0.33, 0.18, 0.03], '#e8862e'); P([0, 0.03, 0.02, 0.36, 0.13, 0.3, 0.17, 0.03], '#fbe6c4');
-    P([-0.2, 0.62, -0.18, 0.98, -0.04, 0.84, 0.12, 0.84, 0.24, 0.98, 0.28, 0.62, 0.04, 0.46], '#4a2414'); P([-0.15, 0.63, -0.14, 0.9, -0.03, 0.79, 0.11, 0.79, 0.2, 0.9, 0.22, 0.63, 0.04, 0.51], '#f09a3e'); C(0.13, 0.6, 0.08, '#fbe6c4', 0.06); C(0.02, 0.69, 0.035, '#20301a', 0.05); C(0.17, 0.69, 0.035, '#20301a', 0.05); C(0.13, 0.63, 0.025, '#c2503c');
-    L([0.14, 0.3, 0.3 + a * 0.35, 0.18 + a * 0.6], 0.13, '#4a2414'); L([0.14, 0.3, 0.3 + a * 0.35, 0.18 + a * 0.6], 0.08, '#f09a3e'); if (a > 0.1) { g.globalAlpha = a; L([0.75, 1.15, 0.95, 0.8, 0.9, 0.5], 0.05, '#fff6dc'); L([0.62, 1.05, 0.78, 0.78, 0.75, 0.55], 0.04, '#fff6dc'); } g.restore();
+  // the cat sits on the luggage rack (or on what is strapped there), behind the rider, and leans with the bike
+  var LOAD = { lead_battery: 0.17, lithium_pack: 0.2, jerrycan: 0.32, hypogeum_cell: 0.25, hybrid_cell: 0.21 };
+  function catOnRack(c, rack, energy, t) {      // called by render.js while it paints the bike: bike space, metres, y up; so the cat gets the same light and shade as the rider
+    if (!any || !S || !rk('gatto') || !rack) return; var a = U.paw > 0 ? sin((0.45 - U.paw) / 0.45 * Math.PI) : 0, br = sin(t * 2.4) * 0.012, look = sin(t * 0.7) * 0.08 + sin(t * 0.31 + 2) * 0.07, k = 0.0043, og = g; g = c; g.save(); g.globalAlpha = 1; g.translate(rack[0] - 0.1, rack[1] + (LOAD[energy] || 0)); g.scale(k, k);
+    pic('cat_tail', -27, 7, 1, sin(t * 2.1) * 0.16 + sin(t * 5.3) * 0.04); pic('cat_body', 0, 0, 1, 0, 1, 1 + br); if (!(a > 0)) pic('cat_paw', 12, 46, 1, 0); pic('cat_scarf', 11, 76 + br * 60, 1, 0); pic('cat_head', 12, 78 + br * 80, 1, look + a * 0.12);
+    if (a > 0) { pic('cat_paw', 14, 50, 1, a * 2.1); g.scale(1 / k, 1 / k); stroke('white', -0.06, 0.98, 0.26, 0.64, 0.09, a); stroke('white', 0.08, 1.0, 0.34, 0.72, 0.07, a * 0.8); stroke('white', -0.18, 0.9, 0.16, 0.56, 0.06, a * 0.6); }
+    g.restore(); g = og;
   }
   function drawFly(q, t) {
-    var x = q.x - 0.9 + sin(t * 2) * 0.5, y = q.y + 2.3 + sin(t * 3.3) * 0.22, w = sin(t * 60) > 0 ? 0.42 : 0.2; g.globalAlpha = 0.55; C(x - 0.18, y + 0.3, 0.16, '#e8f6ff', w); C(x + 0.08, y + 0.32, 0.16, '#cfeaff', w); g.globalAlpha = 1;
-    C(x, y, 0.38, '#3a2418', 0.26); C(x - 0.03, y + 0.02, 0.32, '#c9843c', 0.2); C(x - 0.08, y + 0.09, 0.18, '#ffd98a', 0.07); L([x - 0.12, y - 0.18, x - 0.12, y + 0.2], 0.04, '#6b3a24'); C(x + 0.32, y + 0.05, 0.18, '#3a2418'); C(x + 0.36, y + 0.07, 0.12, '#74ddd3'); C(x + 0.4, y + 0.11, 0.04, '#ffffff'); L([x + 0.3, y - 0.1, x + 0.62, y - 0.14], 0.08, '#77716c');
+    var x = q.x - 0.9 + sin(t * 2) * 0.5, y = q.y + 2.3 + sin(t * 3.3) * 0.22, w = sin(t * 61) * 0.5, k = 0.0034, shot = U.fly > 2.86 ? min(1, (U.fly - 2.86) / 0.14) : 0, tilt = cos(t * 2) * -0.1 - 0.04; g.globalAlpha = 1; x -= shot * 0.08; g.save(); g.translate(x, y); g.rotate(tilt); g.scale(k, k);
+    pic('fly_wing', 6, 11, 1, -0.35 - w, 0.9, 0.9, 0.7); pic('fly_body', 0, 0, 1, 0); pic('fly_wing', -1, 11, 1, -0.05 - w * 0.55, 1, 1, 0.3); pic('fly_wing', -1, 11, 1, 0.12 + w, 1, 1, 0.85);
+    if (shot > 0) pic('glow_gold', 58, -17, 1, 0, 0.8 * shot, 0.6 * shot); g.restore();
   }
   function draw(c, view) {
     if (!any || !S || RB.game.session !== S) return;
-    var t = view && view.t || 0, i, q = st(), a = view ? view.x0 - 8 : -1e9, z = view ? view.x1 + 8 : 1e9; g = c; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    var t = view && view.t || 0, i, q = st(), a = view ? view.x0 - 8 : -1e9, z = view ? view.x1 + 8 : 1e9; if (++beat % 50 === 0) touch(); g = c; g.save();
     for (i = 0; i < fx.length; i++) if (DRAW[fx[i].k] && (fx[i].x == null || (fx[i].x > a && fx[i].x < z))) { g.globalAlpha = 1; DRAW[fx[i].k](fx[i], t); }
     for (i = 0; i < bits.length; i++) drawBit(bits[i]);
-    if (rk('mosca') && !q.crashed) drawFly(q, t); if (rk('gatto') && !q.crashed) drawCat(q, t);
+    if (rk('mosca') && !q.crashed) drawFly(q, t);
     g.globalAlpha = 1; g.restore(); g = null;
   }
-  K.ride = { start: start, tick: tick, draw: draw, _state: function () { return { on: any, ranks: X, chain: chain, fx: fx, bits: bits, u: U }; } };
+  K.ride = { start: start, tick: tick, draw: draw, cat: catOnRack, pictures: pictures, _state: function () { return { on: any, ranks: X, chain: chain, fx: fx, bits: bits, u: U }; } };
 })();

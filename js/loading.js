@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var root = typeof window !== 'undefined' ? window : globalThis, RB = root.RB = root.RB || {};
-  var MAX_PIC = 12, MAX_PAINT = 4, MIN = 0.7, MIN_AGAIN = 0.3;      // seconds
+  var MAX_PIC = 12, MAX_PAINT = 8, MIN = 0.7, MIN_AGAIN = 0.3;      // seconds
   var dom = null, job = null, lastId = '';
 
   function log(e) { if (root.console && console.warn) console.warn('[loading]', e && e.stack || e); }
@@ -51,6 +51,7 @@
     (def.enemies || []).forEach(function (e) { if (e && e.type) t[e.type] = 1; });
     Object.keys(t).forEach(function (k) { if (B.foeIds) l = l.concat(B.foeIds(k) || []); });
     if (def.boss && B.artIds) l = l.concat(B.artIds(def.boss.type || def.boss) || []);
+    if (RB.enemies && RB.enemies.pictures) l = l.concat(RB.enemies.pictures(def));      // painted warnings and blows, helpers the boss calls
     return l;
   }
   function ride(def, kind, start) {
@@ -62,8 +63,9 @@
       if (job !== me) return;
       var got = 0, parts = [], P = RB.paint;
       function part(p) { if (p && p.then) parts.push(p.then(function () { got++; }, function () { got++; })); }
-      safe(function () { if (RB.render && RB.render.preload) part(RB.render.preload(def, { max: MAX_PIC })); });
-      safe(function () { var l = foes(def); if (l.length && P && P.preload) part(P.preload(l, { max: MAX_PIC })); });
+      // the complete list of the ride: it is held until the ride is over, everything else (menus, the film before) is let go now and not in the middle of the road
+      safe(function () { var l = RB.render && RB.render.pictures ? RB.render.pictures(def) : foes(def); if (P && P.hold) P.hold(l); if (l.length && P && P.preload) part(P.preload(l, { max: MAX_PIC })); });
+      safe(function () { if (RB.face && RB.face.preload) part(RB.face.preload([])); });      // heads of a skipped film that are still being drawn
       safe(function () { if (document.fonts && document.fonts.ready) part(document.fonts.ready); });
       var t1 = now();
       (function wait() {
@@ -83,7 +85,7 @@
     (function step() {
       if (job !== me) return;
       var ready = safe(function () { return !RB.render || !RB.render.warm || RB.render.warm(40); }), t = now(); if (n === 3 && RB.places) safe(RB.places.paint);
-      n++; progress(0.7 + 0.3 * Math.min(1, n / 14));
+      n++; progress(0.7 + 0.3 * (1 - Math.exp(-n / 14)));
       if ((ready !== false && n > 5 && t - me.t0 >= me.min) || t - t2 > MAX_PAINT) { progress(1); end(me); return; }
       root.requestAnimationFrame(step);
     })();
@@ -92,11 +94,20 @@
     if (job !== me) return; job = null; me.hold = false;
     if (RB.input && RB.input.clear) safe(function () { RB.input.clear(); });
     if (!quiet) hide();
+    safe(function () { var P = RB.paint, b = P && P.stats ? P.stats().heldBytes / 1048576 : 0; if (b > P.rideMB && root.console) console.warn('[loading] this ride holds ' + Math.round(b) + ' MB of pictures, the budget is ' + P.rideMB); });
   }
+  // true while the wheels turn: no loading picture, no film, no scene
+  function riding() {
+    var g = RB.game, a = RB.story, b = RB.storyLevels; if (!g || !g.session || g.screen !== 'play' || (job && job.hold)) return false;
+    return !(a && a.playing && a.playing()) && !(b && b.playing && b.playing()) && !(RB.lesson && RB.lesson.playing && RB.lesson.playing());
+  }
+  if (RB.paint) RB.paint.riding = function () { return !!safe(riding); };
+  if (RB.bus && RB.bus.on) RB.bus.on('screen', function (e) { if (e && e.id !== 'play' && !job && RB.paint && RB.paint.hold) RB.paint.hold(null); });
   // a film before the stage: it starts underneath, the picture goes when its first shot is there
   function film(def, play) {
     if (!usable() || !def) return false;
     if (job) end(job, true);
+    if (RB.paint && RB.paint.hold) RB.paint.hold(null);
     var me = job = { t0: now(), kind: 'film', hold: false };
     show(def, 'level');
     frames(function () {

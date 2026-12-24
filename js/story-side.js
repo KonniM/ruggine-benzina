@@ -1666,7 +1666,7 @@
     meet_biblioteca: { cast: {}, shots: [
       w('city', 'day', 'ews', [p('melita', -0.44, 'worried', 'wave', 'right', { walk: 1 }), p('rider', 0.2, 'neutral', 'idle', 'right')], [o('bike', 0.34, 1)], { say: 1, move: 'push' }),
       { type: 'two', size: 'ms', set: 'city', time: 'day', say: 1, expr: 'surprised', move: 'static', chars: [p('melita', -0.34, 'tired', 'idle', 'rider'), p('rider', 0.34, 'surprised', 'idle', 'melita')] },
-      thing('city', 'day', 'ticket', { hand: 'melita' }),
+      thing('city', 'day', 'side_card', { hand: 'melita' }),
       face('city', 'day', 'rider', 'happy', { say: 1, size: 'mcu', move: 'static' }),
       { type: 'two', size: 'mcu', set: 'city', time: 'day', say: 1, expr: 'happy', move: 'static', chars: [p('melita', -0.36, 'happy', 'idle', 'rider'), p('rider', 0.36, 'listen', 'idle', 'melita')] },
       w('city', 'day', 'ws', [p('melita', -0.28, 'happy', 'idle', 'rider'), p('rider', 0.16, 'happy', 'idle', 'melita')], [o('bike', 0.42, 1.1)], { say: 1 }),
@@ -1684,15 +1684,15 @@
       w('city', 'dusk', 'ews', [p('cameriere', 0.16, 'happy', 'hold', 'left'), p('rider', -0.34, 'surprised', 'idle', 'right')], [o('bike', -0.48, 1)], { say: 1, move: 'push' }),
       { type: 'two', size: 'ms', set: 'city', time: 'dusk', say: 1, expr: 'happy', move: 'static', chars: [p('rider', -0.34, 'happy', 'hold', 'cameriere'), p('cameriere', 0.34, 'happy', 'idle', 'rider')] },
       face('city', 'dusk', 'cameriere', 'happy', { say: 1, size: 'mcu', move: 'static' }),
-      thing('city', 'dusk', 'cup', { hand: 'rider' }),
-      w('cafe', 'golden', 'ws', [p('cameriere', 0.18, 'happy', 'idle', 'left')], [o('cup', -0.04, 0.6, { y: 0.17 })], { say: 1, move: 'pan' }),
+      thing('city', 'dusk', 'side_cup', { hand: 'rider' }),
+      w('cafe', 'golden', 'ws', [p('cameriere', 0.18, 'happy', 'idle', 'left')], [o('side_cup', -0.04, 0.6, { y: 0.17 })], { say: 1, move: 'pan' }),
       w('city', 'dusk', 'ews', [p('cameriere', -0.2, 'happy', 'wave', 'right'), p('rider', 0.16, 'happy', 'idle', 'left')], [o('bike', 0.32, 1)], { say: 1, move: 'pull' })
     ] },
     /*MEETP-END*/
     side_radio: { cast: { gy: { base: 'guze', hair: '#2a1c14', hatCol: '#34607f', age: 0.25 }, ny: { base: 'nonna', hair: '#5a3826', age: 0.35, glasses: null, tall: 0.92, build: 0.98 } }, shots: [
-      w('night', 'night', 'ews', [p('gy', -0.42, 'tired', 'strap', 'right')], [o('bike', -0.3, 1), o('side_home', 0.44, 20)], { weather: 'rain', move: 'push' }),
-      w('night', 'night', 'fs', [p('gy', -0.24, 'tired', 'hold', 'ny'), p('ny', 0.3, 'surprised', 'idle', 'gy')], [o('side_home', 0.74, 7)], { weather: 'rain' }),
-      w('night', 'night', 'ws', [p('gy', -0.5, 'sad', 'hips', 'left')], [o('bike', -0.68, 1), o('side_home', 0.5, 11)], { weather: 'rain' }),
+      w('night', 'night', 'ews', [p('gy', -0.42, 'tired', 'strap', 'right')], [o('bike', -0.3, 1), o('side_home', 0.44, 2)], { weather: 'rain', move: 'push' }),
+      w('night', 'night', 'fs', [p('gy', -0.3, 'tired', 'hold', 'ny'), p('ny', 0.22, 'surprised', 'idle', 'gy')], [o('side_home_n', 0.5, 6)], { weather: 'rain' }),
+      w('night', 'night', 'ws', [p('gy', -0.5, 'sad', 'hips', 'left')], [o('bike', -0.68, 1), o('side_home', 0.5, 1.1)], { weather: 'rain' }),
       thing('cucina', 'night', 'radio', { hand: 'gy' }),
       face('cucina', 'golden', 'guze', 'happy', { say: 1 }),
       w('cucina', 'night', 'ws', [p('gy', -0.3, 'happy', 'hold', 'ny'), p('ny', 0.28, 'laugh', 'hold', 'gy')], [o('plate', -0.12, 0.8, { y: 0.17 }), o('plate', -0.02, 0.8, { y: 0.17 }), o('pot', 0.1, 1, { y: 0.17 })], { move: 'pull' }),
@@ -1702,14 +1702,14 @@
       w('mare', 'golden', 'ws', [p('ck', -0.3, 'happy', 'hips', 'right')], [], { move: 'pan' }),
       thing('mare', 'golden', 'side_seed', { hand: 'ck' }),
       w('city', 'golden', 'ws', [p('ck', -0.5, 'determined', 'reach', 'down'), p('frutt', 0.16, 'laugh', 'point', 'ck'), p('pescivendola', 0.42, 'laugh', 'hips', 'ck'), p('ragazzo', 0.68, 'laugh', 'idle', 'ck')], [o('side_sprout', -0.36, 0.8)]),
-      w('coast', 'dusk', 'ws', [p('ck', -0.12, 'proud', 'hips', 'right')], [o('side_tree', 0.32, 11)]),
-      thing('coast', 'golden', 'jackfruit', { move: 'tiltup' }),
-      w('coast', 'dusk', 'ws', [p('nonna', -0.3, 'sad', 'pray', 'right')], [o('side_tree', 0.32, 11)]),
-      { type: 'medium', size: 'ms', set: 'cucina', time: 'golden', move: 'pull', say: 1, expr: 'care', chars: [p('nonna', -0.1, 'care', 'heart', 'right')], props: [o('plate', 0.45, 1.4, { y: 0.1 })] },
-      w('desert', 'golden', 'ews', [], [o('side_tree', 0.36, 26)], { vista: 'dunes', ride: { from: -0.4, to: -0.16 }, move: 'push' })
+      w('coast', 'dusk', 'ws', [p('ck', -0.12, 'proud', 'hips', 'right')], [o('side_tree', 0.32, 1.1)]),
+      thing('coast', 'golden', 'side_fruit', { move: 'tiltup' }),
+      w('coast', 'dusk', 'ws', [p('nonna', -0.3, 'sad', 'pray', 'right')], [o('side_tree', 0.32, 1.1)]),
+      { type: 'medium', size: 'ms', set: 'cucina', time: 'golden', move: 'pull', say: 1, expr: 'care', chars: [p('nonna', -0.1, 'care', 'heart', 'right')], props: [o('side_plate', 0.45, 1.4, { y: 0.1 })] },
+      w('desert', 'golden', 'ews', [], [o('side_tree', 0.36, 2.6)], { vista: 'dunes', ride: { from: -0.4, to: -0.16 }, move: 'push' })
     ] },
     side_sera: { cast: {}, shots: [
-      w('night', 'night', 'ews', [p('corsaro', 0.06, 'neutral', 'idle', 'right')], [o('side_home', 0.4, 20)], { move: 'push' }),
+      w('night', 'night', 'ews', [p('corsaro', 0.06, 'neutral', 'idle', 'right')], [o('side_home', 0.4, 2)], { move: 'push' }),
       { type: 'two', size: 'ms', set: 'cafe', time: 'golden', say: 1, expr: 'disgust', move: 'static', chars: [p('corsaro', -0.36, 'neutral', 'idle', 'pescatore'), p('pescatore', 0.36, 'disgust', 'crossed', 'corsaro')] },
       face('cafe', 'golden', 'corsaro', 'guilt', { say: 1, size: 'mcu', move: 'static' }),
       w('cafe', 'night', 'ws', [p('corsaro', -0.24, 'surprised', 'idle', 'up'), p('pescatore', 0.22, 'alarm', 'up', 'up')], [o('cup', -0.05, 0.6, { y: 0.17 }), o('cup', 0.08, 0.6, { y: 0.17 })], { say: 1 }),
@@ -1720,9 +1720,9 @@
       w('harbour', 'night', 'ws', crowd(['corsaro', 'pescatore', 'bambina', 'melita', 'ragazzo', 'frutt', 'pescivendola', 'poliziotto'], -0.62, 0.17), [-0.54, -0.37, -0.2, -0.03, 0.14, 0.31, 0.48, 0.65].map(function (x) { return o('side_flame', x, 0.8, { y: 0.14, air: 1 }); }), { move: 'crane', angle: 'high' })
     ] },
     side_capitano: { cast: {}, shots: [
-      w('harbour', 'night', 'ews', crowd(['melita', 'gan', 'frutt', 'madre', 'ragazzo', 'bambina', 'pescivendola', 'poliziotto', 'professore'], -0.78, 0.1), [o('side_ferry', 0.34, 24, { y: 0.05, air: 1 })], { move: 'tiltup', vista: 0 }),
+      w('harbour', 'night', 'ews', crowd(['melita', 'gan', 'frutt', 'madre', 'ragazzo', 'bambina', 'pescivendola', 'poliziotto', 'professore'], -0.78, 0.1), [o('side_ferry', 0.34, 2.4, { y: 0.12, air: 1 })], { move: 'tiltup', vista: 0 }),
       thing('mare', 'night', 'side_gauge', {}),
-      w('coast', 'dusk', 'ews', [], [o('side_ferry', -0.2, 14, { y: 0.02, air: 1, go: { x: 0.06 } })], { vista: 'sea', move: 'track' }),
+      w('coast', 'dusk', 'ews', [], [o('side_ferry', -0.2, 1.4, { y: 0.02, air: 1, go: { x: 0.06 } })], { vista: 'sea', move: 'track' }),
       w('mare', 'dusk', 'fs', [p('capitano', -0.2, 'sad', 'behind', 'right')], []),
       face('mare', 'dusk', 'capitano', 'sad', { who: 'capitano' }),
       w('desert', 'dusk', 'ws', [p('corsaro_grande', -0.18, 'angry', 'hold', 'right')], [o('cables', 0.1, 1.2)], { vista: 'wreck', angle: 'low' }),
@@ -1730,40 +1730,40 @@
     ] },
     side_biglietto: { cast: { oma: { base: 'madre', hat: 'none', hairStyle: 'long', hair: '#3a2418', top: '#b8322a', bottom: '#8a2420', age: 0.2, outfit: 'dress' }, opa: { base: 'ragazzo', hair: '#2a1c14', hat: 'cap', top: '#4a5a6a', tall: 1, age: 0.3 } }, shots: [
       w('mine', 'dark', 'ews', [], [], { land: 'galleria_mdina', ride: { x: -0.5, still: 1, light: true } }),
-      thing('mine', 'dark', 'ticket', { hand: 'rider', land: 'galleria_mdina' }),
-      w('desert', 'golden', 'ews', [], [o('train_people', 0.7, 5, { y: 0.02, go: { x: 0.2 } })], { vista: 'city' }),
-      w('desert', 'golden', 'ws', [], [o('train_people', 0.62, 5.6, { go: { x: 0.3 } })], { vista: 'city' }),
-      w('mine', 'golden', 'ws', [p('oma', -0.3, 'alarm', 'reach', 'right')], [o('ticket', -0.12, 0.5, { by: 'oma' })], { land: 'ferrovia_floriana' }),
+      thing('mine', 'dark', 'side_ticket', { hand: 'rider', land: 'galleria_mdina' }),
+      w('desert', 'golden', 'ews', [], [o('side_train', 0.7, 1, { y: 0.02, go: { x: 0.2 } })], { vista: 'city' }),
+      w('desert', 'golden', 'ws', [], [o('side_train', 0.62, 1.12, { go: { x: 0.3 } })], { vista: 'city' }),
+      w('mine', 'golden', 'ws', [p('oma', -0.3, 'alarm', 'reach', 'right')], [o('side_ticket', -0.12, 0.5, { by: 'oma' })], { land: 'ferrovia_floriana' }),
       w('mine', 'golden', 'fs', [p('oma', -0.14, 'angry', 'reach', 'right')], [o('side_crack', 0.2, 1.2, { y: 0.43, air: 1 })], { place: 0, move: 'push' }),
       { type: 'two', size: 'ms', set: 'city', time: 'golden', move: 'static', chars: [p('oma', -0.34, 'laugh', 'crossed', 'opa'), p('opa', 0.34, 'happy', 'behind', 'oma')] },
       w('mine', 'dark', 'ews', [], [], { land: 'galleria_mdina', ride: { from: -0.5, to: 0.1, light: true } })
     ] },
     side_elefantino: { cast: {}, shots: [
-      w('cave', 'day', 'ews', [p('rider', -0.5, 'scared', 'hold', 'right')], [o('lantern', -0.44, 1), o('side_shade', 0.12, 26)], { vista: 'cathedral', move: 'tiltup' }),
-      w('desert', 'golden', 'ws', [], [o('side_ele', -0.5, 5), o('side_ele', 0.3, 8.4)], { vista: 'convoy', angle: 'low' }),
-      w('desert', 'golden', 'ws', [], [o('side_ele', 0.14, 12.5)], { vista: 'convoy', angle: 'low' }),
-      w('coast', 'golden', 'ws', [], [o('side_ele', 0.6, 7.6), o('side_ele', 0.02, 5.2), o('side_ele', -0.36, 3.4), o('side_ele', -0.62, 2.2), o('side_ele', -0.8, 1.4)], { vista: 'cliffs' }),
+      w('cave', 'day', 'ews', [p('rider', -0.5, 'scared', 'hold', 'right')], [o('lantern', -0.44, 1), o('side_shade', 0.12, 2.6)], { vista: 'cathedral', move: 'tiltup' }),
+      w('desert', 'golden', 'ws', [], [o('side_ele', -0.5, 0.625), o('side_ele', 0.3, 1.05)], { vista: 'convoy', angle: 'low' }),
+      w('desert', 'golden', 'ws', [], [o('side_ele', 0.14, 1.562)], { vista: 'convoy', angle: 'low' }),
+      w('coast', 'golden', 'ws', [], [o('side_ele', 0.6, 0.95), o('side_ele', 0.02, 0.65), o('side_ele', -0.36, 0.425), o('side_ele', -0.62, 0.275), o('side_ele', -0.8, 0.175)], { vista: 'cliffs' }),
       w('coast', 'golden', 'fs', [p('bambina', -0.2, 'happy', 'reach', 'right')], [o('side_ele_l', 0.22, 1.9)], {}),
-      w('cave', 'dark', 'ws', [p('rider', -0.4, 'happy', 'hold', 'right')], [o('side_shade', 0.5, 9), o('lantern', -0.3, 0.8, { y: 0.16, air: 1 }), o('side_ele', 0.06, 2.3)], { place: 0, say: 1 }),
+      w('cave', 'dark', 'ws', [p('rider', -0.4, 'happy', 'hold', 'right')], [o('side_shade', 0.5, 0.9), o('lantern', -0.3, 0.8, { y: 0.16, air: 1 }), o('side_ele', 0.06, 0.287)], { place: 0, say: 1 }),
       w('cave', 'dark', 'fs', [p('rider', -0.32, 'happy', 'reach', 'right')], [o('bread', -0.12, 0.7, { by: 'rider' }), o('side_ele_l', 0.2, 1.9)], { place: 0 }),
-      w('cave', 'golden', 'ws', [p('rider', -0.16, 'happy', 'idle', 'right')], [o('side_ele', 0.16, 2.3, { go: { x: 0.28 } })], { say: 1 })
+      w('cave', 'golden', 'ws', [p('rider', -0.16, 'happy', 'idle', 'right')], [o('side_ele', 0.16, 0.287, { go: { x: 0.28 } })], { say: 1 })
     ] },
     side_fratello: { cast: { bro: { base: 'faro', hair: '#8a4a22' } }, shots: [
-      w('coast', 'dusk', 'ews', [p('faro', -0.22, 'happy', 'idle', 'bro'), p('bro', -0.15, 'happy', 'idle', 'faro')], [o('side_light', -0.5, 22)], { vista: 'cliffs' }),
+      w('coast', 'dusk', 'ews', [p('faro', -0.22, 'happy', 'idle', 'bro'), p('bro', -0.15, 'happy', 'idle', 'faro')], [o('side_light', -0.5, 2.2)], { vista: 'cliffs' }),
       w('arca', 'dusk', 'ws', [p('rider', -0.3, 'confused', 'idle', 'gabbiere'), p('gabbiere', 0.22, 'thinking', 'behind', 'right')], [], { land: 'arca_ponte', say: 1 }),
       w('desert', 'dusk', 'ews', [p('bro', -0.4, 'alarm', 'reach', 'up')], [], { vista: 'ark' }),
       face('cielo', 'dusk', 'gabbiere', 'sad', { say: 1 }),
       w('cielo', 'dusk', 'ws', [p('rider', -0.36, 'surprised', 'point', 'right'), p('gabbiere', -0.05, 'surprised', 'idle', 'right')], [o('side_spark', 0.5, 1.6, { y: 0.24, air: 1 })], { say: 1, land: 'arca_ponte' }),
-      w('coast', 'night', 'ews', [p('bro', -0.26, 'happy', 'wave', 'up')], [o('side_flash', -0.5, 22)], { vista: 'cliffs' }),
+      w('coast', 'night', 'ews', [p('bro', -0.26, 'happy', 'wave', 'up')], [o('side_flash', -0.5, 2.2)], { vista: 'cliffs' }),
       face('cielo', 'night', 'gabbiere', 'happy', { say: 1 }),
-      w('coast', 'night', 'ews', [p('bro', -0.26, 'happy', 'wave', 'up')], [o('side_flash', -0.5, 22)], { vista: 'cliffs' })
+      w('coast', 'night', 'ews', [p('bro', -0.26, 'happy', 'wave', 'up')], [o('side_flash', -0.5, 2.2)], { vista: 'cliffs' })
     ] },
     side_pentola: { cast: {}, shots: [
       w('desert', 'golden', 'ews', [p('nonna', -0.5, 'care', 'idle', 'up'), p('guze', -0.42, 'worried', 'point', 'up')], [], { vista: 'ark', move: 'push' }),
       w('city', 'day', 'fs', [p('guze', -0.34, 'proud', 'up', 'nonna'), p('nonna', 0.36, 'surprised', 'heart', 'guze')], [o('pot', 0, 1), o('side_balloons', 0, 4, { y: 0.24, air: 1 })], { say: 1 }),
       { type: 'medium', size: 'mcu', set: 'city', time: 'day', move: 'static', say: 1, expr: 'doubt', chars: [p('nonna', -0.1, 'doubt', 'spoon', 'right')], props: [] },
       w('isole', 'day', 'ews', [], [o('pot', -0.1, 3.4, { y: 0.24, air: 1, go: { x: 0.05, y: 0.6 } }), o('side_balloons', -0.1, 9, { y: 0.32, air: 1, go: { x: 0.05, y: 0.68 } })], { move: 'drone', angle: 'low' }),
-      w('isole', 'day', 'ws', [], [o('gull', -0.1, 2.6, { y: 0.55, air: 1, go: { x: 0.35, y: 0.75 } }), o('spoon', -0.24, 1.7, { y: 0.5, rot: 1.2, air: 1, go: { x: 0.21, y: 0.7 } }), o('pot', -0.55, 1.6, { y: 0.2, air: 1 }), o('side_balloons', -0.55, 5, { y: 0.29, air: 1 })], {}),
+      w('isole', 'day', 'ws', [], [o('gull', -0.1, 2.6, { y: 0.55, air: 1, go: { x: 0.35, y: 0.75 } }), o('side_spoon', -0.24, 1.7, { y: 0.5, rot: 1.2, air: 1, go: { x: 0.21, y: 0.7 } }), o('pot', -0.55, 1.6, { y: 0.2, air: 1 }), o('side_balloons', -0.55, 5, { y: 0.29, air: 1 })], {}),
       w('arca', 'dusk', 'ws', [p('rider', -0.26, 'happy', 'spoon', 'pot')], [o('pot', 0.04, 1.2), o('side_balloons', 0.04, 4, { y: 0.1, air: 1 })], { land: 'arca_ponte', say: 1 }),
       w('isole', 'dusk', 'ews', [], [], { vista: 'islands', ride: { from: -0.4, to: -0.1 }, move: 'push' })
     ] },
@@ -1773,54 +1773,79 @@
       face('assedio', 'dusk', 'madre', 'warm', { say: 1 }),
       { type: 'two', size: 'ms', set: 'assedio', time: 'dusk', say: 1, expr: 'care', move: 'static', chars: [p('rider', -0.36, 'listen', 'idle', 'madre'), p('madre', 0.34, 'care', 'spoon', 'rider')] },
       w('assedio', 'dusk', 'ws', [p('rider', -0.18, 'happy', 'stir', 'madre'), p('madre', 0.24, 'happy', 'hold', 'gan'), p('gan', 0.48, 'happy', 'hold', 'madre'), p('bambina', 0.64, 'happy', 'hold', 'madre')], [o('fire', 0.02, 1), o('pot', 0.02, 1.8, { y: 0.06 })], { say: 1 }),
-      thing('assedio', 'dusk', 'spoon', { hand: 'madre' }),
+      thing('assedio', 'dusk', 'side_ladle', { hand: 'madre' }),
       w('assedio', 'golden', 'ews', [], [], { vista: 'siege', ride: { from: -0.2, to: 0.2 } }),
-      { type: 'medium', size: 'ms', set: 'cucina', time: 'golden', say: 1, expr: 'surprised', move: 'static', chars: [p('nonna', 0.2, 'surprised', 'hold', 'rider'), p('rider', -0.5, 'happy', 'idle', 'nonna')], props: [o('spoon', 0, 1, { by: 'nonna' })] },
+      { type: 'medium', size: 'ms', set: 'cucina', time: 'golden', say: 1, expr: 'surprised', move: 'static', chars: [p('nonna', 0.2, 'surprised', 'hold', 'rider'), p('rider', -0.5, 'happy', 'idle', 'nonna')], props: [o('side_ladle', 0, 1, { by: 'nonna' })] },
       { type: 'two', size: 'mcu', set: 'cucina', time: 'golden', say: 1, expr: 'warm', move: 'static', chars: [p('rider', -0.36, 'warm', 'idle', 'nonna'), p('nonna', 0.36, 'love', 'heart', 'rider')] }
     ] },
     side_orologiaio: { cast: { kid: { base: 'gan', hat: 'none', hair: '#1c1720', hairStyle: 'short', top: '#4a3560', bottom: '#2c2436' } }, shots: [
-      w('city', 'dusk', 'ews', [p('kid', -0.36, 'happy', 'idle', 'right')], [], { colossus: 'clock_lit', hour: 9, move: 'crane' }),
-      thing('orologio', 'golden', 'watch', { hour: 9 }),
-      w('harbour', 'dusk', 'ews', [p('kid', -0.4, 'alarm', 'reach', 'right')], [o('side_ferry', 0.25, 14, { y: 0.06, air: 1, go: { x: 0.55, s: 11.5 } })], { vista: 0 }),
-      w('mare', 'dusk', 'ws', [p('kid', -0.2, 'sad', 'idle', 'right')], [o('side_ferry', 0.42, 3, { y: 0.17, air: 1, go: { x: 0.52 } })]),
-      w('orologio', 'golden', 'fs', [p('orologiaio', -0.2, 'determined', 'fix', 'right')], [o('clock', 0.2, 1.2, { hour: 3 })], { move: 'push' }),
+      w('city', 'dusk', 'ews', [p('kid', -0.36, 'happy', 'idle', 'right')], [], { colossus: 'side_dial', hour: 9, move: 'crane' }),
+      thing('orologio', 'golden', 'side_watch', {}),
+      w('harbour', 'dusk', 'ews', [p('kid', -0.4, 'alarm', 'reach', 'right')], [o('side_ferry', 0.25, 1.4, { y: 0.13, air: 1, go: { x: 0.55, s: 1.15 } })], { vista: 0 }),
+      w('mare', 'dusk', 'ws', [p('kid', -0.2, 'sad', 'idle', 'right')], [o('side_ferry', 0.42, 0.3, { y: 0.17, air: 1, go: { x: 0.52 } })]),
+      w('orologio', 'golden', 'fs', [p('orologiaio', -0.2, 'determined', 'fix', 'right')], [o('side_clock', 0.2, 1.2)], { move: 'push' }),
       face('orologio', 'dusk', 'orologiaio', 'angry', { angle: 'low', who: 'orologiaio' }),
       w('desert', 'dusk', 'ews', [], [], { vista: 'clock', ride: { from: -0.4, to: -0.16 }, move: 'push' })
     ] },
     serata_nativos: { cast: {}, shots: [
-      w('night', 'night', 'ews', [p('guze', 0.16, 'happy', 'idle', 'right'), p('pescivendola', 0.24, 'happy', 'idle', 'left')], [o('side_home', 0.44, 20)], { move: 'push' }),
+      w('night', 'night', 'ews', [p('guze', 0.16, 'happy', 'idle', 'right'), p('pescivendola', 0.24, 'happy', 'idle', 'left')], [o('side_home', 0.44, 2)], { move: 'push' }),
       w('cafe', 'golden', 'ws', [p('corsaro', -0.5, 'sly', 'hold', 'right'), p('guze', -0.2, 'happy', 'hold', 'pescivendola'), p('pescivendola', 0.16, 'proud', 'hold', 'guze'), p('pescatore', 0.48, 'doubt', 'hold', 'left')], [o('side_cards', -0.02, 0.9, { y: 0.2, air: 1, front: 1 })], { say: 1 }),
       thing('cafe', 'golden', 'side_cards', {}),
       face('cafe', 'golden', 'corsaro', 'sly', { say: 1 }),
       w('cafe', 'golden', 'ws', [p('corsaro', -0.5, 'guilt', 'shrug', 'pescivendola'), p('guze', -0.2, 'laugh', 'idle', 'corsaro'), p('pescivendola', 0.16, 'laugh', 'point', 'corsaro'), p('pescatore', 0.48, 'laugh', 'heart', 'corsaro')], [], { say: 1 }),
       { type: 'two', size: 'ms', set: 'cafe', time: 'golden', say: 1, expr: 'fun', move: 'static', chars: [p('corsaro', -0.36, 'fun', 'heart', 'guze'), p('guze', 0.36, 'happy', 'crossed', 'corsaro')] },
-      w('night', 'night', 'ws', [p('guze', -0.2, 'happy', 'wave', 'rider'), p('rider', 0.2, 'happy', 'idle', 'guze')], [o('side_home', 0.66, 11)], { say: 1 })
+      w('night', 'night', 'ws', [p('guze', -0.2, 'happy', 'wave', 'rider'), p('rider', 0.2, 'happy', 'idle', 'guze')], [o('side_home', 0.66, 1.1)], { say: 1 })
     ] }
   };
   // things the engine does not have: middle of a box of 100 units, ground at +46
-  var ART = { pics: { side_tree: ['sets/cu_tree'], side_light: ['world/tower'], side_flash: ['world/tower'], side_ferry: ['world/ship'], side_home: ['world/house_f', 'world/house_f_lit'] }, props: {
-    side_seed: function (c) { glow(c, 0, 0, 74, '#ffe0a0', 0.5); blob(c, 0, 4, 30, 21, '#a8662c', 5, -0.3, -1); leaf(c, -18, -2, 12, -12, 2.4, 0.2, 'rgba(255,226,170,0.7)'); },
-    side_sprout: function (c) { oval(c, 0, 44, 30, 6, '#5a3a22'); curve(c, 0, 44, 2, 20, 0, 4, '#4f7a34', 4); leaf(c, 0, 8, -24, -8, 7, 0.2, '#6fa544'); leaf(c, 0, 6, 22, -14, 7, -0.2, '#86bd52'); },
-    side_tree: function (c, t) { c.rotate(0.006 * sin(t * 0.9)); art(c, 'sets/cu_tree', 0.47); },
-    side_ferry: function (c, t) { art(c, 'world/ship', 0.36); for (var i = 0; i < 7; i++) glow(c, -14 + i * 5, 22, 5, '#ffd890', 0.7); glow(c, -4, 20, 34, '#ffb860', 0.4 + 0.02 * sin(t * 3)); },
-    side_ele: function (c, t) { ele(c, t, '#8d7a70', 1); }, side_ele_l: function (c, t) { ele(c, t, '#8a7c78', -1); },
-    side_home: function (c, t) { art(c, 'world/house_f', 1.02, '#1a2850', 0.42); art(c, 'world/house_f_lit', 1.02); glow(c, -22, -6, 70, '#ffb050', 0.42 + 0.02 * sin(t * 3)); glow(c, 0, 44, 80, '#ff9a3a', 0.2); },
-    side_flame: function (c, t) { var q = 1 + 0.06 * sin(t * 13) + 0.04 * sin(t * 7.3); glow(c, 0, -14, 150 * q, '#ff9a3a', 0.4); glow(c, 0, -14, 54 * q, '#ffd080', 0.7); rrect(c, -5, 0, 10, 46, 3, '#efe2c0'); rect(c, 1, 2, 4, 43, 'rgba(150,96,60,0.45)'); oval(c, 0, -12, 5.5, 13 * q, '#ffb040'); oval(c, 0, -9, 3, 8 * q, '#fff6d8'); },
+  // painted pieces: art-src/special/*.js. Big things have a small s in the shot and are drawn bigger here (grow), so that the round shadow of the stage hides under them; spGround() is the painted one
+  var DIAL = ['special/clk_dial', 'special/clk_h', 'special/clk_m'];
+  function spArt(c, id, x, y, k, o) { var A = RB.paint; return !!(A && A.drawArt && A.drawArt(c, 'special/' + id, x, y, put({ scale: k }, o))); }
+  function spGrow(c, k) { c.translate(0, 46); c.scale(k, k); c.translate(0, -46); }
+  function spGround(c, x, w, o, a) { var A = RB.paint; if (!(o && o.frozen) && A && A.drawArt) A.drawArt(c, 'special/nx_shade', x, 47, { w: w, tint: '#141020', tintA: 0.35, alpha: a || 0.85 }); }
+  function clockArt(c, x, y, r, h, o) { var k = r / 46 / 4.4; if (!spArt(c, 'clk_dial', x, y, k, o)) return false; spArt(c, 'clk_h', x, y, k, { rot: h / 12 * TAU }); spArt(c, 'clk_m', x, y, k, { rot: h * TAU }); return true; }
+  // the little elephant: far legs, body, trunk, tusk, near legs, ear
+  function eleArt(c, t, f, walk, o) {
+    var a = walk ? t * 3.1 : 0, w = function (p) { return walk ? sin(a + p) * 0.24 : 0; }, b = walk ? abs(sin(a)) * 1.2 : 0.5 * sin(t * 1.4), k = 0.2; c.save(); if (f < 0) c.scale(-1, 1); spGround(c, 0, 128, o);
+    spArt(c, 'ele_leg_b', 15, 1.4 - max(0, w(PI)) * 3, k, { rot: w(PI) }); spArt(c, 'ele_leg_b', -22, 1.4 - max(0, w(0)) * 3, k, { rot: w(0) }); c.translate(0, -b); spArt(c, 'ele_body', 0, 0, k);
+    spArt(c, 'ele_trunk', 53, -16, k, { rot: 0.1 * sin(t * 1.3) - 0.04 }); spArt(c, 'ele_tusk', 45, -12, k); c.translate(0, b); spArt(c, 'ele_leg', 24, 1.4 - max(0, w(0.4)) * 3, k, { rot: w(0.4) }); spArt(c, 'ele_leg', -31, 1.4 - max(0, w(PI + 0.4)) * 3, k, { rot: w(PI + 0.4) }); c.translate(35, -31 - b); c.scale(1 - 0.16 * max(0, sin(t * 2.1)), 1); spArt(c, 'ele_ear', 0, 0, k * 1.12); c.restore();
+  }
+  var ART = { pics: { side_tree: ['sets/cu_tree', 'special/nx_shade'], side_light: ['world/tower', 'special/nx_shade'], side_flash: ['world/tower', 'special/nx_shade'], side_ferry: ['world/ship', 'special/foam'], side_home: ['world/house_f', 'world/house_f_lit', 'special/nx_shade'], side_home_n: ['world/house_f', 'world/house_f_lit'], side_seed: 'special/seed', side_sprout: 'special/sprout', side_fruit: 'special/fruit', side_plate: 'special/plate', side_flame: ['special/flame', 'special/candle'], side_crack: 'special/crack_t', side_shade: ['special/ele_shade', 'special/nx_shade'],
+    side_ele_l: ['special/ele_body', 'special/nx_shade'], side_ele: ['special/ele_body', 'special/ele_leg', 'special/ele_leg_b', 'special/ele_ear', 'special/ele_trunk', 'special/ele_tusk', 'special/nx_shade'], side_balloons: ['special/bal_red', 'special/bal_yel', 'special/bal_blu', 'special/bal_grn', 'special/bal_vio'], side_cards: ['special/card_0', 'special/card_1', 'special/card_2', 'special/card_3'], side_gauge: ['special/gauge', 'special/gauge_n'], side_ladle: 'special/ladle', side_spoon: 'special/spoon', side_cup: 'special/cup', side_ticket: 'special/ticket', side_card: 'special/libcard',
+    side_train: ['special/tr_car', 'special/tr_loco', 'special/tr_wheel', 'special/tr_arm', 'special/nx_shade', 'sets/d_puff0', 'sets/d_puff1'], side_watch: DIAL.concat(['special/clk_crown']), side_clock: DIAL.concat(['special/clk_feet']), side_dial: DIAL }, colossi: { side_dial: function (c, W, t, tm, sh) { var h = sh && sh.hour != null ? sh.hour : 9; glow(c, W * 0.62, 262, 340, '#ffd890', 0.5); clockArt(c, W * 0.62, 262, 200, h); glow(c, W * 0.62, 262, 190, '#ffedb8', 0.22); } }, props: {
+    side_seed: function (c, t) { c.rotate(t * 0); glow(c, 0, 0, 74, '#ffe0a0', 0.4); spArt(c, 'seed', 0, 4, 0.36); },
+    side_sprout: function (c, t) { c.rotate(t * 0); spArt(c, 'sprout', 0, 0, 0.625); },
+    side_fruit: function (c, t) { c.rotate(0.03 * sin(t * 1.1)); spArt(c, 'fruit', 0, 4, 0.294); },
+    side_plate: function (c, t) { c.rotate(t * 0); spArt(c, 'plate', 0, 24, 0.294); },
+    side_tree: function (c, t, o) { spGrow(c, 10); spGround(c, 0, 96, o); c.rotate(0.006 * sin(t * 0.9)); art(c, 'sets/cu_tree', 0.47); },
+    side_ferry: function (c, t) { spGrow(c, 10); art(c, 'world/ship', 0.36); for (var i = 0; i < 7; i++) glow(c, -14 + i * 5, 22, 5, '#ffd890', 0.7); glow(c, -4, 20, 34, '#ffb860', 0.4 + 0.02 * sin(t * 3)); spArt(c, 'foam', sin(t * 1.2) * 1.4, 41, 0.228, { alpha: 0.7, tint: '#35607e', tintA: 0.3 }); },
+    side_ele: function (c, t, o) { spGrow(c, 8); eleArt(c, t, 1, 1, o); }, side_ele_l: function (c, t, o) { eleArt(c, t, -1, 0, o); },
+    side_home: function (c, t, o) { spGrow(c, 10); spGround(c, 41, 112, o); art(c, 'world/house_f', 1.02, '#1a2850', 0.42); art(c, 'world/house_f_lit', 1.02); glow(c, -22, -6, 70, '#ffb050', 0.42 + 0.02 * sin(t * 3)); glow(c, 0, 44, 80, '#ff9a3a', 0.2); },
+    side_home_n: function (c, t, o) { c.translate(-41, -38 + t * 0); spGround(c, 41, 104, o); art(c, 'world/house_f', 1.02, '#1a2850', 0.42); art(c, 'world/house_f_lit', 1.02); glow(c, 19, -6, 60, '#ffb050', 0.4 + 0.02 * sin(t * 3)); glow(c, 41, 20, 60, '#ff9a3a', 0.2); },      // closer: middle of the house at x, foot at y = 0
+    side_flame: function (c, t) { var q = 1 + 0.06 * sin(t * 13) + 0.04 * sin(t * 7.3); glow(c, 0, -14, 150 * q, '#ff9a3a', 0.4); glow(c, 0, -14, 54 * q, '#ffd080', 0.6); spArt(c, 'candle', 0, 0, 0.25); c.save(); c.translate(0, 2); c.transform(1, 0, 0.08 * sin(t * 5.1), q, 0, 0); spArt(c, 'flame', 0, 0, 0.25); c.restore(); },
     side_spark: function (c, t) { var q = t % 4.2, on = [0.5, 1.2, 1.9].some(function (x) { return q > x && q < x + 0.34; }) ? 1 : 0.12; glow(c, 0, 0, 90, '#ffd890', on); glow(c, 0, 0, 24, '#fffbe8', on); },
-    side_crack: function (c, t) { c.lineJoin = 'round'; c.strokeStyle = '#140a08'; c.lineWidth = 6; c.beginPath(); c.moveTo(4, -52); c.lineTo(-5, -30); c.lineTo(8, -12); c.lineTo(-4, 8); c.lineTo(9, 28); c.lineTo(2, 48); c.stroke(); curve(c, 8, -12, 18, -18, 24, -30, '#140a08', 2.6); curve(c, -4, 8, -15, 12, -19, 24, '#140a08', 2.4); c.save(); c.translate(3, -4); c.rotate(-0.4); rrect(c, -22, -9, 27, 18, 2, '#f4e4b8'); rect(c, -18, -5, 15, 1.8, '#a8502c'); rect(c, -18, 0, 12, 1.8, '#a8502c'); c.restore(); glow(c, -8, 0, 40, '#ffe0a0', 0.3); },
-    side_shade: function (c, t) { elephant(c, 0, 46, 92 + 1.5 * sin(t * 1.3), '#191219', { flat: 1, ph: t * 0.4, edge: '#191219' }); },
-    side_light: function (c, t) { tower(c, 0.75 + 0.25 * sin(t * 0.8), 1); },
-    side_flash: function (c, t) { var q = t % 4.2, on = [0.5, 1.2, 1.9].some(function (x) { return q > x && q < x + 0.34; }); tower(c, on ? 1 : 0.06, 0); },
-    side_balloons: function (c, t) { balloons(c, 0, 46, 11, t, 12); },
-    side_cards: function (c) { for (var i = 0; i < 4; i++) card(c, (i - 1.5) * 22, abs(i - 1.5) * 5, 32, (i - 1.5) * 0.17, i); },
-    side_gauge: function (c, t) {
-      var i, a, n = PI * lerp(0.95, 0.81, part(t, 0.6, 3)) + sin(t * 21) * 0.008; disc(c, 0, 0, 48, '#3a3430'); disc(c, 0, 0, 45, '#9a7a4c'); disc(c, 0, 0, 41, '#17120f'); ring(c, 0, 0, 33, '#c8372d', 3.4, PI * 0.8, PI * 1.02);
-      for (i = 0; i <= 20; i++) { a = PI * 0.8 + i / 20 * PI * 1.4; line(c, cos(a) * 38, sin(a) * 38, cos(a) * (i % 5 ? 35 : 31), sin(a) * (i % 5 ? 35 : 31), '#f0e4c8', i % 5 ? 0.8 : 1.5); }
-      line(c, -cos(n) * 7, -sin(n) * 7, cos(n) * 33, sin(n) * 33, '#ffb050', 1.8); disc(c, 0, 0, 4, '#5a4634'); glow(c, -26, 18, 40, '#ff3a20', 0.3 + 0.2 * max(0, sin(t * 5)));
+    side_crack: function (c, t) { c.rotate(t * 0); spArt(c, 'crack_t', 0, 0, 0.5); glow(c, -8, 0, 40, '#ffe0a0', 0.3); },
+    side_shade: function (c, t, o) { spGrow(c, 10); spGround(c, 8, 150, o, 1); spGrow(c, 1 + 0.012 * sin(t * 1.3)); spArt(c, 'ele_shade', 0, 0, 0.19); },
+    side_light: function (c, t, o) { spGrow(c, 10); spGround(c, 0, 90, o); tower(c, 0.75 + 0.25 * sin(t * 0.8), 1); },
+    side_flash: function (c, t, o) { c.rotate(t * 0); var q = t % 4.2, on = [0.5, 1.2, 1.9].some(function (x) { return q > x && q < x + 0.34; }); spGrow(c, 10); spGround(c, 0, 90, o); tower(c, on ? 1 : 0.06, 0); },
+    side_balloons: function (c, t) { var s = 11, k = 12, i, P = [], N = ['red', 'yel', 'blu', 'vio', 'grn'], q; for (i = 0; i < k; i++) P.push([(hash(i * 3.1) - 0.5) * 5.6 * s + sin(t * 0.9 + i) * 0.25 * s, 46 - (4.4 + hash(i * 1.7) * 3.4) * s + sin(t * 1.1 + i * 2) * 0.18 * s]); P.forEach(function (z) { curve(c, 0, 46, z[0] * 0.3, 46 - 2 * s, z[0], z[1] + 0.9 * s, '#4a3028', 0.7); curve(c, -0.3, 46, z[0] * 0.3 - 0.3, 46 - 2 * s, z[0] - 0.3, z[1] + 0.9 * s, '#c89a68', 0.25); }); P.forEach(function (z, i) { q = z[0] * 0.012; spArt(c, 'bal_' + N[i % 5], z[0], z[1], 0.19, { rot: q + 0.05 * sin(t + i) }); }); },
+    side_cards: function (c, t) { c.rotate(t * 0); for (var i = 0; i < 4; i++) spArt(c, 'card_' + i, (i - 1.5) * 21, abs(i - 1.5) * 5, 0.42, { rot: (i - 1.5) * 0.17 }); },
+    side_gauge: function (c, t) { spArt(c, 'gauge', 0, 0, 1 / 3); spArt(c, 'gauge_n', 0, 0, 1 / 3, { rot: PI * lerp(0.95, 0.81, part(t, 0.6, 3)) + sin(t * 21) * 0.008 }); glow(c, -26, 18, 40, '#ff3a20', 0.3 + 0.2 * max(0, sin(t * 5))); },
+    side_ladle: function (c, t) { c.rotate(t * 0); spArt(c, 'ladle', 0, 0, 0.294); }, side_spoon: function (c, t) { c.rotate(t * 0); spArt(c, 'spoon', 0, 0, 0.294); }, side_ticket: function (c, t) { c.rotate(t * 0); spArt(c, 'ticket', 0, 0, 0.26); }, side_card: function (c, t) { c.rotate(t * 0); spArt(c, 'libcard', 0, 0, 0.26); },
+    side_cup: function (c, t) { spArt(c, 'cup', 0, 0, 1 / 4.6); for (var i = 0; i < 9; i++) { var u = (t * 0.22 + i / 9) % 1; glow(c, -6 + sin(i * 2.4) * 12 + sin(t * 1.3 + i + u * 4) * 5, -26 - u * 48, 9 + 12 * u, '#fff4e0', 0.34 * sin(u * PI)); } },
+    side_watch: function (c, t) { c.rotate(0.03 * sin(t * 1.2)); glow(c, 0, 0, 80, '#ffd890', 0.25); spArt(c, 'clk_crown', 0, 8, 0.27); clockArt(c, 0, 8, 38, 9 + t / 3600); },
+    side_clock: function (c, t) { spArt(c, 'clk_feet', 0, 0, 1 / 2.4); clockArt(c, 0, 0, 38, 3 + t * 0.004); },
+    // the Sunday train, children wave from the windows
+    side_train: function (c, t, o) {
+      spGrow(c, 5); var i, j, u, x, k = 1 / 2.4, a = o && o.frozen ? 0 : t, b, W = [-380, -272, -202, -94, -24, 84, 146, 184, 222, 262];
+      c.rotate(t * 0); spGround(c, -40, 820, o, 0.8); for (i = 0; i < 10; i++) { u = (a * 0.35 + i / 10) % 1; RB.paint && RB.paint.drawArt && RB.paint.drawArt(c, 'sets/d_puff' + (i % 2), 286 - u * 230, -76 - u * 50 - 8 * hash(i), { h: 20 + u * 58, rot: hash(i) * 6 + u, alpha: 0.85 * (1 - u) * min(1, u * 8), tint: '#f6e6d0', tintA: 0.6 }); }
+      for (i = 0; i < 3; i++) { x = -326 + i * 178; b = abs(sin(a * 5 + i * 1.7)) * 0.8; spArt(c, 'tr_car', x, -b, k); [-20, 60].forEach(function (q, n) { if (n === i % 2 || i === 1) spArt(c, 'tr_arm', x + q + 14, 1 - b, k, { rot: 0.25 + 0.4 * sin(a * 7 + i * 2 + n) }); }); }
+      spArt(c, 'tr_loco', 232, -abs(sin(a * 5)) * 0.8, k); for (j = 0; j < 10; j++) { b = j > 5 ? 17 : 13; spArt(c, 'tr_wheel', W[j], 46 - b, k * b / 16, { rot: a * 5 }); }
+      c.strokeStyle = '#17101a'; c.lineWidth = 4.4; c.lineCap = 'round'; c.beginPath(); x = cos(a * 5) * 8; b = sin(a * 5) * 8; c.moveTo(146 + x, 29 + b); c.lineTo(262 + x, 29 + b); c.stroke(); c.strokeStyle = '#a69c84'; c.lineWidth = 1.6; c.stroke();
+      glow(c, 326, -16, 46, '#ffe6a4', 0.5);
     }
   } };
   function art(c, id, k, tint, ta) { var A = RB.paint; if (A && A.drawArt) A.drawArt(c, id, 0, 46, tint ? { scale: k, tint: tint, tintA: ta } : { scale: k }); }
-  function ele(c, t, col, f) { elephant(c, 0, 46, 88, col, { ph: t * 1.1, face: f }); }
   function tower(c, k, beam) { if (beam) { c.save(); c.translate(0, -44); c.rotate(-0.12); shaft(c, 0, 0, 2, 190, 0, 60, '#ffe6b0', 0.5 * k); c.restore(); } art(c, 'world/tower', 0.44, '#1c2a52', 0.4); glow(c, 0, -42, 44, '#ffd890', 0.8 * k); glow(c, 0, -42, 12, '#fffbe8', k); }
   // one silent session of the engine per story; it shows exactly the shot and the second this player is at
   var stage = null, stageT = 0;
@@ -1895,4 +1920,6 @@
   function ahead(id) { var q; try { q = stageFor(id, 320, 180); if (!q) return false; if (stageT) root.clearTimeout(stageT); stageT = root.setTimeout(stageFree, 1500); q.ses.at(0, 0.02, 4); return !q.ses.ready(); } catch (e) { return false; } }
   RB.storySide = { list: LIST, ahead: ahead, painters: painters, groups: GR, register: register, scenes: SCENES, free: function () { stageFree(); freePlanes(null); jobs.length = 0; HEADS = {}; } };
   register();
+  // the last visit of an evening starts in front of the café (prop st_cafe: js/story.js)
+  try { if (RB.story.paintScene) RB.story.paintScene('aaron_cafe', {}, { 0: { type: 'wide', set: 'city', time: 'night', size: 'ws', vista: 0, move: 'push', chars: [{ id: 'guze', x: -0.62, expr: 'happy', pose: 'point', look: 'right' }, { id: 'rider', x: -0.4, expr: 'happy', pose: 'idle', look: 'right' }], props: [{ id: 'st_cafe', x: 0, s: 7, y: 0 }], say: 1 } }); } catch (e) { if (window.console) console.error('[story-side]', e); }
 })();

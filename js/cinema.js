@@ -867,6 +867,8 @@
   // a dial that is lit from behind: warm glass, dark figures; h = hour (decimals allowed)
   function dial(c, x, y, r, h, key) {
     shine(c, x, y, r * 2.3, '255,196,104', 0.5);
+    var A = RB.paint, D = ['special/clk_dial', 'special/clk_h', 'special/clk_m'];      // the painted dial (art-src/special/things.js), else the drawing below
+    if (A && A.art && A.drawArt && RB.artIndex && D.every(function (id) { return RB.artIndex[id] && A.art(id).ready; })) { D.forEach(function (id, i) { A.drawArt(c, id, x, y, { scale: r / 46 / 4.4, rot: i ? (i > 1 ? h : h / 12) * TAU : 0 }); }); shine(c, x, y, r * 0.95, '255,232,170', 0.3); return; }
     still(key, -106, -106, 212, 212, 3, function (g) {
       ball(g, 0, 0, 104, '#3d2415'); ball(g, 0, 0, 100, '#a8732c'); ball(g, 0, 0, 93, '#5d371a'); var q = g.createRadialGradient(-14, -18, 6, 0, 0, 90); q.addColorStop(0, '#fffbe6'); q.addColorStop(0.55, '#ffe2a0'); q.addColorStop(1, '#e9a552'); ball(g, 0, 0, 89, q);
       g.save(); g.beginPath(); g.arc(0, 0, 89, 0, TAU); g.clip(); brush(g, -90, -90, 180, 180, 130, 4, ['rgba(255,250,224,.3)', 'rgba(214,136,58,.16)', 'rgba(255,226,160,.3)'], 34); g.restore();
@@ -884,7 +886,7 @@
     fillP(g, [40, -52, 52, -66, 44, -73, 31, -60], '#6b431c'); fillP(g, [40, -55, 49, -65, 44, -70, 34, -60], '#d9a441'); stroke(g, [38, -68, 29, -78], '#f0cf83', 4); stroke(g, [44, -73, 36, -84], '#f0cf83', 4); g.restore();
   }
   var ART = {
-    pics: { elephant_asleep: ['close/elefante_sleep'], elephant_awake: ['close/elefante_awake'], elephant_wakes: ['close/elefante_sleep', 'close/elefante_awake'], tin_dragon: ['close/drago'], church_clocks: ['world/church'] },
+    pics: { elephant_asleep: ['close/elefante_sleep'], elephant_awake: ['close/elefante_awake'], elephant_wakes: ['close/elefante_sleep', 'close/elefante_awake'], tin_dragon: ['close/drago'], church_clocks: ['world/church', 'special/clk_dial', 'special/clk_h', 'special/clk_m'], clock_lit: ['special/clk_dial', 'special/clk_h', 'special/clk_m'] },
     props: {
       // the red cable in front, the black one behind it
       cables: function (c) { still('cables', -110, -90, 220, 150, 5, function (g) { coil(g, 40, -4, 0.76, '#0d0c12', '#2b2a36', '#7c7f96'); coil(g, -34, 8, 0.94, '#5a0f12', '#c62a24', '#ff9a78'); })(c); },

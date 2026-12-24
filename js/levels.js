@@ -1338,7 +1338,7 @@
     // --- deco
     var weights = def.deco || [['palm', 1]], totalW = weights.reduce(function (s, w) { return s + w[1]; }, 0);
     var BIG = { church: 1, tower: 1, windmill: 1, temple: 1, statue: 1, siege_tower: 1, giant_gear: 1, broken_dial: 1 };
-    var lastBig = {};
+    var lastBig = {}, GRAB = { fuel: 1, stew: 1, jackfruit: 1, crate: 1 }, DECO = { deco: 1 };
     function pickKind() {
       var r = rng() * totalW;
       for (var i = 0; i < weights.length; i++) { r -= weights[i][1]; if (r <= 0) return weights[i][0]; }
@@ -1358,6 +1358,12 @@
       if (dk === 'jump' || dk === 'pit' || dk === 'ramp' || dk === 'trick' || dk === 'bastion' || dk === 'hammer' || near(gx, 3.5, TRIG) || near(gx, 1.5, { boost: 1 })) continue;
       if (kind === 'luzzu' && (rt.waterY === null || gy - rt.waterY > 3)) kind = weights.some(function (w) { return w[0] === 'palm'; }) ? 'palm' : 'lamp';
       if (BIG[kind]) { if (inArena(gx, 4) || (lastBig[kind] != null && gx - lastBig[kind] < 70)) continue; lastBig[kind] = gx; }
+      // never right behind a pick-up: there it would hide it. A step aside, where the same rules allow it
+      if (near(gx, 1.7, GRAB)) [2.6, -2.6, 3.6, -3.6].some(function (d) {
+        var nx = r3(gx + d), ny = groundY(rt, nx), nk = dangerKind(nx, 1);
+        if (ny === null || Math.abs(ny - gy) > 1 || !onChunk(nx) || inRanges(b.nodeco, nx) || /^(jump|pit|ramp|trick|bastion|hammer)$/.test(nk || '') || near(nx, 3.5, TRIG) || near(nx, 1.5, { boost: 1 }) || near(nx, 1.7, GRAB) || near(nx, 2, DECO)) return false;
+        gx = nx; return true;
+      });
       objs.push({ type: 'deco', kind: kind, x: gx, scale: r3(b.R(0.85, 1.2)) });
     }
 

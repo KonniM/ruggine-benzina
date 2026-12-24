@@ -407,25 +407,36 @@
   // An entry: {id, img, ready, failed, w, h, px, py}: w × h and the pivot in the units of the painter, img has twice as many pixels.
   var ART = new Map(), ARB = 0, NONE = { id: '', img: null, ready: false, failed: true, w: 0, h: 0, px: 0, py: 0 }, TNT = new Map();
   function index() { return RB.artIndex || {}; }
-  function artLimit() { return num(api.artMemory, phone() ? 110 : 180) * 1048576; }
+  function artLimit() { var m = num(api.artMemory, phone() ? 110 : 180) * 1048576, h = 0; if (HELD) { ART.forEach(function (e) { if (HELD[e.id]) h += e.b; }); m = max(m, h + 45 * 1048576); } return m; }      // a ride needs up to 131 MB; a scene on the way gets 45 MB on top
   // Safari unpacks a picture only when it is drawn for the first time, and the page waits for it: so it is drawn once right after it has been loaded
   var tiny = null;
   function unpack(im) { if (!phone() || tiny === false) return; try { if (!tiny) tiny = cx(mk(2, 2)) || false; if (tiny) tiny.drawImage(im, 0, 0, 2, 2); } catch (e) { tiny = false; } }
   function load(id) {
-    var e = ART.get(id), I, im; if (e) return e; I = index()[id]; if (!I) return NONE;
+    var e = ART.get(id), I, im; if (e) return e; I = index()[id]; if (!I) return NONE; if (HELD && FILM.test(id) && api.riding && api.riding()) return { id: id, img: null, ready: false, failed: false, w: I[1], h: I[2], px: I[3], py: I[4], used: 0, b: 0, wait: [] };
     e = { id: id, img: null, ready: false, failed: false, w: I[1], h: I[2], px: I[3], py: I[4], used: now(), b: 0, wait: [] }; ART.set(id, e);
     function done(ok) { if (e.ready || e.failed) return; if (ART.get(id) !== e) ok = false; e.failed = !ok; if (ok) { e.b = (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * 4; ARB += e.b; e.img = im; e.ready = true; unpack(im); trim(id); } var q = e.wait; e.wait = []; q.forEach(function (f) { f(ok); }); }
+    e.stop = function () { try { im.onload = im.onerror = null; im.src = ''; } catch (x) { /* it comes in for nothing */ } done(false); };
     try {
       if (typeof Image === 'undefined') { e.failed = true; return e; }
-      im = new Image(); im.decoding = 'async'; im.onload = function () { try { if (im.decode) im.decode().then(function () { done(true); }, function () { done(true); }); else done(true); } catch (x) { done(true); } }; im.onerror = function () { done(false); };
+      im = new Image(); im.decoding = 'async'; im.onload = function () { try { if (im.decode) im.decode().then(function () { done(true); }, function () { done(true); }); else done(true); } catch (x) { done(true); } }; im.onerror = function () { var n = e.tries = (e.tries || 0) + 1; if (n > 3 || typeof setTimeout === 'undefined' || ART.get(id) !== e) { done(false); if (n > 3 && typeof setTimeout !== 'undefined') setTimeout(function () { if (ART.get(id) === e && e.failed) ART.delete(id); }, 20000); return; } setTimeout(function () { im.src = api.artBase + I[0] + '?v=' + I[5] + '&r=' + n; }, 500 * n * n); };      // a bad connection: three more tries
       im.src = api.artBase + I[0] + '?v=' + I[5];
     } catch (x) { e.failed = true; }
     return e;
   }
-  function drop(id) { var e = ART.get(id); if (!e) return; ART.delete(id); ARB -= e.b; e.ready = false; e.img = null; TNT.forEach(function (v, k) { if (k.indexOf(id + '|') === 0) TNT.delete(k); }); }
-  function trim(keep) { if (ARB <= artLimit()) return; var l = []; ART.forEach(function (e) { if (e.ready && e.id !== keep) l.push(e); }); l.sort(function (a, b) { return a.used - b.used; }); for (var i = 0; i < l.length && ARB > artLimit(); i++) if (now() - l[i].used > 3) drop(l[i].id); }
+  // The pictures of the running ride are held: nothing takes them away, whatever else is loaded meanwhile (a scene on the way, a film that was skipped). Before, a film before the
+  // ride or a scene in it pushed enemies and houses out of the memory that were still to come: flat old drawings on the road, everything painted a second time, a stutter.
+  // riding(), set by loading.js: true while the wheels turn. The leftovers of a skipped film that still ask for faces and rooms then get a "not yet".
+  var HELD = null, FILM = /^(face|body|stage|vista|close|cinema)\//;
+  function hold(l) {
+    var k = {}, L; HELD = null; if (l === undefined || l === null) { trim(''); return 0; }
+    L = ids(l); L.forEach(function (i) { k[i] = 1; }); release(null, k); HELD = k; L.forEach(function (i) { load(i).used = now(); }); return L.length;
+  }
+  // rideMB: budget of one ride in MB of unpacked pictures (stats().heldBytes: width × height × 4 of the file; the size of the webp says nothing). Painted ground and sprites take up to 265 MB on top.
+  function held(id) { return !!(HELD && HELD[id]); }
+  function drop(id) { var e = ART.get(id); if (!e) return; if (held(id)) return; ART.delete(id); if (!e.ready && !e.failed && e.stop) e.stop(); ARB -= e.b; e.ready = false; e.img = null; TNT.forEach(function (v, k) { if (k.indexOf(id + '|') === 0) TNT.delete(k); }); }
+  function trim(keep) { var lim = artLimit(), l = []; if (ARB <= lim) return; ART.forEach(function (e) { if (e.ready && e.id !== keep && !held(e.id)) l.push(e); }); l.sort(function (a, b) { return a.used - b.used; }); for (var i = 0; i < l.length && ARB > lim; i++) if (now() - l[i].used > 3) drop(l[i].id); }
   /* art(id) → the entry; starts loading when needed. Use it only when .ready, otherwise draw the old version */
-  function art(id) { var e = load(id); if (e !== NONE) e.used = now(); return e; }
+  function art(id) { var e = ART.get(id) || load(id); if (e !== NONE) e.used = now(); return e; }
   function ids(l) { var o = [], I = index(), k, i, g; l = l === undefined || l === null ? [] : typeof l === 'string' ? [l] : l; for (i = 0; i < l.length; i++) { g = String(l[i]); if (I[g]) { o.push(g); if (I[g + '_rim']) o.push(g + '_rim'); continue; } g = g.slice(-1) === '*' ? g.slice(0, -1) : g + '/'; for (k in I) if (k.indexOf(g) === 0) o.push(k); } return o; }
   /* preload(['boss/x_head', 'boss/x'], {keep: true: release everything else, max: seconds (1.5), done: fn}) → Promise of {ready, failed, late}; 'boss' = the whole folder, 'boss/x*' = all that begin so */
   function preload(l, o) {
@@ -543,15 +554,15 @@
 
   // ================================================================ public
   var api = {
-    version: 1, quality: 1, res: 230, tints: 40, memory: undefined, artMemory: undefined, artBase: '', lastError: null, PAL: PAL,
+    version: 1, quality: 1, res: 230, tints: 40, memory: undefined, artMemory: undefined, rideMB: 180, riding: null, artBase: '', lastError: null, PAL: PAL,
     form: quiet(formImpl, false), brushFill: quiet(brushFillImpl, false), strokes: quiet(strokesImpl), edge: quiet(edgeImpl), rim: quiet(rimImpl),
     dab: quiet(function (c, x, y, len, wid, ang, col, a, kind) { if (c) dab(c, num(kind, 1), col || '#c98b45', x, y, len, wid, ang, a); }),
     blob: blob, tone: quiet(tone, '#808080'), mix: quiet(mix, '#808080'), turn: quiet(turn, '#808080'), rgba: quiet(rgba, 'rgba(0,0,0,0)'), pal: pal, accent: function (w) { return pal(w).accent; },
     sprite: quiet(sprite, null), stamp: quiet(stampImpl, false), forget: quiet(forget),
-    art: quiet(art, NONE), preload: quiet(preload, null), release: quiet(function (l) { release(l); }), drawArt: quiet(drawArt, false), artIds: quiet(function (l) { return ids(l); }, []),
+    art: quiet(art, NONE), preload: quiet(preload, null), release: quiet(function (l) { release(l); }), hold: quiet(hold, 0), holding: function () { return !!HELD; }, held: held, drawArt: quiet(drawArt, false), artIds: quiet(function (l) { return ids(l); }, []),
     twos: twos, smoke: quiet(smokeImpl), dust: quiet(dustImpl), spark: quiet(sparkImpl), burst: quiet(burstImpl),
     prepare: quiet(function (W, H, o) { o = o || {}; atlas(); if (W > 0 && H > 0) gradeTex(W, H, o.world === undefined ? 1 : o.world, o.night ? 1 : 0); }), impact: quiet(impact, false), impactFrame: quiet(impactFrame, false), paintImpact: quiet(paintImpact), grade: quiet(gradeImpl, false), gradeFlat: quiet(gradeFlatImpl, false), reduced: quiet(reduced, false),
-    stats: function () { return { sprites: SPR.size, bytes: SPB, tints: TINTL.length, art: ART.size, artBytes: ARB }; },
+    stats: function () { var h = 0; if (HELD) ART.forEach(function (e) { if (HELD[e.id]) h += e.b; }); return { heldBytes: h, sprites: SPR.size, bytes: SPB, tints: TINTL.length, art: ART.size, artBytes: ARB, held: HELD ? Object.keys(HELD).length : 0 }; },
     _k: { num: num, clamp: clamp, lerp: lerp, ss: ss, rng: rng, hash: hash, vn: vn, mk: mk, cx: cx, pixels: pixels, blank: blank, rgb: rgb, hex: hex, toLab: toLab, fromLab: fromLab, put: put, tables: tables, blur: blur, fillP: fillP, clipP: clipP, trace: trace, flat: flat, boxOf: boxOf, scaleOf: scaleOf, lightDir: lightDir, ramp: ramp, smooth: smooth, outline: outline }
   };
   RB.paint = api;

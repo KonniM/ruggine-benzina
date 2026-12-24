@@ -10,8 +10,8 @@
   var LIST = [
     { id: 'officina', level: 'sliema', x: 207, who: 'guze', scene: 'meet_officina', name: { it: 'l\'Officina di Ġużè', de: 'Ġużès Werkstatt', es: 'el taller de Ġużè' } },
     { id: 'library', level: 'valletta', x: 259, who: 'melita', scene: 'meet_biblioteca', name: { it: 'la Biblioteca', de: 'die Bibliothek', es: 'la biblioteca' } },
-    { id: 'frutti', level: 'st_julians', x: 246, who: 'frutt', scene: 'meet_frutti', prop: 'sp_donkey', name: { it: 'il Fruttivendolo', de: 'der Obsthändler', es: 'la frutería' } },
-    { id: 'cafe', level: 'mdina', x: 283, who: 'cameriere', scene: 'meet_cafe', name: { it: 'il Nativos Coffee', de: 'das Nativos Coffee', es: 'el Nativos Coffee' } }
+    { id: 'frutti', level: 'st_julians', x: 238.5, who: 'frutt', scene: 'meet_frutti', prop: 'sp_donkey', name: { it: 'il Fruttivendolo', de: 'der Obsthändler', es: 'la frutería' } },
+    { id: 'cafe', level: 'mdina', x: 276.5, who: 'cameriere', scene: 'meet_cafe', name: { it: 'il Nativos Coffee', de: 'das Nativos Coffee', es: 'el Nativos Coffee' } }
   ], BY = {}, BYL = {}, on = null;
   LIST.forEach(function (p) { BY[p.id] = p; BYL[p.level] = p; });
   function log(e) { if (root.console && console.warn) console.warn('[places]', e && e.stack || e); }

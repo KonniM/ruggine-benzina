@@ -1476,6 +1476,7 @@
     toni: ['hold', 'cup'], rita: ['hips', 'fish'], marju: ['behind', 'lantern'], censu: ['hold', 'lantern'], nottola: ['phone', 'radio'], wistin: ['point', 'bone'], pawlinu: ['reach', 'rope'], leli: ['behind', 'rope'], speranza: ['phone', 'radio'],
     lola: ['wrench', 'bolt'], berto: ['scared', 'rope'], sette: ['salute', 'key'], b4: ['hold', 'flower'], doppio: ['think', 'book'], marija: ['hold', 'watch'], rider: ['idle', 'helmet'], voce: ['idle', 'shell']
   };
+  var HANDY = { letter: 1, photo: 1, book: 1, cup: 1, lantern: 1, bone: 1, rope: 1, bolt: 1, key: 1, flower: 1, watch: 1 }, GROUND = { crate: 1, shell: 1 };      // what fits into a hand; what stands on the ground
   var TALKPOSE = { angry: 'fist', scared: 'scared', shocked: 'up', laugh: 'hips', proud: 'hips', sad: 'behind', cry: 'heart', love: 'heart', worried: 'pray', thinking: 'think', determined: 'fist', confused: 'shrug', sly: 'crossed', deadpan: 'crossed', happy: 'hips', tired: 'behind', wink: 'point' };
   // the listener: one calm answer of the face to what the speaker shows
   var LISTEN = { sad: 'worried', angry: 'worried', scared: 'worried', worried: 'worried', happy: 'happy', laugh: 'happy', love: 'happy' };
@@ -1503,27 +1504,28 @@
   function B(x, to, o) { return ex({ id: 'bike', x: x, y: 0, go: { x: to }, rider: true }, o); }
   function P(id, x, look, pose, expr, o) { return ex({ id: id, x: x, look: look, pose: pose || 'idle', expr: expr || 'neutral' }, o); }
   function O(id, x, o) { return ex({ id: id, x: x, y: 0 }, o); }
+  function H(id, by, o) { return ex(/^(photo|letter|rope)$/.test(id) ? { id: id, by: by, s: 0.76 } : { id: id, by: by }, o); }                      // somebody holds it
   var PICTURES = {
-    brodo: { first: V('the road to Sliema', 'strada', 'golden'), mid: V('into Valletta with the stew', 'city', 'golden', { angle: 'high', move: 'crane' }), last: W('soup for one more', [P('rider', -0.45, 'nonna', 'hold', 'happy'), P('nonna', 0.35, 'rider', 'spoon', 'happy')], [O('pot', 0), O('cup', -0.16), O('cup', 0.15)]) },
+    brodo: { first: V('the road to Sliema', 'strada', 'golden'), mid: V('into Valletta with the stew', 'city', 'golden', { angle: 'high', move: 'crane' }), last: W('soup for one more', [P('rider', -0.45, 'nonna', 'hold', 'happy'), P('nonna', 0.35, 'rider', 'spoon', 'happy')], [O('pot', 0, { y: 0.16 }), O('cup', -0.12, { y: 0.16 }), O('cup', 0.11, { y: 0.16 })]) },
     lettere: { first: V('letters in the wind over the bay', 'coast', 'golden', { angle: 'low', props: [B(-0.75, -0.3), O('letter', 0.1, { y: 0.3, s: 0.6, go: { x: 0.6, y: 0.5 } }), O('letter', 0.3, { y: 0.14, s: 0.5, go: { x: 0.8, y: 0.3 } })] }), mid: V('back along the cliffs', 'cliffs', 'golden', { move: 'static' }), last: W('somebody came for him', [P('gorga', -0.05, 'ragazzo', 'letter', 'happy'), P('ragazzo', 0.4, 'gorga', 'wave', 'happy'), P('rider', -0.55, 'right', 'idle', 'happy')], [O('suitcase', 0.6)], { time: 'dusk' }) },
     foto: { first: V('Mdina on its hill', 'desert', 'golden', { move: 'push' }), mid: V('through the silent city', 'city', 'golden', { angle: 'low', move: 'static' }), last: W('he hears the sea', [P('nina', 0.02, 'right', 'point', 'happy'), P('nannu', 0.3, 'right', 'behind', 'happy'), P('rider', -0.6, 'right', 'idle', 'happy')], [O('bench', 0.5)], { set: 'coast', time: 'golden', move: 'pull', d: 3.2 }) },
     record: { first: V('the fast road to Mosta', 'strada', 'golden', { angle: 'ground', move: 'track', weather: 'dust', props: [B(-0.85, 0.5)], d: 3 }), mid: V('faster than the old record', 'desert', 'golden', { angle: 'low', move: 'static', weather: 'dust', props: [B(-0.8, 0.6)] }), end: ['cliffs', 'golden'], last: W('three riders over the sea', [P('rider', -0.5, 'right', 'hips', 'happy'), P('guze', 0.05, 'salvu', 'idle', 'happy'), P('salvu', 0.4, 'guze', 'hips', 'happy')], [O('bike', -0.75)], { move: 'pull' }) },
-    gatto: { first: V('Rabat at night', 'night', 'night', { props: [B(-0.8, -0.35, { light: true })] }), mid: V('one lamp in the catacombs', 'cave', 'dark', { chars: [P('rider', -0.2, 'right', 'hold')], props: [O('lantern', -0.12), O('pawprints', 0.1), O('pawprints', 0.35)], move: 'push' }), last: W('he walks home', [P('rider', -0.6, 'gatto', 'idle', 'happy'), { id: 'gatto', x: -0.05, look: 'right', expr: 'happy' }, P('bice', 0.42, 'gatto', 'hips', 'happy')], [O('fish', 0.15)]) },
-    spettacolo: { first: V('an empty beach', 'coast', 'golden'), mid: V('the jump in front of the sun', 'coast', 'golden', { angle: 'low', move: 'static', props: [B(0, 0.6, { y: 0.2, go: { x: 0.6, y: 0.4 } })], d: 3 }), last: W('a full terrace by the sea', [P('rider', -0.4, 'toni', 'hold', 'happy'), P('toni', 0.25, 'rider', 'hold', 'happy'), P('rita', 0.62, 'left', 'idle', 'happy')], [O('bench', -0.08), O('cup', 0.05), O('cup', 0.45)], { set: 'coast', time: 'dusk', move: 'pull' }) },
+    gatto: { first: V('Rabat at night', 'night', 'night', { props: [B(-0.8, -0.35, { light: true })] }), mid: V('one lamp in the catacombs', 'cave', 'dark', { chars: [P('rider', -0.2, 'right', 'hold')], props: [H('lantern', 'rider'), O('pawprints', 0.1), O('pawprints', 0.35)], move: 'push' }), last: W('he walks home', [P('rider', -0.6, 'gatto', 'idle', 'happy'), { id: 'gatto', x: -0.05, look: 'right', expr: 'happy' }, P('bice', 0.42, 'gatto', 'hips', 'happy')], [O('fish', 0.15)]) },
+    spettacolo: { first: V('an empty beach', 'coast', 'golden'), mid: V('the jump in front of the sun', 'coast', 'golden', { angle: 'low', move: 'static', props: [B(0, 0.6, { y: 0.2, go: { x: 0.6, y: 0.4 } })], d: 3 }), last: W('a full terrace by the sea', [P('rider', -0.4, 'toni', 'hold', 'happy'), P('toni', 0.25, 'rider', 'hold', 'happy'), P('rita', 0.62, 'left', 'idle', 'happy')], [O('bench', -0.08), H('cup', 'rider'), H('cup', 'toni')], { set: 'coast', time: 'dusk', move: 'pull' }) },
     faro: { first: V('the harbour of Marsaxlokk', 'harbour', 'golden', { move: 'crane', angle: 'high' }), last: W('forty lights by the sea', [P('rita', 0.1, 'marju', 'heart', 'happy'), P('marju', 0.38, 'rita', 'heart', 'happy'), P('rider', -0.62, 'right', 'behind', 'happy')], [O('candle', -0.35), O('candle', -0.15), O('candle', 0.24), O('candle', 0.6), O('candle', 0.75)], { time: 'night', move: 'pull', d: 3.2 }) },
-    lampada: { set: ['mine', 'dark'], first: V('a man in front of the old tunnel', 'mine', 'golden', { size: 'ws', chars: [P('censu', 0.36, 'left', 'hold', 'sad'), P('rider', -0.5, 'censu', 'idle', 'neutral', { enter: 'left' })], props: [O('lantern', 0.26)], move: 'push' }), last: W('out into the light', [P('rider', -0.35, 'right', 'point', 'happy'), P('censu', 0.05, 'right', 'idle', 'happy')], [O('hut', 0.62), O('bread', 0.42)], { set: 'strada', time: 'dawn', move: 'pull', d: 3.2 }) },
-    coro: { first: V('a cave as high as a church', 'cave', 'dark', { chars: [P('nottola', 0.3, 'up', 'hold', 'happy')], props: [B(-0.8, -0.35, { light: true })], angle: 'low', move: 'tiltup' }), last: W('the roof sings', [P('rider', -0.3, 'up', 'behind', 'happy'), P('nottola', 0.25, 'up', 'behind', 'happy')], [O('radio', 0)], { size: 'ews', move: 'pull', d: 3.2 }) },
+    lampada: { set: ['mine', 'dark'], first: V('a man in front of the old tunnel', 'mine', 'golden', { size: 'ws', chars: [P('censu', 0.36, 'left', 'hold', 'sad'), P('rider', -0.5, 'censu', 'idle', 'neutral', { enter: 'left' })], props: [H('lantern', 'censu')], move: 'push' }), last: W('out into the light', [P('rider', -0.35, 'right', 'point', 'happy'), P('censu', 0.05, 'right', 'idle', 'happy')], [O('hut', 0.62), O('bread', 0.42, { y: 0.14 })], { set: 'strada', time: 'dawn', move: 'pull', d: 3.2 }) },
+    coro: { first: V('a cave as high as a church', 'cave', 'dark', { chars: [P('nottola', 0.3, 'up', 'hold', 'happy')], props: [B(-0.8, -0.35, { light: true })], angle: 'low', move: 'tiltup' }), last: W('the roof sings', [P('rider', -0.3, 'up', 'behind', 'happy'), P('nottola', 0.25, 'up', 'behind', 'happy')], [O('radio', 0, { y: 0.1 })], { size: 'ews', move: 'pull', d: 3.2 }) },
     osso: { first: V('the hall of the elephant', 'cave', 'golden', { land: 'ghar_dalam', chars: [P('wistin', 0.02, 'right', 'point', 'worried')], props: [B(-0.85, -0.45, { light: true })], move: 'push' }), last: W('the right number of bones', [P('rider', -0.5, 'wistin', 'hips', 'happy'), P('wistin', -0.05, 'right', 'point', 'happy')], [O('sign', 0.24)], { land: 'ghar_dalam', time: 'golden' }) },
-    eco: { first: V('very small under the earth', 'hypogeum', 'dark', { chars: [P('rider', -0.3, 'right', 'hold', 'scared')], props: [O('lantern', -0.22)], angle: 'low', move: 'push' }), mid: V('back in the painted hall', 'hypogeum', 'dark', { chars: [P('rider', -0.45, 'right', 'hold', 'neutral')], props: [O('lantern', -0.37)], move: 'static' }), last: V('the hall keeps a word', 'hypogeum', 'dark', { chars: [P('rider', -0.55, 'right', 'wave', 'happy')], props: [O('shell', 0.15)], move: 'pull' }) },
+    eco: { first: V('very small under the earth', 'hypogeum', 'dark', { chars: [P('rider', -0.3, 'right', 'hold', 'scared')], props: [H('lantern', 'rider')], angle: 'low', move: 'push' }), mid: V('back in the painted hall', 'hypogeum', 'dark', { chars: [P('rider', -0.45, 'right', 'hold', 'neutral')], props: [H('lantern', 'rider')], move: 'static' }), last: V('the hall keeps a word', 'hypogeum', 'dark', { chars: [P('rider', -0.55, 'right', 'wave', 'happy')], props: [O('shell', 0.15)], move: 'pull' }) },
     aquilone: { first: V('a city in the sky on a string', 'isole', 'day', { chars: [P('pawlinu', 0.3, 'up', 'reach', 'determined')], props: [B(-0.8, -0.3)], move: 'crane', angle: 'low' }), last: W('time to play again', [P('rider', -0.45, 'pawlinu', 'idle', 'happy'), P('pawlinu', 0.05, 'up', 'reach', 'happy'), P('leli', 0.42, 'pawlinu', 'behind', 'happy')], [], { move: 'pull', d: 3 }) },
     meteo: { set: ['storm', 'storm'], end: ['coast', 'golden'], first: V('a wall of rain', 'storm', 'storm', { weather: 'rain', props: [B(-0.85, -0.1, { light: true })], move: 'push' }), last: W('after the storm', [P('rider', -0.35, 'speranza', 'idle', 'happy'), P('speranza', 0.25, 'rider', 'wave', 'happy')], [O('bike', -0.65)], { set: 'coast', time: 'golden', move: 'pull' }) },
     medaglia: { set: ['desert', 'dusk'], first: V('an old plane on the empty runway', 'desert', 'dusk', { weather: 'dust', chars: [P('lola', 0.12, 'right', 'wrench')], props: [B(-0.85, -0.35), O('plane', 0.4, { s: 6 })] }), last: W('half the village claps', [P('rider', -0.55, 'lola', 'salute', 'happy'), P('lola', -0.1, 'right', 'heart', 'happy'), P('nina', 0.3, 'lola', 'up', 'happy'), P('toni', 0.5, 'lola', 'up', 'happy'), P('rita', 0.72, 'lola', 'up', 'happy')], [], { set: 'desert', time: 'golden', move: 'pull', d: 3.2 }) },
-    disertore: { first: V('the ship above the clouds', 'cielo', 'day', { vista: 'ark', props: [], chars: [P('rider', -0.6, 'up', 'idle')], angle: 'low', move: 'push' }), end: ['coast', 'dawn'], last: W('solid ground', [P('rider', -0.5, 'berto', 'idle', 'happy'), P('berto', 0.05, 'right', 'up', 'happy')], [O('boat', 0.45, { s: 1.4 }), O('anchor', 0.75)], { move: 'pull', d: 3 }) },
-    pane: { first: V('1565, the fort in the evening', 'assedio', 'dusk', { chars: [P('sette', 0.3, 'left', 'salute')], move: 'push' }), last: W('breakfast for two armies', [P('rider', -0.5, 'sette', 'hold', 'happy'), P('sette', 0.15, 'rider', 'hold', 'happy')], [O('bread', -0.12), O('bread', -0.02), O('bread', 0.36)], { time: 'dawn', move: 'pull' }) },
+    disertore: { first: V('the ship above the clouds', 'cielo', 'day', { vista: 'ark', props: [], chars: [P('rider', -0.6, 'up', 'idle')], angle: 'low', move: 'push' }), end: ['coast', 'dawn'], last: W('solid ground', [P('rider', -0.5, 'berto', 'idle', 'happy'), P('berto', 0.05, 'right', 'up', 'happy')], [O('anchor', 0.6, { s: 1.8 })], { move: 'pull', d: 3 }) },
+    pane: { first: V('1565, the fort in the evening', 'assedio', 'dusk', { chars: [P('sette', 0.3, 'left', 'salute')], move: 'push' }), last: W('breakfast for two armies', [P('rider', -0.5, 'sette', 'hold', 'happy'), P('sette', 0.15, 'rider', 'hold', 'happy')], [H('bread', 'rider'), H('bread', 'sette')], { time: 'dawn', move: 'pull' }) },
     basilico: { set: ['serra', 'night'], first: V('the year 3000', 'futuro', 'night', { props: [B(-0.85, 0, { light: true })], move: 'pan' }), last: W('green again', [P('rider', -0.55, 'b4', 'idle', 'happy'), P('nonna', -0.12, 'b4', 'spoon', 'happy'), P('b4', 0.3, 'nonna', 'hold', 'happy')], [O('flowerpot', 0.1), O('flowerpot', 0.52), O('flowerpot', 0.7)]) },
     doppio: { set: ['city', 'dusk'], first: V('a clock that stands still, and two of you', 'city', 'golden', { vista: 'clock', titleAt: 'left', move: 'push' }), last: W('one of you goes to the sea', [P('rider', -0.45, 'doppio', 'wave', 'happy'), P('doppio', 0.35, 'rider', 'wave', 'happy')], [O('suitcase', 0.55)], { set: 'coast', time: 'golden', move: 'pull', d: 3 }) },
     minuto: { set: ['city', 'dusk'], first: V('nobody at the bus stop', 'city', 'dusk', { chars: [P('marija', 0.35, 'right', 'behind', 'sad')], props: [B(-0.85, -0.3), O('bench', 0.5)], move: 'pull' }), mid: V('six pieces under the great clock', 'city', 'dusk', { colossus: 'clock', move: 'static' }), last: W('right on time', [P('rider', -0.45, 'marija', 'idle', 'happy'), P('marija', 0.2, 'rider', 'hold', 'happy')], [O('clock', -0.1, { y: 0.4 }), O('bench', 0.55)], { time: 'dawn', move: 'pull' }) },
-    tavola: { first: V('Sliema in the evening', 'coast', 'golden', { move: 'crane', angle: 'high' }), talk: ['coast', 'dusk'], end: ['coast', 'night'], last: W('the longest table', [P('rider', -0.6, 'nonna', 'hold', 'happy'), P('guze', -0.3, 'nonna', 'up', 'happy'), P('nonna', 0.02, 'nina', 'hold', 'happy'), P('nina', 0.3, 'nonna', 'wave', 'happy'), P('carmnu', 0.58, 'nonna', 'hips', 'happy')], [O('pot', -0.14), O('bread', 0.16), O('candle', -0.45), O('candle', 0.44), O('lantern', -0.2, { y: 0.5 }), O('lantern', 0.2, { y: 0.52 })], { move: 'pull', d: 3.6 }) }
+    tavola: { first: V('Sliema in the evening', 'coast', 'golden', { move: 'crane', angle: 'high' }), talk: ['coast', 'dusk'], end: ['coast', 'night'], last: W('the longest table', [P('rider', -0.6, 'nonna', 'hold', 'happy'), P('guze', -0.3, 'nonna', 'up', 'happy'), P('nonna', 0.02, 'nina', 'hold', 'happy'), P('nina', 0.3, 'nonna', 'wave', 'happy'), P('carmnu', 0.58, 'nonna', 'hips', 'happy')], [O('pot', -0.14, { y: 0.16 }), O('bread', 0.16, { y: 0.16 }), O('candle', -0.45, { y: 0.16 }), O('candle', 0.44, { y: 0.16 }), O('lantern', -0.2, { y: 0.5 }), O('lantern', 0.2, { y: 0.52 })], { move: 'pull', d: 3.6 }) }
   };
 
   function moodOf(q) { return MOOD[q.tone] || 'funny'; }
@@ -1538,6 +1540,11 @@
     function side(id) { return id === 'rider' ? -1 : (cast.indexOf(id) > 0 && cast.length > 1 ? 1 : 0.6); }
     function toward(a, b) { return side(a) < side(b) ? 1 : -1; }                      // +1: looks to the right
     function work(id) { return WORK[id] || ['idle', 'crate']; }
+    // the thing somebody works with is in the hands of its owner, or it lies on a table or a wall: never between two people in the air
+    function thing(id, cs, x, far) {
+      var t = work(id)[1], who = cs.filter(function (p) { return p.id === id; })[0]; if (!HANDY[t]) return [O(t, x, far ? { y: GROUND[t] ? 0 : 0.16 } : { front: 1 })];
+      if (!who) return []; who.pose = 'hold'; return [H(t, id)];
+    }
     function add(list, s) { s.set = s.set || pl.set; s.time = s.time || pl.time; list.push(s); last = s.type; near = s.type === 'wide' ? 0 : near + 1; }
     function shots(ls, list) {
       ls.forEach(function (l) {
@@ -1553,17 +1560,18 @@
         else if (o.c || (other === 'voce' && last !== 'close')) type = 'close';
         else if (other === 'voce') type = 'medium';
         else type = last === 'two' ? (n % 2 && work(who)[0] !== 'idle' ? 'medium' : 'over') : 'two';
-        if (type === 'hall') s = { type: 'wide', size: 'ews', angle: n % 2 ? 'low' : 'high', move: n % 2 ? 'push' : 'static', chars: [P('rider', [-0.5, -0.15, -0.35][n % 3], 'right', 'hold', mine ? e : hear)], props: [O('lantern', [-0.42, -0.07, -0.27][n % 3])], why: 'a voice fills the hall' };
+        if (type === 'hall') s = { type: 'wide', size: 'ews', angle: n % 2 ? 'low' : 'high', move: n % 2 ? 'push' : 'static', chars: [P('rider', [-0.5, -0.15, -0.35][n % 3], 'right', 'hold', mine ? e : hear)], props: [H('lantern', 'rider')], why: 'a voice fills the hall' };
         else if (type === 'thing') s = { type: 'wide', size: 'ws', vista: 'cathedral', time: 'day', move: 'push', chars: [], props: [O('shell', 0, { s: 2.6 })], why: 'the echo lives in here: a shell in the only light' };
         else if (type === 'insert') s = { type: 'insert', size: 'ecu', frame: 'insert', move: 'static', prop: o.p, hand: who === 'gatto' ? null : who, label: o.lab, why: 'the thing they talk about' };
         else if (type === 'close') s = { type: 'close', size: 'cu', move: 'push', chars: [{ id: who, x: -0.2 * dir, look: dir > 0 ? 'right' : 'left', expr: e, pose: 'idle' }], why: 'the sentence that counts' };
         else if (type === 'over') s = { type: 'over', size: 'mcu', frame: 'ots', move: 'static', over: other, pose: TALKPOSE[e], why: 'past the listener' };
-        else if (type === 'medium') s = { type: 'medium', size: 'ms', frame: 'single', move: 'static', chars: [{ id: who, x: -0.36 * dir, look: dir > 0 ? 'right' : 'left', pose: work(who)[0], expr: e }], props: mine ? [] : [O(work(who)[1], 0.02 * dir, { front: 1 })], why: 'hands at work' };
+        else if (type === 'medium') s = { type: 'medium', size: 'ms', frame: 'single', move: 'static', chars: [{ id: who, x: -0.36 * dir, look: dir > 0 ? 'right' : 'left', pose: work(who)[0], expr: e }], why: 'hands at work' }, s.props = mine ? [] : thing(who, s.chars, 0.06 * dir);
         else {
           var far = type === 'far', gap = far ? 0.24 : 0.46, a = P(who, -gap * dir, other, TALKPOSE[e] || (n % 2 ? 'idle' : work(who)[0]), e), b = P(other, gap * dir, who, other === 'rider' ? 'idle' : work(other)[0], hear), t3 = !mine && other !== 'rider', cs = dir > 0 ? [a, b] : [b, a];
-          if (t3) { a.x = who === main ? 0.02 : 0.62; b.x = other === main ? 0.02 : 0.62; cs = [P('rider', -0.62, who, 'behind', hear)].concat(a.x < b.x ? [a, b] : [b, a]); }
-          s = far ? { type: 'wide', size: 'ws', move: n % 2 ? 'push' : 'static', angle: n % 3 ? 'eye' : 'low', chars: cs, props: [O(work(main)[1], t3 ? 0.34 : 0.5)].concat(room ? [] : [O('bike', t3 ? -0.85 : -0.6)]), why: 'two small people in a big place' }
-            : { type: t3 ? 'medium' : 'two', size: t3 ? 'ms' : 'mcu', frame: t3 ? 'three' : 'two', move: 'static', chars: cs, props: t3 || n % 2 ? [] : [O(work(main)[1], 0, { front: 1 })], why: 'face to face' };
+          if (t3) { a.x = who === main ? 0.02 : 0.62; b.x = 0.62; if (who !== main) { a.x = other === main ? 0.62 : 0.02; b.x = other === main ? 0.02 : 0.62; } cs = [P('rider', -0.62, who, 'behind', hear)].concat(a.x < b.x ? [a, b] : [b, a]); }
+          s = far ? { type: 'wide', size: 'ws', move: n % 2 ? 'push' : 'static', angle: n % 3 ? 'eye' : 'low', chars: cs, props: thing(main, cs, t3 ? 0.34 : 0.5, 1).concat(room ? [] : [O('bike', t3 ? -0.85 : -0.6)]), why: 'two small people in a big place' }
+            : { type: t3 ? 'medium' : 'two', size: t3 ? 'ms' : 'mcu', frame: t3 ? 'three' : 'two', move: 'static', chars: cs, props: t3 || n % 2 ? [] : thing(main, cs, 0), why: 'face to face' };
+          if (!far && !t3 && s.props[0] && s.props[0].by) s.size = 'ms';               // hands and the thing in them stay in the picture
         }
         s.who = who; s.expr = e; s.line = line; add(list, s); n++; prev = who;
       });
@@ -1575,11 +1583,11 @@
     function people(x) { return cast.filter(function (id) { return id !== 'voce'; }).slice(0, 2).map(function (id, i) { return P(id, x + i * 0.3, 'left', work(id)[0]); }); }
     function arrive() {
       if (main === 'voce') return ex({}, pic.mid);
-      return W('the rider comes back', people(0.3).concat(room ? [P('rider', -0.6, 'right', 'idle', 'neutral', { enter: 'left' })] : []), [O(work(main)[1], 0.16)].concat(room ? [] : [B(-0.9, -0.45)]), { size: room ? 'ws' : 'ews', d: 2.8 });
+      var cs = people(0.3); return W('the rider comes back', cs.concat(room ? [P('rider', -0.6, 'right', 'idle', 'neutral', { enter: 'left' })] : []), thing(main, cs, 0.1, 1).concat(room ? [] : [B(-0.9, -0.45)]), { size: room ? 'ws' : 'ews', d: 2.8 });
     }
     function leave() {                                                               // onto the road (always to the right), or the next step together
       if (isRide(next)) return V('the road ahead', room ? (pic.first || {}).set || 'strada' : pl.set, room ? (pic.first || {}).time || 'golden' : pl.time, { chars: room ? [] : people(-0.75), props: [B(-0.3, 0.9, pl.time === 'dark' || pl.time === 'night' ? { light: true } : null)], move: 'static', d: 2.8 });
-      return W('they go on together', main === 'voce' ? [P('rider', -0.4, 'right', 'hold')] : people(0.3).concat([P('rider', -0.35, main, 'idle')]), main === 'voce' ? [O('lantern', -0.3)] : [O(work(main)[1], 0)], { d: 2.2 });
+      var cs = people(0.3); return W('they go on together', main === 'voce' ? [P('rider', -0.4, 'right', 'hold')] : cs.concat([P('rider', -0.35, main, 'idle')]), main === 'voce' ? [H('lantern', 'rider')] : thing(main, cs, 0, 1), { d: 2.2 });
     }
   }
   function sceneOf(q, part, lines, set) { var pl = placeOf(q, part, set); return { id: 'quest_' + q.id, title: part === 'start' ? q.title : null, set: pl.set, time: pl.time, tone: moodOf(q), cast: folk(), shots: direct(q, part, lines, set) }; }
@@ -1609,7 +1617,7 @@
   function panel(html, cls) { if (!DOC || !show('talk')) return false; $('.qst-box').className = 'qst-box card full ' + (cls || ''); $('.qst-box').innerHTML = html; drawEmo(); lift(); return true; }
   function still(q, who, expr) {   // the place without people, the person as a small portrait at the card
     if (!DOC || !show('talk')) return; sc = { q: q, act: {}, right: who, mode: 'still' };
-    actor(who).set(expr || 'neutral'); $('.qst-tt').innerHTML = '<i>' + q.icon + '</i>' + esc(M(q.title)); ui.el.setAttribute('aria-label', M(q.title)); loop();
+    actor(who).set(expr || 'neutral'); $('.qst-tt').innerHTML = '<i>' + ico(q.icon) + '</i>' + esc(M(q.title)); ui.el.setAttribute('aria-label', M(q.title)); loop();
   }
   function btn(a, t, cls, id) { return '<button class="btn btn-sm ' + (cls || 'btn-metal') + '" data-qst="' + a + '"' + (id ? ' data-id="' + id + '"' : '') + '>' + pairHTML(t, 'span') + '</button>'; }
   function offer(q) {
@@ -1685,7 +1693,7 @@
   function lists() { var r = { on: [], fresh: [], locked: [], done: [] }; Q.forEach(function (q) { var s = state(q.id); if (s === 'on') r.on.push(q); else if (s === 'new') r.fresh.push(q); else if (s === 'done') r.done.push(q); else if (s === 'locked') r.locked.push(q); }); return r; }
   function placeName(id) { var d = level(id); return d ? (d.name || L3(id, id, id)) : L3('', '', ''); }
   function row(q, kind) {
-    var s = qs(), h = '<article class="qst-q ' + kind + '">' + face(q.giver) + '<div class="qst-b"><h3>' + q.icon + ' ' + esc(M(q.title)) + '</h3>' + (T(q.title).help ? '<span class="qst-help">' + esc(T(q.title).help) + '</span>' : '');
+    var s = qs(), h = '<article class="qst-q ' + kind + '">' + face(q.giver) + '<div class="qst-b"><h3>' + ico(q.icon) + ' ' + esc(M(q.title)) + '</h3>' + (T(q.title).help ? '<span class="qst-help">' + esc(T(q.title).help) + '</span>' : '');
     if (kind === 'new') return h + '<p class="qst-w">' + esc(M(q.want)) + '</p><span class="qst-help">' + esc(T(q.want).help) + '</span><div class="qst-row">' + btn('talk', L3('Ascolta', 'Anhören', 'Escuchar'), 'btn-fire', q.id) + '</div></div></article>';
     if (kind === 'done') return h + '<div class="qst-keep">' + emo(q.keep.i) + '<div>' + pairHTML(q.keep.name, 'b') + '<p>' + esc(M(q.keep.text)) + '</p></div></div></div></article>';
     var o = s.on[q.id], st = stageOf(q.id); h += '<ol>';
@@ -1802,23 +1810,32 @@
     var hud = host.querySelector('.hud-left'), bb = host.querySelector('.boss-bar'), busy = !hud || s.quiz || s.over || !s.level || (bb && root.getComputedStyle && root.getComputedStyle(bb).display !== 'none' && bb.classList.contains('on')) || (s.enemies && s.enemies.dodgeCue);
     if (busy) { tr.el.style.display = 'none'; tr.txt = ''; return; }
     var e = R.list[0], i; for (i = 0; i < R.list.length; i++) if (R.list[i].near || (R.msgT > 0 && R.msgId === R.list[i].id)) e = R.list[i];
-    var p = T(status(e, s)), txt = '<i>' + (e.st.icon || BY[e.id].icon) + '</i><b>' + esc(p.main) + '</b>' + (p.help ? '<small>' + esc(p.help) + '</small>' : '');
+    var p = T(status(e, s)), txt = '<i>' + ico(e.st.icon || BY[e.id].icon) + '</i><b>' + esc(p.main) + '</b>' + (p.help ? '<small>' + esc(p.help) + '</small>' : '');
     if (txt !== tr.txt) { tr.txt = txt; tr.el.innerHTML = txt; tr.el.className = 'qst-track' + (e.near ? ' near' : ''); var h = host.getBoundingClientRect(), r = hud.getBoundingClientRect(), mid2 = h.height > h.width && host.querySelector('.hud-center'); if (mid2) r = { left: r.left, bottom: Math.max(r.bottom, mid2.getBoundingClientRect().bottom) + 66 }; tr.el.style.left = Math.round(r.left - h.left) + 'px'; tr.el.style.top = Math.round(r.bottom - h.top + 4) + 'px'; }
     tr.el.style.display = '';
   }
 
   // ------------------------------------------------------------------ on the road: RB.quests.draw(ctx, v)
   var sprites = {};
-  function sprite(ch) { if (sprites[ch]) return sprites[ch]; var cv = mk(96, 96), c = cv.getContext('2d'); if (c) { c.font = '68px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(ch, 48, 53); brush(cv, seedRnd(hash(ch) + 3), 10, true); } return (sprites[ch] = cv); }
+  // the painting for a sign: own small ones (art-src/icon) and those of the story scenes (art-src/stage)
+  var QPIC = { '📷': 'icon/camera', '🛟': 'icon/ring_buoy', '🔦': 'icon/torch', '🚏': 'icon/busstop', '📮': 'icon/stamp', '⏱️': 'icon/stopwatch', '📜': 'icon/scroll', '🔎': 'icon/lens', '🎪': 'icon/tent', '📼': 'icon/cassette', '👁️': 'icon/eye', '🧵': 'icon/thread', '🌦️': 'icon/weather', '🌾': 'icon/wheat', '🌿': 'icon/herb', '🪞': 'icon/mirror', '📄': 'icon/sheet', '🏖️': 'icon/postcard', '🏮': 'icon/festa', '🦇': 'icon/bat',
+    '⏳': 'stage/hourglass', '✉️': 'stage/letter', '💍': 'stage/ring', '🦴': 'stage/bone', '🪁': 'stage/kite', '🐾': 'stage/paws', '🔩': 'stage/bolt', '🎖️': 'stage/medal', '🍽️': 'stage/plate_stew', '🍲': 'stage/kettle', '🧂': 'stage/salt', '🖼️': 'close/photo', '🎟️': 'stage/ticket', '🕯️': 'stage/candle', '🍖': 'stage/ham', '🌀': 'stage/spiral', '🐚': 'stage/shell', '☂️': 'stage/umbrella', '🍞': 'stage/bread', '🗝️': 'stage/key', '🌱': 'special/sprout', '🪴': 'stage/basil', '⌚': 'stage/watch' };
+  function picId(ch) { var i = QPIC[ch]; return i && RB.artIndex && RB.artIndex[i] && RB.paint && RB.paint.art ? i : ''; }
+  // 1 = painted, 0 = still on its way, -1 = there is none (then the sign is written)
+  function putPic(c, ch, x, y, s) { var i = picId(ch), e, k; if (!i) return -1; e = RB.paint.art(i); if (e.failed) return -1; if (!e.ready) return 0; k = s / Math.max(e.w, e.h); c.imageSmoothingQuality = 'high'; c.drawImage(e.img, x - e.w * k / 2, y - e.h * k / 2, e.w * k, e.h * k); return 1; }
+  function ico(ch) { var i = picId(ch); return i ? '<img class="qst-ic" alt="" src="' + RB.paint.artBase + RB.artIndex[i][0] + '?v=' + RB.artIndex[i][5] + '">' : ch; }
+  // the pictures on the road of this level, for the list of the ride (RB.render.preload)
+  function ridePics(id) { var on = qs().on, l = [], k, st; for (k in on) if (BY[k]) { st = stageOf(k); if (isRide(st) && (!st.level || st.level === id) && picId(st.icon)) l.push(picId(st.icon)); } return l; }
+  function sprite(ch) { if (sprites[ch]) return sprites[ch]; var cv = mk(96, 96), c = cv.getContext('2d'), r = c ? putPic(c, ch, 48, 48, 90) : -1; if (r === 0) return null; if (r === 1) return (sprites[ch] = cv); if (c) { c.font = '68px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(ch, 48, 53); brush(cv, seedRnd(hash(ch) + 3), 10, true); } return (sprites[ch] = cv); }
   // things in scenes, on the shelf and on the road are painted over too
   function emo(ch) { return '<canvas class="qst-emo" width="192" height="192" data-e="' + esc(ch) + '"></canvas>'; }
-  function drawEmo() { Array.prototype.forEach.call(ui.el.querySelectorAll('.qst-emo'), function (cv) { var c = cv.getContext('2d'); if (!c || cv._d) return; cv._d = 1; var ch = cv.getAttribute('data-e'); c.font = '138px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 96, 106); brush(cv, seedRnd(hash(ch) + 5), 17, true); }); }
+  function drawEmo() { Array.prototype.forEach.call(ui.el.querySelectorAll('.qst-emo'), function (cv) { var c = cv.getContext('2d'); if (!c || cv._d) return; var ch = cv.getAttribute('data-e'), r = putPic(c, ch, 96, 96, 184); if (r === 0) { RB.paint.preload([picId(ch)], { max: 6, done: function (z) { if (z.ready || z.failed) drawEmo(); } }); return; } cv._d = 1; if (r === 1) return; c.font = '138px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 96, 106); brush(cv, seedRnd(hash(ch) + 5), 17, true); }); }
   // painted once: a wooden sign with the picture of the task, or a found thing on a dark disc with a light edge
   function road(kind, ch, on) {
-    var k = kind + ch + (on ? 1 : 0); if (sprites[k]) return sprites[k]; var sg = kind === 'sign', cv = mk(sg ? 144 : 160, sg ? 240 : 160), c = cv.getContext('2d'); if (!c) return (sprites[k] = cv);
+    var k = kind + ch + (on ? 1 : 0); if (sprites[k]) return sprites[k]; var th = sprite(ch); if (!th) return null; var sg = kind === 'sign', cv = mk(sg ? 144 : 160, sg ? 240 : 160), c = cv.getContext('2d'); if (!c) return (sprites[k] = cv);
     c.save(); if (sg) { c.scale(60, 60); LX = 1; RIM = '#6fe0d8'; poly(c, [[1.08, 1.5], [1.34, 1.5], [1.38, 4], [1.04, 4]], '#6a4028', INK); poly(c, [[0.14, 0.2], [2.26, 0.1], [2.3, 1.84], [0.1, 1.78]], on ? '#a8d888' : '#e6c890', INK, { n: 26, dir: 0.05 }); }
-    else { c.translate(80, 80); c.scale(75, 75); LX = 1; RIM = '#8ff4ff'; el(c, 0, 0, 0.96, 0.96, '#2f6f80', 0, INK); c.lineWidth = 0.07; el(c, 0, 0, 0.88, 0.88, null, 0, '#8ff4ff'); }
-    c.restore(); c.drawImage(sprite(ch), sg ? 24 : 32, sg ? 13 : 32, 96, 96); return (sprites[k] = cv);
+    else { c.translate(80, 80); c.scale(75, 75); LX = 1; RIM = '#8ff4ff'; el(c, 0, 0, 0.96, 0.96, '#2f6f80', 0, INK); c.lineWidth = 0.07; el(c, 0, 0, 0.88, 0.88, null, 0, '#8ff4ff'); if (picId(ch)) { el(c, 0, 0, 0.8, 0.8, 'rgba(214,236,214,.34)'); el(c, -0.06, -0.08, 0.62, 0.62, 'rgba(255,246,214,.4)'); } }
+    c.restore(); c.drawImage(th, sg ? 24 : 32, sg ? 13 : 32, 96, 96); return (sprites[k] = cv);
   }
   function draw(c, v) {
     if (!R || !v || !DOC) return; var i, j, e, it, t = v.clock || 0, p = v.ppm;
@@ -1829,11 +1846,11 @@
         c.save(); c.globalAlpha = it.got ? 1 - it.a : 1;
         if (ph) {
           var on = it.hold > 0; c.save(); c.translate(x, y - p * 0.06); c.scale(1, 0.13); c.lineWidth = p * 0.12; c.setLineDash([p * 0.5, p * 0.35]); c.lineDashOffset = -t * p * 0.6; c.strokeStyle = on ? '#9dff7a' : '#ffe48a'; c.beginPath(); c.arc(0, 0, p * 5.5, 0, TAU); c.stroke(); c.restore();
-          c.drawImage(road('sign', e.st.icon, on), x - p * 0.96, y - p * 3.15, p * 1.92, p * 3.2);
+          var sn = road('sign', e.st.icon, on); if (sn) c.drawImage(sn, x - p * 0.96, y - p * 3.15, p * 1.92, p * 3.2);
           if (it.hold > 0 && !it.got) { c.strokeStyle = '#4fbf3a'; c.lineWidth = p * 0.12; c.beginPath(); c.arc(x, y - p * 2.45, p * 1.05, -PI / 2, -PI / 2 + TAU * Math.min(1, it.hold / 0.3)); c.stroke(); }
         } else {
           var yy = y - p * (1.35 + 0.16 * Math.sin(t * 2.6 + j) + (it.got ? it.a * 2 : 0)), r = p * 0.95, g = c.createRadialGradient(x, yy, r * 0.2, x, yy, r * 1.5); g.addColorStop(0, 'rgba(120,240,255,.75)'); g.addColorStop(1, 'rgba(120,240,255,0)'); c.fillStyle = g; c.fillRect(x - r * 1.5, yy - r * 1.5, r * 3, r * 3);
-          el(c, x, y - p * 0.03, p * 0.55, p * 0.09, 'rgba(0,0,0,.28)'); c.drawImage(road('coin', e.st.icon), x - p * 0.8, yy - p * 0.8, p * 1.6, p * 1.6);
+          el(c, x, y - p * 0.03, p * 0.55, p * 0.09, 'rgba(0,0,0,.28)'); var cn = road('coin', e.st.icon); if (cn) c.drawImage(cn, x - p * 0.8, yy - p * 0.8, p * 1.6, p * 1.6);
         }
         c.restore();
       }
@@ -1843,7 +1860,7 @@
 
   // ================================================================== API
   var API = RB.quests = {
-    open: open, talk: talk, markers: markers, film: film, filmSeconds: filmSeconds, filmPrepare: filmPrepare, filmParts: filmParts, scene: function (id, part, i) { var q = BY[id], st = q && q.stages[i]; if (!q) return null; return part === 'talk' ? (st && st.scene ? sceneOf(q, 'talk', expand(st.scene), st.set) : null) : sceneOf(q, part || 'start', expand(q[part || 'start'])); }, rideStart: rideStart, update: update, draw: draw, accept: accept, drop: drop, track: track, normalize: normalize, list: Q, cast: CAST,
+    open: open, talk: talk, markers: markers, film: film, filmSeconds: filmSeconds, filmPrepare: filmPrepare, filmParts: filmParts, scene: function (id, part, i) { var q = BY[id], st = q && q.stages[i]; if (!q) return null; return part === 'talk' ? (st && st.scene ? sceneOf(q, 'talk', expand(st.scene), st.set) : null) : sceneOf(q, part || 'start', expand(q[part || 'start'])); }, rideStart: rideStart, ridePics: ridePics, update: update, draw: draw, accept: accept, drop: drop, track: track, normalize: normalize, list: Q, cast: CAST,
     state: state, stage: function (id) { var o = qs().on[id]; return o ? { stage: o.stage, n: o.n, t: o.t, def: stageOf(id), text: goalText(id, stageOf(id)) } : null; },
     doneCount: doneCount, playing: function () { return ui.open; }, close: function () { close(); },
     pick: null, quiz: null, _expr: Object.keys(EXP), _ride: function () { return R; }, _spots: safeSpots, _ui: ui, _sc: function () { return sc; }, _Actor: Actor, _set: paintSet

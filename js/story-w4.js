@@ -40,7 +40,7 @@
         line: t('Ma dove sono finito? Volevo solo passare dalla porta della città!', 'Wo bin ich denn hier gelandet? Ich wollte doch nur durch das Stadttor fahren!', '¿Pero dónde estoy? ¡Si solo quería pasar por la puerta de la ciudad!') },
       // the sea like glass, a ship stands still in it, a gull hangs in the air; the rider small on the quay
       { voice: true, type: 'wide', size: 'ews', set: 'mare', time: 'dusk', angle: 'eye', focus: 'deep', move: 'static', frozen: true, awake: ['rider'], who: 'radio', expr: 'neutral', score: 'silence', why: 'the ship stands still in the sea',
-        chars: [], props: [{ id: 'ferry', x: 0.35, y: 0, s: 1.4 }, { id: 'gull', x: 0.1, y: 0.6 }],
+        chars: [], props: [{ id: 'ferry', x: 0.35, y: 0.27, s: 1.6, on: 1 }, { id: 'gull', x: 0.1, y: 0.6 }],
         line: t('Campione, tutti gli orologi si sono fermati, e anche la nave di tua sorella!', 'Champion, alle Uhren sind stehen geblieben, und das Schiff von deiner Schwester auch!', '¡Campeón, todos los relojes se han parado, y el barco de tu hermana también!'),
         who2: 'rider', line2: t('Oh no, allora Mila non può arrivare!', 'Oh nein, dann kann Mila ja gar nicht kommen!', '¡Oh, no! ¡Entonces Mila no puede venir!') },
       // the great moment: a whole row of tin soldiers as black shapes in front of the low sun
@@ -108,7 +108,7 @@
          },
       // the alarm clock rings, the soldiers jump out of the tents
       { type: 'wide', size: 'ws', angle: 'low', move: 'static', sfx: 'windup', hit: 'metal', who: 'sergente', expr: 'angry', k: 0.4, why: 'the whole camp jumps up',
-        chars: [p('sergente', -0.35, 'right', 'angry', 0.4, 'point'), p('soldato', 0.35, 'sergente', 'shocked', 0.4, 'salute', { enter: 'pop' })], props: [{ id: '⛺', x: 0.72, s: 2 }],
+        chars: [p('sergente', -0.35, 'right', 'angry', 0.4, 'point'), p('soldato', 0.35, 'sergente', 'shocked', 0.4, 'salute', { enter: 'pop' })], props: [{ id: '⛺', x: 0.8, s: 7 }],
         line: t('Buongiorno a tutti! Sono le cinque, fuori dalle tende!', 'Guten Morgen, alle aufstehen! Es ist fünf Uhr!', '¡Buenos días, arriba todos! ¡Son las cinco!') },
       { type: 'two', size: 'cowboy', angle: 'eye', move: 'static', who: 'rider', expr: 'neutral', why: 'he asks for him',
         chars: [p('rider', -0.44, 'sergente', 'neutral', 0.4), p('sergente', 0.44, 'rider', 'proud', 0.4, 'hips')],
@@ -165,11 +165,11 @@
         in: { kind: 'continue', prop: 'bike', x: 0.12, y: 0.75, s: 0.18, dir: 'right', sound: 'fire' },
         props: [{ id: 'bike', x: -0.76, s: 0.75, rider: true, go: { x: -0.2 } }, { id: '🏹', x: 0.9, y: 0.95, s: 0.5, air: 1, go: { x: -0.5, y: 0.6 } }] },
       { time: 'dusk', type: 'wide', size: 'fs', vista: 'siege', angle: 'ground', move: 'track', d: 1.3, weather: 'dust', ride: { light: 0 }, why: 'he rides for his life, low beside him' },
-      { vista: 'siege', time: 'dusk', type: 'wide', size: 'ws', angle: 'low', move: 'track', dir: 'right', voice: true, who: 'rider', expr: 'scared', k: 0.6, why: 'he looks for cover', props: [{ id: '🔥', x: 0.42, s: 2 }, { id: '🔥', x: 0.72, s: 1.4 }, { id: 'bike', x: -0.4, s: 1, rider: true, go: { x: 0.1 } }, { id: '🏹', x: 0.6, y: 0.1, s: 0.5, rot: 0.6 }],
+      { vista: 'siege', time: 'dusk', type: 'wide', size: 'ws', angle: 'low', move: 'track', dir: 'right', voice: true, who: 'rider', expr: 'scared', k: 0.6, why: 'he looks for cover', props: [{ id: '🔥', x: 0.42, s: 2 }, { id: '🔥', x: 0.72, s: 1.4 }, { id: 'bike', x: -0.4, s: 1, rider: true, go: { x: 0.1 } }],
         line: t('Aiuto, qui tirano frecce! Devo nascondermi da qualche parte.', 'Hilfe, die schießen ja mit Pfeilen! Ich muss mich schnell irgendwo verstecken.', '¡Socorro, disparan flechas! Tengo que esconderme en algún sitio.') },
       // the great moment: one single warm door in a black wall, a woman stands in it and waves
       { time: 'dusk', type: 'wide', size: 'ws', angle: 'eye', focus: 'deep', move: 'push', score: 'home', who: 'madre', expr: 'worried', k: 0.4, why: 'one warm door in the dark',
-        chars: [p('rider', -0.5, 'madre', 'shocked', 0.4, 'idle', { s: 1 }), p('madre', 0.35, 'rider', 'worried', 0.4, 'wave', { s: 1 })], props: [{ id: 'door', x: 0.62, s: 5 }, { id: 'lantern', x: 0.2, y: 0, s: 1, on: 1 }, { id: '🔥', x: -0.8, s: 1.6 }],
+        chars: [p('rider', -0.5, 'madre', 'shocked', 0.4, 'idle', { s: 1 }), p('madre', 0.55, 'rider', 'worried', 0.4, 'wave', { s: 1 })], props: [{ id: 'gatewall', x: 0.7, y: 0, s: 6.4, on: 1 }, { id: 'door', x: 0.7, s: 6.4, on: 1 }, { id: 'lantern', x: 0.2, y: 0, s: 1, on: 1 }, { id: '🔥', x: -0.8, s: 1.6 }],
         line: t('Vieni dentro, presto, qui sei al sicuro! Vuoi un piatto di zuppa?', 'Komm schnell rein, hier bist du sicher! Möchtest du einen Teller Suppe?', '¡Entra, rápido, aquí estás a salvo! ¿Quieres un plato de sopa?') },
       { type: 'two', size: 'cowboy', angle: 'eye', move: 'static', weather: 'none', who: 'rider', expr: 'happy', k: 0.4, why: 'the first real person', chars: [p('rider', -0.44, 'madre', 'happy', 0.4, 'hold'), p('madre', 0.42, 'rider', 'happy', 0.5, 'spoon')], props: [{ id: 'pot', x: 0.02, s: 0.9 }],
         line: t('Volentieri, grazie! Ma anche Lei è di latta?', 'Sehr gern, danke! Sind Sie eigentlich auch aus Blech?', '¡Con mucho gusto, gracias! ¿Usted también es de hojalata?'),
@@ -178,7 +178,7 @@
         line: t('Per chi è il secondo piatto?', 'Für wen ist denn der zweite Teller?', '¿Para quién es el segundo plato?'),
         who2: 'madre', line2: t('Per mio figlio. Lo aspetto da tutta la notte.', 'Für meinen Sohn. Ich warte schon die ganze Nacht auf ihn.', 'Para mi hijo. Llevo toda la noche esperándolo.') },
       // over the sea, a ship under the moon turns round
-      { type: 'wide', size: 'ews', set: 'mare', time: 'night', angle: 'eye', focus: 'deep', move: 'pan', dir: 'left', score: 'grief', weather: 'none', who: 'madre', voice: true, expr: 'sad', why: 'her ship at midnight', props: [{ id: 'ferry', x: 0.1, s: 1.4, go: { x: -0.3 } }],
+      { type: 'wide', size: 'ews', set: 'mare', time: 'night', angle: 'eye', focus: 'deep', move: 'pan', dir: 'left', score: 'grief', weather: 'none', who: 'madre', voice: true, expr: 'sad', why: 'her ship at midnight', props: [{ id: 'ferry', x: 0.1, y: 0.28, s: 2, on: 1, go: { x: -0.3 } }],
         line: t('A mezzanotte la nave è partita senza di lui. Alle due sono tornata, ma non lo trovo.', 'Um Mitternacht fuhr unser Schiff ohne ihn los. Um zwei war ich zurück, aber ich finde ihn nicht.', 'A medianoche el barco salió sin él. A las dos volví, pero no lo encuentro.') },
       { type: 'insert', size: 'cu', angle: 'top', frame: 'insert', move: 'static', focus: 'deep', prop: '🍽️', who: 'rider', why: 'the plate stays warm',
         line: t('Lo cerco io, glielo prometto! Vado subito al porto.', 'Ich suche ihn, das verspreche ich Ihnen! Am besten fahre ich gleich zum Hafen.', '¡Yo lo busco, se lo prometo! Voy ahora mismo al puerto.'),
@@ -229,8 +229,8 @@
       { type: 'medium', size: 'ms', set: 'harbour', time: 'night', angle: 'eye', move: 'static', who: 'rider', expr: 'worried', k: 0.4, why: 'he wants to know', chars: [p('rider', -0.2, 'right', 'worried', 0.4)],
         line: t('Che cosa gli è successo?', 'Was ist ihm denn passiert?', '¿Qué le pasó?') },
       // the great moment: a clock as big as the sky shows one, far below the ship goes away without him
-      { hour: 1, type: 'wide', size: 'ews', colossus: 'clock_lit', set: 'harbour', time: 'night', angle: 'low', focus: 'deep', move: 'pull', score: 'grief', who: 'gan', voice: true, expr: 'sad', why: 'one hour too late',
-        chars: [p('gan', -0.5, 'right', 'sad', 0.6, 'idle', { s: 0.4 })], props: [{ id: 'boat', x: 0.55, y: 0.42, s: 0.7, go: { x: 0.8, s: 0.4 } }],
+      { hour: 1, type: 'wide', size: 'ews', colossus: 'clock_lit', cs: 0.24, cx: 0.345, cy: 172, set: 'harbour', time: 'night', angle: 'low', focus: 'deep', move: 'pull', score: 'grief', who: 'gan', voice: true, expr: 'sad', why: 'one hour too late',
+        chars: [p('gan', -0.5, 'right', 'sad', 0.6, 'idle', { s: 0.4 })], props: [{ id: 'ferry', x: 0.55, y: 0.27, s: 1.4, on: 1, go: { x: 0.8, s: 0.9 } }],
         line: t('È arrivato al porto solo all\'una, e la nave con sua madre era già partita.', 'Er kam erst um ein Uhr zum Hafen, und das Schiff mit seiner Mutter war schon weg.', 'Llegó al puerto a la una, y el barco con su madre ya se había ido.') },
       { type: 'two', size: 'cowboy', set: 'harbour', time: 'night', angle: 'eye', move: 'static', who: 'rider', expr: 'determined', k: 0.4, why: 'the good news', chars: [p('rider', -0.42, 'gan', 'determined', 0.4, 'reach'), p('gan', 0.4, 'rider', 'shocked', 0.4)],
         line: t('Ma sua madre è tornata! È a Birgu e lo aspetta con la cena.', 'Seine Mutter ist aber zurückgekommen! Sie sitzt in Birgu und wartet mit dem Essen auf ihn.', '¡Pero su madre volvió! Está en Birgu y lo espera con la cena.'),
@@ -405,7 +405,7 @@
         line: t('Sì, arriva dopodomani. Però lo schermo lo dice già da quasi mille anni.', 'Ja, es kommt übermorgen an. Das steht da allerdings schon seit fast tausend Jahren.', 'Sí, llega pasado mañana. Pero la pantalla lo dice desde hace casi mil años.') },
       { type: 'medium', size: 'ms', angle: 'eye', move: 'static', who: 'rider', expr: 'worried', k: 0.5, why: 'how can that be', chars: [p('rider', -0.2, 'up', 'worried', 0.5)],
         line: t('Da mille anni? Ma com\'è possibile?', 'Seit tausend Jahren? Wie kann das denn sein?', '¿Desde hace mil años? ¿Cómo es posible?') },
-      { type: 'wide', size: 'ews', set: 'mare', time: 'night', angle: 'eye', focus: 'deep', move: 'pan', frozen: true, score: 'grief', who: 'radio', voice: true, expr: 'neutral', why: 'the ship stands still for ever', props: [{ id: '⛴️', x: 0.4, y: 0.5, s: 4 }],
+      { type: 'wide', size: 'ews', set: 'mare', time: 'night', angle: 'eye', focus: 'deep', move: 'pan', frozen: true, score: 'grief', who: 'radio', voice: true, expr: 'neutral', why: 'the ship stands still for ever', props: [{ id: '⛴️', x: 0.4, y: 0.28, s: 4, on: 1 }],
         line: t('Per la nave il tempo è fermo. Finché non riparte, non arriverà mai.', 'Für das Schiff steht die Zeit still. Solange das so bleibt, wird es nie ankommen.', 'Para el barco el tiempo está parado. Mientras siga así, no va a llegar nunca.') },
       { type: 'wide', size: 'ws', vista: 'place', angle: 'low', focus: 'deep', move: 'static', ride: { from: -0.5, to: -0.1 }, who: 'rider', voice: true, expr: 'determined', why: 'he hurries on',
         line: t('Allora devo trovare subito l\'Orologiaio! Come arrivo a Gozo?', 'Dann muss ich den Uhrmacher schnell finden! Wie komme ich denn nach Gozo?', '¡Entonces tengo que encontrar pronto al Relojero! ¿Cómo llego a Gozo?'),
@@ -463,7 +463,7 @@
         line: t('Uno bellissimo. L\'ultimo era a Malta, mille anni fa, nel giardino di una certa Nonna Carmela.', 'Ein wunderschöner. Der letzte stand vor tausend Jahren auf Malta, im Garten von einer Nonna Carmela.', 'Uno precioso. El último estaba en Malta hace mil años, en el jardín de una tal Nonna Carmela.') },
       { type: 'close', size: 'mcu', move: 'static', who: 'rider', expr: 'shocked', k: 0.4, why: 'that is my Nonna', chars: [p('rider', -0.2, 'right', 'shocked', 0.4)],
         line: t('Ma è la mia Nonna! Purtroppo il suo albero è bruciato in battaglia.', 'Das ist ja meine Nonna! Ihr Baum ist leider bei einem Kampf verbrannt.', '¡Pero si es mi Nonna! Por desgracia, su árbol se quemó en una batalla.') },
-      { type: 'two', size: 'cowboy', angle: 'eye', move: 'static', who: 'giardiniere', expr: 'happy', k: 0.5, why: 'he gives the seed away', chars: [p('rider', -0.42, 'giardiniere', 'happy', 0.6, 'reach'), p('giardiniere', 0.42, 'rider', 'happy', 0.5, 'hold')], props: [{ id: '🪴', x: 0.02, y: 0.15, s: 0.6 }],
+      { type: 'two', size: 'cowboy', angle: 'eye', move: 'static', who: 'giardiniere', expr: 'happy', k: 0.5, why: 'he gives the seed away', chars: [p('rider', -0.42, 'giardiniere', 'happy', 0.6, 'reach'), p('giardiniere', 0.42, 'rider', 'happy', 0.5, 'hold')], props: [{ id: '🪴', by: 'giardiniere', s: 0.8 }],
         line: t('Allora portale questo seme. Da lei crescerà meglio che qui.', 'Dann nimm den Samen mit. Bei ihr wächst er bestimmt besser als hier.', 'Entonces llévale esta semilla. Con ella crecerá mejor que aquí.'),
         who2: 'rider', line2: t('Davvero? Grazie mille, sarà felicissima!', 'Wirklich? Vielen Dank, sie wird sich riesig freuen!', '¿De verdad? ¡Muchas gracias, se va a poner contentísima!') },
       // the glass door opens: behind the desert an island under a dome of light

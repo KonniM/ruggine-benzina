@@ -2245,7 +2245,7 @@
     c.fillStyle = '#4a2a1e'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '300 ' + Math.round(sh * 0.72) + 'px Rubik, "Helvetica Neue", sans-serif';
     if (c.letterSpacing !== undefined) c.letterSpacing = '6px';
-    c.fillText('NATIVO', sx + sw / 2, sy + sh / 2 + 2);
+    c.fillText('NATIVOS', sx + sw / 2, sy + sh / 2 + 2);
     if (c.letterSpacing !== undefined) c.letterSpacing = '0px';
     c.font = 'italic 300 ' + Math.round(sh * 0.2) + 'px Rubik, sans-serif'; c.fillText('coffee', sx + sw * 0.86, sy + sh * 0.78);
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -2444,7 +2444,30 @@
     block(c, -h * 0.05, -h * 0.55, h * 0.1, h * 0.55, '#c8964a'); c.restore();
     rect(c, x - w * 0.4, gy - h * 0.08, w * 0.25, h * 0.08, '#3a2414'); rect(c, x + w * 0.15, gy - h * 0.08, w * 0.25, h * 0.08, '#3a2414');
   }
+  // painted night for the two scenes with the log: sky, moon, the city with its lights, dunes. false = pictures not there yet
+  var NIGHT = ['sets/n_sky', 'sets/n_dune', 'sets/ct_far', 'sets/ct_far_lit', 'sets/ct_mid', 'sets/ct_mid_lit', 'stage/moon', 'special/nx_ray', 'special/nx_shade', 'special/nx_shard'];
+  function artAll(l) { var n = 0; if (!(RB.paint && RB.paint.art && RB.paint.drawArt)) return false; l.forEach(function (i) { var a = RB.paint.art(i); if (a && a.ready) n++; }); return n === l.length; }
+  function nightCity(c, W, T, red, pulse) {
+    if (!artAll(NIGHT)) return false; var A = RB.paint.drawArt, t0 = red ? '#2a0610' : '#131033', k = Math.max(1, (W + 200) / 2040), i;
+    A(c, 'sets/n_sky', -100, 470, { w: W + 200, h: 900, tint: t0, tintA: red ? 0.18 : 0.66 });
+    glow(c, W * 0.78, 130, 210, red ? '#ff5a3a' : '#c9b8ff', 0.3 + 0.25 * pulse); A(c, 'stage/moon', W * 0.78, 130, { h: 130, tint: red ? '#ff7a4a' : '#ffe2c0', tintA: red ? 0.45 : 0.12 });
+    A(c, 'sets/ct_far', W * 0.5 - 60, 590, { scale: k, tint: red ? '#5c1a1e' : '#2a2450', tintA: 0.78 }); A(c, 'sets/ct_far_lit', W * 0.5 - 60, 590, { scale: k, alpha: 0.75 });
+    A(c, 'sets/ct_mid', W * 0.5 + 40, 622, { scale: k, tint: red ? '#2c0c16' : '#171433', tintA: 0.8 }); A(c, 'sets/ct_mid_lit', W * 0.5 + 40, 622, { scale: k });
+    for (i = 0; i < 2; i++) A(c, 'sets/n_dune', -100 + i * 1590, 606, { tint: red ? '#3a0c12' : '#1d1430', tintA: red ? 0.3 : 0.55, h: 260 });
+    return true;
+  }
+  // the player's own bike with the painted rider, wheels on y; s = pixels per metre
+  function realBike(c, x, y, s, T, spin) {
+    var R = RB.render, Q = RB.parts, st, r; if (!R || !R.drawBike || !Q || !(Q.computeStats || Q.stats)) return false;
+    c.save(); try { st = (Q.computeStats || Q.stats).call(Q, RB.save && RB.save.equipped || {}) || {}; r = clamp(+st.wheelRadius || 0.35, 0.2, 0.6); c.translate(x, y); var pose = { x: 0, y: -r * s, r: r, wa: [-spin, -spin], t: T, throttle: 0.5, speed: 7, vx: 7, rider: true, angle: 0, upgrades: st.upgrades || null, colors: st.colors || null }; if (+st.wheelBase) pose.wb = +st.wheelBase; R.drawBike(c, st.visual, pose, s); } catch (e) { log(e); c.restore(); return false; }
+    c.restore(); return true;
+  }
   function redSky(c, W, pulse, T) {
+    if (nightCity(c, W, T, 1, pulse)) {
+      c.save(); c.globalCompositeOperation = 'lighter'; for (var j = 0; j < 9; j++) RB.paint.drawArt(c, 'special/nx_ray', W * 0.5, 470, { rot: T * 0.12 + j * TAU / 9, scale: 1.1, alpha: 0.42 + 0.4 * pulse }); c.restore();
+      for (j = 0; j < 2; j++) RB.paint.drawArt(c, 'sets/n_dune', -100 + j * 1590, 606, { tint: '#3a0c12', tintA: 0.3, h: 260 });
+      glow(c, W * 0.5, 560, 420, '#ff4a20', 0.16 + 0.2 * pulse); return;
+    }
     sky(c, W, '#1a0000', '#8a0806');
     c.fillStyle = 'rgba(255,20,10,' + (0.12 + 0.3 * pulse).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400);
     // rotating rays behind the log
@@ -2467,12 +2490,14 @@
     if (!p.roll) {
       var rise = p.rise ? easeOut(t * 2.2) : 1;
       var h = (p.bat ? 640 : 600) * (1 + 0.05 * pulse);
+      if (artAll(NIGHT)) RB.paint.drawArt(c, 'special/nx_shade', W * 0.5, 603, { scale: 1.5 * rise + 0.01 });
       tungBig(c, W * 0.5, 600 + (1 - rise) * 520, h, T, pulse * 0.13);
       if (p.bat && pulse > 0.85) rateEmit('spark', W * 0.5 + 160, 560, 400, S.dt, { dir: -PI / 2, spread: 2.6, speed: 380, life: 0.6 });
       c.restore();
       return;
     }
     // left: the log keeps drumming; right: the facts roll in
+    if (artAll(NIGHT)) RB.paint.drawArt(c, 'special/nx_shade', W * 0.2, 603, { scale: 1.05 });
     tungBig(c, W * 0.2, 600, 440 * (1 + 0.04 * pulse), T, pulse * 0.13);
     c.restore();
     var px0 = W * 0.4, pw = W * 0.56, py = 120;
@@ -2515,19 +2540,23 @@
   PAINT.sahur_ultra = function (c, S) {
     var W = S.W, p = S.p, T = S.time, t = S.t, ph = p.phase | 0;
     var pulse = drumBeat(T, ph === 2 ? 0.3 : 0.5, 's');
-    sky(c, W, '#05010a', ph ? '#5a0a10' : '#1a0a24', 600); stars(c, W, 77, 80, 0.7);
-    disc(c, W * 0.78, 120, 46, '#ffd0b0'); glow(c, W * 0.78, 120, 160, '#ff4a3a', 0.25 + 0.2 * pulse);
-    skyline(c, W, 600, 91, '#0c0612', { lightCol: '#ff6a4a' });
-    ground(c, W, 600, '#120a0a', '#3a1a12');
-    if (ph) { c.fillStyle = 'rgba(255,30,20,' + (0.1 * pulse + 0.05).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400); }
+    var painted = nightCity(c, W, T, ph, pulse);
+    if (!painted) {
+      sky(c, W, '#05010a', ph ? '#5a0a10' : '#1a0a24', 600); stars(c, W, 77, 80, 0.7);
+      disc(c, W * 0.78, 120, 46, '#ffd0b0'); glow(c, W * 0.78, 120, 160, '#ff4a3a', 0.25 + 0.2 * pulse);
+      skyline(c, W, 600, 91, '#0c0612', { lightCol: '#ff6a4a' });
+      ground(c, W, 600, '#120a0a', '#3a1a12');
+      if (ph) { c.fillStyle = 'rgba(255,30,20,' + (0.1 * pulse + 0.05).toFixed(3) + ')'; c.fillRect(-200, -200, W + 400, H + 400); }
+    }
     var x, h;
     if (ph === 0) { x = lerp(W + 200, W * 0.66, easeOut(t * 1.2)); h = 300; }
     else if (ph === 1) { x = W * 0.55; h = lerp(380, 600, easeOut(t)); }
-    else { x = lerp(W * 0.7, W * 0.42, ease(t)); h = 640 + 40 * pulse; for (var i = 0; i < 14; i++) line(c, W * hash(i + Math.floor(T * 8)), 200 + i * 28, W * hash(i + 3) - 260, 200 + i * 28, 'rgba(255,200,160,0.18)', 3); }
+    else { x = lerp(W * 0.7, W * 0.42, ease(t)); h = 640 + 40 * pulse; for (var i = 0; i < 14; i++) if (painted) RB.paint.drawArt(c, 'special/nx_shard', W * hash(i + Math.floor(T * 8)), 170 + i * 30, { scale: 0.8 + hash(i * 3), alpha: 0.5 }); else line(c, W * hash(i + Math.floor(T * 8)), 200 + i * 28, W * hash(i + 3) - 260, 200 + i * 28, 'rgba(255,200,160,0.18)', 3); }
     var jx = (Math.random() - 0.5) * 10 * pulse * (ph ? 1 : 0.3);
+    if (painted) RB.paint.drawArt(c, 'special/nx_shade', x, 602, { scale: h / 420, alpha: 0.9 });
     tungBig(c, x + jx, 600, h * (1 + 0.04 * pulse), T, pulse * 0.13);
     rateEmit('dust', x, 600, 30 * pulse, S.dt, { jx: 160, dir: -PI / 2, spread: 1.4, speed: 60, life: 1.2 });
-    if (ph === 0) heroBike(c, W * 0.16, 600, 34, { spin: T * 6, rider: true });
+    if (ph === 0) { if (painted) RB.paint.drawArt(c, 'special/nx_shade', W * 0.18, 603, { scale: 0.72 }); if (!realBike(c, W * 0.18, 602, 104, T, T * 6)) heroBike(c, W * 0.16, 600, 34, { spin: T * 6, rider: true }); }
   };
 
   var ISLE = {
@@ -2639,6 +2668,7 @@
   function canPlay() { return HAS_DOM && story.enabled && !!ensureDOM() && !!(dom && dom.ctx); }
   var SKIP = L3('Salta', 'Überspringen', 'Saltar');      // set at every start: the learned language can change
   function start(id, onEnd, opts) {
+    if (/^(sahur_ultra|punished)$/.test(id) && RB.paint && RB.paint.preload) { try { RB.paint.preload(NIGHT.concat(['special/tung*'])); } catch (e) { } }
     opts = opts || {};
     if (story.cur) { story.queue.push([id, onEnd, opts]); return; }
     var wanted = opts.ending || (id === 'finale4' && !opts.replay ? endingFresh() : null), sc = live(id, wanted);
@@ -2791,7 +2821,7 @@
   // =================================================================== PAINTED PICTURES: a shot with `pic` is drawn by the engine of js/story-levels.js
   // One silent session per scene shows exactly the shot and the second this player is at; without the engine the older picture (cine / paint) plays.
   // pic: {n: number in PICS[scene].list, n2, cut: second at which n2 follows}. The engine moves the camera itself.
-  var PICS = {}, picS = null, picT = 0, picOff = false;
+  var PICS = {}, picS = null, picT = 0, picOff = false, picMake = null;
   function picFree(all) { var s = picS; picS = null; if (picT) { root.clearTimeout(picT); picT = 0; } SEA.free(); if (s) { if (all) s.opt.keepSets = false; try { s.ses.stop(); } catch (e) { /* already gone */ } s.cv.width = s.cv.height = 1; } }
   function picFor(id, w, h) {
     var L = RB.storyLevels, D = PICS[id]; if (!D || !HAS_DOM || picOff || !L || !L.film || !L.addArt) return null;
@@ -2810,7 +2840,7 @@
       s.ep.at = s.ep.shots[n].lit === 0 ? 'sliema' : 'end';      // the lamps of the towns: on before the blackout and after the end
       s.ses.at(n, cur.t - t0 + (t0 ? num0(p.t2) : 0), cur.dur + (t0 ? num0(p.t2) - t0 : 0));
       if (picT) root.clearTimeout(picT); picT = root.setTimeout(function () { picFree(true); }, 4000);
-      if (!s.ses.ready() && cur.t < (cur.i ? 0.2 : 1)) { c.fillStyle = grad(c, 0, H, [[0, '#2a1c20'], [1, '#120c10']]); c.fillRect(0, 0, v.W, H); return true; }      // the first pictures are still on their way
+      if (s.n !== n) { s.n = n; s.t0 = Date.now(); s.ok = 0; } if (!s.ok && s.ses.ready()) s.ok = 1; if (!s.ok && Date.now() - s.t0 < 6000) { c.fillStyle = grad(c, 0, H, [[0, '#2a1c20'], [1, '#120c10']]); c.fillRect(0, 0, v.W, H); return true; }      // the first pictures are still on their way
       c.save(); c.globalAlpha = 1; c.drawImage(s.cv, 0, 0, v.W, H); if (p.over) p.over(c, v.W, cur.t, cur); c.restore();
     } catch (e) { picOff = true; log(e); return false; }
     return true;
@@ -2880,7 +2910,7 @@
     c.fillStyle = grad(c, -30, 480, [[0, '#6fc3bd'], [0.16, '#3a9aa3'], [0.5, '#1c6175'], [1, '#12465a']]); c.fillRect(X0, -30, W + 120, 780); glow(c, cx - 90, -60, 620, '#d8ffe6', 0.55);
     for (i = 0; i < 620; i++) { x = X0 + sh1(i) * (W + 120); y = -30 + Math.pow(sh1(i * 3), 0.8) * 500; u = 20 + sh1(i * 7) * 70; c.strokeStyle = sh1(i * 5) < 0.5 ? 'rgba(170,232,220,' + (0.05 + 0.1 * (1 - y / 500)).toFixed(3) + ')' : 'rgba(6,40,58,.1)'; c.lineWidth = 3 + sh1(i * 11) * 9; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + u * 0.5, y + (sh1(i * 13) - 0.5) * 12, x + u, y + 3); c.stroke(); }
     // far reefs, then the sunk ship
-    [['#2b7383', 408, 46, 3], ['#1f6071', 432, 34, 8]].forEach(function (z, k) { c.fillStyle = z[0]; c.beginPath(); c.moveTo(X0, 520); for (x = X0; x <= X1; x += 14) c.lineTo(x, z[1] - Math.abs(Math.sin((x - cx) * 0.0062 + z[3])) * z[2] - sh1(Math.round((x - cx) / 14) + k * 50) * 9); c.lineTo(X1, 520); c.fill(); if (!k && hulk && hulk.ready) { A.drawArt(c, 'sets/h_hulk', cx + (W > 900 ? 330 : 190), 470, { h: W > 900 ? 330 : 270, tint: '#1f5f70', tintA: 0.72 }); } });
+    [['#2b7383', 408, 46, 3], ['#1f6071', 432, 34, 8]].forEach(function (z, k) { c.fillStyle = z[0]; c.beginPath(); c.moveTo(X0, 520); for (x = X0; x <= X1; x += 14) c.lineTo(x, z[1] - Math.abs(Math.sin((x - cx) * 0.0062 + z[3])) * z[2] - sh1(Math.round((x - cx) / 14) + k * 50) * 9); c.lineTo(X1, 520); c.fill(); if (!k && hulk && hulk.ready) { A.drawArt(c, 'sets/h_hulk', cx + (W > 900 ? 330 : 190), 470, { h: W > 900 ? 330 : 270, tint: '#1f5f70', tintA: 0.52 }); } });
     // the bottom: sand in the light, stones, ripples
     c.fillStyle = grad(c, 440, 750, [[0, '#2f7480'], [0.18, '#5f9488'], [0.5, '#4d7c72'], [1, '#17383e']]); c.beginPath(); c.moveTo(X0, 760); for (x = X0; x <= X1; x += 20) c.lineTo(x, 452 + 10 * Math.sin((x - cx) * 0.009 + 1) + 4 * Math.sin((x - cx) * 0.031)); c.lineTo(X1, 760); c.fill();
     for (i = 0; i < 760; i++) { u = Math.pow(sh1(i * 3 + 1), 0.7); y = 462 + u * 290; x = X0 + sh1(i * 5 + 2) * (W + 120); r = 8 + u * 60 * sh1(i * 7); sand = sh1(i * 9); c.strokeStyle = sand < 0.36 ? 'rgba(190,214,170,' + (0.3 - 0.2 * u).toFixed(2) + ')' : sand < 0.7 ? 'rgba(18,58,62,.3)' : 'rgba(104,150,130,.32)'; c.lineWidth = 1.5 + u * 5 * sh1(i * 11); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + r * 0.5, y - 3 - u * 6, x + r, y + 1); c.stroke(); }
@@ -2897,6 +2927,7 @@
   function lampsOf(ways) { var o = []; ways.forEach(function (Q, k) { var L = Q[Q.length - 1][5], i, d, at = k ? 120 : L - 130, n = 0; while (at > 0 && at < L && n < 12) { for (i = 1; i < Q.length && Q[i][5] < at; i++) { } d = Q[Math.min(i, Q.length - 1)]; o.push({ x: d[0] + d[3] * d[2] * (k ? 1 : 1) * -0.98, y: d[1] + d[4] * d[2] * -0.98, q: d, r: d[2], n: n++ }); at += (k ? 1 : -1) * Math.max(46, d[2] * 2.7); } }); return o; }
   function weed(c, x, y, h, t, seed, cols) { var i, k, a, b, X, s; for (k = 0; k < 5; k++) { X = x + (k - 2) * h * 0.09; s = h * (0.6 + 0.4 * sh1(seed + k)); c.fillStyle = cols[k % cols.length]; c.beginPath(); a = []; for (i = 0; i <= 6; i++) { b = i / 6; a.push([X + (Math.sin(t * 1.1 + seed + k + b * 2.4) * 0.16 + (k - 2) * 0.09) * s * b * b * 1.6 + Math.sin(b * 9 + k) * h * 0.02, y - s * b, h * 0.055 * (1 - b * 0.85)]); } for (i = 0; i <= 6; i++) c.lineTo(a[i][0] - a[i][2], a[i][1]); for (i = 6; i >= 0; i--) c.lineTo(a[i][0] + a[i][2], a[i][1]); c.closePath(); c.fill(); } }
   function fish(c, x, y, s, t, col, dir) {
+    var A = RB.paint; if (col[0] === '#c98545' && A && A.art && A.art('special/fish_body').ready && A.art('special/fish_tail').ready) { var v = Math.sin(t * 7 + x * 0.02), k = s * 0.72 / 2.4; c.save(); c.translate(x, y); c.scale(dir, 1); c.rotate(v * 0.03); c.save(); c.translate(-44 * k * 2.4, 0); c.scale(1 - 0.22 * Math.abs(v), 1); A.drawArt(c, 'special/fish_tail', 0, 0, { scale: k, rot: v * 0.22, tint: '#2b7383', tintA: 0.12 }); c.restore(); A.drawArt(c, 'special/fish_body', 0, 0, { scale: k, tint: '#2b7383', tintA: 0.12 }); c.restore(); return; }
     var w = Math.sin(t * 7 + x * 0.02) * 0.16; c.save(); c.translate(x, y); c.scale(dir * s, s); c.rotate(w * 0.12); c.fillStyle = col[0]; c.beginPath(); c.moveTo(-30, 0); c.lineTo(-54, -17 + w * 40); c.lineTo(-47, w * 30); c.lineTo(-54, 17 + w * 40); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(-6, -15); c.lineTo(8, -27); c.lineTo(20, -13); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-36, 0); c.quadraticCurveTo(-8, -26, 24, -13); c.quadraticCurveTo(40, -5, 42, 2); c.quadraticCurveTo(20, 24, -36, 0); c.fill();
     c.fillStyle = col[1]; c.beginPath(); c.moveTo(-30, 1); c.quadraticCurveTo(0, 20, 40, 3); c.quadraticCurveTo(8, 8, -30, 1); c.fill(); c.strokeStyle = col[2]; c.lineWidth = 4; [-12, 4, 18].forEach(function (z) { c.beginPath(); c.moveTo(z, -14); c.quadraticCurveTo(z + 4, 0, z - 2, 9); c.stroke(); }); disc(c, 32, -4, 4.2, '#f4f0d8'); disc(c, 33, -4, 2.2, '#0c1418'); c.restore();
@@ -3066,11 +3097,12 @@
     }
     if (story.cur && dom && dom.ctx) {
       var cur = story.cur;
+      if (picS && !cur.i && cur.t < 0.1 && cur.sc && cur.sc.shots[0].pic && num0(cur.wait) < 8 && !picS.ses.ready()) { cur.wait = num0(cur.wait) + dt; dt = 0; }      // the first picture is still on its way
       cur.t += dt;
       // subtitles fade in as a whole; the help line follows a moment later
       if (cur.typed < cur.text.length && cur.t > 0.9) { cur.typed = cur.text.length; dom.help.classList.add('vis'); }
       try { renderShot(dt); } catch (e) { log(e); }
-      if (story.cur === cur && cur.t >= cur.dur && !voiceHolds(cur)) nextShot(cur.t - cur.dur);
+      if (story.cur === cur && cur.t >= cur.dur && !voiceHolds(cur) && !(picS && cur.t < cur.dur + 5 && cur.sc && (cur.sc.shots[cur.i + 1] || {}).pic && !picS.ses.nextReady())) nextShot(cur.t - cur.dur);
     }
     if (story.cafeOpen) cafeFrame(dt);
   }
@@ -4075,11 +4107,22 @@
   // <<< STAGING END
 
   // =================================================================== THE PAINTED PICTURES of the scenes (drawn by picDraw above): one entry per shot
-  PICS.art = { props: {}, colossi: {}, pics: { st_tanker: 'sets/w_ship', st_jeep: ['stage/jeep', 'sets/d_puff0', 'sets/d_puff1'], st_car: 'stage/car', st_ferry: 'stage/ferry', st_ark: 'sets/s_ark', st_lever: 'stage/brake', st_key: 'w4/pc_key', st_wagon: 'world/cart' } };      // pics: painted things the engine loads ahead
+  PICS.art = { props: {}, colossi: {}, pics: { st_tanker: 'sets/w_ship', st_jeep: ['stage/jeep', 'sets/d_puff0', 'sets/d_puff1', 'special/flag0', 'special/flag_pole', 'special/nx_shade'], st_car: ['stage/car', 'special/flag1'], st_ferry: ['stage/ferry', 'special/foam'], st_flag0: ['special/flag0', 'special/flag_pole'], st_flag1: ['special/flag1', 'special/flag_pole'], st_flag2: ['special/flag2', 'special/flag_pole'], st_flag3: ['special/flag3', 'special/flag_pole'], st_can: 'special/can', st_cafe: ['special/cafe_front', 'world/front_a', 'world/front_b', 'world/front_c', 'world/front_a_lit', 'world/front_b_lit', 'world/front_c_lit', 'special/nx_shade'], st_x_brake: 'special/lever', st_x_fire: ['special/fire_col0', 'special/fire_col1', 'special/fire_col2', 'sets/d_puff0', 'sets/d_puff1'], st_x_rust: ['special/crack_w0', 'special/crack_w1', 'special/crack_w2'], st_x_crack: 'special/crack_g', st_x_fish: ['special/fish_body', 'special/fish_tail'], st_scarf: 'special/scarf', st_clock: ['special/clk_dial', 'special/clk_h', 'special/clk_m', 'special/clk_feet'], st_clock_lit: ['special/clk_dial', 'special/clk_h', 'special/clk_m'], st_clocks: ['special/clk_dial', 'special/clk_h', 'special/clk_m', 'world/church'], st_fireworks: ['special/fw_gold', 'special/fw_red', 'special/fw_teal'], st_wash: ['special/wash_pole', 'special/wash_0', 'special/wash_1', 'special/wash_2', 'special/wash_3'], st_ark: ['sets/s_ark', 'special/nx_shade'], st_lever: 'stage/brake', st_key: 'w4/pc_key', st_wagon: ['world/cart', 'special/flag2'] } };      // pics: painted things the engine loads ahead
   (function () {
     if (HAS_DOM && root.setTimeout) root.setTimeout(function () { picAhead('prologue'); }, 2500);
     var P = PICS.art.props, k; var sh1 = SEA.rnd; function put(a, o) { for (var z in o || {}) a[z] = o[z]; return a; }
     function art(c, id, s, o) { var A = RB.paint; return !!(A && A.drawArt && A.drawArt(c, id, 0, 46, put({ scale: s }, o))); }
+    function sp(c, id, x, y, k, o) { var A = RB.paint; return !!(A && A.drawArt && A.drawArt(c, 'special/' + id, x, y, put({ scale: k }, o))); }      // painted pieces: art-src/special/*.js
+    // big things have a small s in the shot and are drawn k times bigger here, so that the round shadow of the stage hides under them; w = width of the painted one
+    function big(c, k, w, o) { c.translate(0, 46); c.scale(k, k); c.translate(0, -46); if (w && !(o && o.frozen)) sp(c, 'nx_shade', 0, 47, w / 410, { tint: '#141020', tintA: 0.35, alpha: 0.85 }); }
+    function dial(c, x, y, r, h) { var k = r / 46 / 4.4; if (!sp(c, 'clk_dial', x, y, k)) return; sp(c, 'clk_h', x, y, k, { rot: h / 12 * TAU }); sp(c, 'clk_m', x, y, k, { rot: h * TAU }); }
+    // the painted flag of gang i, bent in strips by the wind
+    function flagArt(c, t, i, x, h, w, foot) {
+      var A = RB.paint, a, top = 46 - h, n = 18, j, u, k = w * 1.05 / 100; foot = foot || 46; if (!A || !A.art || !A.drawArt) return false; a = A.art('special/flag' + i); if (!a.ready || !A.art('special/flag_pole').ready) return false;
+      A.drawArt(c, 'special/flag_pole', x, top - 3, { scale: (foot - top + 3) / 130 / 1.7 }); var iw = a.img.width / n, ih = a.img.height, W = 105 * k / n, H1 = 68 * k;
+      for (j = 0; j < n; j++) { u = (j + 0.5) / n; c.save(); c.transform(1, Math.cos(t * 5 - u * 4.2) * -0.32 * u + Math.sin(t * 5 - u * 4.2) * 0.09, 0, 1, x + 1 - 2 * k + j * W, top - 3 * k + Math.sin(t * 5 - u * 4.2) * w * 0.09 * u); c.drawImage(a.img, j * iw, 0, iw, ih, 0, 0, W + 0.12, H1); c.restore(); }
+      return true;
+    }
     function banner(c, t, g, x, h, w, foot) {      // a torn flag of a gang on a crooked pole
       var i, u, y, top = 46 - h, f = function (v) { return Math.sin(t * 5 - v * 4.2) * w * 0.09 * v; }; c.lineCap = 'round'; foot = foot || 46; line(c, x, foot, x + 1.5, top - 3, '#1b1210', 3.4); line(c, x - 0.5, foot, x + 1, top - 2, '#8a6240', 1.5);
       var edge = function (d) { c.beginPath(); c.moveTo(x + 1, top + d); for (i = 1; i <= 10; i++) { u = i / 10; c.lineTo(x + u * w, top + d + f(u)); } [0.92, 1.03, 0.9, 1.02, 0.93].forEach(function (z, j) { u = z; c.lineTo(x + u * w, top + d + f(1) + (j + 1) / 6 * w * 0.62); }); for (i = 10; i >= 0; i--) { u = i / 10; c.lineTo(x + 1 + u * w * 0.95, top + d + w * 0.62 + f(u)); } c.closePath(); };
@@ -4094,20 +4137,35 @@
       else if (i === 2) { c.beginPath(); c.moveTo(x - r * 1.1, y + r * 0.8); [-0.7, -0.35, 0, 0.35, 0.7, 1.1].forEach(function (z, q) { c.lineTo(x + r * z, y + (q % 2 ? r * 0.7 : -r * 0.9)); }); c.closePath(); c.fill(); }
       else { c.beginPath(); c.arc(x, y, r, 0.6, TAU - 0.6); c.quadraticCurveTo(x - r * 0.1, y, x + r * Math.cos(0.6), y + r * Math.sin(0.6)); c.fill(); }
     }
-    for (k = 0; k < 4; k++) (function (i) { P['st_flag' + i] = function (c, t) { sign(c, i, banner(c, t + i * 1.3, GANGS[i], 0, 122, 46), GANGS[i]); }; })(k);
+    for (k = 0; k < 4; k++) (function (i) { P['st_flag' + i] = function (c, t, o) { big(c, 8, 26, o); if (!flagArt(c, t + i * 1.3, i, 0, 122, 46)) sign(c, i, banner(c, t + i * 1.3, GANGS[i], 0, 122, 46), GANGS[i]); }; })(k);
     P.st_tanker = function (c, t) { art(c, 'sets/w_ship', 0.4, { tint: '#5a3048', tintA: 0.3 }, t); };
-    var car = function (id, s, tint, ta, fx, i, fh, y, turn) { return function (c, t) { var b = Math.abs(Math.sin(t * 9 + i)) * 1.2, A = RB.paint; c.save(); if (turn) c.scale(-1, 1); c.save(); c.translate(0, -b); sign(c, i, banner(c, t + i, GANGS[i], fx, fh, 30, 22), GANGS[i]); if (A && A.drawArt) A.drawArt(c, id, 0, y, { scale: s, tint: tint, tintA: ta }); c.restore(); if (RB.paint && RB.paint.drawArt) for (var j = 0; j < 4; j++) { var u = (t * 0.9 + j / 4) % 1; RB.paint.drawArt(c, 'sets/d_puff' + (j % 2), 40 + u * 60, 50 - u * 8, { h: 14 + u * 34, alpha: 0.75 * (1 - u) }); } c.restore(); }; };
+    var car = function (id, s, tint, ta, fx, i, fh, y, turn) { return function (c, t, o) { var b = Math.abs(Math.sin(t * 9 + i)) * 1.2, A = RB.paint; c.save(); big(c, 8, id === 'world/cart' ? 96 : 128, o); if (turn) c.scale(-1, 1); c.save(); c.translate(0, -b); if (!flagArt(c, t + i, i, fx, fh, 30, 22)) sign(c, i, banner(c, t + i, GANGS[i], fx, fh, 30, 22), GANGS[i]); if (A && A.drawArt) A.drawArt(c, id, 0, y, { scale: s, tint: tint, tintA: ta }); c.restore(); if (RB.paint && RB.paint.drawArt) for (var j = 0; j < 4; j++) { var u = (t * 0.9 + j / 4) % 1; RB.paint.drawArt(c, 'sets/d_puff' + (j % 2), 40 + u * 60, 50 - u * 8, { h: 14 + u * 34, alpha: 0.75 * (1 - u) }); } c.restore(); }; };
     P.st_jeep = car('stage/jeep', 0.27, '#8a3a1a', 0.42, 22, 0, 98, 20, 1); P.st_car = car('stage/car', 0.24, '#6a3a30', 0.6, 14, 1, 100, 18, 1); P.st_wagon = car('world/cart', 1, '#6a3a22', 0.35, 14, 2, 96, 46, 1);
-    P.st_can = function (c, t, o) {      // a petrol canister
-      c.fillStyle = '#1a0d0a'; c.fillRect(-25, -22, 50, 69); c.fillStyle = '#a8362a'; c.fillRect(-22, -19, 44, 63); c.fillStyle = '#d2604a'; c.fillRect(-22, -19, 44, 7); c.fillStyle = '#7c221c'; c.fillRect(10, -12, 12, 56); line(c, -14, -8, 14, 36, '#d2604a', 4); line(c, 14, -8, -14, 36, '#d2604a', 4); line(c, -14, -30, 12, -30, '#1a0d0a', 9); line(c, -14, -30, 12, -30, '#a8362a', 4); c.fillStyle = '#d9b45a'; c.fillRect(-20, -32, 10, 12);
+    // the street of the café Nativo, 100 units = 1 m: his house in the middle, neighbours on both sides, light from the shop window. tint = evening on the houses
+    P.st_cafe = function (c, t, o) {
+      var A = RB.paint, n = o && o.frozen, d = { tint: '#4a2a5c', tintA: 0.3 }; if (!A || !A.drawArt) return; c.translate(0, 46); c.scale(0.4, 0.4);
+      [[-1180, 'b', 1010], [1170, 'a', 1040], [-592, 'a', 1080], [590, 'c', 980]].forEach(function (h) { A.drawArt(c, 'world/front_' + h[1], h[0], 6, put({ h: h[2] }, d)); A.drawArt(c, 'world/front_' + h[1] + '_lit', h[0], 6, { scale: h[2] / 128, alpha: 0.95 }); });
+      if (!n) A.drawArt(c, 'special/nx_shade', 0, 8, { w: 760, h: 60, alpha: 0.6 }); A.drawArt(c, 'special/cafe_front', 0, 0, { scale: 1, tint: '#4a2a5c', tintA: 0.14 }); if (n) return;
+      var f = 1 + 0.03 * Math.sin(t * 2.3); glow(c, 70, -175, 330 * f, '#ffb858', 0.42); glow(c, -195, -150, 170, '#ff9a4a', 0.28); c.save(); c.scale(1, 0.22); glow(c, 60, 60, 420, '#ffb050', 0.42); c.restore();
+      c.fillStyle = 'rgba(255,248,232,.5)'; for (var i = 0; i < 5; i++) { var u = (t * 0.22 + i / 5) % 1; c.globalAlpha = 0.5 * Math.sin(u * 3.14); c.beginPath(); c.ellipse(100 + Math.sin(u * 7 + i) * 6, -98 - u * 62, 3 + u * 6, 5 + u * 9, 0, 0, 7); c.fill(); } c.globalAlpha = 1;
     };
-    P.st_ferry = function (c, t) { c.save(); c.scale(-1, 1); c.rotate(Math.sin(t * 1.1) * 0.012); art(c, 'stage/ferry', 0.4, 0, t); c.restore(); };
+    P.st_can = function (c, t) { c.rotate(t * 0); sp(c, 'can', 0, 0, 1 / 1.4); };      // a petrol canister
+    P.st_scarf = function (c, t) { c.rotate(0.02 * Math.sin(t * 1.4)); sp(c, 'scarf', 0, 0, 1.06 / 2.6); };
+    P.st_clock = function (c, t) { c.rotate(t * 0); sp(c, 'clk_feet', 0, 0, 1 / 2.4); dial(c, 0, 0, 38, 1); };
+    P.st_fireworks = function (c, t) { [[0, -8, 1, 'gold', 0], [-46, 20, 0.62, 'red', 0.36], [48, 14, 0.66, 'teal', 0.68]].forEach(function (q) { var u = (t * 0.42 + q[4]) % 1, e = 1 - Math.pow(1 - u, 3), a = u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 0.8); c.save(); c.globalCompositeOperation = 'lighter'; glow(c, q[0], q[1], 80 * q[2], { gold: '#ffc04a', red: '#ff6a4a', teal: '#5ad0c4' }[q[3]], 0.35 * a); sp(c, 'fw_' + q[3], q[0], q[1] + u * u * 6, q[2] * (0.25 + 0.75 * e) * 0.3, { alpha: a, rot: q[4] * 5 }); c.restore(); }); };
+    P.st_ferry = function (c, t) { c.save(); c.scale(-1, 1); c.rotate(Math.sin(t * 1.1) * 0.012); art(c, 'stage/ferry', 0.4, 0, t); c.restore(); sp(c, 'foam', Math.sin(t * 1.1) * 1.2, 39.5, 0.2); };
     P.st_lever = function (c, t) { var A = RB.paint; if (A && A.drawArt) A.drawArt(c, 'stage/brake', 0, 0, { h: 74 + t * 0 }); };
     P.st_key = function (c, t) { c.save(); c.rotate(Math.sin(t * 3.2) * 0.5); var A = RB.paint; if (A && A.drawArt) A.drawArt(c, 'w4/pc_key', -44, -39, { h: 78 + t * 0 }); c.restore(); };      // the wind-up key of the tin soldiers
-    P.st_ark = function (c, t) { art(c, 'sets/s_ark', 0.12, 0, t); };
-    P.st_wash = function (c, t) {      // washing on a line between two poles
-      var i, u, x, y, s; [-52, 52].forEach(function (z) { line(c, z, 46, z, -16, '#2a1a12', 3.4); line(c, z - 0.5, 46, z - 0.5, -15, '#8a6240', 1.6); }); c.strokeStyle = '#2a1a12'; c.lineWidth = 1; c.beginPath(); c.moveTo(-52, -14); c.quadraticCurveTo(0, -6, 52, -14); c.stroke();
-      ['#e9e2d0', '#b8402f', '#3f7f9a', '#e2b04a'].forEach(function (k, j) { x = -44 + j * 23; y = -12 + 3.4 * Math.sin((j + 0.8) / 4 * PI); s = Math.sin(t * 2.6 + j * 1.3) * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18, y); c.quadraticCurveTo(x + 19 + s, y + 14, x + 17 + s, y + 27 + (j % 2) * 5); c.lineTo(x + 1 + s, y + 26 + (j % 2) * 5); c.quadraticCurveTo(x - 1 + s, y + 12, x, y); c.closePath(); c.fillStyle = k; c.fill(); c.strokeStyle = '#1b1210'; c.lineWidth = 1; c.stroke(); for (i = 0; i < 4; i++) { u = x + 3 + i * 4; c.strokeStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.2)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(u, y + 2); c.lineTo(u + s * 0.8, y + 24); c.stroke(); } });
+    P.st_ark = function (c, t, o) { big(c, 8, 150, o); art(c, 'sets/s_ark', 0.12, 0, t); };
+    P.st_wash = function (c, t, o) {      // washing on a line between two poles
+      var j, x, y, s; big(c, 6, 0, o); sp(c, 'nx_shade', 0, 47, 0.3, { alpha: o && o.frozen ? 0 : 0.6 }); sp(c, 'wash_pole', -52, 0, 0.32); sp(c, 'wash_pole', 52, 0, 0.32); [['#2a1a12', 1.3], ['#d8b884', 0.5]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(-52, -16); c.quadraticCurveTo(0, -5, 52, -16); c.stroke(); });
+      for (j = 0; j < 4; j++) { x = -34 + j * 22.6; y = -10.5 - 5.5 * (x / 52) * (x / 52); s = Math.sin(t * 2.6 + j * 1.3); c.save(); c.translate(x, y); c.transform(1, 0, s * 0.12, 1 + 0.03 * Math.sin(t * 5.1 + j), 0, 0); sp(c, 'wash_' + j, 0, 0, 0.3); c.restore(); }
+    };
+    // the big lit clock over the roofs, and the church of Mosta: the left clock stands, the right one runs
+    PICS.art.colossi.st_clock_lit = function (c, W, t, tm, sh) { var x = W * 0.62, y = 262; glow(c, x, y, 340, '#ffd890', 0.5); dial(c, x, y, 200, sh && sh.hour != null ? sh.hour : 10.4); glow(c, x, y, 190, '#ffedb8', 0.2); };
+    PICS.art.colossi.st_clocks = function (c, W, t, tm) {
+      var k = Math.min(2.62, (W / 2 - 14) / 100), x = W < 900 ? W / 2 : W * 0.6, y = 640, night = tm && tm.land < 0.6, A = RB.paint; glow(c, x, 330, 560, night ? '#7896dc' : '#ffd696', 0.28);
+      if (A && A.drawArt) A.drawArt(c, 'world/church', x, y, { scale: k, tint: night ? '#16244e' : (tm && tm.amb) || '#c9a070', tintA: night ? 0.5 : 0.1 }); [[-76, 1], [74, 1.2 + t * 0.16]].forEach(function (z) { glow(c, x + z[0] * k, y - 104 * k, 44 * k, '#ffd890', 0.45); dial(c, x + z[0] * k, y - 104 * k, 22 * k, z[1]); });
     };
     // bosses as dark shapes in the haze. shot.shades: [[boss, x (-1..1), size, 1 = beaten], …], shot.soft: how dark (0..1). Drawn 12 times a second
     var bcv = null; PICS.art.colossi.st_shade = function (c, W, t, tm, sh) {
@@ -4131,12 +4189,18 @@
         if (Array.isArray(q)) { sh.pic = { n: L.length, n2: L.length + 1, cut: q[2], t2: q[3] || 0 }; L.push(q[0], q[1]); } else { sh.pic = { n: L.length, over: q.over }; delete q.over; L.push(q); }
         z = [].concat(q)[0]; if (z.set) sh.set = z.set; if (z.time) sh.time = z.time;      // the sound follows the place in the picture
       }
+      // shots that were painted before and are not in this map keep their picture: it moves into the new list
+      if (PICS[id] && L.length) sc.shots.forEach(function (sh, i) { if (map[i] || !sh.pic || !PICS[id].list[sh.pic.n]) return; ['n', 'n2'].forEach(function (f) { if (sh.pic[f] != null) sh.pic[f] = L.push(PICS[id].list[sh.pic[f]]) - 1; }); }); if (PICS[id]) cast = put(put({}, PICS[id].cast), cast);
       if (L.length) PICS[id] = { cast: cast, list: L };
     }
+    picMake = pics;
     // the right brake lever of the green bike hangs broken from its cable
     function brokenBrake(c, W, t) {
       var x = W / 2 + 0.26 * Math.min(W * 0.5, 600) + 60, y = 388, a = Math.sin(t * 2.6) * 0.16 + 0.12, L = function (P, w, col) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); P.forEach(function (z) { c.lineTo(z[0], z[1]); }); c.stroke(); };
       c.save(); c.translate(x, y); c.lineCap = 'round'; c.lineJoin = 'round';
+      if (RB.paint && RB.paint.art && RB.paint.art('special/lever').ready) {      // painted: the stump, the cable, the broken lever
+        L([[-14, -3], [4, 1], [13, 6]], 12, '#1a1210'); L([[-14, -3], [4, 1], [12, 5]], 7.4, '#93958f'); L([[-13, -5], [4, -1], [10, 2]], 2.4, '#f3e3c0'); c.translate(6, 8); c.rotate(-a); c.strokeStyle = '#1a1210'; c.lineWidth = 4.6; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(24, 14, 26, 40); c.stroke(); c.strokeStyle = '#a69c84'; c.lineWidth = 1.6; c.stroke(); c.translate(26, 40); c.rotate(-a * 1.6 + 0.25); RB.paint.drawArt(c, 'special/lever', 0, 0, { scale: 0.68 }); c.restore(); return;
+      }
       L([[-14, -3], [4, 1], [13, 6]], 12, '#1a1210'); L([[-14, -3], [4, 1], [12, 5]], 7, '#c9d2d4'); c.fillStyle = '#e8503a'; c.beginPath(); c.moveTo(8, -4); c.lineTo(20, 2); c.lineTo(14, 5); c.lineTo(20, 10); c.lineTo(8, 12); c.closePath(); c.fill();      // the stump on the handlebar
       c.save(); c.translate(6, 8); c.rotate(-a); c.strokeStyle = '#1a1210'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(24, 14, 26, 40); c.stroke(); c.strokeStyle = '#9fb0b4'; c.lineWidth = 2; c.stroke();
       c.translate(26, 40); c.rotate(-a * 1.6 + 0.25); L([[0, 0], [3, 24], [-3, 46], [5, 64]], 15, '#1a1210'); L([[0, 0], [3, 24], [-3, 46], [5, 64]], 9.5, '#dfe7e6'); L([[-2, 2], [0, 24], [-5, 45]], 2.6, '#ffffff'); disc(c, 5, 66, 9, '#1a1210'); disc(c, 5, 66, 6, '#dfe7e6'); c.fillStyle = '#e8503a'; c.beginPath(); c.moveTo(-8, 4); c.lineTo(-5, -9); c.lineTo(0, -2); c.lineTo(4, -10); c.lineTo(8, 4); c.closePath(); c.fill(); c.restore();
@@ -4144,25 +4208,34 @@
     }
     var quay = [p('melita', -0.46, 'happy', 'idle', 'right'), p('frutt', -0.2, 'happy', 'idle', 'melita')], quay2 = [p('melita', -0.46, 'alarm', 'reach', 'up'), p('frutt', -0.2, 'shocked', 'point', 'up')];
     pics('prologue', {}, {
-      0: [w('harbour', 'night', 'ws', quay, [], {}), w('harbour', 'night', 'ws', quay2, [], { lit: 0 }), 2.05],
+      0: [w('harbour', 'night', 'ws', quay, [], { pre: 'st_x_fish' }), w('harbour', 'night', 'ws', quay2, [], { lit: 0 }), 2.05],
       1: { paint: 'undersea' },
       2: w('desert', 'dusk', 'ews', [p('madre', -0.62, 'worried', 'idle', 'right'), p('ragazzo', -0.54, 'sad', 'idle', 'right'), p('professore', -0.46, 'worried', 'crossed', 'right'), p('pescivendola', -0.38, 'sad', 'hips', 'right')], [o('st_tanker', 0.2, 7.4, { air: 1 }), o('st_can', -0.58, 0.5), o('st_can', -0.42, 0.5), o('st_can', -0.34, 0.5)], { vista: 'convoy', move: 'pan' }),
-      3: w('desert', 'golden', 'ws', [], [o('st_wagon', 0.86, 6, { go: { x: 0.56 } }), o('st_car', 0.34, 7, { go: { x: 0.02 } }), o('st_jeep', -0.24, 8, { go: { x: -0.58 } })], { vista: 'convoy', angle: 'low', weather: 'dust' }),
-      4: w('desert', 'dusk', 'ws', [p('corsaro', -0.6, 'angry', 'crossed', 'right'), p('pescatore', -0.2, 'determined', 'hips', 'right'), p('rottame', 0.2, 'angry', 'crossed', 'left'), p('gabbiere', 0.6, 'proud', 'hips', 'left')], [o('st_flag0', -0.72, 8, { air: 1 }), o('st_flag1', -0.32, 8, { air: 1 }), o('st_flag2', 0.08, 8, { air: 1 }), o('st_flag3', 0.48, 8, { air: 1 })], { vista: 'dunes', angle: 'low', weather: 'dust' }),
-      5: w('harbour', 'dusk', 'ws', [], [], { colossus: 'st_shade', shades: [['boss_corsaro', 0.24, 40]], move: 'tiltup', angle: 'low', lit: 0 }),
+      3: w('desert', 'golden', 'ws', [], [o('st_wagon', 0.86, 0.75, { go: { x: 0.56 } }), o('st_car', 0.34, 0.875, { go: { x: 0.02 } }), o('st_jeep', -0.24, 1, { go: { x: -0.58 } })], { vista: 'convoy', angle: 'low', weather: 'dust' }),
+      4: w('desert', 'dusk', 'ws', [p('corsaro', -0.6, 'angry', 'crossed', 'right'), p('pescatore', -0.2, 'determined', 'hips', 'right'), p('rottame', 0.2, 'angry', 'crossed', 'left'), p('gabbiere', 0.6, 'proud', 'hips', 'left')], [o('st_flag0', -0.72, 1, { air: 1 }), o('st_flag1', -0.32, 1, { air: 1 }), o('st_flag2', 0.08, 1, { air: 1 }), o('st_flag3', 0.48, 1, { air: 1 })], { vista: 'dunes', angle: 'low', weather: 'dust' }),
+      5: shade('harbour', 'dusk', [['boss_corsaro', 0.16, 38]], [], [], { lit: 0 }),
       6: { type: 'medium', size: 'ms', set: 'officina', time: 'golden', move: 'push', say: 1, expr: 'happy', chars: [p('guze', -0.1, 'happy', 'point', 'right')], props: [o('radio', 0.42, 1.5, { y: 0.1 })] },
       7: w('desert', 'dawn', 'ws', [], [], { vista: 'dunes', ride: { from: -0.6, to: -0.06 }, move: 'push' }),
-      8: w('strada', 'golden', 'ws', [], [o('bike', 0.26, 2, { rider: true })], { vista: 0, over: brokenBrake })
+      8: w('strada', 'golden', 'ws', [], [o('bike', 0.26, 2, { rider: true })], { vista: 0, over: brokenBrake, pre: 'st_x_brake' })
     });
     // ---- the other scenes: which picture stands for which shot
     var TIN = { base: 'cavaliere_vecchio', col: '#ff9a8a', skin: '#d8b08a', hair: '#3a2a20', hairStyle: 'short', beard: 'moustache', hat: 'cap', outfit: 'uniform', top: '#b8322a', bottom: '#e6dcc4', accent: '#d9a441', build: 0.9, tall: 0.92, age: 0.2, metal: 1 }, WAITER = { base: 'ragazzo', tall: 1, age: 0.2, col: '#9ff0ff', skin: '#c8d4dc', hat: 'none', outfit: 'uniform', top: '#2a3240', bottom: '#1c222c', accent: '#ff5a7a', metal: 1 }, home = function (who, expr, pose, prop, q) { return put({ type: 'medium', size: 'ms', set: who === 'nonna' ? 'cucina' : 'officina', time: 'golden', move: 'push', say: 1, expr: expr, chars: [p(who, -0.12, expr, pose, 'right')], props: prop ? [o(prop, 0.42, 1.4, { y: 0.1 })] : [] }, q); };
     function bike(set, time, x, x1, q) { return w(set, time, 'ws', [], [o('bike', x, 1.25, x1 == null ? { rider: true } : { rider: true, go: { x: x1 } })], put({ vista: 0 }, q)); }
     function ride(vista, time, size, a, b, q) { return w('desert', time, size, [], [], put({ vista: vista, ride: b == null ? { x: a, still: 1 } : { from: a, to: b }, move: size === 'ews' ? 'push' : 'static' }, q)); }
     function under(land, size, a, b, q) { return w('mine', 'dark', size, [], [], put({ land: land, ride: b == null ? { x: a, still: 1, light: true } : { from: a, to: b, light: true }, move: 'push' }, q)); }
-    function shade(set, time, list, chars, props, q) { return w(set, time, 'ws', chars, props, put({ colossus: 'st_shade', shades: list, angle: 'low', move: 'tiltup' }, q)); }
-    function feast(q) { return w('city', 'night', 'ws', [p('guze', -0.62, 'laugh', 'up', 'right'), p('nonna', -0.36, 'happy', 'heart', 'right'), p('rider', -0.06, 'laugh', 'up', 'up'), p('bambina', 0.2, 'laugh', 'up', 'up'), p('frutt', 0.44, 'happy', 'hips', 'up'), p('melita', 0.68, 'happy', 'idle', 'left')], [o('fireworks', 0.12, 3.2, { y: 0.8, air: 1 }), o('fireworks', 0.46, 4.2, { y: 0.74, air: 1 }), o('fireworks', 0.86, 3, { y: 0.8, air: 1 })], put({ move: 'crane' }, q)); }
+    // the painted bosses of the ride in the place where they live, a little dark in the haze: [type, x, size, down]
+    function shade(set, time, list, chars, props, q) {
+      var SHADE = { corsaro: [1.35, 'grand_harbour', 0, 8], pescatore: [1.9, 'ta_qali', 0, 4], rottame: [1.5, 'ta_qali', 0, 5.5], cavaliere: [2.2, 'hal_far', 0, 3.4], tempesta: [1.9, 'hal_far', 3.2], gigante: [1.1, 'ggantija', 0, 2.6], treno: [1.7, 'galleria_mdina', 0, 6.5], regina: [2.4, 'ruggine_madre', 2.4], ammiraglio: [1.25, 'cuore_arca', 0, 4], gabbiere: [1.9, 'nido_gabbiere', 0, 3.4], gladiatori: [3, 'cielo_1940', 3.2], basilisco: [2, 'torre_assedio', 0, 5.5], nonna3000: [1.6, 'cucina_3000', 0, 3.4], orologiaio: [1.4, 'cuore_tempo', 0, 3] };
+      var l = list.map(function (z) { var T = SHADE[z[0].slice(5)]; return { type: z[0], x: z[1], m: z[2] * T[0], up: T[2] || 0, foot: T[3] || 4, down: !!z[3], sil: 0.3 }; });
+      return w(set, time, 'ws', chars, props, put({ land: SHADE[list[0][0].slice(5)][1], boss: l, angle: 'low', move: 'push' }, q));
+    }
+    function feast(q) { return w('city', 'night', 'ws', [p('guze', -0.62, 'laugh', 'up', 'right'), p('nonna', -0.36, 'happy', 'heart', 'right'), p('rider', -0.06, 'laugh', 'up', 'up'), p('bambina', 0.2, 'laugh', 'up', 'up'), p('frutt', 0.44, 'happy', 'hips', 'up'), p('melita', 0.68, 'happy', 'idle', 'left')], [o('st_fireworks', 0.12, 3.2, { y: 0.8, air: 1 }), o('st_fireworks', 0.46, 4.2, { y: 0.74, air: 1 }), o('st_fireworks', 0.86, 3, { y: 0.8, air: 1 })], put({ move: 'crane' }, q)); }
     // a red crack that opens in the street
     function crack(c, W, t) {
+      var uu = clamp((t - 2.2) / 0.9, 0, 1), A = RB.paint; if (A && A.art && A.art('special/crack_g').ready) {
+        if (uu <= 0) return; uu = 1 - Math.pow(1 - uu, 3); var X = W / 2 + 70; c.save(); c.beginPath(); c.rect(X - 450 * uu, 400, 900 * uu, 400); c.clip(); c.translate(X, 612); c.scale(0.5 + 0.5 * uu, 0.25 + 0.75 * uu); A.drawArt(c, 'special/crack_g', 0, 0, {}); c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter'; glow(c, X, 610, 460 * uu, '#ff4a1a', 0.42 + 0.1 * Math.sin(t * 11)); for (var e = 0; e < 18; e++) { var z = (t * 0.7 + sh1(e)) % 1; glow(c, X + (sh1(e * 7) - 0.5) * 640 * uu + Math.sin(t * 2 + e) * 12, 610 - z * 330, (5 + 8 * sh1(e * 3)) * (1 - z), e % 2 ? '#ffb45a' : '#ff6a2a', 1); } c.restore(); return;
+      }
       var u = clamp((t - 2.2) / 0.9, 0, 1), x = W / 2 + 70, i, k, a = [], b = [], j; if (u <= 0) return; u = 1 - Math.pow(1 - u, 3);
       for (i = 0; i <= 12; i++) { k = i / 12; a.push([x + (k - 0.5) * 760 * u + (sh1(i) - 0.5) * 50, 604 - Math.sin(k * PI) * (4 + 30 * sh1(i * 3 + 1)) * u]); b.push([x + (k - 0.5) * 760 * u + (sh1(i + 40) - 0.5) * 50, 610 + Math.sin(k * PI) * (8 + 62 * sh1(i * 5 + 2)) * u]); }
       c.fillStyle = '#1a0a0a'; c.beginPath(); a.forEach(function (z) { c.lineTo(z[0], z[1] - 7); }); b.slice().reverse().forEach(function (z) { c.lineTo(z[0], z[1] + 5); }); c.closePath(); c.fill();
@@ -4172,9 +4245,21 @@
       for (i = 0; i < 16; i++) { k = (t * 0.8 + sh1(i)) % 1; disc(c, x + (sh1(i * 7) - 0.5) * 640 * u, 610 - k * 330, 2 + 3 * sh1(i * 3) * (1 - k), i % 2 ? '#ffb45a' : '#ff6a2a'); }
     }
     // rust that glows and grows on a wall
-    function rustGlow(c, W, t) { var i, k, x, y, g = clamp(0.35 + t * 0.2, 0, 1); c.save(); c.lineCap = 'round'; for (i = 0; i < 7; i++) { x = W * (0.06 + i * 0.147); y = 150 + sh1(i) * 90; [['rgba(255,90,30,' + (0.22 * g).toFixed(2) + ')', 15], ['rgba(255,150,70,' + (0.75 * g).toFixed(2) + ')', 3.6]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x, y); for (k = 1; k < 9 * g; k++) c.lineTo(x + (sh1(i * 13 + k) - 0.5) * 110, y + k * 40); c.stroke(); }); } c.globalCompositeOperation = 'lighter'; for (i = 0; i < 5; i++) glow(c, W * (0.1 + i * 0.2), 330 + 60 * sh1(i), 210, '#ff4a1a', 0.2 * g + 0.05 * Math.sin(t * 3 + i)); c.restore(); }
+    function rustGlow(c, W, t) {
+      var A = RB.paint, L = W < 900 ? [[0.12, 300, 0, 0.9], [0.86, 330, 1, 0.9]] : [[0.07, 330, 0, 1.05], [0.3, 250, 2, 0.72], [0.62, 240, 1, 0.7], [0.9, 340, 1, 1.1]]; if (A && A.art && ['special/crack_w0', 'special/crack_w1', 'special/crack_w2'].every(function (z) { return A.art(z).ready; })) {
+        var g = clamp(0.3 + t * 0.22, 0, 1); L.forEach(function (q, i) { var x = W * q[0], k = q[3], y = q[1], b = 0.75 + 0.25 * Math.sin(t * 2.4 + i * 1.7); c.save(); c.translate(x, y); c.scale(i % 2 ? -1 : 1, 1); c.beginPath(); c.rect(-160 * k, -205 * k, 320 * k, 420 * k * g); c.clip(); A.drawArt(c, 'special/crack_w' + q[2], 0, 0, { scale: k }); c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, y - 60 + 90 * g, 230 * k, '#ff4a1a', 0.32 * g * b); glow(c, x, y - 60, 90 * k, '#ffa04a', 0.22 * g * b); c.restore(); }); return;
+      }
+      var i, k, x, y, g = clamp(0.35 + t * 0.2, 0, 1); c.save(); c.lineCap = 'round'; for (i = 0; i < 7; i++) { x = W * (0.06 + i * 0.147); y = 150 + sh1(i) * 90; [['rgba(255,90,30,' + (0.22 * g).toFixed(2) + ')', 15], ['rgba(255,150,70,' + (0.75 * g).toFixed(2) + ')', 3.6]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x, y); for (k = 1; k < 9 * g; k++) c.lineTo(x + (sh1(i * 13 + k) - 0.5) * 110, y + k * 40); c.stroke(); }); } c.globalCompositeOperation = 'lighter'; for (i = 0; i < 5; i++) glow(c, W * (0.1 + i * 0.2), 330 + 60 * sh1(i), 210, '#ff4a1a', 0.2 * g + 0.05 * Math.sin(t * 3 + i)); c.restore(); }
     // the pillar of fire out of the island
-    function column(c, W, t) { var i, k, x = W / 2 + (W > 900 ? 150 : 60), a = clamp(t / 0.5, 0, 1), f = Math.floor(t * 12), top = 640 - 720 * a; [['#7a1a14', 92], ['#d8401c', 68], ['#ff8a2e', 44], ['#ffe08a', 20]].forEach(function (z, j) { c.fillStyle = z[0]; c.beginPath(); for (i = 0; i <= 10; i++) { k = i / 10; c.lineTo(x - z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 3 + j)), lerp(610, top, k)); } for (i = 10; i >= 0; i--) { k = i / 10; c.lineTo(x + z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 5 + j + 9)), lerp(610, top, k)); } c.closePath(); c.fill(); });
+    function column(c, W, t) {
+      var A = RB.paint; if (A && A.art && ['special/fire_col0', 'special/fire_col1', 'special/fire_col2'].every(function (z) { return A.art(z).ready; })) {
+        var X = W / 2 + (W > 900 ? 150 : 60), a = clamp(t / 0.5, 0, 1), i, k, n = Math.floor(t * 10); a = 1 - (1 - a) * (1 - a); glow(c, X, 420, 700, '#ff5a1a', 0.5 * a);
+        c.save(); c.beginPath(); c.rect(X - 400, -100, 800, 756); c.clip(); c.translate(X, 640); c.scale(1.12 * (0.6 + 0.4 * a), a); A.drawArt(c, 'special/fire_col' + n % 3, 0, 0, { flip: n % 2 === 1 }); c.save(); c.globalCompositeOperation = 'lighter'; A.drawArt(c, 'special/fire_col' + (n + 1) % 3, 0, 0, { flip: n % 4 < 2, alpha: 0.3 }); c.restore(); c.restore();
+        for (i = 0; i < 9; i++) { k = (t * 0.3 + i / 9) % 1; A.drawArt(c, 'sets/d_puff' + i % 2, X + (i % 2 ? 1 : -1) * (60 + 120 * k + 40 * sh1(i)), 90 - 130 * k + 60 * sh1(i * 3), { h: (120 + 180 * k) * a, rot: sh1(i) * 6 + k, alpha: 0.8 * Math.sin(k * PI), tint: '#4a1c1e', tintA: 0.62 }); }
+        for (i = 0; i < 13; i++) A.drawArt(c, 'sets/d_puff' + (i % 2), X + (i / 12 - 0.5) * 640 * (0.4 + 0.6 * a), 668 - Math.sin(i / 12 * PI) * 46 - 18 * sh1(i * 5), { h: (110 + 110 * sh1(i * 3)) * a, rot: sh1(i) * 6 + 0.2 * Math.sin(t + i), tint: '#5a2018', tintA: 0.4 });
+        c.save(); c.globalCompositeOperation = 'lighter'; glow(c, X, 420, 620, '#ff6a2a', 0.34 * a); for (i = 0; i < 22; i++) { k = (t * 0.55 + sh1(i * 3)) % 1; glow(c, X + (sh1(i * 7) - 0.5) * 900 * k, 560 - Math.sin(k * 2.6) * 480 * (0.5 + 0.5 * sh1(i)), 8 + 12 * sh1(i * 11), i % 3 ? '#ff6a2a' : '#ffc060', 0.9 * (1 - k)); } c.restore(); return;
+      }
+      var i, k, x = W / 2 + (W > 900 ? 150 : 60), a = clamp(t / 0.5, 0, 1), f = Math.floor(t * 12), top = 640 - 720 * a; [['#7a1a14', 92], ['#d8401c', 68], ['#ff8a2e', 44], ['#ffe08a', 20]].forEach(function (z, j) { c.fillStyle = z[0]; c.beginPath(); for (i = 0; i <= 10; i++) { k = i / 10; c.lineTo(x - z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 3 + j)), lerp(610, top, k)); } for (i = 10; i >= 0; i--) { k = i / 10; c.lineTo(x + z[1] * (0.7 + 0.9 * k * k + 0.24 * sh1(f + i * 5 + j + 9)), lerp(610, top, k)); } c.closePath(); c.fill(); });
       if (RB.paint && RB.paint.drawArt) for (i = 0; i < 13; i++) RB.paint.drawArt(c, 'sets/d_puff' + (i % 2), x + (i / 12 - 0.5) * 640 * (0.4 + 0.6 * a), 668 - Math.sin(i / 12 * PI) * 46 - 18 * sh1(i * 5), { h: (70 + 90 * sh1(i * 3)) * a, rot: sh1(i) * 6, tint: '#5a2018', tintA: 0.35 }); c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, 420, 620, '#ff6a2a', 0.42 * a); c.restore();
       for (i = 0; i < 18; i++) { k = (t * 0.55 + sh1(i * 3)) % 1; disc(c, x + (sh1(i * 7) - 0.5) * 900 * k, 560 - Math.sin(k * 2.6) * 480 * (0.5 + 0.5 * sh1(i)), 4 + 8 * sh1(i * 11), i % 3 ? '#3a1a16' : '#ff9a4a'); } }
 
@@ -4189,26 +4274,31 @@
       7: feast()
     });
     pics('crollo', {}, {
-      0: put(w('city', 'night', 'ws', [p('rider', -0.42, 'happy', 'phone', 'right')], []), { over: crack }),
-      1: put(w('city', 'night', 'ws', [p('rider', -0.42, 'alarm', 'reach', 'down')], []), { over: function (c, W, t) { crack(c, W, 3.4 + t); } }),
+      0: put(w('city', 'night', 'ws', [p('rider', -0.42, 'happy', 'phone', 'right')], []), { over: crack, pre: 'st_x_crack' }),
+      1: put(w('city', 'night', 'ws', [p('rider', -0.42, 'alarm', 'reach', 'down')], []), { pre: 'st_x_crack', over: function (c, W, t) { crack(c, W, 3.4 + t); } }),
       2: w('cave', 'dark', 'ews', [], [o('bike', -0.05, 2.2, { rider: true, y: 0.72, rot: -0.7, air: 1, go: { x: 0.05, y: -0.1, rot: 1.6 } })], { vista: 'cathedral' }),
       3: under('galleria_mdina', 'ews', -0.42), 4: w('cave', 'dark', 'ews', [], [], { vista: 'cathedral', ride: { from: -0.5, to: -0.1, light: true }, move: 'pull' }),
-      5: put(w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'surprised', 'reach', 'right')], [o('lantern', -0.44, 1)]), { over: rustGlow }),
-      6: put(under('ruggine_madre', 'ews', -0.5), { over: rustGlow })
+      5: put(w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'surprised', 'reach', 'right')], [o('lantern', -0.44, 1)]), { over: rustGlow, pre: 'st_x_rust' }),
+      6: put(under('ruggine_madre', 'ews', -0.5), { over: rustGlow, pre: 'st_x_rust' })
     });
+    // the café from the street
+    var front = function (time, s, ch, q) { return w('city', time, 'ws', ch, [o('st_cafe', 0, s)], put({ vista: 0, move: 'push' }, q)); };
+    pics('cafe_intro', { cs2: { base: 'gabbiere', hair: '#2a1c14', hat: 'cap', hatCol: '#3a2a22', beard: 'moustache' } }, { 0: front('dusk', 7, []), 1: front('dusk', 8, [p('corsaro', -0.66, 'sly', 'crossed', 'right'), p('cs2', -0.42, 'suspicious', 'hips', 'right'), p('gabbiere', 0.66, 'neutral', 'idle', 'left')], { move: 'static' }) });
+    if (SCENES.cafe_intro) SCENES.cafe_intro.shots[0].cine = null;      // the evening visits (js/story-boss.js) keep their own painted street then
+    pics('cafe_arrive', {}, { 0: front('golden', 7, [], { props: [o('st_cafe', 0, 7), o('bike', -0.5, 1.1, { rider: true, go: { x: -0.24 } })] }) });
     pics('ch1', {}, {
       1: bike('coast', 'dawn', -0.6, -0.1, { move: 'push' }), 2: ride('cliffs', 'dawn', 'ws', -0.5, 0.05), 3: shade('harbour', 'dusk', [['boss_corsaro', 0.1, 38]], [], [], { lit: 0 }),
       4: face('coast', 'dawn', 'rider', 'determined', { say: 1, size: 'mcu' }), 5: shade('desert', 'dusk', [['boss_pescatore', -0.5, 26], ['boss_rottame', 0.5, 26]], [], []),
       6: bike('strada', 'dawn', -0.5, 0.4), 7: home('nonna', 'happy', 'stir', 'pot', { say: 0 }), 8: bike('city', 'dawn', -0.5, 0.3, { move: 'pan' })
     });
     pics('ch2', {}, {
-      1: ride('storm', 'day', 'ews', -0.5, -0.2), 2: w('desert', 'dusk', 'ws', [p('rider', -0.62, 'worried', 'idle', 'right')], [o('barrier', -0.1, 2.4), o('st_jeep', 0.2, 6), o('st_wagon', 0.62, 5)], { vista: 'convoy' }), 3: bike('desert', 'day', -0.5, 0.1),
+      1: ride('storm', 'day', 'ews', -0.5, -0.2), 2: w('desert', 'dusk', 'ws', [p('rider', -0.62, 'worried', 'idle', 'right')], [o('barrier', -0.1, 2.4), o('st_jeep', 0.2, 0.75), o('st_wagon', 0.62, 0.625)], { vista: 'convoy' }), 3: bike('desert', 'day', -0.5, 0.1),
       4: shade('storm', 'storm', [['boss_cavaliere', -0.46, 26], ['boss_tempesta', 0.5, 22]], [], []), 5: bike('strada', 'day', -0.5, 0.4), 6: ride('dome', 'golden', 'ews', -0.5, -0.1), 7: home('guze', 'happy', 'point', 'radio')
     });
     pics('ch3', {}, {
       0: w('mare', 'night', 'ws', [], [o('lantern', 0.1, 1)], { move: 'pan' }), 1: bike('cliffs', 'night', -0.5, -0.05, { move: 'push' }), 2: w('harbour', 'dusk', 'ws', [p('guze', -0.5, 'happy', 'point', 'right')], [o('st_ferry', 0.4, 6, { y: 0.15, air: 1, go: { x: 0.14 } })]),
-      3: w('temple', 'night', 'ws', [p('corsaro', -0.3, 'happy', 'crossed', 'right'), p('rottame', 0.06, 'laugh', 'hips', 'left'), p('pescatore', 0.42, 'happy', 'mug', 'left')], [o('fire', -0.12, 1.5), o('fire', 0.24, 1.5), o('st_flag0', -0.6, 5, { air: 1 }), o('st_flag3', 0.62, 5, { air: 1 })]),
-      4: shade('temple', 'dusk', [['boss_gigante', 0.24, 42]], [], []), 5: ride('temple', 'dusk', 'ews', -0.5, 0.1), 6: home('nonna', 'care', 'hold', 'scarf', { time: 'night' })
+      3: w('temple', 'night', 'ws', [p('corsaro', -0.3, 'happy', 'crossed', 'right'), p('rottame', 0.06, 'laugh', 'hips', 'left'), p('pescatore', 0.42, 'happy', 'mug', 'left')], [o('fire', -0.12, 1.5), o('fire', 0.24, 1.5), o('st_flag0', -0.6, 0.625, { air: 1 }), o('st_flag3', 0.62, 0.625, { air: 1 })]),
+      4: shade('temple', 'dusk', [['boss_gigante', 0.24, 42]], [], []), 5: ride('temple', 'dusk', 'ews', -0.5, 0.1), 6: home('nonna', 'care', 'hold', 'st_scarf', { time: 'night' })
     });
     pics('ch4', {}, {
       1: under('galleria_mdina', 'ews', -0.5, -0.2), 2: under('lascaris', 'ws', -0.5, -0.1), 3: w('mine', 'dark', 'ws', [p('madre', -0.56, 'care', 'heart', 'bambina'), p('bambina', -0.32, 'tired', 'idle', 'madre'), p('ragazzo', 0.06, 'worried', 'idle', 'up'), p('melita', 0.34, 'sad', 'pray', 'up')], [o('candle', -0.12, 1), o('suitcase', 0.6, 1.2)], { land: 'rifugi_mosta' }),
@@ -4217,23 +4307,23 @@
     });
     pics('ch5', {}, {
       1: ride('convoy', 'dusk', 'ews', -0.5, -0.1), 2: ride('dunes', 'dusk', 'ws', -0.6, 0), 3: w('cave', 'day', 'ews', [], [], { land: 'ghar_dalam', ride: { from: -0.5, to: -0.2, light: true }, move: 'push' }), 4: w('cave', 'dark', 'ws', [p('rider', -0.3, 'surprised', 'point', 'right')], [o('lantern', -0.46, 1)], { land: 'ghar_dalam' }),
-      5: w('cave', 'day', 'ws', [p('rider', -0.3, 'happy', 'hips', 'right')], []), 6: home('nonna', 'care', 'hold', 'scarf')
+      5: w('cave', 'day', 'ws', [p('rider', -0.3, 'happy', 'hips', 'right')], []), 6: home('nonna', 'care', 'hold', 'st_scarf')
     });
     pics('ch6', {}, {
-      1: under('tarxien', 'ews', -0.5, -0.2), 2: under('ipogeo_superiore', 'ews', -0.4, -0.1), 3: w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'scared', 'hold', 'right')], [o('lantern', -0.46, 1)]), 4: shade('hypogeum', 'dark', [['boss_regina', 0.2, 34]], [], [], { over: rustGlow }), 5: face('hypogeum', 'dark', 'rider', 'determined', { say: 1 }), 6: home('guze', 'care', 'heart')
+      1: under('tarxien', 'ews', -0.5, -0.2), 2: under('ipogeo_superiore', 'ews', -0.4, -0.1), 3: w('hypogeum', 'dark', 'ws', [p('rider', -0.3, 'scared', 'hold', 'right')], [o('lantern', -0.46, 1)]), 4: shade('hypogeum', 'dark', [['boss_regina', 0.2, 34]], [], [], { over: rustGlow, pre: 'st_x_rust' }), 5: face('hypogeum', 'dark', 'rider', 'determined', { say: 1 }), 6: home('guze', 'care', 'heart')
     });
     pics('finale2', {}, {
-      0: put(under('ruggine_madre', 'ews', -0.7), { over: rustGlow }), 1: shade('hypogeum', 'dark', [['boss_regina', 0.16, 34, 1]], [p('rider', -0.6, 'surprised', 'idle', 'right')], [], { over: rustGlow }), 2: w('harbour', 'night', 'ws', [p('guze', -0.46, 'happy', 'point', 'up'), p('nonna', -0.2, 'happy', 'heart', 'up')], []),
+      0: put(under('ruggine_madre', 'ews', -0.7), { over: rustGlow, pre: 'st_x_rust' }), 1: shade('hypogeum', 'dark', [['boss_regina', 0.16, 34, 1]], [p('rider', -0.6, 'surprised', 'idle', 'right')], [], { over: rustGlow, pre: 'st_x_rust' }), 2: w('harbour', 'night', 'ws', [p('guze', -0.46, 'happy', 'point', 'up'), p('nonna', -0.2, 'happy', 'heart', 'up')], []),
       3: w('hypogeum', 'dark', 'ws', [p('rider', -0.2, 'happy', 'reach', 'down')], [o('rust', 0.12, 1.6), o('lantern', -0.4, 1)]), 4: under('rifugi_mosta', 'ws', -0.6, 0), 5: w('coast', 'dawn', 'ws', [p('rider', -0.2, 'laugh', 'up', 'right')], [o('bike', -0.5, 1.25)], { move: 'push' }),
       6: w('cafe', 'golden', 'ws', [p('rider', 0, 'laugh', 'point', 'left'), p('bambina', -0.3, 'surprised', 'idle', 'rider'), p('corsaro', -0.56, 'surprised', 'mug', 'rider'), p('guze', 0.34, 'happy', 'mug', 'rider')], [], { say: 1 }), 7: feast()
     });
     pics('eruzione', {}, {
-      0: w('cave', 'dark', 'ews', [], [], { vista: 'heart', ride: { x: -0.4, still: 1, light: true }, move: 'push' }), 1: put(w('harbour', 'dusk', 'ws', [], [], { vista: 0 }), { over: column }), 2: w('cielo', 'golden', 'ws', [], [o('bike', -0.2, 1.4, { rider: true, y: 0.02, rot: -0.5, air: 1, go: { x: 0.1, y: 0.5, rot: -0.9 } })], { vista: 0 }),
+      0: w('cave', 'dark', 'ews', [], [], { vista: 'heart', ride: { x: -0.4, still: 1, light: true }, move: 'push' }), 1: put(w('harbour', 'dusk', 'ws', [], [], { vista: 0 }), { over: column, pre: 'st_x_fire' }), 2: w('cielo', 'golden', 'ws', [], [o('bike', -0.2, 1.4, { rider: true, y: 0.02, rot: -0.5, air: 1, go: { x: 0.1, y: 0.5, rot: -0.9 } })], { vista: 0 }),
       3: w('isole', 'day', 'ws', [p('rider', -0.4, 'surprised', 'point', 'right')], [], { move: 'pan' }), 4: ride('ark', 'day', 'ews', -0.5), 5: ride('islands', 'day', 'ews', -0.5, -0.3), 6: shade('arca', 'dark', [['boss_ammiraglio', 0.14, 34]], [], []), 7: bike('isole', 'golden', -0.5, 0.1)
     });
     pics('ch7', {}, {
       1: ride('islands', 'day', 'ews', -0.6, -0.3), 2: w('isole', 'day', 'ws', [p('rider', -0.36, 'surprised', 'up', 'right')], [o('bike', -0.62, 1.25)]), 3: bike('isole', 'day', -0.5, 0), 4: shade('cielo', 'day', [['boss_gabbiere', 0.24, 28]], [], [], { soft: 0.7 }), 5: ride('islands', 'day', 'ws', -0.5, 0.3), 6: bike('isole', 'dusk', -0.5, 0.1),
-      7: w('isole', 'day', 'ws', [p('rider', -0.46, 'happy', 'point', 'right'), p('bambina', 0.52, 'happy', 'wave', 'left')], [o('st_wash', 0.12, 6, { air: 1 })])
+      7: w('isole', 'day', 'ws', [p('rider', -0.46, 'happy', 'point', 'right'), p('bambina', 0.52, 'happy', 'wave', 'left')], [o('st_wash', 0.12, 1, { air: 1 })])
     });
     pics('ch8', {}, {
       1: ride('islands', 'golden', 'ews', -0.5, -0.2), 2: ride('ark', 'day', 'ews', -0.4), 3: w('tempesta', 'storm', 'ws', [], [], { weather: 'storm', move: 'pan' }), 4: bike('tempesta', 'storm', -0.5, 0.2, { weather: 'storm' }), 5: shade('cielo', 'storm', [['boss_gladiatori', 0.1, 24]], [], [], { weather: 'rain' }), 6: ride('ark', 'storm', 'ews', -0.4, -0.2, { weather: 'rain' }), 7: home('nonna', 'care', 'heart')
@@ -4243,10 +4333,10 @@
     });
     pics('finale3', {}, {
       0: w('arca', 'dark', 'ews', [p('rider', -0.4, 'laugh', 'up', 'right')], [], { vista: 'heart' }), 1: w('isole', 'dawn', 'ws', [p('rider', -0.4, 'happy', 'up', 'right')], [], { move: 'tiltdown' }), 2: w('harbour', 'golden', 'ws', [p('nonna', -0.4, 'happy', 'point', 'right'), p('bambina', -0.16, 'laugh', 'up', 'right')], []),
-      3: w('coast', 'dusk', 'ws', [p('rider', -0.5, 'happy', 'hips', 'right')], [o('st_ark', 0.34, 10, { y: 0.12, rot: 0.16, air: 1 })], { move: 'push' }), 4: home('guze', 'laugh', 'wrench', 'wheel'), 5: w('cafe', 'golden', 'ws', [p('rider', -0.1, 'laugh', 'up', 'right'), p('guze', -0.42, 'happy', 'mug', 'rider'), p('nonna', 0.24, 'happy', 'heart', 'rider'), p('pescatore', 0.54, 'happy', 'mug', 'rider')], [], { say: 1 }), 6: home('nonna', 'laugh', 'stir', 'pot'), 7: feast()
+      3: w('coast', 'dusk', 'ws', [p('rider', -0.5, 'happy', 'hips', 'right')], [o('st_ark', 0.34, 1.25, { y: 0.12, rot: 0.16, air: 1 })], { move: 'push' }), 4: home('guze', 'laugh', 'wrench', 'wheel'), 5: w('cafe', 'golden', 'ws', [p('rider', -0.1, 'laugh', 'up', 'right'), p('guze', -0.42, 'happy', 'mug', 'rider'), p('nonna', 0.24, 'happy', 'heart', 'rider'), p('pescatore', 0.54, 'happy', 'mug', 'rider')], [], { say: 1 }), 6: home('nonna', 'laugh', 'stir', 'pot'), 7: feast()
     });
     pics('frattura', {}, {
-      0: w('mare', 'night', 'ws', [p('rider', -0.2, 'worried', 'think', 'right')], [], { move: 'push' }), 1: w('night', 'night', 'ws', [p('rider', -0.3, 'thinking', 'point', 'right')], [], { colossus: 'church_clocks', angle: 'low' }), 4: home('nonna', 'worried', 'idle', 'clock', { time: 'night' }), 5: w('orologio', 'dusk', 'ws', [], [o('bike', -0.45, 1.25, { rider: true })], { vista: 0, over: function (c, W, t) { crack(c, W, t + 0.8); } }),
+      0: w('mare', 'night', 'ws', [p('rider', -0.2, 'worried', 'think', 'right')], [], { move: 'push' }), 1: w('night', 'night', 'ws', [p('rider', -0.3, 'thinking', 'point', 'right')], [], { colossus: 'st_clocks', angle: 'low' }), 4: home('nonna', 'worried', 'idle', 'st_clock', { time: 'night' }), 5: w('orologio', 'dusk', 'ws', [], [o('bike', -0.45, 1.25, { rider: true })], { vista: 0, pre: 'st_x_crack', over: function (c, W, t) { crack(c, W, t + 0.8); } }),
       6: w('orologio', 'dark', 'ws', [], [o('bike', -0.12, 1.3, { rider: true, y: 0.75, rot: -0.6, air: 1, go: { x: 0.08, y: -0.2, rot: 1.4 } })], { vista: 0 }), 7: w('assedio', 'golden', 'ws', [p('rider', -0.36, 'confused', 'hold', 'up')], [o('bike', -0.62, 1.25)], { move: 'crane' })
     });
     pics('ch10', { soldato: TIN, s2: TIN, s3: TIN, cameriere: WAITER }, {
@@ -4264,7 +4354,7 @@
       0: home('nonna', 'happy', 'spoon', 'pot'), 1: w('harbour', 'dusk', 'ws', [p('rider', -0.46, 'laugh', 'wave', 'right')], [o('st_ferry', 0.7, 6, { y: 0.15, air: 1, go: { x: 0.3 } })]), 2: { type: 'two', size: 'ms', set: 'harbour', time: 'golden', say: 1, expr: 'guilt', move: 'static', chars: [p('rider', -0.34, 'guilt', 'heart', 'mila'), p('mila', 0.34, 'listen', 'idle', 'rider')] },
       3: w('harbour', 'golden', 'ws', [p('rider', -0.16, 'happy', 'heart', 'mila'), p('mila', 0.08, 'happy', 'heart', 'rider')], [o('st_ferry', 0.56, 6, { y: 0.15, air: 1 })], { say: 1, move: 'pull' }), 4: w('cucina', 'night', 'ws', [p('guze', -0.6, 'happy', 'mug', 'right'), p('mila', -0.32, 'laugh', 'idle', 'nonna'), p('nonna', 0, 'happy', 'up', 'left'), p('rider', 0.28, 'laugh', 'idle', 'nonna'), p('corsaro_grande', 0.6, 'happy', 'mug', 'left')], [], { say: 1, move: 'pull' }),
       5: { type: 'two', size: 'ms', set: 'cucina', time: 'night', say: 1, expr: 'care', move: 'static', chars: [p('nonna', -0.34, 'care', 'hold', 'orologiaio'), p('orologiaio', 0.36, 'warm', 'idle', 'nonna')] }, 6: face('cucina', 'night', 'orologiaio', 'warm', { say: 1, size: 'mcu' }), 7: face('cucina', 'night', 'rider', 'happy', { say: 1 }),
-      8: w('night', 'night', 'ws', [p('guze', -0.5, 'happy', 'point', 'up'), p('nonna', -0.24, 'happy', 'heart', 'up'), p('rider', 0.26, 'laugh', 'up', 'up'), p('mila', 0.5, 'laugh', 'up', 'up')], [], { colossus: 'clock_lit', hour: 0.02, move: 'crane' })
+      8: w('night', 'night', 'ws', [p('guze', -0.5, 'happy', 'point', 'up'), p('nonna', -0.24, 'happy', 'heart', 'up'), p('rider', 0.26, 'laugh', 'up', 'up'), p('mila', 0.5, 'laugh', 'up', 'up')], [], { colossus: 'st_clock_lit', hour: 0.02, move: 'crane' })
     });
     if (SCENES.finale4 && SCENES.finale4.pick) (function (sc) { var old = sc.pick, S = sc.shots; sc.pick = function (e) { var L = old(e), n = L.length; return L.map(function (q, i) { var s = i < 5 ? S[i] : i >= n - 2 ? S[S.length - (n - i)] : (n === S.length && q.line === S[i].line ? S[i] : null); if (s) ['pic', 'set', 'time', 'card'].forEach(function (k) { if (s[k]) q[k] = s[k]; }); return q; }); }; })(SCENES.finale4);
     (function (C) { Object.keys(PICS).forEach(function (id) { if (SCENES[id]) SCENES[id].shots.forEach(function (s, i) { var k = (C[id] || {})[i]; if (s.card && s.pic) { s.card = put({}, s.card); s.card.cls = k || s.card.cls || 'hi'; } }); }); })({ prologue: { 0: 'hi dk', 8: 'sky' }, ending: { 1: 'hi dk', 7: 'sky' }, finale2: { 7: 'sky' }, finale3: { 7: 'sky' }, ch12: { 1: 'sky dk' }, finale4: { 8: 'sky' }, crollo: { 6: 'hi dk' } });      // titles stand in the calm part of the picture (css/story.css)
@@ -4287,6 +4377,7 @@
     world4: w4On,
     register: register,
     registerPainter: registerPainter,
+    paintScene: function (id, cast, map) { if (!picMake || !SCENES[id]) return false; picMake(id, cast || {}, map); SCENES[id].tall = true; return !!PICS[id]; },      // painted pictures for the shots of a scene (js/story-boss.js)
     // the drawing kit, shared with cine.js and story-side.js
     kit: { shade: shade, rgba: rgba, grad: grad, sky: sky, glow: glow, rect: rect, block: block, poly: poly, line: line, disc: disc, wheel: wheel, stars: stars, hills: hills, sea: sea, ground: ground, skyline: skyline, bolt: bolt, flag: flag,
       heroBike: heroBike, rider: rider, nonnaFig: nonnaFig, guzeFig: guzeFig, buggy: buggy, truck: truck, silhouette: silhouette, arcaShip: arcaShip, flyingBike: flyingBike, biplane: biplane, GANGS: GANGS, BOSS_DRAW: BOSS_DRAW, PAINT: PAINT },

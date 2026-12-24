@@ -15,6 +15,7 @@
   box-shadow: 0 8px 18px rgba(12, 5, 1, .5);
 }
 .scr-map .map-zoom::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--brush) center / 100% 100% no-repeat; }
+.scr-map .map-wrap:is(.under, .sky, .time) .map-zoom::before { content: none; } /* painted already */
 .scr-map .map-over { z-index: 2; }
 .scr-map .pins { z-index: 3; }
 /* low sun from the left, dark edge: light says where to look */
@@ -343,3 +344,25 @@
   .scr-map .pin.next::after { animation: none; }
   .scr-results .rstar, .scr-results .unlock, .scr-results .res-boss { animation-duration: .01s; animation-delay: 0s; }
 }
+
+/* ---- the greengrocer: a painted stall (art-src/icon/shop.js) */
+#ui > .fv-layer { background: #1a2a20; }
+.fv-bg { background: url(../img/icon/fv_wall.webp) center top / cover #1f3228; }
+.fv-awning { height: 88px; background: url(../img/icon/fv_awning.webp) left top / 224px 88px repeat-x; box-shadow: none; filter: drop-shadow(0 6px 5px rgba(8, 14, 10, .55)); }
+.fv-awning::after { content: none; }
+.fv-crates { height: 98px; padding: 0; opacity: 1; background: url(../img/icon/fv_crates.webp) center bottom / 320px 98px repeat-x; }
+.fv-crates { height: 58px; background-position: center top; } .fv-body { bottom: 62px; }
+.fv-tier.locked { opacity: 1; } .fv-tier.locked > * { opacity: .68; }
+.fv-qtier { align-self: flex-end; padding: 2px 8px; background: rgba(20, 14, 10, .7); border-radius: 2px; }
+.fv-scrap { display: flex; align-items: center; gap: 5px; padding: 5px 9px; background: rgba(28, 16, 9, .88); border-radius: var(--r-sign); }
+.fv-crates i { display: none; }
+.fv-logo, .fv-fruit.on { background: none; border-color: transparent; box-shadow: none; }
+.art-ic { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 1px rgba(16, 10, 8, .5)); }
+.fv-fruit .art-ic { opacity: .22; filter: grayscale(.7); } .fv-fruit.on .art-ic { opacity: 1; filter: drop-shadow(0 1px 1px rgba(16, 10, 8, .6)); }
+.fv-stew .art-ic { width: 26px; height: 22px; flex: none; } .fv-scrap .art-ic { width: 24px; height: 20px; }
+.fv-title { flex: 0 1 auto; margin-right: auto; padding: 3px 14px 5px; background: var(--slab); border-radius: var(--r-sign); box-shadow: 0 3px 0 rgba(42, 22, 16, .75), inset 0 0 0 1px rgba(90, 52, 28, .55); text-shadow: none; }
+.fv-title b { font-family: var(--f-ui); font-weight: 400; letter-spacing: .03em; color: #2b1709; }
+.fv-title small { font-style: normal; color: #4a3018; }
+.fv-pot, .fv-tier, .fv-streak { background: rgba(26, 17, 12, .88); border-color: rgba(176, 140, 84, .5); border-radius: var(--r-sign); }
+@media (orientation: landscape) and (max-height: 500px) { .fv-awning { height: 64px; background-size: 163px 64px; } .fv-title { padding: 1px 12px 3px; } .fv-title b { font-size: 15px; } .fv-crates { display: block; height: 28px; background-size: 196px 60px; } .fv-body { bottom: 30px; } }
+@media (orientation: portrait) and (max-width: 480px) { .fv-title { padding: 3px 9px 5px; } .fv-title b { font-size: 14px; letter-spacing: 0; } .fv-title small { font-size: 11px; } .fv-logo { width: 36px; height: 44px; } .fv-head { gap: 6px; } }

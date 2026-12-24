@@ -769,9 +769,9 @@
   // DODGE MOMENTS: one signature attack per boss that only the dodge answers. fx = how the blow is drawn.
   var SIG = {
     sig_ancora: { fx: 'drop', skin: 'anchor' }, sig_palla: { fx: 'drop', skin: 'ball' }, sig_lancia: { fx: 'ram' }, sig_fulmine: { fx: 'bolt', col: '#9ff3ff' },
-    sig_pugno: { fx: 'wave', col: '#d9b25f' }, sig_bordata: { fx: 'beam', col: '#ffb347' }, sig_fischio: { fx: 'wave', col: '#e6f4ee' }, sig_zanna: { fx: 'wave', col: '#c8a878' },
-    sig_urlo: { fx: 'wave', col: '#ff6a3a' }, sig_specchio: { fx: 'beam', col: '#fff2b0' }, sig_picchiata: { fx: 'dive' }, sig_catena: { fx: 'drop', skin: 'anchor' },
-    sig_fiammata: { fx: 'wave', col: '#ff7a1a' }, sig_mattarello: { fx: 'drop', skin: 'pin' }, sig_lancetta: { fx: 'drop', skin: 'hand' },
+    sig_pugno: { fx: 'wave', col: '#d9b25f', art: 'wave_dust' }, sig_bordata: { fx: 'beam', col: '#ffb347', art: 'beam_f' }, sig_fischio: { fx: 'wave', col: '#e6f4ee', art: 'wave_steam' }, sig_zanna: { fx: 'wave', col: '#c8a878', art: 'wave_dust' },
+    sig_urlo: { fx: 'wave', col: '#ff6a3a', art: 'wave_song' }, sig_specchio: { fx: 'beam', col: '#fff2b0', art: 'beam_g' }, sig_picchiata: { fx: 'dive' }, sig_catena: { fx: 'drop', skin: 'anchor' },
+    sig_fiammata: { fx: 'wave', col: '#ff7a1a', art: 'wave_fire' }, sig_mattarello: { fx: 'drop', skin: 'pin' }, sig_lancetta: { fx: 'drop', skin: 'hand' },
     sig_riesenbiss: { fx: 'bite' }, sig_penna: { fx: 'pen' }
   };
   var TIMERS = ['flameT', 'beamT', 'pinT', 'throwT', 'sweepT', 'chimeT', 'brakeT', 'whipT', 'biteT', 'squeakT', 'digT', 'cheeseT', 'slamT', 'dustT', 'rollT', 'lampT', 'quizT', 'boardT'];   // boss pose timers, counted down in hostile time
@@ -924,6 +924,7 @@
     var dCount = dpv('enemyCount'), dAggr = dpv('aggression'), dBossHp = dpv('bossHp');
     var dBossDmgK = dpv('bossDmg') / dpv('enemyDmg');
     var dTung = !!(DP && DP.tungtung);
+    if (dTung && RB.paint && RB.paint.preload) { try { RB.paint.preload(['special/tung*']); } catch (err) { } }
     hpMul *= dpv('enemyHp'); dmgMul *= dpv('enemyDmg');
     if (dAggr !== 1) { cdMul /= dAggr; telMul /= Math.sqrt(dAggr); }
     // Phase A: shorter (Ultra) / longer (Facile) warnings, more raiders alive at once, an extra boss phase, epic Tung Tung
@@ -1014,6 +1015,7 @@
         artFor(bd.type);
       }
       for (i = 0; en && i < en.length; i++) if (en[i] && en[i].type && !seen[en[i].type]) { seen[en[i].type] = 1; artFor(en[i].type, true); }
+      try { if (RB.paint && RB.paint.preload) RB.paint.preload(pictures(def)); } catch (err) { /* the old drawing stays */ }
       // Phase A (Ultra, profile.sahurEpic): Tung Tung comes back later in the level (~55 % and ~85 %), before the arena
       if (sahurDef) {
         sahurDef.warnT = -1; sahurDef.wave = 0; sahurDef.waves = [];
@@ -4145,6 +4147,7 @@
     }
     function alertMark(x, y, t) {                      // "!" built from blocks
       var s = 1 + 0.15 * sin(t * 18);
+      if (hit('alert', x, y, s, s)) return;
       Pg([x - 0.34 * s, y, x, y + 0.72 * s, x + 0.34 * s, y], RED);
       Bf(x - 0.05, y + 0.26, 0.1, 0.26, '#fff');
       Bf(x - 0.05, y + 0.1, 0.1, 0.1, '#fff');
@@ -4513,7 +4516,41 @@
     // Facing +x. Origin = ground contact between the feet. e.hitT = bat down on the road (drum), e.st 'windup' =
     // bat raised, e.swingT = the bonk. Used by the café cameo too (e.cameo: no running, looks at the audience).
     var BARK = '#8a5a2e', BARK2 = '#6e4422', BARK3 = '#a8743e', HEART = '#e8c98f', RING = '#b88a52', BATW = '#e2c290';
+    // painted pieces (art-src/special/tung.js, 1 unit = 1 cm, pivots = the joints of the old drawing below, which stays as the fallback)
+    var TUNG = ['body', 'pupil', 'lid', 'brow', 'mouth', 'shout', 'arm_b', 'arm', 'fist', 'bat', 'leg_b', 'leg', 'sprout'], tungOk = false;
+    function tungReady() {
+      if (tungOk) return true; if (!(RB.paint && RB.paint.art && RB.paint.drawArt)) return false;
+      var n = 0; TUNG.forEach(function (k) { var a = RB.paint.art('special/tung_' + k); if (a && a.ready) n++; }); return (tungOk = n === TUNG.length);
+    }
+    function tg(k, x, y, rot, sx, sy, a) { g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (sx != null) g.scale(sx, sy == null ? sx : sy); RB.paint.drawArt(g, 'special/tung_' + k, 0, 0, { scale: 0.01, alpha: a == null ? 1 : a }); g.restore(); }
+    function paintTung(e, t) {
+      var sp = abs(e.vx || 0), run = !e.cameo && sp > 0.6 && e.st !== 'drum', ph = (e.age || t) * (run ? 5 + sp * 0.9 : 0);
+      var bob = run ? abs(sin(ph)) * 0.07 : (e.hitT > 0 ? -0.03 : 0), lA = run ? sin(ph) * 0.18 : 0, up = run ? Math.max(0, Math.cos(ph)) * 0.07 : 0, dn = run ? Math.max(0, -Math.cos(ph)) * 0.07 : 0;
+      tg('leg_b', -0.155 + lA, up, run ? lA * 0.5 : 0); tg('leg', 0.155 - lA, dn, run ? -lA * 0.5 : 0);
+      g.save(); g.translate(0, bob);
+      tg('arm_b', -0.32, 1.25, -0.25 + (run ? sin(ph) * 0.5 : 0));
+      tg('sprout', 0.08, 2.24, sin(t * 2.3) * 0.07 + (run ? -0.12 + sin(ph * 2) * 0.1 : 0));
+      tg('body', 0, 0);
+      var angry = e.st === 'windup' || e.st === 'bat' || e.swingT > 0, shout = e.hitT > 0 || angry || (e.cameo && sin(t * 7.3) > 0.6);
+      var lx = e.cameo ? 0.01 : clamp((P.x - e.x) * 0.02, -0.04, 0.05), ly = e.cameo ? -0.01 : clamp((P.y - e.y - 1.6) * 0.02, -0.05, 0.04), bl = (t * 0.31) % 1 > 0.965 ? 1 : 0;
+      tg('pupil', -0.04 + lx, 1.635 + ly, 0, angry ? 0.86 : 1); tg('pupil', 0.26 + lx, 1.635 + ly, 0, angry ? 0.86 : 1);
+      if (bl) { tg('lid', -0.04, 1.64, 0, 0.86, -0.72); tg('lid', 0.26, 1.64, 0, 0.86, -0.72); }
+      if (bl || angry) { tg('lid', -0.04, 1.64 + (bl ? 0 : 0.05), 0, 0.86, bl ? 0.86 : 0.62); tg('lid', 0.26, 1.64 + (bl ? 0 : 0.05), 0, 0.86, bl ? 0.86 : 0.62); }
+      if (angry) { tg('brow', -0.05, 1.775, -0.42, 1.05); tg('brow', 0.27, 1.775, 0.42, -1.05, 1.05); }
+      else { var bu = shout ? 0.05 : 0.015 * sin(t * 1.7); tg('brow', -0.05, 1.845 + bu, 0.1, 0.92); tg('brow', 0.27, 1.845 + bu, -0.1, -0.92, 0.92); }
+      if (shout) tg('shout', 0.12, 1.29, 0, 1, 1 + 0.08 * sin(t * 31)); else tg('mouth', 0.12, 1.32);
+      var ba = -0.55;
+      if (e.cameo) ba = e.hitT > 0 ? -1.15 : -0.35;
+      else if (e.st === 'windup' || e.st === 'bat') ba = 1.9;
+      else if (e.swingT > 0) ba = lerp(-1.25, 1.2, clamp(e.swingT / 0.3, 0, 1) * 0.6);
+      else if (e.hitT > 0) ba = -1.2;
+      else if (e.st === 'drum') ba = -0.2;
+      g.save(); g.translate(0.3, 1.22); g.rotate(ba); tg('arm', 0, 0); tg('bat', 0, 0); tg('fist', 0, 0); g.restore();
+      g.restore();
+      if (!e.cameo) { g.globalAlpha = 1; glow(0.1, 1.64 + bob, 0.55, 0.35, C_GOLD, 0.12); }
+    }
     function drawTung(e, t) {
+      if (tungReady()) { paintTung(e, t); return; }
       var sp = abs(e.vx || 0), run = !e.cameo && sp > 0.6 && e.st !== 'drum';
       var ph = (e.age || t) * (run ? 5 + sp * 0.9 : 0);
       var bob = run ? abs(sin(ph)) * 0.07 : (e.hitT > 0 ? -0.03 : 0);
@@ -5260,6 +5297,35 @@
       if (!e || !e.ready || !e.img) return false;
       g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(u, -u); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); return true;
     }
+    // ---- painted warnings, blows and boards (art-src/hit). HPM = pixels of a picture per metre; pictures with a direction look along the y or x axis.
+    // hit: at (x, y), sx / sy = size (1 = as painted, sx < 0 mirrored). false = not there (yet): the old drawing stays
+    var HPM = { jaw_up: 74, jaw_dn: 74, wave_dust: 62, wave_steam: 62, wave_fire: 62, wave_song: 62, beam_f: 52, beam_g: 52, beam_v: 52, beam_c: 52, cone_g: 70, cone_r: 70, bolt_a: 34, bolt_b: 34, twist_a: 46, ink: 60, blade: 60, chain: 60, shade: 60,
+      puff_s: 60, puff_t: 60, puff_r: 60, puff_d: 60, stew: 56, spark: 56, chips: 60, bar_r: 62, bar_h: 62, bar_g: 62, bar_b: 62, bar_a: 62, bar_v: 62, bar_c: 62, bar_w: 62, post_o: 86, post_h: 86, arr_r: 84, arr_o: 84, arr_g: 84, arr_w: 84, arr_b: 84, arr_a: 84, arr_v: 84,
+      sight_y: 64, sight_r: 64, ring_r: 100, ring_w: 100, line_r: 60, line_w: 60, line_b: 60, line_a: 60, line_v: 60, bay: 60, bay_p: 84, alert: 80, bub_l: 72, bub_c: 72, tail_l: 72, tail_c: 72, slate_0: 100, slate_1: 100, slate_2: 100, plate: 84, gpost: 60,
+      echo_rottame: 27.28, echo_gigante: 27.28, echo_treno: 27.28, echo_elefante: 27.28, echo_corsaro: 27.28, echo_tempesta: 27.28 };
+    var LANES = ['b', 'a', 'v'];
+    function hitArt(id) { var e = RB.paint && RB.paint.art ? RB.paint.art('hit/' + id) : null; return e && e.ready && e.img ? e : null; }
+    function hit(id, x, y, sx, sy, rot, a) {
+      var e = hitArt(id), k = 1 / HPM[id]; if (!e) return false;
+      g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (a !== undefined) g.globalAlpha *= clamp(a, 0, 1); g.scale(sx * k, -sy * k); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); return true;
+    }
+    function hitLine(id, len, x0, y0, x1, y1, w, a) { var dx = x1 - x0, dy = y1 - y0; return hit(id, x0, y0, sqrt(dx * dx + dy * dy) / len, w, atan2(dy, dx), a); }      // a strip painted len metres long, from the first to the second point
+    function hitBolt(x0, y0, x1, y1, a, i) { var dx = x0 - x1, dy = y0 - y1, l = sqrt(dx * dx + dy * dy) / 10; return hit(i % 2 ? 'bolt_b' : 'bolt_a', x1, y1, max(0.42, min(1.15, l)) * (i % 4 > 1 ? -1 : 1), l, atan2(dy, dx) - PI / 2, a); }
+    function hitCone(id, x0, y0, x1, y1, hw, a) {        // light from a point to a foot of half the width hw
+      var e = hitArt(id), k = 1 / HPM[id]; if (!e) return false;
+      g.save(); g.globalAlpha *= clamp(a, 0, 1); g.transform(hw, 0, (x1 - x0) / 2, (y1 - y0) / 2, x0, y0); g.scale(k, k); g.drawImage(e.img, -e.px, -e.py, e.w, e.h); g.restore(); return true;
+    }
+    function hitDash(x0, y0, x1, y1, w, a) {             // aiming line: short strokes that run to the mark
+      var dx = x1 - x0, dy = y1 - y0, l = sqrt(dx * dx + dy * dy), n = min(40, ceil(l / 0.75)), e = hitArt('line_r'), k = 1 / HPM.line_r, i; if (!e || !(l > 0)) return false;
+      g.save(); g.globalAlpha *= a; g.translate(x0, y0); g.rotate(atan2(dy, dx)); g.scale(k * 0.16, -k * w); for (i = 0; i < n; i++) g.drawImage(e.img, i * 0.75 / 0.16 / k - e.px, -e.py, e.w, e.h); g.restore(); return true;
+    }
+    var BOLTC = { '#e8fbff': 1, '#9ff3ff': 1, '#ffffff': 1, '#7de3ff': 1, '#d8fbff': 1, '#ffb347': 'beam_f', '#ff9a3a': 'beam_f', '#ffd0c0': 'beam_f', '#ffe14a': 'beam_g', '#ffd34d': 'beam_g', '#ffe9a8': 'beam_g', '#fff6d8': 'beam_g', '#c48cff': 'beam_v', '#c8a8ff': 'beam_v', '#b48cff': 'beam_v', '#f0e6ff': 'beam_v' };      // 1 = lightning
+    // splinters: every colour of scatter() gets the row of the closest material in chips
+    var CHIPC = ['#8a7664', '#3a2c2c', '#c9a066', '#8a5a34', '#e8d8b4', '#5cae86', '#e0a838', '#f2752a', '#d8303a', '#f2ece0', '#c8702a', '#96502e'], chipRow = {};
+    function rowOf(col) {
+      var r = chipRow[col], i, c, d, b = 1e9, n; if (r !== undefined) return r; c = parseInt(String(col).slice(1), 16) || 0; r = 0;
+      for (i = 0; i < CHIPC.length; i++) { n = parseInt(CHIPC[i].slice(1), 16); d = abs((n >> 16) - (c >> 16)) + abs((n >> 8 & 255) - (c >> 8 & 255)) + abs((n & 255) - (c & 255)); if (d < b) { b = d; r = i; } } return (chipRow[col] = r);
+    }
     function drawBarricade(x, y, t) {
       if (pic('shut_wall', x, y, 1 / 60)) { fireUp(x + 2.05, y + 1.0, 0.32, 1.1, t, 4); fireUp(x - 0.3, y + 5.5, 0.3, 0.9, t, 7); txt(SAY.shut[learnLang()], x - 0.2, y + 3.05, learnLang() === 'it' ? 0.34 : 0.27, '#2b2622'); return; }
       B(x - 1.5, y, 3.0, 1.3, RUST2); B(x - 1.2, y + 1.3, 2.6, 1.2, RUST); B(x - 1.4, y + 2.5, 2.4, 1.1, STEEL2); B(x - 0.9, y + 3.6, 2.0, 1.0, RUST2); B(x - 1.1, y + 4.6, 1.6, 0.9, RUST);
@@ -5735,12 +5801,14 @@
         var u = clamp(1 - r.wait / r.T, 0, 1);
         if (r.wait > r.T) return;
         g.globalAlpha = 0.35 + 0.45 * u;
-        for (var i = 0; i < 3; i++) { var ax = r.x - 1.6 - i * 1.5 - ((t * 3) % 1.5); Pg([ax, r.y + 0.12, ax + 0.7 * SK, r.y + 0.12 + 0.38 * SK, ax + 0.45 * SK, r.y + 0.12, ax + 0.7 * SK, r.y - 0.05], i ? ORANGE : RED); }
+        if (hitArt('arr_r') && hitArt('arr_o')) for (var j = 0; j < 3; j++) hit(j ? 'arr_o' : 'arr_r', r.x - 1.6 - j * 1.5 - ((t * 3) % 1.5), r.y + 0.12 + 0.3 * SK, 0.72 * SK, 0.9 * SK, -PI / 2, 1);
+        else for (var i = 0; i < 3; i++) { var ax = r.x - 1.6 - i * 1.5 - ((t * 3) % 1.5); Pg([ax, r.y + 0.12, ax + 0.7 * SK, r.y + 0.12 + 0.38 * SK, ax + 0.45 * SK, r.y + 0.12, ax + 0.7 * SK, r.y - 0.05], i ? ORANGE : RED); }
         g.globalAlpha = 1;
         rollerBody(r, r.x + sin(t * 40) * 0.05 * u, t, 0.6 + 0.4 * u); return;
       }
-      g.globalAlpha = 0.35; Bf(r.x - r.r, r.y - 0.04, r.r * 2, 0.12, '#1a100a');
-      g.globalAlpha = 0.3; Ci(r.x + r.r * 1.3, r.y + 0.25, 0.35, '#d8c090'); Ci(r.x + r.r * 2, r.y + 0.3, 0.25, '#d8c090'); g.globalAlpha = 1;
+      if (hit('shade', r.x, r.y, r.r * 1.35, 1)) { i = floor(t * 12); hit('puff_d', r.x + r.r * 1.3, r.y + 0.26, 0.42, 0.42, i * 0.5, 0.75); hit('puff_d', r.x + r.r * 1.3 + 0.7, r.y + 0.32, 0.3, 0.3, -i * 0.4, 0.5); }
+      else { g.globalAlpha = 0.35; Bf(r.x - r.r, r.y - 0.04, r.r * 2, 0.12, '#1a100a');
+      g.globalAlpha = 0.3; Ci(r.x + r.r * 1.3, r.y + 0.25, 0.35, '#d8c090'); Ci(r.x + r.r * 2, r.y + 0.3, 0.25, '#d8c090'); g.globalAlpha = 1; }
       rollerBody(r, r.x, t, 1);
       if (r.flash > 0) { g.globalAlpha = 0.5; Ci(r.x, r.y + r.r, r.r, '#fff'); g.globalAlpha = 1; }
     }
@@ -5762,26 +5830,31 @@
     function zoneExtra(z, t) {
       var o = z.owner, y = z.gy, hw = z.w / 2, u = clamp(1 - z.t / z.T, 0, 1), i, a;
       if (z.skin && z.t < z.early && z.launched) { item(z.skin, z.x, y + 0.35, 0.36, 0, t); if (sin(t * (z.t < 0.5 ? 50 : 18)) > 0) glow(z.x, y + 0.5, 1.1, 0.9, C_RED, 0.6); }
-      if (z.lock) {                                      // it follows the bike: a rotating sight until it locks
+      if (z.lock && hit(z.t > z.lock ? 'sight_y' : 'sight_r', z.x, y + 0.9, 1, 1, z.t > z.lock ? t * 3 : 0)) { /* painted sight */ }
+      else if (z.lock) {                                 // it follows the bike: a rotating sight until it locks
         g.save(); g.translate(z.x, y + 0.9); g.rotate(z.t > z.lock ? t * 3 : 0); g.strokeStyle = z.t > z.lock ? '#ffd34d' : RED; g.lineWidth = 0.09 * SK;
         for (i = 0; i < 4; i++) { a = i * TAU / 4; g.beginPath(); g.arc(0, 0, 0.85, a + 0.25, a + 1.3); g.stroke(); } g.restore();
       }
       switch (z.kind) {
         case 'twister':
+          i = floor(t * 10); if (hit('twist_a', z.x + sin(i * 1.3) * 0.12, y, i % 2 ? 0.96 : -0.96, 1 + 0.03 * sin(i * 2.1), sin(t * 3) * 0.05, 0.35 + 0.6 * u)) break;
           g.globalAlpha = 0.3 + 0.5 * u;
           for (i = 0; i < 9; i++) { var tw = 0.3 + i * 0.17; g.strokeStyle = i % 2 ? '#e8cf98' : '#b8935a'; g.lineWidth = 0.17; g.beginPath(); if (g.ellipse) g.ellipse(z.x + sin(t * 5 + i * 0.7) * 0.22, y + 0.2 + i * 0.62, tw, tw * 0.28, 0, t * 9 + i, t * 9 + i + 4.6); g.stroke(); }
           g.globalAlpha = 1; break;
         case 'beam':
           if (o && !o.dead && z.bm) {
             var bx = o.x + (z.bm.bx || 0), by = o.y + (z.bm.by || 3);
+            if (hitLine(z.bm.bc === '#c48cff' ? 'beam_v' : 'beam_f', 8, bx, by, z.x, y, 0.3 + 0.9 * u, 0.25 + 0.5 * u)) { glow(bx, by, 0.9, 0.9, z.bm.bc === '#c48cff' ? C_VIOLET : C_FIRE, u); break; }
             g.globalAlpha = 0.1 + 0.3 * u; Pg([bx, by + 0.12, bx, by - 0.12, z.x - hw * u, y, z.x + hw * u, y], z.bm.bc || '#ffb347'); g.globalAlpha = 0.6 * u; Ln([bx, by, z.x, y], 0.06, '#ffffff'); g.globalAlpha = 1;
             glow(bx, by, 0.9, 0.9, C_FIRE, u);
           } break;
         case 'spot':
+          if (o && !o.dead && hitCone('cone_g', o.x - 2.3, o.y + 3.0, z.x, y, hw * 1.05, 0.6 + 0.4 * u)) { glow(z.x, y + 0.2, hw * 1.2, 0.6, C_GOLD, 0.7); break; }
           if (o && !o.dead) { g.globalAlpha = 0.16 + 0.24 * u; Pg([o.x - 2.35, o.y + 3.15, o.x - 2.2, o.y + 2.9, z.x + hw, y, z.x - hw, y], '#fff6c0'); g.globalAlpha = 1; glow(z.x, y + 0.2, hw * 1.2, 0.6, C_GOLD, 0.7); } break;
-        case 'laser': g.globalAlpha = 0.5 + 0.5 * u; Ln([z.x - hw, y + 0.1, z.x + hw, y + 0.1], 0.06 + 0.1 * u, '#39e6ff'); for (i = 0; i < 6; i++) Ci(z.x - hw + ((i / 6 + t * 0.7) % 1) * z.w, y + 0.14, 0.07, '#e8fdff'); g.globalAlpha = 1; break;
-        case 'blade': g.globalAlpha = 0.25 + 0.5 * u; Pg([z.x - hw, y, z.x, y + 0.5 + u, z.x + hw, y], '#3a2a48'); Ln([z.x - hw * u, y + 0.08, z.x + hw * u, y + 0.08], 0.09, BRASS); g.globalAlpha = 1; break;
+        case 'laser': if (hit('bar_c', z.x, y + 0.1, z.w / 2.95, 0.5 + 0.7 * u, 0, 0.6 + 0.4 * u)) break; g.globalAlpha = 0.5 + 0.5 * u; Ln([z.x - hw, y + 0.1, z.x + hw, y + 0.1], 0.06 + 0.1 * u, '#39e6ff'); for (i = 0; i < 6; i++) Ci(z.x - hw + ((i / 6 + t * 0.7) % 1) * z.w, y + 0.14, 0.07, '#e8fdff'); g.globalAlpha = 1; break;
+        case 'blade': if (hit('blade', z.x, y - 0.04, hw, (0.5 + u) / 1.5, 0, 0.35 + 0.6 * u)) break; g.globalAlpha = 0.25 + 0.5 * u; Pg([z.x - hw, y, z.x, y + 0.5 + u, z.x + hw, y], '#3a2a48'); Ln([z.x - hw * u, y + 0.08, z.x + hw * u, y + 0.08], 0.09, BRASS); g.globalAlpha = 1; break;
         case 'parkbay':
+          if (hit('bay', z.x, y, hw / 1.7, 1) && hit('bay_p', z.x, y + 2.12, 1, 1)) break;
           g.globalAlpha = 0.9; Ln([z.x - hw, y + 0.9, z.x - hw, y + 0.06, z.x + hw, y + 0.06, z.x + hw, y + 0.9], 0.13, '#ffffff'); g.globalAlpha = 1; B(z.x - 0.42, y + 1.7, 0.84, 0.84, '#1f5fc0'); txt('P', z.x, y + 2.12, 0.8, '#ffffff'); break;
         default: break;
       }
@@ -5808,7 +5881,7 @@
     }
     var HITIT = { it: 'COLPISCI!', de: 'JETZT!', es: '¡GOLPEA!' }, LANE = ['#5ad0ff', '#ffb347', '#e58cff'];
     function gateSign(z, x, y, k, col, inside) {
-      V(x - 1.25 * k, y, 2.5 * k, 1.15 * k, '#1f4a38', 0.14); Bf(x - 1.25 * k, y, 2.5 * k, 0.16 * k, col); Bf(x - 1.25 * k, y + 1.06 * k, 2.5 * k, 0.09 * k, '#a87440');
+      if (!hit('slate_' + max(0, LANE.indexOf(col)), x, y, k, k)) { V(x - 1.25 * k, y, 2.5 * k, 1.15 * k, '#1f4a38', 0.14); Bf(x - 1.25 * k, y, 2.5 * k, 0.16 * k, col); Bf(x - 1.25 * k, y + 1.06 * k, 2.5 * k, 0.09 * k, '#a87440'); }
       txt(z.label || '?', x, y + 0.63 * k, 0.95 * k, inside ? '#ffe98a' : '#f6f6ee');
     }
     // The three answers hang in one row between the bike and the boss, in the order of their lanes. As soon as a lane comes near, its
@@ -5835,18 +5908,26 @@
         z = GS[i]; x = clamp(z.x, l + 1.3 * k + i * sp, r - 1.3 * k - (n - 1 - i) * sp); if (i && x < z.sx0 + sp) x = z.sx0 + sp;
         if (i + 1 < n) GS[i + 1].sx0 = x;
         var c = LANE[i % 3], inside = abs(P.x - z.x) < z.w / 2 + 0.45;
-        if (z.x < r + 0.4) { g.globalAlpha = 0.75; Ln([x, y, z.x, z.gy + 0.15], 0.06 * SK, c); g.globalAlpha = 1; }
-        else Pg([x - 0.2 * k, y - 0.42 * k, x + 0.35 * k, y - 0.22 * k, x - 0.2 * k, y - 0.02 * k], c);
-        Bf(z.x - z.w / 2, z.gy, z.w, 0.12 * SK, c);
+        if (z.x < r + 0.4) { if (!hitLine('line_' + LANES[i % 3], 3, x, y, z.x, z.gy + 0.15, 0.8 * SK, 0.85)) { g.globalAlpha = 0.75; Ln([x, y, z.x, z.gy + 0.15], 0.06 * SK, c); g.globalAlpha = 1; } }
+        else if (!hit('arr_' + LANES[i % 3], x + 0.33 * k, y - 0.25 * k, 0.5 * k, 0.75 * k, PI / 2)) Pg([x - 0.2 * k, y - 0.42 * k, x + 0.35 * k, y - 0.22 * k, x - 0.2 * k, y - 0.02 * k], c);
+        if (!hit('bar_' + LANES[i % 3], z.x, z.gy + 0.03, z.w / 2.95, 0.95 * SK)) Bf(z.x - z.w / 2, z.gy, z.w, 0.12 * SK, c);
         gateSign(z, x, y, k, c, inside); m += x;
       }
       if (!b.board) return;
       x = clamp(m / n, l + w * k / 2 + 0.08, max(l + w * k / 2 + 0.08, r - w * k / 2 - 0.08)); y += 1.42 * k;
-      B(x - w * k / 2 - 0.08, y - 0.08, w * k + 0.16, 1.25 * k + 0.16, '#1b2140'); Bf(x - w * k / 2, y, w * k, 1.25 * k, '#fff8e2'); Bf(x - w * k / 2, y, w * k, 0.14 * k, '#c8302a');
+      var pe = hitArt('plate'), pw, ph, pc, pu, pt, pf;
+      if (pe) {                                          // the enamel plate: both ends as painted, the middle stretched to the word
+        pw = pe.img.naturalWidth || pe.img.width; ph = pe.img.naturalHeight || pe.img.height; pc = 60 / HPM.plate; pu = w * k + 0.16; pt = 1.52 * k; pf = pc * k; g.save(); g.translate(x - pu / 2, y - 0.08); g.scale(1, -1);
+        g.drawImage(pe.img, 0, 0, 60, ph, 0, -pt, pf, pt * ph / (1.52 * HPM.plate)); g.drawImage(pe.img, 60, 0, pw - 120, ph, pf - 0.01, -pt, pu - 2 * pf + 0.02, pt * ph / (1.52 * HPM.plate)); g.drawImage(pe.img, pw - 60, 0, 60, ph, pu - pf, -pt, pf, pt * ph / (1.52 * HPM.plate)); g.restore();
+      } else { B(x - w * k / 2 - 0.08, y - 0.08, w * k + 0.16, 1.25 * k + 0.16, '#1b2140'); Bf(x - w * k / 2, y, w * k, 1.25 * k, '#fff8e2'); Bf(x - w * k / 2, y, w * k, 0.14 * k, '#c8302a'); }
       txt(b.board, x, y + 0.7 * k, 0.95 * k, '#1b2140');
     }
     function drawGate(z, t) {
       var y = z.gy, hw = z.w / 2, u = clamp(1 - z.t / z.T, 0, 1), hot = z.t < 0.5, inside = abs(P.x - z.x) < hw + 0.45;
+      if (hitArt('gpost') && hitArt('line_r')) {
+        if (inside) hit('bar_w', z.x, y + 0.1, z.w / 2.95, 1.7, 0, hot ? 0.85 : 0.55);
+        hit('gpost', z.x - hw, y, 1, 1); hit('gpost', z.x + hw, y, -1, 1); hit(hot && sin(t * 40) > 0 ? 'line_w' : 'line_r', z.x - hw, y + 0.42, z.w * u / 3, 1.7); return;
+      }
       g.globalAlpha = hot ? 0.5 : 0.28; Bf(z.x - hw, y - 0.08, z.w, 0.32, inside ? '#ffffff' : '#4a7ad8'); g.globalAlpha = 1;
       V(z.x - hw - 0.1, y, 0.2, 3.5, '#8a5a34', 0.12); V(z.x + hw - 0.1, y, 0.2, 3.5, '#8a5a34', 0.12);
       Bf(z.x - hw, y + 0.32, z.w * u, 0.1, hot && sin(t * 40) > 0 ? '#ffffff' : ORANGE);
@@ -5854,6 +5935,7 @@
     function drawSafe(z, t) {                            // the hole in a wall of blows
       var y = z.gy, hw = z.w / 2, by = y + 1.5 + 0.2 * sin(t * 8);
       if (z.t > 1.7) return;
+      if (hit('bar_g', z.x, y + 0.04, z.w / 2.95, 1.15 * SK)) { hit('arr_g', z.x, by, 1.1 * SK, 1.1 * SK); return; }
       g.globalAlpha = 0.4; Bf(z.x - hw, y - 0.06, z.w, 0.26, '#4af08a'); g.globalAlpha = 0.9; Bf(z.x - hw, y, z.w, 0.08, '#c8ffd8');
       Pg([z.x - 0.45 * SK, by + 0.6 * SK, z.x, by, z.x + 0.45 * SK, by + 0.6 * SK, z.x, by + 0.3 * SK], '#4af08a'); g.globalAlpha = 1;
     }
@@ -5862,16 +5944,19 @@
       var s = b.sig, f = s.fx.fx, u = clamp(1 - s.t / s.T, 0, 1), left = max(0, s.t), x = P.x, y = P.gy, i, k, q;
       var col = s.fx.col || '#ffb347', now = s.now;
       g.globalAlpha = 0.25 + 0.4 * u; g.strokeStyle = now ? '#ffffff' : '#ff5a2a'; g.lineWidth = (now ? 0.16 : 0.1) * SK;
-      if (g.ellipse) { g.beginPath(); g.ellipse(x, y + 0.08, 1.3 + left * 3.4, 0.3 + left * 0.8, 0, 0, TAU); g.stroke(); }
+      g.globalAlpha = 1; k = (1.3 + left * 3.4) / 1.7;
+      if (hit(now ? 'ring_w' : 'ring_r', x, y + 0.08, k, k, 0, now ? 1 : 0.72 + 0.28 * u)) { /* painted */ }
+      else if ((g.globalAlpha = 0.25 + 0.4 * u) && g.ellipse) { g.beginPath(); g.ellipse(x, y + 0.08, 1.3 + left * 3.4, 0.3 + left * 0.8, 0, 0, TAU); g.stroke(); }
       g.globalAlpha = 1;
       if (f === 'drop') {
-        g.globalAlpha = 0.2 + 0.4 * u; g.save(); g.translate(x, y + 0.05); g.scale(1.6 + u, 0.32); Ci(0, 0, 1, '#120a08'); g.restore(); g.globalAlpha = 1;
+        if (!hit('shade', x, y + 0.05, 1.75 + 1.1 * u, 1.9, 0, 0.5 + 0.5 * u)) { g.globalAlpha = 0.2 + 0.4 * u; g.save(); g.translate(x, y + 0.05); g.scale(1.6 + u, 0.32); Ci(0, 0, 1, '#120a08'); g.restore(); g.globalAlpha = 1; }
         k = left > 0.42 ? 1 : left / 0.42; q = y + 1.6 + 10.5 * k * k;
-        if (s.fx.skin !== 'pin') Ln([x, q + 1.5, x + 0.6, q + 14], 0.12, '#6a645c');
+        if (s.fx.skin !== 'pin') { if (hitArt('chain')) { g.save(); g.translate(x, q + 1.3); g.rotate(-0.05); for (i = 1; i < 9; i++) hit('chain', 0, i * 1.6, 1, 1); g.restore(); } else Ln([x, q + 1.5, x + 0.6, q + 14], 0.12, '#6a645c'); }
         glow(x, q, 3, 3, C_RED, 0.35 + 0.4 * u); item(s.fx.skin, x, q, s.fx.skin === 'hand' ? 2.1 : 1.55, s.fx.skin === 'hand' ? 0 : sin(t * 5) * 0.16 * k, t);
       } else if (f === 'wave') {
         k = u * u; q = s.x0 + (b.x - (b.def.fly ? 0 : b.hw) - s.x0) * (1 - k); q = q + (x + 0.7 - q) * k;
-        var wh = 1.2 + 1.9 * u;
+        var wh = 1.2 + 1.9 * u, wt = floor(t * 12);
+        if (hit(s.fx.art, q, y, (0.5 + 0.5 * wh / 3.1) * (1 + 0.03 * sin(wt * 2.1)), wh / 3.1 * (1 + 0.04 * sin(wt * 1.7)), 0, 0.35 + 2.2 * u)) { for (i = 0; i < 3; i++) hit(s.fx.art === 'wave_steam' ? 'puff_s' : 'puff_d', q + 1.9 + i * 0.8, y + 0.35 + 0.3 * abs(sin(wt * 0.8 + i * 1.7)), 0.6 - i * 0.12, 0.6 - i * 0.12, i + (wt >> 1) * 0.35, 0.75 - i * 0.18); return; }
         g.globalAlpha = 0.28; Pg([q, y, q + 2.6, y, q + 0.8, y + wh * 0.9], col); g.globalAlpha = 0.85;
         Pg([q + 1.2, y - 0.05, q + 0.75, y + wh * 0.65, q - 0.45, y + wh, q + 0.1, y + wh * 0.55, q - 0.25, y - 0.05], col); g.globalAlpha = 1;
         Ln([q - 0.4, y + wh * 0.98, q + 0.12, y + wh * 0.55, q - 0.2, y], 0.1, '#ffffff');
@@ -5879,29 +5964,36 @@
       } else if (f === 'beam') {
         var sx = b.x - (b.def.fly ? 0.4 : b.hw), sy = b.y + (b.y0 + b.y1) * 0.55;
         glow(sx, sy, 1 + 1.6 * u, 1 + 1.6 * u, C_FIRE, 0.4 + 0.6 * u);
+        if (hitLine(s.fx.art, 8, sx, sy, x + 0.2, P.y + 0.35, now ? 1.7 + 0.25 * sin(t * 60) : 0.35 + 0.9 * u, now ? 1 : 0.35 + 0.4 * u)) return;
         g.globalAlpha = 0.15 + 0.3 * u; Pg([sx, sy + 0.2, sx, sy - 0.2, x - 1.2 * u, y, x + 1.2 * u, y + 1.8 * u], col); g.globalAlpha = now ? 0.95 : 0.4; Ln([sx, sy, x, P.y + 0.4], now ? 0.22 : 0.06, '#ffffff'); g.globalAlpha = 1;
       } else if (f === 'bolt') {
-        for (i = -2; i < 3; i++) { k = i * (2.2 * (1 - u) + 0.15); g.globalAlpha = 0.25 + 0.6 * u * (sin(t * 45 + i) > 0 ? 1 : 0.4); Ln([x + k * 1.6, y + 15, x + k + 0.4, y + 8.5, x + k - 0.3, y + 5, x + k, y], i ? 0.06 : 0.12, i ? col : '#ffffff'); }
+        if (hitArt('bolt_a')) for (i = -2; i < 3; i++) { k = i * (2.2 * (1 - u) + 0.15); hit((i + floor(t * 12)) % 2 ? 'bolt_b' : 'bolt_a', x + k, y, (i ? 0.7 : 1) * ((floor(t * 9) + i) % 2 ? -1 : 1), 1.5, k * 0.02, 0.25 + 0.7 * u * (sin(t * 45 + i) > 0 ? 1 : 0.4)); }
+        else for (i = -2; i < 3; i++) { k = i * (2.2 * (1 - u) + 0.15); g.globalAlpha = 0.25 + 0.6 * u * (sin(t * 45 + i) > 0 ? 1 : 0.4); Ln([x + k * 1.6, y + 15, x + k + 0.4, y + 8.5, x + k - 0.3, y + 5, x + k, y], i ? 0.06 : 0.12, i ? col : '#ffffff'); }
         g.globalAlpha = 1; glow(x, y + 12, 5, 2, C_CYAN, 0.6 * u);
       } else if (f === 'bite') {                         // two rows of giant teeth close around the bike
         k = left > 0.5 ? 1 : left / 0.5; q = 0.5 + 2.6 * k;
+        if (hitArt('jaw_dn') && hit('jaw_up', x + 0.1, P.y + q + 0.72, 1, 1, sin(t * 30) * 0.012 * k, 0.4 + 0.9 * u)) { hit('jaw_dn', x + 0.1, y, 1, 0.94, 0, 0.4 + 0.9 * u); return; }
         g.globalAlpha = 0.35 + 0.6 * u;
         Pg([x - 2.4, P.y + q + 1.5, x + 2.6, P.y + q + 1.8, x + 2.6, P.y + q + 0.6, x - 2.4, P.y + q + 0.6], '#b8323a'); Pg([x - 2.2, y - 0.5, x + 2.6, y - 0.5, x + 2.6, y + 0.12, x - 2.2, y + 0.12], '#b8323a');
         for (i = 0; i < 5; i++) { var tx = x - 2.2 + i * 0.95; k = i === 1 || i === 2 ? 1.5 : 0.8; Pg([tx, P.y + q + 0.7, tx + 0.9, P.y + q + 0.7, tx + 0.62, P.y + q + 0.7 - k, tx + 0.24, P.y + q + 0.7 - k], '#fff6dc'); Pg([tx, y + 0.05, tx + 0.8, y + 0.05, tx + 0.4, y + 0.75], '#efe0b8'); }
         g.globalAlpha = 1;
       } else if (f === 'pen') {                          // the great red pen crosses out the whole road
         k = u * u; q = b.x + (x - b.x) * k;
-        Ln([q, y + 0.12, b.x + 3, y + 0.12], 0.26, '#d01f26'); Ln([q, y + 0.2, b.x + 3, y + 0.2], 0.07, '#ff8a8a');
+        var ie = hitArt('ink'), iw, il = b.x + 3 - q;
+        if (ie) for (i = 0; i * 4 < il; i++) { iw = min(4, il - i * 4) / 4; g.save(); g.translate(q + i * 4, y + 0.14); g.scale(1 / 60, -1 / 60); g.drawImage(ie.img, 0, 0, (ie.img.naturalWidth || ie.img.width) * iw, ie.img.naturalHeight || ie.img.height, 0, -ie.py, ie.w * iw, ie.h); g.restore(); }
+        else { Ln([q, y + 0.12, b.x + 3, y + 0.12], 0.26, '#d01f26'); Ln([q, y + 0.2, b.x + 3, y + 0.2], 0.07, '#ff8a8a'); }
         glow(q, y + 0.5, 2.2, 1.6, C_RED, 0.5 + 0.4 * u); item('redpen', q + 1.1, y + 1.95, 2.0, -2.15 + sin(t * 20) * 0.05, t);
       } else {
-        g.globalAlpha = 0.5 + 0.4 * sin(t * 25);
-        for (i = 0; i < 4; i++) { k = x + (b.x - x) * (i + 1 - (t * 2) % 1) / 5; q = P.y + 0.6 + (b.def.fly ? (b.y - P.y) * (k - x) / ((b.x - x) || 1) : 0); i % 2 === 0 || true ? Pg([k + 0.4 * b.ldir, q, k - 0.35 * b.ldir, q + 0.42, k - 0.1 * b.ldir, q, k - 0.35 * b.ldir, q - 0.42], now ? '#ffffff' : RED) : 0; }
+        g.globalAlpha = 0.7 + 0.3 * sin(t * 25);
+        for (i = 0; i < 4; i++) { k = x + (b.x - x) * (i + 1 - (t * 2) % 1) / 5; q = P.y + 0.6 + (b.def.fly ? (b.y - P.y) * (k - x) / ((b.x - x) || 1) : 0); !hit(now ? 'arr_w' : 'arr_r', k, q, 1.05, 1.05, (b.def.fly ? atan2(P.y - b.y, x - b.x) : (b.x > x ? PI : 0)) + PI / 2) ? Pg([k + 0.4 * b.ldir, q, k - 0.35 * b.ldir, q + 0.42, k - 0.1 * b.ldir, q, k - 0.35 * b.ldir, q - 0.42], now ? '#ffffff' : RED) : 0; }
         g.globalAlpha = 1;
       }
     }
     // the Watchmaker calls fights out of the past: see-through, cyan, cached per boss
     var echoCache = {};
     function drawEcho(f, t) {
+      var ea = clamp(min(f.t * 3, (f.dur - f.t) * 3), 0, 1) * (0.85 + 0.15 * sin(t * 17)), ei = 'echo_' + String(f.type).slice(5);
+      if (HPM[ei] && hitArt(ei)) { hit(ei, f.x + 0.35 + 0.12 * sin(t * 9), f.gy, f.s, f.s, 0, 0.26 * ea); hit(ei, f.x, f.gy, f.s, f.s, 0, 0.8 * ea); return; }
       if (typeof document === 'undefined' || !document.createElement) return;
       var c = echoCache[f.type], S = 26, W0 = 520, H0 = 380;
       if (!c) {
@@ -5937,8 +6029,9 @@
       var tx = mx - cx, ty = (above ? topY + 0.1 : my) - by, ex = above ? clamp(tx + 0.5, -w * bs * 0.4, w * bs * 0.4) : w * bs / 2 - 0.05, ey = above ? 0.05 : clamp(ty, 0.35 * bs, (h - 0.35) * bs), hw = 0.28 * bs;
       g.save(); g.translate(cx + j, by);
       var tail = function (k, c) { if (above) Pg([ex - hw * k, ey, ex + hw * k, ey, tx * k + ex * (1 - k), ty * k], c); else if (tx > ex) Pg([ex, ey - hw * k, ex, ey + hw * k, ex + (tx - ex) * k, ey + (ty - ey) * k], c); };
-      tail(1, '#1a1210'); g.save(); g.scale(bs, bs); B(-w / 2, 0, w, h, '#1a1210'); Bf(-w / 2 + 0.1, 0.1, w - 0.2, h - 0.2, loud ? '#ffe14a' : '#fff8e6'); g.restore();
-      tail(0.72, loud ? '#ffe14a' : '#fff8e6');
+      if (hitArt(loud ? 'tail_l' : 'tail_c') && hit(loud ? 'bub_l' : 'bub_c', 0, 0, bs * w / (loud ? 7.06 : 5.62), bs)) hit(loud ? 'tail_l' : 'tail_c', ex, ey, sqrt((tx - ex) * (tx - ex) + (ty - ey) * (ty - ey)) / 1.12, bs * 0.95, atan2(ty - ey, tx - ex));
+      else { tail(1, '#1a1210'); g.save(); g.scale(bs, bs); B(-w / 2, 0, w, h, '#1a1210'); Bf(-w / 2 + 0.1, 0.1, w - 0.2, h - 0.2, loud ? '#ffe14a' : '#fff8e6'); g.restore();
+      tail(0.72, loud ? '#ffe14a' : '#fff8e6'); }
       g.scale(bs / 40, -bs / 40); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = loud ? '#a80e0e' : '#2a1a14';
       var sc = loud ? 0.72 : 0.54; g.save(); g.translate(0, -h * 0.62 * 40); g.scale(sc, sc); g.fillText(main, 0, 0); g.restore();
       g.fillStyle = '#5a4030'; g.translate(0, -h * 0.25 * 40); sc = g.measureText ? num(g.measureText(help).width, 0) : 0; sc = sc > 0 ? min(0.36, (w - 0.7) * 40 / sc) : 0.32; g.scale(sc, sc); g.fillText(help, 0, 0); g.restore();
@@ -6040,9 +6133,9 @@
     // things of the new enemies that live in the world, not on their body
     function drawToyWorld(e, t) {
       if (e.type === 'drone') {
-        if (e.st === 'scan') { var sa = sin(t * 5) * 1.6; g.globalAlpha = 0.2 + 0.1 * sin(t * 20); Pg([e.x, e.y - 0.2, P.x + sa - 1.5, P.gy, P.x + sa + 1.5, P.gy], '#ff6a5a'); g.globalAlpha = 1; }
-        else if (e.st === 'fire' && e.lz) { var du = clamp(1 - e.lz.t / e.lz.T, 0, 1), px = e.lz.x + e.lz.w * 0.5 * sin(t * 6) * (1 - du); g.globalAlpha = 0.35 + 0.4 * du; Ln([e.x - 0.12, e.y - 0.2, px, e.lz.gy], 0.04 + 0.06 * du, '#ff4a3a'); g.globalAlpha = 1; }
-        if (e.beam > 0) { var bk = e.beam / 0.25, bxx = e.bx + e.bw * (1 - 2 * bk); g.globalAlpha = 0.5; Pg([e.x - 0.12, e.y - 0.2, e.bx - e.bw, e.by, e.bx + e.bw, e.by], '#39e6ff'); g.globalAlpha = 1; Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.22, '#39e6ff'); Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.09, '#ffffff'); glow(bxx, e.by, 1.2, 0.8, C_CYAN, 0.9); }
+        if (e.st === 'scan') { var sa = sin(t * 5) * 1.6; if (!hitCone('cone_r', e.x, e.y - 0.2, P.x + sa, P.gy, 1.5, 0.75 + 0.2 * sin(t * 20))) { g.globalAlpha = 0.2 + 0.1 * sin(t * 20); Pg([e.x, e.y - 0.2, P.x + sa - 1.5, P.gy, P.x + sa + 1.5, P.gy], '#ff6a5a'); g.globalAlpha = 1; } }
+        else if (e.st === 'fire' && e.lz) { var du = clamp(1 - e.lz.t / e.lz.T, 0, 1), px = e.lz.x + e.lz.w * 0.5 * sin(t * 6) * (1 - du); if (!hitLine('line_r', 3, e.x - 0.12, e.y - 0.2, px, e.lz.gy, 0.7 + du, 0.55 + 0.45 * du)) { g.globalAlpha = 0.35 + 0.4 * du; Ln([e.x - 0.12, e.y - 0.2, px, e.lz.gy], 0.04 + 0.06 * du, '#ff4a3a'); g.globalAlpha = 1; } }
+        if (e.beam > 0) { var bk = e.beam / 0.25, bxx = e.bx + e.bw * (1 - 2 * bk); g.globalAlpha = 0.5; Pg([e.x - 0.12, e.y - 0.2, e.bx - e.bw, e.by, e.bx + e.bw, e.by], '#39e6ff'); g.globalAlpha = 1; if (!hitLine('beam_c', 8, e.x - 0.12, e.y - 0.2, bxx, e.by, 0.5)) { Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.22, '#39e6ff'); Ln([e.x - 0.12, e.y - 0.2, bxx, e.by], 0.09, '#ffffff'); } glow(bxx, e.by, 1.2, 0.8, C_CYAN, 0.9); }
       } else if (e.type === 'cucu' && e.st === 'dive' && e.lz && !e.lz.done) {      // the bird leaves its door and dives at the mark
         var u = clamp(1 - e.lz.t / 0.55, 0, 1), hx = e.x, hy = e.y + 0.75, ux = u * u, bx = hx + (e.lz.x - hx) * ux, by = hy + (e.lz.gy + 0.5 - hy) * ux + sin(u * PI) * 0.8;
         g.setLineDash && g.setLineDash([0.12, 0.12]); Ln([hx, hy, bx, by], 0.05, '#c8c0b0'); g.setLineDash && g.setLineDash([]);
@@ -6060,6 +6153,13 @@
       if (z.t > 1.7 && !z.lock) return;
       var u = clamp(z.t / min(z.T, 1.7), 0, 1), hw = z.w / 2, y = z.gy, hot = z.t < 0.3;
       var blink = hot ? (sin(t * 55) > 0 ? 1 : 0.55) : 0.75;
+      if (hitArt('arr_o') && hitArt('post_h') && hitArt('post_o') && hitArt('arr_r') && hit(hot ? 'bar_h' : 'bar_r', z.x, y + 0.03, z.w / 2.95, 1.15 * SK, 0, hot ? blink : 0.92)) {      // bar on the road, corner posts that close in = the countdown, arrows
+        var px = hw + u * 1.8 + 0.12 * SK, pb = y + 1.0 + (z.h > 1.2 ? 0.5 : 0) + 0.2 * sin(t * 10 + z.x) + u * 1.1, pa = hot ? 1 : 0.92, zq;
+        hit(hot ? 'post_h' : 'post_o', z.x - px, y, SK, SK, 0, pa); hit(hot ? 'post_h' : 'post_o', z.x + px, y, -SK, SK, 0, pa); hit('arr_o', z.x, pb + 0.46 * SK, SK, SK, 0, pa); hit('arr_r', z.x, pb, SK, SK, 0, pa);
+        if (z.kind === 'lightning' && z.t < 0.6) hit('bolt_a', z.x, y, 0.45, 1.4, 0, 0.3 + 0.2 * (sin(t * 40) > 0 ? 1 : 0));
+        if (z.kind === 'skybolt' && z.t < 0.7) { zq = boltSrc(z.owner, z); hitBolt(zq[0], zq[1], z.x, y, 0.25 + 0.3 * (sin(t * 40) > 0 ? 1 : 0), 1); }
+        return;
+      }
       g.globalAlpha = 0.22 * blink + (hot ? 0.18 : 0);
       Bf(z.x - hw, y - 0.1, z.w, 0.1 + 0.24 * SK, RED);
       g.globalAlpha = blink;
@@ -6081,13 +6181,14 @@
       var a = clamp(f.t / 0.5, 0, 1), n = 5, wd = f.w / n * 0.62, i;
       if (f.spore) {                                     // a hanging cloud of rust spores
         glow(f.x, f.gy + 1.0, f.w * 0.6, 1.3, C_SPORE, 0.5 * a);
+        if (hitArt('puff_r')) { for (i = 0; i < 5; i++) hit('puff_r', f.x + (i / 4 - 0.5) * f.w * 0.8, f.gy + 0.6 + ((i * 5) % 3) * 0.4 + sin(t * 2 + i) * 0.12, i % 2 ? 0.62 : -0.78, 0.7, sin(t * 0.9 + i * 2) * 0.3, 0.8 * a); return; }
         g.globalAlpha = 0.45 * a;
         for (i = 0; i < 6; i++) Ci(f.x - f.w / 2 + (i + 0.5) * f.w / 6, f.gy + 0.6 + ((i * 5) % 3) * 0.35 + sin(t * 2 + i) * 0.15, 0.45 + (i % 2) * 0.2, i % 2 ? '#b5482a' : '#8a3a22');
         g.globalAlpha = 0.8 * a;
         for (i = 0; i < 8; i++) Ci(f.x - f.w / 2 + ((i * 0.37 + t * 0.15) % 1) * f.w, f.gy + 0.3 + ((i * 0.61 + t * 0.3) % 1) * 2.0, 0.06, '#ffb36a');
         g.globalAlpha = 1; return;
       }
-      g.globalAlpha = 0.35 * a; Bf(f.x - f.w / 2, f.gy - 0.05, f.w, 0.16, '#2a1510'); g.globalAlpha = a;
+      if (!hit('shade', f.x, f.gy, f.w / 1.9, 1.2, 0, 0.9 * a)) { g.globalAlpha = 0.35 * a; Bf(f.x - f.w / 2, f.gy - 0.05, f.w, 0.16, '#2a1510'); } g.globalAlpha = a;
       for (i = 0; i < n; i++) fireUp(f.x + (i / (n - 1) - 0.5) * (f.w - 2 * wd), f.gy, wd, 0.8 + 0.5 * ((i * 7) % 3) / 2, t, i + f.x);
       g.globalAlpha = 1;
     }
@@ -6097,6 +6198,7 @@
         g.save(); g.globalAlpha = clamp((1 - f.t / f.dur) * 1.7, 0, 1);
         if (f.kind === 'fire' && RB.render && RB.render.blast && RB.render.blast(g, f.x, f.y, f.t, { r: f.r * 1.25, life: f.dur, seed: abs(f.x * 7 | 0) })) { g.restore(); return; }
         if (f.kind === 'fire') RB.paint.burst(g, f.x, f.y, f.t, { r: f.r, life: f.dur, smoke: '#a07a64', seed: abs(f.x * 7 | 0) });
+        else if (hitArt('puff_d')) { var du = f.t / f.dur, dr = f.r * (0.4 + 0.45 * sqrt(du)), di; for (di = 0; di < 3; di++) hit('puff_d', f.x + (di === 2 ? 0 : di * 2 - 1) * dr * 0.85, f.y + dr * (di === 2 ? 0.4 : 0.1) + du * 0.3, dr * (di ? 0.62 : -0.55), dr * 0.55, (di - 1) * (0.2 + du * 0.3)); }
         else RB.paint.dust(g, f.x, f.y, f.t, { r: f.r * 0.5, life: f.dur, color: '#d8c090', seed: abs(f.x * 7 | 0) });
         g.restore(); return;
       }
@@ -6105,6 +6207,10 @@
         g.globalAlpha = 0.5 * (1 - u);
         Ci(f.x - r * 0.8, f.y + r * 0.15, r * 0.5, '#d8c090'); Ci(f.x + r * 0.8, f.y + r * 0.15, r * 0.5, '#d8c090'); Ci(f.x, f.y + r * 0.3, r * 0.6, '#e8d4a8');
         g.globalAlpha = 1; return;
+      }
+      if ((f.kind === 'steam' || f.kind === 'spore') && hitArt('puff_t') && hitArt('puff_r')) {      // brush puffs that swell, turn a little and thin out
+        var pf = f.kind === 'steam', pk = r * 0.72, pA = clamp((1 - u) * 1.7, 0, 1) * 0.92, pr = (f.x * 3) % 6;
+        hit(pf ? 'puff_t' : 'puff_r', f.x - r * 0.6, f.y, pk * 0.85, pk * 0.85, pr + u * 0.5, pA); hit(pf ? 'puff_s' : 'puff_r', f.x + r * 0.5, f.y + r * 0.2 + u * 0.3, -pk * 0.8, pk * 0.8, pr * 0.5 - u * 0.4, pA); hit(pf ? 'puff_s' : 'puff_r', f.x, f.y + r * 0.5 + u * 0.5, pk, pk, u * 0.35, pA); return;
       }
       if (f.kind === 'steam' || f.kind === 'spore') {
         g.globalAlpha = 0.6 * (1 - u);
@@ -6120,11 +6226,13 @@
         }
         g.globalAlpha = 1; return;
       }
+      if (f.kind === 'stew' && hit('stew', f.x, f.y - 0.28, r / 1.05, r / 1.05 * (0.45 + 0.95 * sin(PI * min(1, 0.15 + u * 0.85))), 0, clamp((1 - u) * 2.4, 0, 1))) return;
       if (f.kind === 'stew') {
         g.globalAlpha = 0.85 * (1 - u);
         Ci(f.x - r * 0.7, f.y - 0.05, r * 0.45, '#b5602a'); Ci(f.x + r * 0.6, f.y, r * 0.5, '#c8742a'); Ci(f.x, f.y + r * 0.2, r * 0.55, '#e09a4a'); Ci(f.x + r * 0.2, f.y + r * 0.55, r * 0.18, '#7aa03a');
         g.globalAlpha = 1; return;
       }
+      if (f.kind === 'spark' && hit('spark', f.x, f.y, r * 1.15, r * 1.15, f.x * 5 % 6, clamp((1 - u) * 1.8, 0, 1))) return;
       if (f.kind === 'spark') {
         g.globalAlpha = 1 - u;
         Ci(f.x, f.y, r * 0.5, '#fff6d8');
@@ -6281,7 +6389,7 @@
         g.globalAlpha = blowing ? 0.5 : 0.28;
         for (i = 0; i < n; i++) {
           var sx = x1 + 6 - ((t * sp * (0.7 + (i % 5) * 0.12) + i * 37.7) % span), sy = vy0 + ((i * 0.618) % 1) * (vy1 - vy0), ln = blowing ? 4 + (i % 3) : 2;
-          Ln([sx, sy, sx + ln, sy + 0.12], 0.07, i % 3 ? '#f3e2b8' : CYAN);
+          if (!hitLine('line_w', 3, sx, sy, sx + ln, sy + 0.12, 1)) Ln([sx, sy, sx + ln, sy + 0.12], 0.07, i % 3 ? '#f3e2b8' : CYAN);
         }
         g.globalAlpha = 1;
       }
@@ -6300,6 +6408,7 @@
         z = zones[i];
         if (z.kind !== 'glare' || z.done || z.dead || !z.owner || z.owner.dead || z.t > z.T) continue;
         var gb = z.owner, ga = spyAngle(gb), gsx = gb.x - (0.15 + cos(ga) * 1.95), gsy = gb.y + 7.05 + sin(ga) * 1.95, gu = clamp(1 - z.t / z.T, 0, 1);
+        if (hitCone('cone_g', gsx, gsy, z.x, z.gy, max(0.05, z.w * 0.5 * gu), 0.45 + 0.55 * gu)) continue;
         g.globalAlpha = 0.1 + 0.35 * gu; Pg([gsx, gsy + 0.15, gsx, gsy - 0.15, z.x - z.w * 0.5 * gu, z.gy, z.x + z.w * 0.5 * gu, z.gy], '#fff2b0');
         g.globalAlpha = 0.4 * gu; Ln([gsx, gsy, z.x, z.gy], 0.06, '#ffffff'); g.globalAlpha = 1;
       }
@@ -6311,6 +6420,7 @@
         if (e.type === 'cecchino' && (e.st === 'aim' || e.st === 'lock')) {
           var lsx = e.x + e.dir * 0.2, lsy = e.y + 1.05, lock = e.st === 'lock';
           var ldx = e.aimX - lsx, ldy = e.aimY - lsy, ll = sqrt(ldx * ldx + ldy * ldy) || 1, ext = lock ? (ll + 6) / ll : 1;
+          if (hitLine(lock ? 'line_w' : 'line_r', 3, lsx, lsy, lsx + ldx * ext, lsy + ldy * ext, lock ? 1.5 : 0.9, lock ? 0.95 : 0.7) && hit('sight_r', e.aimX, e.aimY, lock ? 0.42 : 0.32, lock ? 0.42 : 0.32, lock ? 0 : t * 3)) continue;
           g.globalAlpha = lock ? 0.9 : 0.5;
           Ln([lsx, lsy, lsx + ldx * ext, lsy + ldy * ext], lock ? 0.09 : 0.045, lock ? '#ffe6e0' : RED);
           g.globalAlpha = lock ? 0.9 : 0.6;
@@ -6318,15 +6428,15 @@
           g.globalAlpha = 1;
         } else if (e.type === 'arpione' && e.st === 'aim') {
           g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
-          Ln([e.x - 0.5, e.y + 1.75, P.x - 0.5, P.y + 0.3], 0.05, RED);
+          if (!hitDash(e.x - 0.5, e.y + 1.75, P.x - 0.5, P.y + 0.3, 1, 1.3)) Ln([e.x - 0.5, e.y + 1.75, P.x - 0.5, P.y + 0.3], 0.05, RED);
           g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
         } else if (e.type === 'arpionista' && e.st === 'aim') {
           g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
-          Ln([e.x + 1.2, e.y + 0.35, P.x - 0.5, P.y + 0.3], 0.05, RED);
+          if (!hitDash(e.x + 1.2, e.y + 0.35, P.x - 0.5, P.y + 0.3, 1, 1.3)) Ln([e.x + 1.2, e.y + 0.35, P.x - 0.5, P.y + 0.3], 0.05, RED);
           g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
         } else if ((e.type === 'boss_corsaro' || e.type === 'boss_ammiraglio') && e.atk && e.atk.id === 'harpoon' && e.aimT > 0) {
           g.globalAlpha = 0.6; g.setLineDash && g.setLineDash([0.4, 0.3]);
-          Ln([e.x - e.hw, e.y + 2.4, P.x + 0.5, P.y + 0.3], 0.06, RED);
+          if (!hitDash(e.x - e.hw, e.y + 2.4, P.x + 0.5, P.y + 0.3, 1.2, 1.3)) Ln([e.x - e.hw, e.y + 2.4, P.x + 0.5, P.y + 0.3], 0.06, RED);
           g.setLineDash && g.setLineDash([]); g.globalAlpha = 1;
         }
       }
@@ -6363,7 +6473,8 @@
         if (sin(t * 12) > -0.3) txtIn(SAY.brake[learnLang()], P.x, P.y + 2.7, 0.62, '#ffd34d');
       }
       // net over the bike
-      if (tangle > 0) {
+      if (tangle > 0 && RB.bossArt && RB.bossArt.item && RB.bossArt.item(g, 'net', P.x, P.y + 0.4, 1.3, 0.2, t)) { /* the painted net */ }
+      else if (tangle > 0) {
         g.globalAlpha = 0.7; Ci(P.x, P.y + 0.4, 1.15, '#7a8a6a'); g.globalAlpha = 1;
         Ln([P.x - 1, P.y - 0.2, P.x + 1, P.y + 1], 0.04, DARK); Ln([P.x - 1, P.y + 1, P.x + 1, P.y - 0.2], 0.04, DARK); Ln([P.x, P.y - 0.7, P.x, P.y + 1.5], 0.04, DARK);
       }
@@ -6376,8 +6487,8 @@
       // player weapon effects
       if (flameT > 0 && !P.dead) {
         var w = weaponOf(), range = w ? wv(w, 'range') : 4;
-        g.save(); g.translate(P.x, P.y + 0.55); g.rotate(P.angle); g.scale(-1, 1);
-        for (i = 0; i < 5; i++) {
+        g.save(); g.translate(P.x, P.y + 0.55); g.rotate(P.angle); var fbl = RB.bossArt && RB.bossArt.breath && RB.bossArt.breath(g, 0.85, 0, range + 0.55, 0, 0.95, t, 0, 0.95); g.scale(-1, 1);
+        if (!fbl) for (i = 0; i < 5; i++) {
           var fu = ((t * 6 + i * 0.2) % 1), fxp = -(0.95 + fu * (range - 0.6)), fr = 0.16 + fu * 0.55;
           g.globalAlpha = 0.85 * (1 - fu * 0.8);
           Ci(fxp, sin(t * 31 + i * 2) * 0.12 * (1 + fu * 2), fr, fu < 0.3 ? FLAME1 : (fu < 0.65 ? FLAME2 : FLAME3));
@@ -6391,16 +6502,20 @@
       }
       if (ropeFx && !ropeFx.e.dead) Ln([P.x + 0.6, P.y + 0.5, ropeFx.e.x, ropeFx.e.y + (ropeFx.e.y0 + ropeFx.e.y1) * 0.5], 0.05, '#c9b58a');
       for (i = 0; i < bolts.length; i++) {
-        var bo = bolts[i], ba = 1 - bo.t / bo.dur;
+        var bo = bolts[i], ba = 1 - bo.t / bo.dur, bl = bo.p.length;
+        if (BOLTC[bo.col] === 1 && hitBolt(bo.p[0], bo.p[1], bo.p[bl - 2], bo.p[bl - 1], ba * 1.3, i)) continue;
+        if (BOLTC[bo.col] && BOLTC[bo.col] !== 1 && hitLine(BOLTC[bo.col], 8, bo.p[0], bo.p[1], bo.p[bl - 2], bo.p[bl - 1], 1.1, ba * 1.2)) continue;
         g.globalAlpha = ba * 0.45; Ln(bo.p, 0.26, bo.col);
         g.globalAlpha = ba; Ln(bo.p, 0.08, '#ffffff');
       }
       g.globalAlpha = 1;
+      var chipE = debris.length ? hitArt('chips') : null, chipC = chipE ? (chipE.img.naturalWidth || chipE.img.width) / 4 : 0;
       for (i = 0; i < debris.length; i++) {
         var d = debris[i];
         if (d.x < x0 - 2 || d.x > x1 + 2) continue;
         g.save(); g.translate(d.x, d.y); g.rotate(d.rot); g.globalAlpha = clamp((d.dur - d.t) * 3, 0, 1);
-        Bf(-d.s, -d.s * 0.7, d.s * 2, d.s * 1.4, d.col); Bf(-d.s, d.s * 0.4, d.s * 2, d.s * 0.3, HI);
+        if (chipE) g.drawImage(chipE.img, (abs(d.s * 97 | 0) % 4) * chipC, rowOf(d.col) * chipC, chipC, chipC, -d.s * 1.45, -d.s * 1.45, d.s * 2.9, d.s * 2.9);
+        else { Bf(-d.s, -d.s * 0.7, d.s * 2, d.s * 1.4, d.col); Bf(-d.s, d.s * 0.4, d.s * 2, d.s * 0.3, HI); }
         g.restore();
       }
       g.globalAlpha = 1;
@@ -6429,8 +6544,30 @@
     try { cameoMgr.drawTung(ctx, { cameo: true, vx: 0, age: t, hitT: hitT || 0, st: 'drum', swingT: 0, x: 0, y: 0 }, t); } catch (e) { /* ignore */ }
     ctx.restore();
   }
+  // the painted warnings and blows a stage needs (art-src/hit), and the kinds its boss calls to help: they are loaded before the ride
+  var CALLS = { escort: 'predone', bats: 'pipistrello', gulls: 'gabbiano', paras: 'paracadutista', zepp: 'zeppelin' };
+  var HITS = 'bar_r bar_h post_o post_h arr_r arr_o alert shade puff_d puff_s puff_t puff_r spark chips line_r line_w sight_y sight_r bolt_a bolt_b beam_f beam_g beam_c cone_r bar_c twist_a'.split(' ');
+  var HITB = 'ring_r ring_w arr_w bar_g arr_g cone_g'.split(' '), HITK = { drop: ['chain'], bite: ['jaw_up', 'jaw_dn', 'bub_l', 'bub_c', 'tail_l', 'tail_c'], pen: ['ink', 'slate_0', 'slate_1', 'slate_2', 'plate', 'gpost', 'bar_b', 'bar_a', 'bar_v', 'bar_w', 'line_b', 'line_a', 'line_v', 'arr_b', 'arr_a', 'arr_v'] };
+  function pictures(def) {
+    var l = [], B = BOSSES[def && def.boss && (def.boss.type || def.boss)], A = RB.bossArt, f;
+    if (!def || !B && !(def.enemies && def.enemies.length)) return l;
+    function add(a) { (a || []).forEach(function (k) { l.push('hit/' + k); }); }
+    function atk(id) {
+      var d = ATK[id], k = CALLS[id] || (d && d.k === 'summon' ? d.type : null); if (k && A && A.foeIds) l = l.concat(A.foeIds(k) || []);
+      if (!d) return; if (d.k === 'combo') { atk(d.a); atk(d.b); }
+      if (d.kind === 'stew') add(['stew']); if (d.kind === 'blade') add(['blade']); if (d.kind === 'parkbay') add(['bay', 'bay_p']); if (d.bc === '#c48cff') add(['beam_v']);
+    }
+    add(HITS); if ((def.enemies || []).some(function (e) { return e && e.type === 'robocameriere'; })) add(['stew']);
+    if (B) {
+      add(HITB); (B.attacks || []).forEach(function (p) { p.forEach(atk); });
+      f = SIG[B.sig]; if (f) { add(f.art ? [f.art] : null); add(HITK[f.fx]); }
+      if ((def.boss.type || def.boss) === 'boss_orologiaio') add(ECHOES.map(function (e) { return 'echo_' + e.type.slice(5); }));
+    }
+    return l.filter(function (k, i) { return l.indexOf(k) === i; });
+  }
   RB.enemies = {
-    sahurHour: null,             // tests / debug: pretend the clock shows this hour (2–4 = sahur time)
+    pictures: pictures,
+    sahurHour: null,            // tests / debug: pretend the clock shows this hour (2–4 = sahur time)
     sahurLevels: SAHUR,
     drawTungFigure: drawTungCameo,   // the café cameo (story.js) reuses the voxel log
     create: create,

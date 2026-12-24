@@ -1721,6 +1721,7 @@
       colors[SLOTS[s]] = v.color || null;
       ids[SLOTS[s]] = P[SLOTS[s]].id;
     }
+    try { Object.defineProperty(visual, 'parts', { value: ids }); } catch (e) { /* the pictures of the kinds do */ }      // which part of the kind it is, for the painted parts (render.js); hidden, so that lists of the kinds stay as they are
 
     var weapon = null;
     if (S.weapon.weapon) {

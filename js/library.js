@@ -1303,14 +1303,16 @@
     box.innerHTML = !all.length ? '<div class="lib-none">' + pair(TXT.noWords, 'p') + '</div>' : (!hit.length ? '<div class="lib-none">' + pair(TXT.noHit, 'p') + '</div>' :
       '<small class="lib-k">' + hit.length + ' ' + esc(M(TXT.words)) + '</small>' + hit.slice(0, n).map(function (e) { return '<div class="lib-w">' + sayB(firstText(e.w[T]), T) + '<div><b>' + esc(e.w[T]) + '</b><span class="lib-h always">' + esc(e.w[He] || '') + '</span></div>' + pips(clamp(e.box, 0, 5), 5) + '</div>'; }).join('') + (hit.length > n ? btn('more', 'wide', esc(M(TXT.more)) + ' (' + (hit.length - n) + ')') : ''));
   }
+  var SIGNS = ['special/sprout', 'stage/clock', 'stage/paws', 'stage/letter', 'stage/anchor', 'stage/map', 'stage/lantern', 'stage/pen_red'];   // painted on the covers of the secret books
+  function sign(k) { var e = RB.artIndex && RB.artIndex[SIGNS[k]]; return e && RB.paint && RB.paint.artBase !== undefined ? '<img alt="" src="' + RB.paint.artBase + e[0] + '?v=' + e[5] + '">' : svg('book'); }
   function secretHTML(i) {
     if (ui.book != null) {
       var b = BOOKS[ui.book];
-      return '<div class="lib-bookw"><div class="lib-book lore open" style="--cv:' + b.c + '"><div class="lib-spine"></div><div class="lib-pg l"><small class="lib-k">' + esc(M(TXT.secret)) + '</small>' + pair(b.t, 'h2') + '<div class="lib-orn">❧</div></div><div class="lib-pg r">' + b.p.map(function (x) { return '<div class="lib-pp">' + sayB(M(x)) + '<div><p>' + esc(M(x)) + '</p>' + (helpShown() ? '<p class="lib-h">' + esc(H(x)) + '</p>' : '') + '</div></div>'; }).join('') + '</div></div></div>';
+      return '<div class="lib-bookw"><div class="lib-book lore open" style="--cv:' + b.c + '"><div class="lib-spine"></div><div class="lib-pg l"><small class="lib-k">' + esc(M(TXT.secret)) + '</small>' + pair(b.t, 'h2') + '<div class="lib-orn">' + (sign(ui.book).indexOf('<img') ? '❧' : sign(ui.book)) + '</div></div><div class="lib-pg r">' + b.p.map(function (x) { return '<div class="lib-pp">' + sayB(M(x)) + '<div><p>' + esc(M(x)) + '</p>' + (helpShown() ? '<p class="lib-h">' + esc(H(x)) + '</p>' : '') + '</div></div>'; }).join('') + '</div></div></div>';
     }
     return '<div class="lib-panel sec"><div class="lib-ph">' + pair(TXT.secret, 'h3') + '</div><div class="lib-list lib-sb">' + BOOKS.map(function (b, k) {
       var open = i.level >= b.lv;
-      return '<button type="button" class="lib-bk' + (open ? '' : ' shut') + '" data-l="book" data-k="' + k + '" style="--cv:' + b.c + '"' + (open ? '' : ' disabled') + '><span class="lib-cov">' + svg(open ? 'book' : 'lock') + '</span><span>' + (open ? pair(b.t) : '<b>???</b><span class="lib-h">' + esc(M(TXT.opens)) + ' ' + b.lv + '</span>') + '</span></button>';
+      return '<button type="button" class="lib-bk' + (open ? '' : ' shut') + '" data-l="book" data-k="' + k + '" style="--cv:' + b.c + '"' + (open ? '' : ' disabled') + '><span class="lib-cov">' + (open ? sign(k) : svg('lock')) + '</span><span>' + (open ? pair(b.t) : '<b>???</b><span class="lib-h">' + esc(M(TXT.opens)) + ' ' + b.lv + '</span>') + '</span></button>';
     }).join('') + '</div></div>';
   }
   function face() {                                    // her portrait in the panels

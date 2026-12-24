@@ -20,7 +20,9 @@
   function cape(k, x, y, s) { k.put('cl_far', x - 760 * s, y, s); k.put('cl_far', x + 758 * s * 1.3, y, s, { flip: 1, sx: 1.3 }); }     // a whole headland out of two halves
   function mount(k, x, y, s) { k.put('cl_near', x, y, s); k.put('cl_near', x + 1, y, s, { flip: 1, sx: 1.34 }); }
   PL.sliema = open(['ou_sea', 'w_dome', 'w_sand', 'cl_far'], { far: function (k) { cape(k, 260, 484, 0.3); sea(k); k.put('w_dome', 1230, 522, 1); }, mid: sand });
-  PL.valletta = open(['w_dunes', 'w_fort', 'w_dome', 'w_sand'], { far: function (k) { k.put('w_dome', 1120, 330, 0.72); k.put('w_fort', 520, 500, 0.8, { flip: 1 }); k.put('w_fort', 1200, 516, 1.06); dunes(k, 494); }, mid: sand });
+  function end(k, x, y, s, side) { k.put('deco/fort_end', x + side * 597 * s, y, s, { flip: side < 0 }); }      // sloping corner tower where the wall of w_fort (at x, y, s) stops: side 1 right, -1 left
+  function fire(k, x, y, s) { k.put('deco/fire_pan', x, y, s); }                                               // iron basket on a wall, under a fire of the list `fires`
+  PL.valletta = open(['w_dunes', 'w_fort', 'w_dome', 'deco/fort_end', 'w_sand'], { far: function (k) { k.put('w_dome', 1120, 330, 0.72); k.put('w_fort', 520, 500, 0.8, { flip: 1 }); end(k, 520, 500, 0.8, -1); k.put('w_fort', 1200, 516, 1.06); end(k, 1200, 516, 1.06, 1); dunes(k, 494); }, mid: sand });
   PL.st_julians = open(['ou_sea', 'w_towers', 'w_towers_lit', 'w_sand'], { far: function (k) { k.put('w_towers', 280, 490, 0.5, { flip: 1 }); sea(k); k.put('w_towers', 1200, 520, 1); }, lit: function (k) { k.put('w_towers_lit', 280, 490, 0.5, { flip: 1 }); k.put('w_towers_lit', 1200, 520, 1); }, mid: sand });
   PL.mdina = open(['w_dunes', 'w_hilltown', 'w_sand'], { far: function (k) { dunes(k, 440, 0.6); k.put('w_hilltown', 1150, 506, 0.94); dunes(k, 496); }, mid: sand });
   PL.st_pauls_bay = open(['ou_sea', 'cl_far', 'cl_stack', 'hb_boat', 'ou_shore'], { far: function (k) { cape(k, 700, 484, 0.42); sea(k); k.put('cl_stack', 1500, 498, 0.62, { sy: 0.44 }); k.put('cl_stack', 1640, 500, 0.8, { flip: 1, sy: 0.6 }); }, mid: function (k) { shore(k); k.put('hb_boat', 1240, 536, 0.72, { flip: 1 }); k.put('hb_boat', 330, 530, 0.5); } });
@@ -33,7 +35,7 @@
   PL.buskett = open(['w_dunes', 'w_wood', 'ou_garrigue'], { far: function (k) { dunes(k, 380, 0.8); k.strip('w_wood', 566); }, mid: function (k) { k.loop('ou_garrigue', 520); }, haze: [0.3, 0.1] });
   PL.dingli = open(['ou_sea', 'w_edge', 'ou_garrigue'], { far: function (k) { sea(k); k.strip('w_edge', 612); }, mid: function (k) { k.loop('ou_garrigue', 526); }, haze: [0.52, 0.1], calm: 0.95 });
   PL.hagar_qim = open(['w_dunes', 'w_temple', 'w_sand'], { far: function (k) { dunes(k, 440, 0.7); k.put('w_temple', 1230, 522, 0.94); dunes(k, 510); }, mid: sand });
-  PL.birgu = open(['ou_sea', 'w_fort', 'hb_boat', 'w_sand'], { far: function (k) { sea(k); k.put('w_fort', 1240, 510, 1.02, { flip: 1 }); k.put('hb_boat', 380, 516, 0.5); }, mid: sand });
+  PL.birgu = open(['ou_sea', 'w_fort', 'deco/fort_end', 'hb_boat', 'w_sand'], { far: function (k) { sea(k); k.put('w_fort', 1240, 510, 1.02, { flip: 1 }); end(k, 1240, 510, 1.02, 1); end(k, 1240, 510, 1.02, -1); k.put('hb_boat', 380, 516, 0.5); }, mid: sand });
   PL.marsa = open(['w_dunes', 'w_ship', 'hb_crane', 'w_sand'], { far: function (k) { dunes(k, 440, 0.7); k.put('hb_crane', 260, 500, 0.7); k.put('hb_crane', 1900, 500, 0.6, { flip: 1 }); k.put('w_ship', 1130, 526, 0.98); dunes(k, 512); }, mid: sand });
   PL.blue_grotto = open(['ou_sea', 'w_arch', 'cl_stack', 'w_sand'], { far: function (k) { k.put('cl_stack', 160, 486, 0.5); sea(k); k.put('cl_stack', 470, 500, 0.84); k.put('w_arch', 1240, 510, 1.02); }, mid: sand, haze: [0.5, 0.12], calm: 0.86 });
   PL.marsaxlokk = open(['ou_sea', 'w_watch', 'hb_boat', 'ou_shore'], { far: function (k) { sea(k); k.put('w_watch', 1500, 500, 0.6, { flip: 1 }); }, mid: function (k) { shore(k); k.put('hb_boat', 480, 532, 0.62, { flip: 1 }); k.put('hb_boat', 1080, 548, 0.98); k.put('hb_boat', 1640, 534, 0.7, { flip: 1 }); } });
@@ -48,7 +50,15 @@
   PL.victoria = open(['w_dunes', 'w_citadel', 'w_sand'], { far: function (k) { dunes(k, 440, 0.7); k.put('w_citadel', 1220, 516, 1); dunes(k, 502); }, mid: sand });
   PL.xlendi = open(['ou_sea', 'cl_near', 'w_watch', 'ou_shore'], { far: function (k) { k.put('w_watch', 1130, 484, 0.26); sea(k); mount(k, 330, 512, 0.9); mount(k, 1720, 512, 0.8); }, mid: shore, haze: [0.52, 0.14], calm: 1 });
   PL.dwejra = open(['ou_sea', 'cl_stack', 'cl_near', 'w_sand'], { far: function (k) { var g = k.c.createLinearGradient(0, 150, 0, 500); g.addColorStop(0, 'rgba(255,214,150,0)'); g.addColorStop(0.55, 'rgba(255,206,136,0.42)'); g.addColorStop(1, 'rgba(255,226,170,0.88)'); k.c.fillStyle = g; k.c.fillRect(0, 150, WD, 350); sea(k); mount(k, 200, 504, 0.5); k.put('cl_stack', 1040, 510, 1.42); k.put('cl_stack', 1500, 510, 1.3, { flip: 1 }); k.put('cl_stack', 1270, 508, 0.5, { sy: 0.34 }); }, mid: sand, tone: '#e2cfae', haze: [0.14, 0.08] });
-  PL.grand_harbour = open(['ou_sea', 'w_fort', 'hb_crane', 'w_ship', 'w_sand'], { far: function (k) { k.put('w_ship', 420, 494, 0.44); sea(k); k.put('w_fort', 1140, 508, 0.94); k.put('hb_crane', 1760, 506, 0.9); }, mid: sand, fires: [[1130, 330, 1.4], [700, 360, 1.2], [1600, 360, 1.2]] });
+  PL.grand_harbour = open(['ou_sea', 'w_fort', 'deco/fort_end', 'deco/fire_pan', 'hb_crane', 'w_ship', 'w_sand'], { far: function (k) { k.put('w_ship', 420, 494, 0.44); sea(k); k.put('w_fort', 1140, 508, 0.94); end(k, 1140, 508, 0.94, 1); end(k, 1140, 508, 0.94, -1); k.put('hb_crane', 1760, 506, 0.9); }, lit: function (k) { fire(k, 1130, 330, 0.72); fire(k, 700, 360, 0.62); fire(k, 1600, 360, 0.62); }, mid: sand, fires: [[1130, 330, 1.4], [700, 360, 1.2], [1600, 360, 1.2]] });
+
+  // the rides beside the story: rock bow over the bay, upper edge of the cliffs, gorge with steep walls, stony plateau; the way to the workshop leads past Żebbuġ (dust) or an old watch tower (storm)
+  PL.il_qaws = open(['ou_sea', 'w_arch', 'cl_stack', 'ou_garrigue'], { far: function (k) { sea(k); k.put('w_arch', 330, 512, 0.9, { flip: 1 }); k.put('cl_stack', 1010, 500, 0.6); k.put('cl_stack', 1200, 504, 0.36, { flip: 1 }); k.put('w_arch', 1640, 500, 0.52); }, mid: function (k) { k.loop('ou_garrigue', 524); }, haze: [0.44, 0.1] });
+  PL.dingli_rock = open(['ou_sea', 'w_edge', 'ou_garrigue'], { far: function (k) { sea(k); k.strip('w_edge', 660); }, mid: function (k) { k.loop('ou_garrigue', 532); }, haze: [0.5, 0.1], calm: 0.95 });
+  PL.wied_babu = open(['ou_sea', 'cl_near', 'cl_far', 'cl_stack', 'ou_garrigue'], { far: function (k) { sea(k); cape(k, 1060, 488, 0.34); mount(k, 330, 524, 0.96); k.put('cl_stack', 330, 526, 1.16, { sy: 1.5 }); mount(k, 1800, 524, 0.84); k.put('cl_stack', 1810, 526, 1.1, { flip: 1, sy: 1.26 }); }, mid: function (k) { k.loop('ou_garrigue', 528); }, haze: [0.42, 0.1] });
+  PL.ta_cenc = open(['w_dunes', 'cl_far', 'w_watch', 'ou_garrigue'], { far: function (k) { dunes(k, 420, 0.7); k.put('w_watch', 1330, 296, 0.34); cape(k, 1200, 520, 0.7); cape(k, 180, 512, 0.44); dunes(k, 512); }, mid: function (k) { k.loop('ou_garrigue', 528); } });
+  PL.trip = open(['w_dunes', 'w_hilltown', 'w_sand'], { far: function (k) { dunes(k, 430, 0.6); k.put('w_hilltown', 1300, 500, 0.56, { flip: 1 }); dunes(k, 496); }, mid: sand });
+  PL.trip_storm = open(['w_dunes', 'w_watch', 'w_sand'], { far: function (k) { dunes(k, 430, 0.6); k.put('w_watch', 1180, 506, 0.72); dunes(k, 500); }, mid: sand });
 
   // world 2, tunnels and shelters
   PL.lascaris = wall('r_war', { tone: '#f4e0c8', ease: 0.82, fires: [[520, 178, 1.3], [400, 176, 1.1], [640, 176, 1.1], [1433, 184, 1.1], [1567, 184, 1.1], [1010, 208, 1.1]] });
@@ -91,7 +101,7 @@
   PL.arca_hangar = sky(['a_hall', 'a_deck'], { far: function (k) { k.strip('a_hall'); }, mid: deck, full: true, haze: [0.12, 0.1], calm: 1 });
   PL.cuore_arca = sky(['a_heart', 'a_deck', 'a_stacks'], { far: function (k) { clouds(k, 474, 0.8); k.put('a_stacks', 280, 520, 0.66); k.put('a_heart', 1240, 528, 0.86); }, mid: deck, haze: [0.24, 0.1], fires: [[1240, 276, 4.4]] });
 
-  function place(def) { return def && !(def.world > 3) && Object.prototype.hasOwnProperty.call(PL, def.id) ? PL[def.id] : null; }
+  function place(def) { if (def && def.id === 'trip') return def.theme === 'desert' ? PL.trip : def.theme === 'storm' ? PL.trip_storm : null; return def && !(def.world > 3) && Object.prototype.hasOwnProperty.call(PL, def.id) ? PL[def.id] : null; }
   function chased(def) { return !!(def.chase && def.chase.type === 'storm'); }
   function ids(p, def) { return p.ids.map(full).concat(p.ceil ? [full(p.ceil)] : [], chased(def) ? DUST.concat(def.stormIn ? HUGE : []) : [], def.arca > 0 && p.sky ? ['sets/s_ark'] : []); }
 

@@ -382,14 +382,14 @@
   var REAL = {
     boss_pescatore: { k: 1.7, mx: 1, ph: 2, u: [1.0, 2.9], ds: 270 }, boss_rottame: { k: 1.25, ph: 3, u: [0.8, 4.2], ds: 220 }, boss_cavaliere: { k: 1.75, ph: 2, dir: 1, mx: 1, u: [0.1, 3.0], ds: 270 }, boss_tempesta: { k: 1.15, ph: 3, fly: 6.2, mx: 1, u: [0.5, 1.0], ds: 240 },
     boss_gigante: { k: 1.05, ph: 2, u: [0, 5.7], ds: 170 }, boss_corsaro: { k: 1.5, ph: 3, u: [4.1, 5.9], ds: 200 }, boss_treno: { k: 1.35, ph: 3, mx: 1, u: [5.4, 2.6], ds: 170 }, boss_elefante: { k: 1.35, ph: 2, u: [-2.9, 3.2], ds: 210 }, boss_regina: { k: 1.5, ph: 3, fly: 6.6, u: [0, 1.4], ds: 260 },
-    boss_gabbiere: { k: 2.4, ph: 2, u: [-0.3, 7.0], ds: 200 }, boss_gladiatori: { k: 2.1, ph: 3, fly: 9, mx: 1, u: [1.2, 0.2], ds: 230 }, boss_ammiraglio: { k: 1.75, ph: 4, u: [-0.5, 7.1], ds: 200 }, boss_basilisco: { k: 2.0, ph: 2, u: [-4.2, 2.8], ds: 190 }, boss_nonna3000: { k: 2.45, ph: 3, u: [0, 5.9], ds: 200 }, boss_orologiaio: { k: 1.6, ph: 4, u: [0, 9.4], ds: 190 }
+    boss_gabbiere: { k: 2.4, ph: 2, u: [-0.3, 7.0], ds: 200 }, boss_gladiatori: { k: 2.1, ph: 3, fly: 9, mx: 1, u: [1.2, 0.2], ds: 230 }, boss_ammiraglio: { k: 1.75, ph: 4, u: [-0.5, 7.1], ds: 200 }, boss_basilisco: { k: 2.0, ph: 2, u: [-4.2, 2.8], ds: 190 }, boss_nonna3000: { k: 2.45, ph: 3, u: [0, 5.9], ds: 200 }, boss_orologiaio: { k: 1.6, ph: 4, u: [0, 9.4], ds: 190 }, boss_aaron: { k: 1.6, ph: 2, u: [0, 2], ds: 240 }, boss_francesco: { k: 1.6, ph: 2, u: [0, 3], ds: 220 }
   };
   var ACT = {};
   function realBoss(type) { return !!(REAL[type] && RB.bossArt && RB.bossArt.covers && RB.bossArt.covers(type)); }
-  function drawBoss(c, type, x, y, s, t, down, metres) {
+  function drawBoss(c, type, x, y, s, t, down, metres, form) {
     if (realBoss(type)) {
       var B = REAL[type], m = metres ? s : s * B.k, e = ACT[type] || (ACT[type] = { type: type, boss: true, x: 0, y: 0, dir: B.dir || -1, hpMax: 100, phases: B.ph, atk: null, def: {}, seq: 0, hasStone: true, strikes: 0, ball: { x: -5.4, y: 4.6 } });
-      e.hp = down ? 24 : 100; e.phase = 1; e.st = down ? 'stun' : 'idle'; e.tm = 1; e.grounded = !!down; e.wheel = down ? 1 : t * 1.4;
+      e.hp = down ? 24 : 100; e.phase = 1; e.st = down ? 'stun' : 'idle'; e.tm = 1; e.grounded = !!down; e.wheel = down ? 1 : t * 1.4; e.form = form || null; e.morph = form ? 1 : 0;
       c.save(); c.translate(x, y - (metres ? 0 : (B.fly || 0) * s * (down ? 0.45 : 1))); c.scale(m * (B.mx ? -1 : 1), -m); if (down) c.rotate(type === 'boss_treno' || type === 'boss_corsaro' ? 0.03 : 0.1);
       var V = { t: t + 3, ppm: m, dpr: 1, na: null, wu: 0, px: -11, py: 0, cue: 0 }; RB.bossArt.draw(c, e, V); if (type === 'boss_rottame' && RB.bossArt.ball) RB.bossArt.ball(c, e, V); c.restore(); return true;
     }
@@ -553,6 +553,7 @@
     (o.list || [[0.5, 360, 200, 18, 1]]).forEach(function (g, i) {
       var col = o.cols ? o.cols[i % o.cols.length] : (o.col || K.pal.stone), r = g[2], cv = gearSpr(K, r, g[3] || 16, mix(col, K.pal.haze, K.pal.hz * K.hazeK * Math.pow(1 - K.d, 1.2)), { sp: g[5] || 6 }), a = tt * (o.v || 0.5) * (g[4] || 1) * 180 / r + (g[6] || 0);
       if (o.beat) { var bt = Math.floor(tt * o.beat), fr = clamp((tt * o.beat - bt) * 5, 0, 1); a = (bt + outC(fr)) * TAU / (g[3] || 16) * (g[4] || 1); }
+      if (!o.cols && arts('sets/ob_gear')) { c.save(); c.translate(X(K, g[0], 0.5), g[1]); glow(c, r * 0.05, r * 0.09, r * 1.3, '#000000', 0.45); RB.paint.drawArt(c, 'sets/ob_gear', 0, 0, { h: r * 2.24, rot: a, tint: mix(K.pal.haze, K.pal.stone, 0.3), tintA: 0.34 }); c.restore(); return; }
       c.save(); c.translate(X(K, g[0], 0.5), g[1]); c.rotate(a); c.drawImage(cv, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4); c.restore();
     });
   }, { live: true });
@@ -576,9 +577,17 @@
       for (i = 2; i < 8; i++) { c.beginPath(); c.moveTo(cr[i][0], cr[i][1]); c.lineTo(cr[i][0] + (hash(i) - 0.5) * r * 0.5, cr[i][1] + (hash(i * 9) - 0.3) * r * 0.4); c.stroke(); }
     }
   }
+  // painted pieces (art-src/special/*.js): true when all of them are there, else they start to load and the old drawing stays
+  function arts() { var A = RB.paint, n = 0, i; if (!(A && A.art && A.drawArt && RB.artIndex)) return false; for (i = 0; i < arguments.length; i++) { var a = RB.artIndex[arguments[i]] ? A.art(arguments[i]) : null; if (a && a.ready) n++; } return n === arguments.length; }
   function hand(c, a, len, w, col, back) { c.save(); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(-w * 0.4, back || len * 0.18); c.lineTo(-w * 0.5, -len * 0.55); c.quadraticCurveTo(-w * 1.6, -len * 0.7, 0, -len); c.quadraticCurveTo(w * 1.6, -len * 0.7, w * 0.5, -len * 0.55); c.lineTo(w * 0.4, back || len * 0.18); c.closePath(); c.fill(); c.restore(); disc(c, 0, 0, w * 1.5, col); }
   // clock: {x,y,r,h (hour 0..12), v (hours per second), tick, dir, stop, crack, face, hand}
   set('clock', function (c, K, o) {
+    if (arts('special/clk_dial', 'special/clk_h', 'special/clk_m')) {
+      var R = o.r || 220, D = RB.paint.drawArt, k = R / 46 / 4.4, T0 = K.time, v0 = o.v == null ? 0.02 : o.v, amb = { tint: mix(K.pal.haze, K.pal.stone, 0.3), tintA: 0.28 }; if (o.stop != null && T0 > o.stop) T0 = o.stop - 0.05 * Math.exp(-(T0 - o.stop) * 6) * Math.sin((T0 - o.stop) * 30);
+      var h0 = (o.h == null ? 10.1 : o.h) + T0 * v0; if (o.tick) h0 = (o.h || 0) + (Math.floor(T0 * o.tick) + outC(((T0 * o.tick) % 1) * 6)) / 60 * (o.dir || 1);
+      c.save(); c.translate(X(K, o.x, 0.6), (o.y == null ? 330 : o.y)); if (o.rot) c.rotate(o.rot); if (o.sx) c.scale(o.sx, 1); if (o.shadow !== 0) glow(c, R * 0.06, R * 0.1, R * 1.35, '#000000', 0.6);
+      D(c, 'special/clk_dial', 0, 0, { scale: k, tint: amb.tint, tintA: amb.tintA }); [[R * 0.014, R * 0.024, 0.3], [0, 0, 1]].forEach(function (z) { D(c, 'special/clk_h', z[0], z[1], { scale: k, rot: h0 / 12 * TAU, alpha: z[2] }); D(c, 'special/clk_m', z[0], z[1], { scale: k, rot: h0 * TAU, alpha: z[2] }); }); c.restore(); return;
+    }
     var r = o.r || 220, key = ['ck', Math.round(r), K.pal.stone, o.crack, o.face, K.res.toFixed(2), K.d].join('|'), px = Math.min(1500, r * 2.04 * Math.min(1.5, K.res));
     if (!K.cache[key]) { var cv = mkcv(px, px), q = cv.getContext('2d'), f = px / (r * 2.04); q.setTransform(f, 0, 0, f, px / 2, px / 2); clockFace(q, K, r, o); paintOver(cv, { k: 0.22, dir: 0.8, seed: 7, res: Math.max(0.4, f) }); q.setTransform(f, 0, 0, f, px / 2, px / 2); q.globalCompositeOperation = 'source-atop'; hazeOver(q, K, K.d, -r * 1.1, -r * 1.1, r * 2.2, r * 2.2); K.cache[key] = cv; }
     var tm = K.time, v = o.v == null ? 0.02 : o.v; if (o.stop != null && tm > o.stop) tm = o.stop - 0.05 * Math.exp(-(tm - o.stop) * 6) * Math.sin((tm - o.stop) * 30);
@@ -748,6 +757,7 @@
     c.fillStyle = vgrad(c, -130, 130, [mix('#c8903c', L, 0.4), '#a8702c', '#3a200c']); c.fillRect(-104, -128, 208, 256); rr(c, -62, -70, 124, 140, 30, '#120806'); rr(c, -50, -58, 100, 116, 24, mix(K.pal.accent, '#ffffff', 0.4 * p)); glow(c, 0, 0, 170, K.pal.accent, 0.85 * p); for (i = 0; i < 4; i++) disc(c, (i % 2 ? 1 : -1) * 84, (i < 2 ? -1 : 1) * 104, 12, '#4a2c10');
   }
   function cup(c, K, o) {
+    if (arts('special/cup')) { for (var j = 0; j < 10; j++) { var q = (j / 10 + K.time * 0.12) % 1; puff(c, Math.sin(j * 4 + K.time * 0.8) * 60, -110 - q * 320, 50 + q * 70, 60 + q * 80, K.pal.light, 0.22 * Math.sin(q * PI)); } RB.paint.drawArt(c, 'special/cup', 0, 30, { scale: 1.02, tint: K.pal.light, tintA: 0.06 }); return; }
     var L = K.pal.light, i; ell(c, 0, 150, 300, 46, '#c8bba4'); ell(c, 0, 142, 290, 42, '#efe6d6');
     c.strokeStyle = '#d8ccb8'; c.lineWidth = 24; c.beginPath(); c.arc(160, 10, 52, -1.3, 1.5); c.stroke();
     c.fillStyle = hgrad(c, -170, 170, ['#fffaf0', '#e4d8c4', '#8a7a68']); c.beginPath(); c.moveTo(-170, -60); c.quadraticCurveTo(-150, 130, -70, 140); c.lineTo(70, 140); c.quadraticCurveTo(150, 130, 170, -60); c.fill();
@@ -828,7 +838,7 @@
   }, { live: true });
   insert('ladle', function (c, K, o) {     // the ladle strikes the pot like a bell
     pot(c, K, { spoon: false }); var at0 = o.at || 0.5, u = clamp((K.time - at0) / 0.16, 0, 1), b = K.time > at0 + 0.16 ? Math.exp(-(K.time - at0 - 0.16) * 4) * 0.12 : 0, L = K.pal.light;
-    c.save(); c.translate(420, -330); c.rotate(-0.55 + 0.5 * (1 - u * u) + b); line(c, 0, 0, -120, 300, '#8a8478', 22); line(c, -5, 0, -125, 300, mix('#c8c2b4', L, 0.4), 6); ell(c, -138, 330, 66, 44, '#6a645c', 0.3); ell(c, -144, 322, 50, 30, mix('#b8b2a4', L, 0.3), 0.3); c.restore();
+    c.save(); c.translate(420, -330); c.rotate(-0.55 + 0.5 * (1 - u * u) + b); if (arts('special/ladle')) { c.save(); c.translate(-62, 160); c.rotate(PI + 0.38); RB.paint.drawArt(c, 'special/ladle', 0, 0, { scale: 1.25 }); c.restore(); } else { line(c, 0, 0, -120, 300, '#8a8478', 22); line(c, -5, 0, -125, 300, mix('#c8c2b4', L, 0.4), 6); ell(c, -138, 330, 66, 44, '#6a645c', 0.3); ell(c, -144, 322, 50, 30, mix('#b8b2a4', L, 0.3), 0.3); } c.restore();
     for (var i = 0; i < 3; i++) { var f = (K.time - at0 - 0.16) * 0.7 - i * 0.16; if (f > 0 && f < 1) ring(c, 290, 0, 60 + f * 420, rgba(L, 0.5 * (1 - f)), 7 * (1 - f) + 1); }
   }, 0.44, 420);
   insert('plate', function (c, K, o) {     // the empty plate; beside it a flowerpot with a crack of green
@@ -920,8 +930,22 @@
     var f = RB.renderWeather && RB.renderWeather.storm; if (!f) return;
     c.save(); try { c.translate(-MX, 0); f(c, K.W + 2 * MX, H, { t: K.time * (o.speed || 1), k: o.k == null ? 1 : o.k, horizon: o.horizon || 0.82, flip: !!o.flip, night: o.night || 0, over: !!o.over, cam: K.time * (o.v || 12) }); } catch (e) { } c.restore();
   }, { live: true });
+  // the painted map (art-src/special/map.js); the marks lie at the same places as in the old drawing below
+  function paperMap(c, K, o) {
+    var W = K.W, D = RB.paint.drawArt, t = K.time, i, j, u, x, y, a, sg = [];
+    function put(id, x, y, z) { D(c, 'special/map' + id, x, y, z); }
+    function stroke(P, n) { P.forEach(function (q, k) { if (k < n) put('_dash', q[0], q[1], { scale: 0.5 * (q[3] || 1), rot: q[2] }); }); }      // red pencil, stroke by stroke
+    c.fillStyle = '#c9a067'; c.fillRect(-MX, -MY, W + 2 * MX, H + 2 * MY); c.drawImage(RB.paint.art('special/map').img, -205 / 1280 * W, -95, 1690 / 1280 * W, 910);
+    if (o.rose) { a = (1 - outC(clamp(t / 2.2, 0, 1))) * -2.4 + 0.012 * Math.sin(t * 2.1); glow(c, o.rose[0] * W + 12, o.rose[1] + 20, o.rose[2] * 1.32, '#1a0c08', 0.75); put('_rose', o.rose[0] * W, o.rose[1], { scale: o.rose[2] / 100 / 2.2, rot: a }); }
+    if (o.line) { var A = [o.line[0] * W, o.line[1] * H], B = [o.line[2] * W, o.line[3] * H], Q = o.lead ? [[o.lead[0] * W, o.lead[1] * H], A, B] : [A, B]; for (j = 0; j + 1 < Q.length; j++) { var dx = Q[j + 1][0] - Q[j][0], dy = Q[j + 1][1] - Q[j][1], n = Math.max(2, Math.round(Math.sqrt(dx * dx + dy * dy) / 31)); for (i = 0; i < n; i++) sg.push([Q[j][0] + dx * (i + 0.5) / n, Q[j][1] + dy * (i + 0.5) / n, Math.atan2(dy, dx) + (hash(i + j * 9) - 0.5) * 0.12]); } var ld = o.lead ? sg.length - n : 0; stroke(sg, ld + (sg.length - ld) * smooth((t - 0.8) / 2)); }
+    if (o.ring) { u = smooth(clamp((t - (o.ring[3] || 0)) / 0.9, 0, 1)); sg = []; for (i = 0; i < 62; i++) { a = i / 58 * TAU - 1.2; var r = o.ring[2] * (1 + 0.035 * Math.sin(i * 0.4) - i * 0.0009); sg.push([o.ring[0] * W + Math.cos(a) * r * 1.5, o.ring[1] * H + Math.sin(a) * r, Math.atan2(Math.cos(a), -Math.sin(a) * 1.5), 1.05]); } stroke(sg, 62 * u); }
+    if (o.house) { x = o.house[0] * W; y = o.house[1] * H; for (i = 0; i < 5; i++) { u = clamp(t * 1.4 - 0.3 - i * 0.2, 0, 1); if (u > 0) put('_storm', x - 200 + i * 76, y - 130 + Math.sin(i * 2) * 30, { scale: (0.62 + 0.42 * hash(i * 3)) * (0.5 + 0.5 * outC(u)), rot: t * (0.5 + 0.2 * hash(i)) + i, alpha: 0.86 * u }); } put('_light', x, y + 34, { scale: 1 }); glow(c, x, y - 35, 74, '#ffe9a8', 0.75 + 0.25 * Math.sin(t * 3)); }
+    if (o.marks) for (i = 0; i < 3; i++) { u = outC(clamp(t * 0.9 - i * 0.12 + 0.2, 0, 1)); put('_aero', o.marks[0] * W + (i - 1) * 104 - (1 - u) * 260 + t * 9, o.marks[1] * H + (i === 1 ? -50 : 26) + Math.sin(t * 1.7 + i * 2) * 3 + (1 - u) * 60, { scale: 1.05, rot: -0.14 + 0.03 * Math.sin(t * 1.3 + i) }); }
+    if (o.pin) { u = 1 - Math.pow(1 - clamp(t * 3.2, 0, 1), 3); put(o.pinCol ? '_ping' : '_pin', o.pin[0] * W, o.pin[1] * H - (1 - u) * 90, { scale: o.pin[2] / 17 / 1.1, alpha: clamp(t * 8, 0, 1) }); }
+    c.save(); c.globalCompositeOperation = 'multiply'; var g = c.createRadialGradient(W * 0.4, H * 0.34, 220, W * 0.5, H * 0.5, W * 0.78); g.addColorStop(0, '#fff6e2'); g.addColorStop(0.55, '#e2bd8a'); g.addColorStop(1, '#4a2c22'); c.fillStyle = g; c.fillRect(-MX, -MY, W + 2 * MX, H + 2 * MY); c.restore();
+  }
   set('mapview', function (c, K, o) {      // the old map from above. rose: [x, y, r] turning in, pin: [x, y, r], ring: [x, y, r, at] drawn with a red pencil, line: [x0, y0, x1, y1]
-    var W = K.W, i, j, L = K.pal.light, key = 'mapv'; if (!K.cache[key]) {
+    var W = K.W, i, j, L = K.pal.light, key = 'mapv'; if (arts('special/map', 'special/map_rose', 'special/map_pin', 'special/map_ping', 'special/map_dash', 'special/map_light', 'special/map_storm', 'special/map_aero')) { paperMap(c, K, o); return; } if (!K.cache[key]) {
       var f = Math.min(1.2, Math.max(0.6, K.res)), cv = K.cache[key] = mkcv((W + 2 * MX) * f, (H + 2 * MY) * f), q = cv.getContext('2d'); q.setTransform(f, 0, 0, f, MX * f, MY * f); q.fillStyle = '#c9a874'; q.fillRect(-MX, -MY, W + 2 * MX, H + 2 * MY);
       for (i = 0; i < 26; i++) ell(q, hash(i) * W, hash(i * 3) * H, 60 + hash(i * 5) * 190, 40 + hash(i * 7) * 120, rgba(i % 2 ? '#e8cc98' : '#8a6438', 0.12)); for (i = 1; i < 6; i++) { line(q, W * i / 6, -MY, W * i / 6 + 6, H + MY, rgba('#6a4424', 0.35), 3); line(q, W * i / 6 + 5, -MY, W * i / 6 + 11, H + MY, rgba('#fff0c8', 0.35), 4); }
       var isl = [[[0.34, 0.30], [0.42, 0.24], [0.52, 0.30], [0.60, 0.27], [0.69, 0.36], [0.80, 0.42], [0.86, 0.55], [0.80, 0.70], [0.70, 0.79], [0.58, 0.76], [0.50, 0.66], [0.42, 0.58], [0.36, 0.46]], [[0.10, 0.12], [0.18, 0.07], [0.27, 0.12], [0.28, 0.20], [0.20, 0.25], [0.11, 0.21]], [[0.295, 0.235], [0.325, 0.225], [0.33, 0.255], [0.30, 0.26]]];
@@ -1001,7 +1025,13 @@
     person(c, x + w * 0.06, y + h * 1.02, h * 0.56, t, { cast: 'nonna', ex: 'worry', dt: K.dt, coat: '#6a4478', hair: '#e8d8c8', bun: 1, tall: 1.6, arm: 0.34 + 0.08 * Math.sin(t * 2) }); for (i = 0; i < 6; i++) { var f = (K.time * 0.2 + i / 6) % 1; puff(c, x - w * 0.24 + Math.sin(K.time + i) * 12, y + h * 0.4 - f * h * 0.6, 20 + f * 34, 20 + f * 30, '#fff0d8', 0.3 * Math.sin(f * PI)); } c.restore();
     rect(c, x - 5, y - h / 2, 10, h, '#3a2018'); rect(c, x - w / 2, y - 5, w, 10, '#3a2018'); rect(c, x - w / 2 - 34, y + h / 2 + 18, w + 68, 18, mix(st, '#ffd8a0', 0.45)); glow(c, x, y, h * 1.5, '#E8923A', 0.5);
   }, { live: true });
-  set('whitedoor', function (c, K, o) { var x = X(K, o.x, 0.5), h = o.h || 432, y = (o.y || 360) + h / 2, w = h * 0.34, u = o.at == null ? 1 : outC(clamp((K.time - o.at) / 0.3, 0, 1)); poly(c, [x - w * 1.16, y, x - w * 1.16, y - h * 0.62, x - w * 0.6, y - h * 1.04, x + w * 0.6, y - h * 1.04, x + w * 1.16, y - h * 0.62, x + w * 1.16, y], mix(K.pal.ink, K.pal.stone, 0.5)); c.save(); c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w, y - h * 0.62); c.quadraticCurveTo(x - w * 0.7, y - h, x, y - h); c.quadraticCurveTo(x + w * 0.7, y - h, x + w, y - h * 0.62); c.lineTo(x + w, y); c.closePath(); c.clip(); rect(c, x - w, y - h, w * 2, h, '#fffaf0'); if (u < 1) poly(c, [x - w + 2 * w * u, y, x - w + 2 * w * u, y - h, x + w, y - h, x + w, y], '#5a3a28'); c.restore(); glow(c, x, y - h / 2, h * 1.6, '#fff4e0', 0.8 * u); c.save(); c.globalCompositeOperation = 'lighter'; poly(c, [x - w, y, x + w, y, x + w * 3, H + MY, x - w * 3, H + MY], rgba('#fff0d8', 0.35 * u)); c.restore(); }, { live: true });
+  set('whitedoor', function (c, K, o) { var x = X(K, o.x, 0.5), h = o.h || 432, y = (o.y || 360) + h / 2, w = h * 0.34, u = o.at == null ? 1 : outC(clamp((K.time - o.at) / 0.3, 0, 1));
+    if (arts('special/door', 'special/door_l')) {      // painted: stones, light inside, two wings that swing open
+      var s = h / 183, D = RB.paint.drawArt; glow(c, x, y - h / 2, h * 1.7, '#fff4e0', 0.6 * u); D(c, 'special/door', x, y, { scale: s / 1.6 });
+      c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(-49, 0); c.lineTo(-49, -134); c.arc(0, -134, 49, PI, 0); c.lineTo(49, 0); c.closePath(); c.clip(); [-1, 1].forEach(function (d) { c.save(); c.translate(d * 49, 0); c.scale(-d * (1 - 0.86 * u), 1); D(c, 'special/door_l', 0, 0, { scale: 1 / 1.6 }); if (u > 0) { c.globalAlpha = 0.35 * u; c.fillStyle = '#ffd48c'; c.fillRect(0, -190, 49, 190); } c.restore(); }); c.restore();
+      glow(c, x, y - h / 2, h * 1.1, '#fff4e0', 0.5 * u); c.save(); c.globalCompositeOperation = 'lighter'; poly(c, [x - w * 0.8, y, x + w * 0.8, y, x + w * 3, H + MY, x - w * 3, H + MY], rgba('#fff0d8', 0.3 * u)); c.restore(); return;
+    }
+    poly(c, [x - w * 1.16, y, x - w * 1.16, y - h * 0.62, x - w * 0.6, y - h * 1.04, x + w * 0.6, y - h * 1.04, x + w * 1.16, y - h * 0.62, x + w * 1.16, y], mix(K.pal.ink, K.pal.stone, 0.5)); c.save(); c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w, y - h * 0.62); c.quadraticCurveTo(x - w * 0.7, y - h, x, y - h); c.quadraticCurveTo(x + w * 0.7, y - h, x + w, y - h * 0.62); c.lineTo(x + w, y); c.closePath(); c.clip(); rect(c, x - w, y - h, w * 2, h, '#fffaf0'); if (u < 1) poly(c, [x - w + 2 * w * u, y, x - w + 2 * w * u, y - h, x + w, y - h, x + w, y], '#5a3a28'); c.restore(); glow(c, x, y - h / 2, h * 1.6, '#fff4e0', 0.8 * u); c.save(); c.globalCompositeOperation = 'lighter'; poly(c, [x - w, y, x + w, y, x + w * 3, H + MY, x - w * 3, H + MY], rgba('#fff0d8', 0.35 * u)); c.restore(); }, { live: true });
   insert('page', function (c, K, o) {      // the torn page of the cook's book: two o'clock
     var L = K.pal.light, i, b = Math.sin(K.time * 2.1) * 3; c.rotate(-0.06); poly(c, [-260, -230, 180, -262, 214, -236, 236, 170, 190, 196, 150, 178, 96, 214, 40, 186, -30, 222, -96, 190, -160, 214, -250, 180], '#d8bc8a'); poly(c, [-250, -222, 60, -246, 20, 180, -30, 210, -96, 180, -160, 202, -240, 172], '#f0dcae'); poly(c, [236, 170, 190, 196, 150, 178, 170, 120, 232, 60], '#8a6440');
     for (i = 0; i < 9; i++) { var y = -170 + i * 40; if (i > 2 && i < 7) { line(c, 40, y, 40 + 90 + hash(i) * 60, y - 6, rgba('#4a2c1c', 0.6), 5); } else line(c, -210, y, 60 + hash(i) * 110, y - 14, rgba('#4a2c1c', 0.6), 5); }

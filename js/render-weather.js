@@ -774,7 +774,8 @@
 
   function draw(ctx, layer, v) {
     if (!ctx || !v || !(v.W > 2) || !(v.H > 2) || !(v.ppm > 0)) return false;
-    if (v.clock !== S.clock) { S.clock = v.clock; advance(v, pickState(v)); }
+    if (v.clock !== S.clock || (v.level || null) !== S.level) {      // the clock stands still behind the loading picture, a new level is prepared there all the same
+      S.clock = v.clock; advance(v, pickState(v)); }
     var on = S.type && S.k > 0.01, wet = layer === 'front' && S.wet > 0.03;
     if (!on && !wet) return false;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round';
